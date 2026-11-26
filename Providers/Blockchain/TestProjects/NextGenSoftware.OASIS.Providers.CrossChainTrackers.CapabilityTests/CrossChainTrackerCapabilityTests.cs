@@ -10,6 +10,7 @@ using NextGenSoftware.OASIS.API.Providers.ChainflipOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS;
 using NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS;
 using NextGenSoftware.OASIS.API.Providers.deBridgeOASIS;
+using NextGenSoftware.OASIS.API.Providers.DecentralandOASIS;
 using NextGenSoftware.OASIS.API.Providers.ENSOASIS;
 using NextGenSoftware.OASIS.API.Providers.HyperlaneOASIS;
 using NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS;
@@ -329,6 +330,26 @@ public sealed class CrossChainTrackerCapabilityTests
             Assert.AreEqual(expected, loaded.Result.MetaData["ens_resolved_address"]?.ToString());
             Assert.AreEqual(42, loaded.Result.MetaData["ens_owner"]?.ToString()?.Length);
             return new NonStorageConformance.Probe(host, "UniversalResolverAddr", guard.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task DecentralandReadsTheGenesisPlazaScene()
+    {
+        const string host = "peer.decentraland.org";
+        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/about"), (HttpMethod.Get, "/content/entities/"));
+        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Post, "/content/entities/active")));
+        var provider = new DecentralandOASIS($"https://{host}", guard);
+        await RunAsync(provider, "DecentralandOASIS", async () =>
+        {
+            // Parcel 0,0 is Genesis Plaza; the active-entities endpoint names the scene deployed there now.
+            using var active = await ReadJsonAsync(native, HttpMethod.Post, $"https://{host}/content/entities/active", "{\"pointers\":[\"0,0\"]}");
+            var sceneId = active.RootElement[0].GetProperty("id").GetString();
+            var before = guard.Requests;
+            var loaded = await provider.LoadHolonAsync("0,0").WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            Assert.AreEqual(sceneId, loaded.Result.MetaData["scene_id"]?.ToString());
+            return new NonStorageConformance.Probe(host, "SceneByPointer", guard.Requests - before, true, true);
         });
     }
 }
