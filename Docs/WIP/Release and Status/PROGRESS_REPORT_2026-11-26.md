@@ -2,7 +2,11 @@
 
 Progress is written as done/total. Sources: the status docs and checklists on Development (`CQL_PARITY_CHECKLIST.md`, `HyperDrive-Providers/CURRENT_STATUS.md`, `PROVIDER_MATRIX.md`, `NATIVE_DATA_IMPORT.md`) and the sessions' reports.
 
-## Summary
+## Provider and OPORTAL checkpoint — 28 November
+
+Native storage125/163within238tracked projects(75non-storage); Fauna46195023225 and FlyIO46196363775 pass52/52 each on real official local backends with independent empty stores and owned cleanup. Registry88/125hash-bound native reports; retained reconciliation33/70,37missing, no accepted-suite replay. OPORTAL selected new representative journeys23/23; whole portal, paid/hosted/device/AI and global HyperDrive gates remain open. Qualified provider source is in Development6dfface2; docs-master3d502482. These figures supersede only the historical HyperDrive/OPORTAL snapshot below, not COSMIC or other owners’ figures.
+
+## Historical summary — 26 November
 
 | Area | Progress |
 |---|---|

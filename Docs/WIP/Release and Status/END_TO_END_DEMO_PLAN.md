@@ -14,9 +14,9 @@ The goal David set on 2026-11-26: one full end-to-end demo of everything OASIS h
 
 ## Verification checkpoint (28 Nov 2026)
 
-HyperDrive matrix:123/163 storage-role rows have recorded26sync+26async native baselines;238tracked provider projects include75non-storage and legacy variants. This is not all-provider hosted/current-graph certification. Global v2 gates remain open. See `../HyperDrive-Providers/CURRENT_STATUS.md`.
+HyperDrive matrix:125/163 storage-role rows have recorded26sync+26async native baselines;238tracked provider projects include75non-storage and legacy variants. This is not all-provider hosted/current-graph certification. Global v2 gates remain open. See `../HyperDrive-Providers/CURRENT_STATUS.md`.
 
-OPORTAL: existing dev/checkout browser runs passed203/203 executed checks per target;80signed-in checks were skipped without CI account credentials. Selected new isolated real-backend continuation is5/5 (recovery1, populated Map/Launcher2, migration1, ONET1); separate OAPP SDK/API error contract1/1 and current SDK delivery3/3. Social/Activity prior acceptance is retained without new-screen credit. Whole-portal and paid subscription acceptance remain open.
+OPORTAL: existing dev/checkout browser runs passed203/203 executed checks per target;80signed-in checks were skipped without CI account credentials. Selected new isolated real-backend continuation is23/23 representative journeys, including signup, populated records/maps/celestial/activity, durable eggs, competition and wallet/dashboard; separate OAPP SDK/API error contract1/1 and SDK delivery/wire receipts retain their exact scopes. Fauna46195023225 and FlyIO46196363775 each add native52/52; current hash-bound registry88/125, reconciliation33/70 with37missing. Social/Activity prior acceptance is retained without new-screen credit. Whole-portal and paid subscription acceptance remain open.
 
 ## Historical workstream checkpoint (26 Nov 2026)
 

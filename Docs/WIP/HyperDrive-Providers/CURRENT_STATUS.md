@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — Deno KV native implementation verification
+
+Official Deno KV0.14.0 server/protocol confirms the shipping client missed relative metadata endpoint resolution; current hosted documentation uses api.deno.com/v2/databases/{id}/connect. Fixed canonical hosted URL, added public Uri metadata-endpoint construction through the same protobuf backend, resolves strong data URL against actual final metadata request URL, and validates native strong-read/write acknowledgements. No alternate fake REST service, mock, legacy fallback or hosted request. New CI uses digest-pinned first-party denokv server, RAM-only disposable access token, fresh anonymous owned data volume and actual52-check suite plus two provider-key round trips. On success, stop owned server and read its copied SQLite kv row count independently; all owned runtime/data/snapshot/build/cache outputs are cleaned on either result. Native acceptance pending; programme125/163 and registry88/125 remain unchanged. Existing hosted-account action remains separate; no new owner action, DNA/worker/shared Atlas/535/543 or laptop runtime/download/env/build/database/results change.
+
 ## 28 November — two new native provider passes; one verified batch
 
 Fauna46195023225 and FlyIO46196363775 each pass52/52through actual shipping providers on official local backends. Fauna fixes canonical serialization/acknowledgements/graph persistence/deletion; FlyIO reuses real Npgsql and passes two genuine delegated-provider key round trips. Both independent native stores end empty, all5owned runtime/volume/fixture/cache/build/image cleanup conditions pass; no laptop runtime/download/environment/build/database/results. Fly artifact15283328096(2619B/SHAe349e3437cc67c735898297b2b1a68a625b5afe9876d9a028d6f099b06040523) inspected in RAM; Fauna artifact15283725356is retained in its compact receipt.

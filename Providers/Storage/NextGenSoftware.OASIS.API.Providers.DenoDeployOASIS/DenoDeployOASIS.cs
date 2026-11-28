@@ -30,7 +30,13 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
         /// <param name="accessToken">A Deno Deploy access token with access to the database.</param>
         /// <param name="databaseId">The Deno KV database id (shown in the Deno Deploy dashboard).</param>
         public DenoDeployOASIS(string accessToken, string databaseId)
-            : this(new DenoKvConnectBackend($"https://api.deno.com/databases/{RequireId(databaseId)}/connect", accessToken, null))
+            : this(new Uri($"https://api.deno.com/v2/databases/{RequireId(databaseId)}/connect"), accessToken)
+        {
+        }
+
+        /// <summary>Connect to a hosted or self-hosted KV Connect metadata URL using the same native protobuf client.</summary>
+        public DenoDeployOASIS(Uri connectEndpoint, string accessToken)
+            : this(new DenoKvConnectBackend(connectEndpoint?.OriginalString ?? throw new ArgumentNullException(nameof(connectEndpoint)), accessToken, null))
         {
         }
 
@@ -61,10 +67,19 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
         public DenoKvConnectBackend(string connectUrl, string accessToken, HttpMessageHandler handler)
         {
             if (string.IsNullOrWhiteSpace(accessToken)) throw new ArgumentException("A Deno Deploy access token is required.", nameof(accessToken));
-            _connectUrl = connectUrl;
+            _connectUrl = RequireEndpoint(connectUrl).AbsoluteUri;
             _accessToken = accessToken;
             _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-DenoDeployOASIS/2.0");
+        }
+
+        private static Uri RequireEndpoint(string address)
+        {
+            if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)
+                || !(uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)
+                || !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Fragment))
+                throw new ArgumentException("A credential-free HTTPS KV Connect URL or loopback HTTP URL is required.", nameof(address));
+            return uri;
         }
 
         private sealed record Metadata(int Version, string DatabaseId, string Endpoint, string Token, DateTimeOffset ExpiresAt);
@@ -138,8 +153,14 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
                     .FirstOrDefault(e => e.GetProperty("consistency").GetString() == "strong");
                 if (endpoint.ValueKind == JsonValueKind.Undefined) throw new HttpRequestException("Deno KV returned no strongly consistent endpoint.");
 
-                _metadata = new Metadata(version, root.GetProperty("uuid").GetString(), endpoint.GetProperty("url").GetString().TrimEnd('/'),
-                    root.GetProperty("token").GetString(), root.GetProperty("expiresAt").GetDateTimeOffset());
+                var responseUri = response.RequestMessage?.RequestUri
+                    ?? throw new HttpRequestException("Deno KV metadata response has no final request URL.");
+                var dataEndpoint = RequireEndpoint(new Uri(responseUri, endpoint.GetProperty("url").GetString()).AbsoluteUri);
+                var token = root.GetProperty("token").GetString();
+                var expiresAt = root.GetProperty("expiresAt").GetDateTimeOffset();
+                if (string.IsNullOrWhiteSpace(token) || expiresAt <= DateTimeOffset.UtcNow)
+                    throw new HttpRequestException("Deno KV returned missing or expired metadata authentication.");
+                _metadata = new Metadata(version, root.GetProperty("uuid").GetString(), dataEndpoint.AbsoluteUri.TrimEnd('/'), token, expiresAt);
                 return _metadata;
             }
             finally { _metadataLock.Release(); }
@@ -164,7 +185,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && attempt == 0) continue; // token expired early: re-exchange once
                 if (!response.IsSuccessStatusCode)
                     throw new HttpRequestException($"Deno KV {method} failed: {(int)response.StatusCode} {response.ReasonPhrase} {await response.Content.ReadAsStringAsync(ct)}");
-                return parser.ParseFrom(await response.Content.ReadAsByteArrayAsync(ct));
+                var decoded = parser.ParseFrom(await response.Content.ReadAsByteArrayAsync(ct));
+                if (decoded is SnapshotReadOutput snapshot && meta.Version >= 3 && snapshot.Status == SnapshotReadStatus.SrUnspecified)
+                    throw new HttpRequestException("Deno KV did not acknowledge the snapshot read status.");
+                return decoded;
             }
         }
 
@@ -175,6 +199,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
             var output = await CallAsync("snapshot_read", read, SnapshotReadOutput.Parser, ct);
             if (output.ReadDisabled || output.Status == SnapshotReadStatus.SrReadDisabled)
                 throw new HttpRequestException("Deno KV region cannot serve reads right now.");
+            if (!output.ReadIsStronglyConsistent)
+                throw new HttpRequestException("Deno KV did not acknowledge a strongly consistent snapshot.");
             if (output.Ranges.Count != 1) throw new HttpRequestException("Deno KV returned an unexpected number of read ranges.");
             return output.Ranges[0].Values;
         }
@@ -184,7 +210,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
             var write = new AtomicWrite();
             write.Mutations.Add(mutation);
             var output = await CallAsync("atomic_write", write, AtomicWriteOutput.Parser, ct);
-            if (output.Status != AtomicWriteStatus.AwSuccess)
+            if (output.Status != AtomicWriteStatus.AwSuccess || output.Versionstamp.Length != 10)
                 throw new HttpRequestException($"Deno KV atomic write failed with status {output.Status}.");
         }
 

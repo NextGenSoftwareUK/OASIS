@@ -401,3 +401,8 @@ Native baseline125/163within238tracked projects;75non-storage unchanged. Hash-bo
 
 
 Owned tooling cleanup: the final evidence assembly exceeded the tool time limit after all22scoped index updates. Recovered the exact private hyperdrive-git-index-6bLgKn index from the stopped tool, verified its diff against bc170cb6, completed the commit with David identity, and removed that exact temporary index/directory. Physical working trees, source files, credentials and databases were not touched. Accepted Fauna/Fly CI receipts remain unchanged; no accepted backend rerun.
+
+
+## 28 November — Deno KV native implementation verification
+
+Official Deno KV0.14.0 server/protocol confirms the shipping client missed relative metadata endpoint resolution; current hosted documentation uses api.deno.com/v2/databases/{id}/connect. Fixed canonical hosted URL, added public Uri metadata-endpoint construction through the same protobuf backend, resolves strong data URL against actual final metadata request URL, and validates native strong-read/write acknowledgements. No alternate fake REST service, mock, legacy fallback or hosted request. New CI uses digest-pinned first-party denokv server, RAM-only disposable access token, fresh anonymous owned data volume and actual52-check suite plus two provider-key round trips. On success, stop owned server and read its copied SQLite kv row count independently; all owned runtime/data/snapshot/build/cache outputs are cleaned on either result. Native acceptance pending; programme125/163 and registry88/125 remain unchanged. Existing hosted-account action remains separate; no new owner action, DNA/worker/shared Atlas/535/543 or laptop runtime/download/env/build/database/results change.
