@@ -13,3 +13,6 @@ Root2fc232e2/Core403b144c implements staged save-to-delete and native alternate-
 ## Remaining and ownership
 
 Key/history/graph/model/lifecycle gaps remain; alternate keys pending qualification. FullM04 XML and20mainrows open. SQL/AI engines remain backend-owned at /api/data/query-cql/sql and /ask; cql-text.js/cql-ask.js unchanged. No Atlas/PIPER tests,queues535/543 mutations,staging/production rollout,new owner actions,local builds/databases/envs/worktrees/downloaded archives. Compact receipts kept; cleanupledger updated. Canonical status is feature-ref file; shared dirty physical Root checkout untouched.
+
+
+Latest feature qualification:20689ec3/Core403b144c, native46175806057 +paired46175806022 queued. This includes peer wallet/APIHealth changes, staged-delete parent correction, alternate-key readers, ordinary committed-key check and aligned exact-source workflow triggers. Session37groups/50timings. Earlier2fc native46175317831 andpaired46175056773 running. Disk34.26GiB free; no new runtime/env/build/download/database artifacts.

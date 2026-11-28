@@ -16,11 +16,15 @@ Registered LINQ roots and lowered native recipes are rebuilt at execution throug
 
 Qualified native3/3 paths include root rows, tracking/nontracking queries, automatic flush, scalar Count/Any/All and representative selected numeric/extremum execution, basic projection/grouping, entity element, entity sets and joins, entity composition/count, and entity/set selection/count. These use shipping provider SDK compilers/decoders, no ordinary-provider escape, replica failover or automatic replay. Tracking reads resolve staged identities to original callers without accepting provisional revisions. Scalar proof capacity is distinct from the final returned value; input/stage/proof admission and native transaction result limits remain enforced.
 
+## Further qualified native reads
+
+Exact0160219f/Corec6 passed46173446320(native12) and46173446318(20compiler/15native),32artifact entries/WEB4/exactcleanup. Selected/entity-selected filtering/order/window rows and count/numeric/All, late set-selected composition and projected-value set rows/count/numeric are verified3/3. Published Development238e10c9; deployment pending. Mongo value sets use one transaction-compatible lookup compiler shared by ordinary and held execution.
+
 ## Implemented slices awaiting qualification
 
-Feature0160219f/Corec6bf8c48 adds selected/entity-selected filtering/order/window rows and count/numeric/All, late set-selected composition and projected-value set rows/count/numeric reducers. Native46173446320 and paired46173446318 are the exact gates;33proof groups/42timings in the public journey. Mongo selected-value sets now use one transaction-compatible lookup compiler shared by ordinary and held execution.
+Exact20689ec3/Core403b144c adds staged save-to-delete and alternate-key owner reads. Native46175806057/paired46175806022 are the combined-source gates;37proof groups/50timings,3cleanup IDs/4committed native operations per store. Private continuation retains an assigned native parent while the caller parent remains unspecified. Soft deletion is verified as a tombstone, not physical removal. Key lookup and authorized holder read share the session gate and captured SDK owner; journeys cover own provisional key, foreign private holder and ordinary committed key.
 
-Feature65614bfe/Core0ca39a84 adds staged save-to-delete handling. Removing a privately staged Add queues a real native deletion instead of detaching and silently committing its saved row. Final deletion fields are published on the original caller only after commit; cancelling a natively staged deletion requires rollback. Native46173975072/paired46173975175 qualify this addition;34proof groups/47timings,3cleanup IDs/4committed operations per store. Source presence is not acceptance.
+These are source implementations pending qualification. They are excluded from Development238e10c9. Changing an already-staged deletion still requires rollback. FullO03 remains open.
 
 ## Remaining scope
 
