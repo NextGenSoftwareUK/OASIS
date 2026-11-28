@@ -173,7 +173,30 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(deletedId,deletedEntity.Id);Assert.IsFalse(deletedEntity.IsActive);Assert.AreEqual(CosmicEntityState.Detached,deleteSession.State(deletedEntity).Result);
         var tombstones=await Timed("session-staged-delete-outside",()=>Outside(deletedId));
         Assert.AreEqual(1,tombstones.Count);Assert.IsFalse(tombstones.Single().IsActive);Assert.IsTrue(tombstones.Single().IsDeleted);
-        return new NativeFixtureJourneyProof(37,4,new Dictionary<string,bool>{["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        await using var graphSession=CosmicSession.Create(manager,adapter,access).Result;
+        var graphRoot=new Holon{Id=Guid.NewGuid(),Name="held-graph-root",IsActive=true,IsPublic=false};
+        var graphChild=new Holon{Id=Guid.NewGuid(),ParentHolonId=graphRoot.Id,Name="held-graph-child",IsActive=true,IsPublic=false};
+        owned.Add(graphRoot.Id);owned.Add(graphChild.Id);
+        Assert.IsFalse(graphSession.Add(graphRoot).IsError);Assert.IsFalse(graphSession.Add(graphChild).IsError);
+        var graphBegin=await Timed("session-graph-begin",()=>graphSession.BeginTransactionAsync(new CosmicNativeTransactionOptions(16,5)));
+        Assert.IsFalse(graphBegin.IsError,graphBegin.Message+graphBegin.Exception);
+        var graphWrite=await Timed("session-graph-stage",()=>graphSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(graphWrite.IsError,graphWrite.Message+graphWrite.Exception);Assert.IsFalse(graphWrite.IsSaved);
+        var graphOptions=CosmicQueryGraphOptions.Create(recursive:false,maxChildDepth:1,maximumNodes:4,maximumPayloadBytes:1048576).Result;
+        var graphQuery=graphSession.Query<Holon>().Result.Where(row=>row.Id==graphRoot.Id).Result.WithChildren(graphOptions).Result;
+        var graphRows=await Timed("session-held-graph-read",()=>graphSession.ReadAsync(graphQuery,CosmicQueryTrackingMode.NoTracking,1));
+        Assert.IsFalse(graphRows.IsError,graphRows.Message+graphRows.Exception);Assert.AreEqual(graphRoot.Id,graphRows.Result.Single().Id);
+        Assert.AreEqual(graphChild.Id,graphRows.Result.Single().Children.Single().Id);Assert.AreEqual("held-graph-child",graphRows.Result.Single().Children.Single().Name);
+        Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(graphRoot,authority,out _));Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(graphChild,authority,out _));
+        var graphLimited=await Timed("session-held-graph-total-budget",()=>graphSession.ReadAsync(graphQuery,CosmicQueryTrackingMode.NoTracking,1));
+        Assert.IsTrue(graphLimited.IsError);Assert.AreEqual("COSMIC_TRANSACTION_LIMIT",graphLimited.ErrorCode,graphLimited.Message+graphLimited.Exception);
+        Assert.IsNull(graphLimited.Result);
+        var graphRollback=await Timed("session-graph-rollback",()=>graphSession.RollbackTransactionAsync());
+        Assert.IsFalse(graphRollback.IsError,graphRollback.Message+graphRollback.Exception);
+        Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphRoot).Result);Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphChild).Result);
+        Assert.AreEqual(0,(await Timed("session-graph-outside-root",()=>Outside(graphRoot.Id))).Count);
+        Assert.AreEqual(0,(await Timed("session-graph-outside-child",()=>Outside(graphChild.Id))).Count);
+        return new NativeFixtureJourneyProof(40,4,new Dictionary<string,bool>{["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

@@ -17,12 +17,14 @@ public partial class HolonRepository
 {
     internal async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteNativeCqlGraphAsync(
         MongoCqlCommand command,int maximumResults,CosmicQueryGraphOptions graph,CancellationToken cancellationToken,
-        CosmicQueryReadAccess readAccess)
+        CosmicQueryReadAccess readAccess,IClientSessionHandle heldSession=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if(command.FetchCount==0 && !command.RequiresMembership && !command.HasTraversalEnvelope)return new OASISResult<IReadOnlyList<IHolon>>(Array.Empty<IHolon>()){IsLoaded=true};
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var allowed=duration??TimeSpan.FromSeconds(30);
+        if(allowed<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(allowed);
         var elapsed=Stopwatch.StartNew();
         long nativeBytes=0;
         void Reserve(int count)
@@ -33,12 +35,12 @@ public partial class HolonRepository
         void Check()
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if(deadline.IsCancellationRequested || elapsed.Elapsed>=TimeSpan.FromSeconds(30))throw new MongoCqlGraphTimeoutException();
+            if(deadline.IsCancellationRequested || elapsed.Elapsed>=allowed)throw new MongoCqlGraphTimeoutException();
         }
         AggregateOptions Options()
         {
             Check();
-            var remaining=TimeSpan.FromSeconds(30)-elapsed.Elapsed;
+            var remaining=allowed-elapsed.Elapsed;
             if(remaining<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
             // MongoDB interprets maxTimeMS:0 as unlimited, so a submillisecond
             // remainder must round up rather than disabling the native deadline.
@@ -49,8 +51,9 @@ public partial class HolonRepository
         {
             // Snapshot sessions pin atClusterTime on the first read and carry it
             // to every descendant command. No transaction commit or write occurs.
-            using var session=await _dbContext.MongoClient.StartSessionAsync(
-                new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
+            using var owned=heldSession==null?await _dbContext.MongoClient.StartSessionAsync(
+                new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false):null;
+            var session=heldSession??owned;
             var roots=await ReadNativeCqlRowsAsync(command,Math.Min(maximumResults,graph.MaximumNodes),
                 graph.MaximumPayloadBytes,session,Options,deadline.Token,Reserve).ConfigureAwait(false);
             Task<IReadOnlyList<IHolon>> ReadChildren(CosmicQueryChildSelection selection,CancellationToken token)

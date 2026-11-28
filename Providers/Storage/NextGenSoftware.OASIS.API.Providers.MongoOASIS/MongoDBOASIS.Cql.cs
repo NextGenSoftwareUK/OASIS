@@ -64,8 +64,7 @@ public partial class MongoDBOASIS:ICosmicQueryStorageProvider,ICosmicJoinFetchSt
                 return CqlFailure("COSMIC_TRANSACTION_SCOPE_INVALID","The held native owner no longer matches this read policy or storage instance.");
             if(plan.Query.GraphOptions!=null)
             {
-                if(held!=null)throw new NotSupportedException("Held native transactions currently expose bounded flat reads without graph expansion.");
-                var graph=await repository.ExecuteNativeCqlGraphAsync(command,maximumResults,plan.Query.GraphOptions,cancellationToken,plan.Query.ReadAccess).ConfigureAwait(false);
+                var graph=await repository.ExecuteNativeCqlGraphAsync(command,maximumResults,plan.Query.GraphOptions,cancellationToken,plan.Query.ReadAccess,held?.Session,held?.Remaining()).ConfigureAwait(false);
                 graph.IsLoaded=!graph.IsError;
                 return graph;
             }

@@ -60,7 +60,8 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
         public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(CosmicQueryPlan<T> plan,
             int maximumResults=100,CancellationToken cancellationToken=default) where T:IHolon
         {
-            if(plan?.Query.ReadAccess==null||!plan.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+            if(plan?.Query.ReadAccess==null||!plan.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows
+                ||plan.Query.GraphOptions!=null&&plan.Query.GraphOptions.MaximumNodes>options.MaximumRows)
                 return CqlFailure("COSMIC_TRANSACTION_SCOPE_INVALID","The held MongoDB read changed its actor policy or bounds.");
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCqlRowsAsync(plan,maximumResults,cancellation.Token,held:this).ConfigureAwait(false);

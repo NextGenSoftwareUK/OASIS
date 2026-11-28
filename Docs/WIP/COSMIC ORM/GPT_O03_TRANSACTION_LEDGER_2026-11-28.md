@@ -208,3 +208,9 @@ Paired normal-set and held-session gates now observe held fixture/runner/workflo
 
 ### 2026-11-28 — native key and final-deletion acceptance
 Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/store) +46175056773(20compiler15native),WEB4/exactcleanup. All32artifact entries inspected in RAM. Staged save-to-delete, authoritative private parent preservation, provisional-key read-your-writes and foreign private-holder isolation verified3/3. Later ordinary-key/peer-combined20689ec3 and XML component bagsd58e952c still await exact gates; do not substitute source evidence. Main148/168 extension4/13, fullO03open. Next normal ownDev eligible18:48:36UTC.
+
+
+### 2026-11-28 — native graph read enrollment (qualification pending)
+- Coredc5bc322bf0040e51e5a163ca7bc3024167b5810 permits actor-bound held graph reads and charges every returned node plus its canonical non-navigation payload against transaction-wide budgets. Traversal storage is reused within each query, avoiding per-row traversal allocations. Existing native graph admission and child visibility remain unchanged.
+- Mongo graph expansion now borrows the captured SDK session and remaining deadline through the existing graph helper; Neo/SQLite already use the held transaction/repository. No ordinary-owner escape or commit.
+- Same native session journey adds private parent+child read-your-writes, cumulative node-budget refusal with no partial publication, rollback and outside absence;40groups57timings/5cleanup IDs/4committed operations per store. Exact held/paired/XML/WEB4 gates pending because Core also includes XML component bags. Main148/168 extension4/13; O03open.
