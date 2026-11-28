@@ -11658,3 +11658,12 @@ Cancelled owned manual duplicate46183250083 on2362944d; automatic exact-source X
 
 ### 2026-11-28 — command recovery and qualified rollout
 A Git/tool command timed out after evidence commitd22e9e4e was already pushed; reconstructed helpers using existing GitHub CLI/Python3.14 cache, no runtime/env/install/download created. Authentication restored only in RAM from existing private login. Owned alternate index LocalState/COSMIC/GptScopedSnapshot.index removed after snapshots; no active build outputs to clean. All inspected archives remain RAM-only and released; compact tracked receipts retained. Prepared0aec release published20:17:18; LocalState recovery pointers retained. Last free34.07GiB; no deleted-space claim or removal blockers.
+
+### 2026-11-28 21:47 UTC — stateless acceptance and backend continuation
+No local build/test/database/runtime/environment/worktree or artifact download. Inspected all52 entries of CI runs46192152732/46192152733/46192153360 in RAM; released archive buffers. Retain compact O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Scoped alternate Git index removed after each snapshot. No owned disposable path currently blocked from removal. Last measured free32.07GiB; do not attribute unrelated disk changes to reclaimed outputs. No Atlas/PIPER data touched.
+
+### 2026-11-28 22:03 UTC — O03 final native evidence and rollout
+All52 final d6ea1606 artifact entries inspected in RAM, archive buffers released; compact O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json retained. No local builds/databases/downloads/envs/worktrees or Atlas/PIPER calls. Scoped alternate index removed. Last measured free32.00GiB; no owned disposable output blocked from cleanup. Shared master cleanup history preserved by ff80d030 after evidence mirror; no source/credential/user data removed.
+
+### 2026-11-28 22:18 UTC — XML acceptance and cancelled duplicate cleanup
+All55 entries for697f03da joins inspected in RAM and archive buffers released; compact M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json retained. Superseded54471131 runs46195442850/46195442840/46195442852 cancelled; all6CI ownedMongo stop/absence steps succeeded. No local build/download/env/database/worktree or Atlas/PIPER operations; scoped index removed; free32.00GiB last measured. No blocked owned disposable path.

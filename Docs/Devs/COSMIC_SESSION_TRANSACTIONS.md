@@ -1,6 +1,6 @@
 # COSMIC session-held native transactions
 
-Status 28 November 2026: main149/168; O03 spanning-call transaction breadth is verified natively3/3. Source97608349/Core332e25db passed native46192152732 (12 cases;90 session groups per store), paired46192152733 (20 compiler/15 native), XML46192153360 (18 native/2 controls), actual WEB4 builds and exact cleanup. All52 artifact entries inspected. Prior plain-class source6833e861/Core5261dd39 deployed as Development93bed6e6, Railway2740443d SUCCESS. Latest stateless slice is feature-only; hosted data acceptance is separate.
+Status 28 November 2026: main149/168; O03 spanning-call transaction breadth is verified natively3/3. Source97608349/Core332e25db passed native46192152732 (12 cases;90 session groups per store), paired46192152733 (20 compiler/15 native), XML46192153360 (18 native/2 controls), actual WEB4 builds and exact cleanup. All52 artifact entries inspected. Prior plain-class source6833e861/Core5261dd39 deployed as Development93bed6e6, Railway2740443d SUCCESS. Final O03 source d6ea1606/Core7e7b82a6 passed all three gates and was published as Development790cce15 at22:02:08UTC; exact deployment is pending. Hosted data acceptance is separate.
 
 ## Session API and acknowledged state
 
