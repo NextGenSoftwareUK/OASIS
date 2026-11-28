@@ -265,3 +265,39 @@ Peer Development1bfc6888 published19:45UTC with qualified egg/signup and Core2c9
 
 ### 2026-11-28 — complete detached split acceptance
 Exactadf12514/Core4e passed46181667872/46181667825/46181672516:12native,20compiler15native,18XMLnative2controls,WEB4/exactcleanup;52artifact entries inspected. Shared detached split hydration and preserving tracked pending fields verified3/3,51groups75timings/store. Source not deployed. Synchronous split guard and nested component/peercombined b7700bf4 require their own gates; no acceptance substitution. Main148/168 fullO03open.
+
+
+### 2026-11-28 — detached database values for staged generated identities
+Core26599390 resolves GetDatabaseValuesAsync through the existing held caller-to-private identity map, so a generated identity can be read without publishing it to the caller. Same actor-bound captured SDK query/transaction is used; changed caller identities refused; detached result never accepts caller revision or replaces pending edits. Existing native journey adds1group/1read timing/no writes:54groups76timings8IDs8operations per store. Exact gates pending; fullO03open148/168. Peer egg/signupdb2 retained.
+
+
+### 2026-11-28 — held split model ownership (qualification pending)
+Core46d599e1 enrolls split fragment batches through separate captured native read operations after root read completion, with cumulative kernel row/byte budgets and caller cancellation. No nested semaphore or ordinary-provider escape. Staged root/fragment tracking never accepts provisional values; pending fragment state never becomes a clean root baseline. Added fragments already staged are deleted natively instead of detached. Begin now admits split models; root IDs must still be assigned, temporal split remains refused. Representative same journey adds first/second flush, detached/tracked read, postflush edit+commit and create-delete+rollback across root+fragment:60groups88timings12IDs10acknowledged operations/store total. Independent ownership review found only the corrected cancellation omission. Exact native/paired/XML/WEB4 gates required; fullO03open148/168. No shared DB/local environment/output.
+
+
+### 2026-11-28 — peer-combined exact native acceptance
+Sourceb7700bf4/Coredb2a passed held46183573844 (12native;53groups75timings),paired46183573837 (20compiler15native),XML46183589003 (18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52entries inspected with exact Root/Core and artifact hashes; buffers released. Peer1bfc egg/signup preserved. Receipt O03_XML_NESTED_COMBINED_ACCEPTANCE_2026-11-28.json. Eligible coordinated release>=20:15UTC; staged-value/held-split sources excluded. Main148/168 extension4/13 fullO03/M04open.
+
+
+### 2026-11-28 — staged generated database values accepted
+Exacta4f09f93/Core26599390 passed held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52artifact entries inspected and buffers released; receipt O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Detached private ID read preserves unpublished caller ID/revision/local edit on all3stores. Eligible next normal20:15UTC batch; newerheldsplit753756b1/Core46 remains excludedpending. Main148/168 fullO03open.
+
+
+### 2026-11-28 — held split native proof-bound correction
+Native46184630267 passed9existingcases but3new split journeys failed native admission: fragment input had a membership constraint and output cap but no explicit Take, so compiler proof capacity retained a wider limit than held transaction admission. Core5dc18a36 adds Take(batch.Length) to the canonical query; no actor/transaction bounds loosened or alternate read owner. Exact changed held/paired/XML gates required; prior unqualified753excluded from release. Main148/168 fullO03open.
+
+
+### 2026-11-28 — coordinated Development publication
+Published0aec884d/Core26599390 at20:17:18UTC, exact runtime match to qualifieda4f09f93,0deletions,peer1bfc egg/signup preserved. CoreDevelopment fast-forwarded from2c9547f6 to qualified265. Railwaydd6725a3 QUEUED exactparent; live acceptance pending. Held-splitf5/Core5dc excludedpending. Next normal ownpublication>=20:47:18UTC plus peercoordination. Main148/168 fullO03/M04open.
+
+
+### 2026-11-28 — private generated-parent enrollment (qualification pending)
+Core946421f3 binds captured parent references to allocated private plan nodes before authorization. Earlier-flush parents resolve through the same held caller/native identity map. No caller ID/reference publication before commit; explicit Guid/reference conflicts refused. Private continuations retain navigation intent. Effective remapped mixed reference/ID parent graphs validated under same authority owner before dispatch,256depth, no extra ancestry reads for ordinary non-remapped writes. Representative same native journey adds child-before-parent staging, earlier-flush parent attach, commit, rollback, pure/mixed cycle refusal and explicit conflict refusal:67groups103timings18IDs12acknowledged operations/store total. Independent review fixed mixed-cycle gap; exact native/paired/XML/WEB4 required. Main148/168 fullO03open; no shared database or local build/env/output.
+
+
+### 2026-11-28 — correct held split fixture read admission
+Run46185675460 still failed at first root read line286, before fragment hydration. Exact call requested defaultmaximumResults100 from a transaction configuredmaximumRows64; native rejection was correct. Previous fragment-only diagnosis did not explain that root call. Fixture now declares rootTake2 and maximumResults2 for both detached/tracked calls. Core fragmentTake remains a valid explicit query bound; no SDK guard, timeout or limit loosened. Superseded known-invalid sourceacda gates cancelled with CI-owned cleanup. New exact67group103timing gates required; main148/168 fullO03open.
+
+
+### 2026-11-28 — exact deployment success and peer reconciliation
+Railwaydd6725a3 SUCCESS exact0aec884d/Core265. Peer1fd90cbd20:22UTC retains identical API runtime/Core and updates provider matrix docs/script; all5files preserved here without replaying accepted tests. Current42181bcd/Core946 native67group103timing gates46186859022/46186859051/46186884846 pending; source remains excluded until qualified. Next normal globalslot>=20:52:49UTC. No shared DB/local environments or new David actions; main148/168.
