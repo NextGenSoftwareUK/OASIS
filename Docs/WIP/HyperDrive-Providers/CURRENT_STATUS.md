@@ -266,3 +266,11 @@ Aura46201086113 compiles and async26/26plusprovider-key round trip pass, but ext
 
 
 Aura diagnostic46201571647 confirms exactly1CosmicMigrationRecordGate node with onlyHolonId/Format after async26/26. Immutable canonical MigrationFenceSchema.cs/NeoHolonMigrationFence.cs require the exact cosmic-migration-record-gate-schema-v1 marker with integerFormat1; deleting it would break CQL admission. Corrected independent acceptance to zero application/version/unknown nodes and relationships plus exactly this validated marker. Both Driver and separate HTTP query validate its exact identity/label/field count/format; no blanket label exclusion or metadata deletion. Original failed test was overbroad, not a canonical provider defect; canonical/CQL code stays untouched. Artifact15285693913 SHA256 32bc99e38adf0bffe65a5021619ab6eeb6f5f9ddb8011d62edabf44738d62687 retains aggregate diagnosis and all5owned cleanup conditions true. No accepted provider rerun, new owner action or shared graph/data access.
+
+## 2026-11-28 — Zilliz native adapter repair in progress
+
+Claimed by gpt-hyperdrive on work/gpt-zilliz-native. Replaced the stale REST storage implementation with the maintained Milvus protocol contracts, specialized for Zilliz identity: canonical StoredRecordJson, explicit provisioned-schema validation, acknowledged native writes, graph/soft-delete behavior and real errors. Canonical Milvus/CQL sources are unchanged. A fresh first-party Milvus container checks the actual shipping Zilliz constructor, 26 sync + 26 async and two storage-key round trips. Hosted Zilliz Cloud/TLS/IAM/retained-data and other interface acceptance remain separate; baseline stays 127/163 until CI evidence is accepted.
+
+All runtime/container/cache/build outputs are owned disposable CI resources, with an always-run exact cleanup assertion. No local environment/download/build/database/output is created. Shared Atlas calls: zero; protected deliveries 535/543 untouched; no DNA or deployed workers changed.
+
+Protocol sources: https://docs.zilliz.com/reference/restful/describe-collection-v2 and https://docs.zilliz.com/docs/connect-to-clusters .

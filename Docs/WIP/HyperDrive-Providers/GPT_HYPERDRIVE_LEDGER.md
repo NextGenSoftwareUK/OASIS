@@ -449,3 +449,11 @@ Native storage/specialized project baseline127/163within238tracked projects(75no
 ## 28 November — verified Aura/evidence integration
 
 This scoped batch follows Development717f7fcc and preserves its current COSMIC/Coreb85c6c9c graph. Aura shipping wrapper and native runner/test source match accepted76589b62/CI46202018213; no canonical Neo4j/CQL source change. Original manifest/7Dockerfile/gitlink validation and original pin-sync check passed; six new native evidence hashes match registry entries,95native reports total. No old backend suite replay. Baseline127/163, registry95/127, retained reconciliation38/70(32missing), OPORTAL23/23selected new flows; broader/hosted/global gates remain separate.
+
+## 2026-11-28 — Zilliz native adapter repair in progress
+
+Claimed by gpt-hyperdrive on work/gpt-zilliz-native. Replaced the stale REST storage implementation with the maintained Milvus protocol contracts, specialized for Zilliz identity: canonical StoredRecordJson, explicit provisioned-schema validation, acknowledged native writes, graph/soft-delete behavior and real errors. Canonical Milvus/CQL sources are unchanged. A fresh first-party Milvus container checks the actual shipping Zilliz constructor, 26 sync + 26 async and two storage-key round trips. Hosted Zilliz Cloud/TLS/IAM/retained-data and other interface acceptance remain separate; baseline stays 127/163 until CI evidence is accepted.
+
+All runtime/container/cache/build outputs are owned disposable CI resources, with an always-run exact cleanup assertion. No local environment/download/build/database/output is created. Shared Atlas calls: zero; protected deliveries 535/543 untouched; no DNA or deployed workers changed.
+
+Protocol sources: https://docs.zilliz.com/reference/restful/describe-collection-v2 and https://docs.zilliz.com/docs/connect-to-clusters .
