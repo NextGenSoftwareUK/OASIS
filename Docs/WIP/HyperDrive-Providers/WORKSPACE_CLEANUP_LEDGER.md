@@ -3266,3 +3266,37 @@ Egg source remains separate/unaccepted: image46173645391passed, first46174649594
 Developmentf6c9571691631c5972237522ffb1fef6e879b03c published/remote ref verified at18:16:43UTC. Scoped qualified wallet read-error controller and combined record/dashboard/API Health controls delivered; peer e3f949b3/Corec6bf8c48and paired manifest preserved. No native egg code/dependency bump included. Source delivery is not current hosted whole-graph/loaded-DNA acceptance. Normal cadence preserved after peer17:45:45UTC integration. Portal devf90c7a47contains updated16/16representative screen/cleanup docs; product frontendd81b1cf7was already qualified.
 
 Egg retry46174982431stopped at owned native setup; no browser acceptance. Native receipt framing is now explicit, distinct from provider diagnostics; sanitized fixed-stage diagnostics only. Retry46175525074dispatched with recent rootqueue16under20cap, same exact effff10f/imageb055efa0and failed new group only. No accepted native/browser suite replay, local install/output, shared Atlas call or new owner action.
+
+
+### 2026-11-28 — breadth continuation: Eggs and Competition
+
+Qualified wallet/API Health source deliveredDevelopmentf6c95716; no egg source included. Egg imageeffff10f/Core6185a531/digestb055efa0compiled. First46174649594stopped at private fixture reader visibility; public GetAllSettingsAsync fixed. Second46174982431reached setup but fixture lacked local API/owner variables; corrected scope9a4ce111and explicit native proof framing. Failed receipts15275003995(4195B/SHA483e8221bce3d3945d61e8df700d59fc4465df0a40ddbdd7c3a3b0b73b3f2411) and15275068488(5208B/SHA337d1ff672f00a3c71b83e8773d858c23a96f72bcb483efeb7243c6c47638790) both all5Startup cleanup flags true/package container absent, inspected only in RAM. Superseded46175525074cancelled before native startup/browser prepare/image inspection; owned browser-cache cleanup success, no native cleanup receipt claimed. Corrected new journey46176276540running; no native egg acceptance credit.
+
+Competition claim owns only UI/real native breadth, no CQL/provider implementation. Portalacfbbfce fixes real header failures being silently swallowed, filter/manual summary reload and current-view reply ownership; active rank/tournament tabs avoid duplicate summary requests. New real frozen-entry-point46176489747prepares earned score, actual Wizard tournament publication/UI registration/readback and normal close using prior accepted package receipt, not a rerun of empty catalogue. No acceptance yet. Root controls07ec5dd9preserve current shipping Corec6/manifest; frozen qualification source/image scope recorded separately.
+
+Recent queue6under20checked before new dispatch. No local package/runtime/download/environment/build/test/database/results, shared Atlas calls, protected535/543change, source/deployed DNA or worker change, owner action or accepted native suite replay. Temporary indexes/merge files removed immediately.
+
+
+### 2026-11-28 — native populated egg collection accepted
+
+CI46176813187passed1/1on Rooteffff10f/Core6185a531/imageb055efa0/portaldevd81b1cf7. Actual discovery persisted, collectible native hatch refused EGG_NOT_HATCHABLE, native manager saved eligible owned record, UI hatch saved once, independent fresh native readback matched, My/All populated tabs, deliberately invalid disposable collection returned real API/UI errors with legacy test-data flag and normal close. Selected representative cohort17/17; full Eggs/OPORTAL not accepted, quest/leaderboard process-only storage remains engineering work.
+
+Artifact15275792220(6068B/SHA6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649) inspected in RAM: all5Startup cleanup flags true, APIexit0/package container absent. Third failed fixture boundary15276031185(5237B/SHA03373b15026702e8653ca6cd30d72358c9c0ff2fc0e6954283039c3b772f257d) also all5cleanup flags true; corrected only single owned UI hatch allowlist/cap. Superseded46175525074cancelled before Startup/browser prepare/image inspection; owned browser-cache removal succeeded, no native receipt claimed. No local runtime/download/environment/build/database/results.
+
+CoreDevelopment6185a531published/remote verified, exact9-line descendant of peerc6bf8c48. Roota2917f28stages paired gitlink/manifest, controller and controls on peer238e10c9without touching peer CQL sources. Next normal Development batch pending; no parent/deployed native egg credit yet. Competition portalacfbbfce/root00ab7c94and native46177145208pending. No provider/accepted UI replay, shared Atlas operation, shipping DNA/worker/535/543change or David action.
+
+
+### 2026-11-28 — qualified Eggs and Competition batch
+
+Representative new cohort18/18; provider123/163within238projects and source inventory45/45unchanged, full OPORTAL/HyperDrive gates remain open. Native Eggs46176813187 1/1covers discovery, true capability rejection before mutation, actual UI hatch/native independent readback, My/All and explicit corrupt-read error. Competition46177145208 1/1covers real earned Yearly rank, Wizard publication/UI registration/independent membership, selected filter/manual headers and no duplicate tournament refresh, normal close. Actor role/frozen WEB4/WEB5 scope retained, no ordinary-role or current whole-graph/hosted claim.
+
+Portal dev5309f282delivered qualified Competition JS/cache key and current acceptance docs. This Root batch preserves peer238e10c9and its CQL source, pairs Core6185a531with manifest, and combines unchanged accepted cases through explicit list/fixture-ownership merge resolution. Combined JS/Python/YAML parsed; original manifest/seven-Dockerfile validation applies. No accepted native/browser/provider replay for merge. Core is a9-line descendant of peerc6bf8c48; no unrelated dependency bump.
+
+Compact accepted receipts15275792220(6068B/SHA6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649) and15275949217(3497B/SHA47cd5382847e9208fc825b9bf62d852355d34d69c5628cb39bc20c59c84354fe) inspected only in RAM; both all5Startup cleanup flags true, APIexit0and WEB5exit0where used. Compiler/publish/browser/cache/TLS outputs removed. Existing failed receipt hashes/cleanup and pre-startup cancellation preserved separately. No local install/runtime/download/environment/build/test/database/results, Atlas/PIPER operations,535/543/DNA/worker changes or new owner actions. Durable egg quests/leaderboard remain open engineering work.
+
+
+### 2026-11-28 — combined source delivery observed
+
+Root Development63c5137c3e679d6dce23042f4a5c60fba2bc715c/pairedCore6185a531published and remote verified18:50:38UTC, preserving peer238e10c9. Portal dev5309f282delivers qualified Competition UI. Original manifest sync --check-ref and seven-Dockerfile --require-gitlinks checks passed against exact candidate; accepted wallet controller remains byte-identical. No current whole-graph/hosted/loaded-settings acceptance claimed.
+
+First Competition topology failure artifact15276430418(2314B/SHA4b29c47b4ef8678a219cd744f5fd3a68d38afb4932cadaffb7697500b899a287) inspected in RAM; all5Startup cleanup flags true. Accepted artifacts and earlier failed receipts retained compactly; no local package/runtime/download/environment/build/database/results, shared backend,535/543or DNA/worker change. Durability gap in egg quests/leaderboard is next engineering work, no David action required.
