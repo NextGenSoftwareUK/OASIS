@@ -228,3 +228,7 @@ PeerDevelopment63c5137c/Core6185a531 published18:49UTC from accepted native Egg4
 
 ### 2026-11-28 — preserve omitted peer documentation before integration
 Integration diff identified3peer record evidence documents absent from the feature snapshot; no runtime source differed unexpectedly. Restored all3from peer63c5137c and exclude every deletion from this no-delete feature integration. Development copies were never deleted or overwritten. Complete3a22c244/Corea784 acceptance52entries retained. Temporal4c03a08c still pending/excluded from release. Main148/168.
+
+
+### 2026-11-28 — handoff and exact source boundary
+Accepted3a22c244/Corea784:52entries/held12/paired20+15/XML18+2/WEB4/cleanup. Ready scoped candidateedc68d6e retains all peer files and excludes temporal4c03a08c/Core75. Active exact temporal gates46179988176/46179988198/46179991724. No new owner action, local outputs or shared DB calls. Main148/168 extension4/13; O03/M04open.
