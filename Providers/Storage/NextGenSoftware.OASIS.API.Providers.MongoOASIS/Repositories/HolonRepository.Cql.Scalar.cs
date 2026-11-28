@@ -9,30 +9,35 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 public partial class HolonRepository
 {
-    internal Task<long> ExecuteNativeCqlCountAsync(MongoCqlScalarCommand command, CancellationToken cancellationToken)
-        => ExecuteNativeCqlScalarAsync(command, ReadNativeCqlCount, 0L, cancellationToken);
+    internal Task<long> ExecuteNativeCqlCountAsync(MongoCqlScalarCommand command, CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
+        => ExecuteNativeCqlScalarAsync(command, ReadNativeCqlCount, 0L, cancellationToken,held,duration);
 
     private async Task<TValue> ExecuteNativeCqlScalarAsync<TValue>(MongoCqlScalarCommand command,
-        Func<BsonDocument, TValue> decode, TValue empty, CancellationToken cancellationToken)
+        Func<BsonDocument, TValue> decode, TValue empty, CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (command.IsEmpty && !command.RequiresMembership && !command.HasTraversalEnvelope) return empty;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var maximumDuration=duration??TimeSpan.FromSeconds(30);
+        if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(maximumDuration);
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
             deadline.Token.ThrowIfCancellationRequested();
-            var remaining = TimeSpan.FromSeconds(30) - elapsed.Elapsed;
+            var remaining = maximumDuration - elapsed.Elapsed;
             if (remaining <= TimeSpan.Zero) throw new MongoCqlGraphTimeoutException();
             return new AggregateOptions { Collation = Collation.Simple, MaxTime = TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)),
                 BatchSize = 1, AllowDiskUse = false };
         }
         try
         {
-            using var session = command.RequiresSnapshot
+            using var ownedSession = held==null&&command.RequiresSnapshot
                 ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
                 : null;
+            var session=held??ownedSession;
             if (command.EntityComposition != null)
                 await ValidateNativeEntityStagesAsync(command.EntityComposition,session,Options,deadline.Token).ConfigureAwait(false);
             if (command.RequiresMembership)

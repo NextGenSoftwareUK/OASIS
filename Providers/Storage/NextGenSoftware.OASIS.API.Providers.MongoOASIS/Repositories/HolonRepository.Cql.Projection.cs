@@ -14,38 +14,43 @@ public partial class HolonRepository
 {
     internal Task<IReadOnlyList<CosmicProjectionRow>> ExecuteNativeCqlProjectionAsync(MongoCqlProjectionCommand command,
         IReadOnlyList<CosmicProjectionColumn> columns, int maximumResults, int maximumPayloadBytes, CancellationToken cancellationToken,
-        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null)
+        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
         => ExecuteNativeCqlSelectedRowsAsync(command, maximumResults, maximumPayloadBytes,
-            document => ReadNativeCqlProjectionRow(document, columns), cancellationToken,selectedContinuation);
+            document => ReadNativeCqlProjectionRow(document, columns), cancellationToken,selectedContinuation,held,duration);
 
     internal Task<IReadOnlyList<CosmicGroupedRow>> ExecuteNativeCqlGroupedAsync<T, TKey, TResult>(MongoCqlProjectionCommand command,
         CosmicGroupedSelection<T, TKey, TResult> query, int maximumGroups, int maximumPayloadBytes,
-        CancellationToken cancellationToken) where T : Core.Interfaces.IHolon
+        CancellationToken cancellationToken,IClientSessionHandle held=null,TimeSpan? duration=null) where T : Core.Interfaces.IHolon
         => ExecuteNativeCqlSelectedRowsAsync(command, maximumGroups, maximumPayloadBytes,
-            document => ReadNativeCqlGrouped(document, query), cancellationToken);
+            document => ReadNativeCqlGrouped(document, query), cancellationToken,held:held,duration:duration);
 
     private async Task<IReadOnlyList<TRow>> ExecuteNativeCqlSelectedRowsAsync<TRow>(MongoCqlProjectionCommand command,
         int maximumResults, int maximumPayloadBytes, Func<BsonDocument, TRow> decode, CancellationToken cancellationToken,
-        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<TRow>,CancellationToken,Task> selectedContinuation=null)
+        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<TRow>,CancellationToken,Task> selectedContinuation=null,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (command.IsEmpty && !command.RequiresMembership && !command.HasTraversalEnvelope && command.EntityComposition==null) return Array.Empty<TRow>();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var maximumDuration=duration??TimeSpan.FromSeconds(30);
+        if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(maximumDuration);
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
             deadline.Token.ThrowIfCancellationRequested();
-            var remaining = TimeSpan.FromSeconds(30) - elapsed.Elapsed;
+            var remaining = maximumDuration - elapsed.Elapsed;
             if (remaining <= TimeSpan.Zero) throw new MongoCqlGraphTimeoutException();
             return new AggregateOptions { Collation = Collation.Simple, AllowDiskUse = false, BatchSize = 1,
                 MaxTime = TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)) };
         }
         try
         {
-            using var session = command.RequiresSnapshot
+            using var ownedSession = held==null&&command.RequiresSnapshot
                 ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
                 : null;
+            var session=held??ownedSession;
             var rows=await ReadNativeCqlSelectedRowsWithinOwnerAsync(command,maximumResults,maximumPayloadBytes,decode,session,Options,deadline.Token).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
             if(selectedContinuation!=null)

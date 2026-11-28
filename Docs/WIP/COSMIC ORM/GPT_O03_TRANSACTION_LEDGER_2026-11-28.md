@@ -98,3 +98,55 @@ Retained the original caller lease/publication owner while advancing its private
 ### 2026-11-28 — retained lowered recipes and selected caller publication
 
 Read-only review found typed set selection can lower to a fresh constant. Added explicit registration of its admitted original Queryable recipe, recursively rebuilt through native providers without capturing the old adapter. Representative native typed Union/Select recipe is rebuilt and executed outside the held scope; unsupported held set capabilities remain refused. Existing complete native acknowledgement validation now permits publishing only selected original callers, leaving private shadow tracking unaccepted. Owned-preparation11groups/store,11timings,2IDs,2committed mutations; native qualification pending. No fullO03 credit; main148/168.
+
+
+### 2026-11-28 — public session row-workflow integration
+
+Core380b6bf0 adds session Begin/Commit/Rollback/asyncDispose, private multi-flush preparation/revisions/publication, execution-time LINQ/future/terminal binding, and actor-bound navigation. Unsupported held SPIs fail explicitly; no ordinary-provider escape. Shared notification acknowledgement now retains postflush dirty notifications; non-generic query construction shares typed native dispatch. New native journey per store covers two flushes, pre-created future, tracking identity without acceptance, postflush edit, commit callbacks, auto-flush existing+new rollback and foreign refusal (9groups/14timings/2IDs/2committed writes). Full12case cohort and paired CQL pending. Main148/168; no fullO03 credit. No endpoint/browser engine or DNA change, no local build/database/install/worktree/archives or shared Atlas/PIPER calls.
+
+
+2026-11-28 16:30UTC: published verified4ce67472/Core7a688c64 asDevelopment9bde4c34;29artifact entries inspected from46163529945/46163529944, WEB4/cleanup passed. Preserved peer54b4f0c0 docs. Public Core380b6bf0/Root897371cd remains excluded pending12case46165420317/paired46165420285. Main148/168; next normal ownDevbatch>=17:00:53UTC.
+
+
+### 2026-11-28 — native held cardinality breadth
+
+Public row session Core380b6bf0/Root897371cd passed native12case46165420317, actual WEB4 build and exact cleanup;14artifact entries inspected, receipt retained. Paired46165420285 still running, no fullO03 credit. Extended Mongo/SQLite/Neo held commands with explicit cardinality-only scalar capabilities. Mongo shares its scalar reducer with an optional captured SDK session and remaining server deadline; SQLite reuses its already enlisted repository/connection; Neo shares one decoder on either the held transaction or ordinary read owner. No selected-numeric capability is advertised, no new owner is opened and no commit occurs while held. Public journey now verifies async Count/Any/All and sync Count see the private create (10groups/18timings/store, same2IDs/2committed writes). Qualification pending; main148/168.
+
+
+### 2026-11-28 — public row accepted, selected scalar breadth
+
+Public row897371cd/Core380b6bf0 accepted46165420317(native12) plus46165420285(20compiler/15native), actual WEB4/exactcleanup;32entries inspected in RAM. Native session timing maps retained: representative flushes5–32ms, commit2–8ms (CI observations, not hosted benchmarks). Full O03 remains open. Extended the same held scalar owners to existing full native Min/Max/Sum/Average codecs; Mongo numeric/checked/extremum reducers now pass captured session/deadline into the common aggregate owner. SQLite uses its unchanged enlisted scalar repository and Neo the shared held decoder. Added representative selected asyncSum/syncMin on the private record (public journey11groups/20timings/store, unchanged2IDs/2committed writes). No new SDK installs, owner, implicit commit or browser engine. Qualification pending; main148/168.
+
+
+### 2026-11-28 — projection/group/element read breadth and peer integration
+
+Integrated peer wallet Coreeba66eba without overlap; mergedCoree04d0b45 preserves both wallet and public-session changes. Core2f7b57ee additionally permits reconstruction of an already registered constant root without trying to re-enroll it. The17:00Dev attempt was safely rejected by concurrent Core advancement; no force push or unqualified Root deployment occurred. Last ownDev remains9bde4c34 at16:30UTC.
+
+Mongo and Neo projection/group compilers and decoders now accept the captured native owner, while SQLite uses its existing enlisted repository. Mongo projection/group reducers share the same optional SDK session/deadline; Neo held branches do not commit/rollback the outer transaction. Public native journey adds a private typed projection, grouped count and tracked First terminal after pre-created root reconstruction (14groups/23timings/store,2IDs/2committed writes). CombinedCore/SDK and paired qualification pending; main148/168 and fullO03 still open for set/join/composed read and held write/model families.
+
+
+2026-11-28: full held scalar401f0d5d/Core380 accepted46167523996(native12) plus46167523860(20compiler/15native),32artifact entries inspected in RAM, WEB4 and exactcleanup passed. Public journey11groups/20timings/store including Count/Any/All/syncCount/selectedSum/Min; session timing maps retained. Combined peer/projection/group source3e2ba0b4/Core2f7b57ee still qualifying. FullO03 remains open; main148/168.
+
+
+### 2026-11-28 — native entity set/join breadth
+
+Held SDK commands now enroll native entity sets and joins, binding both join policies to the captured actor and retaining output/deadline bounds. Mongo joins propagate the held session through source/proof/pair reads; SQLite retains its enlisted connection; Neo shares its decoder without committing the outer owner.
+
+Root cause found: MongoDB forbids $unionWith in transactions (https://www.mongodb.com/docs/manual/reference/operator/aggregation/unionwith/). Replaced that operator in the single shared set compiler with a constant seed and same-collection native lookups, preserving occurrence ordering, identity reduction and protected input validation; no transaction-specific fallback compiler. Empty physical collection means both source operands are empty. Required paired native set regression remains a release gate.
+
+Public journey adds private entity Union and self-Join before commit (16groups/25timings/store, unchanged2IDs/2committed writes). Combined exact-source/native12/paired qualification pending; fullO03 and main148/168 unchanged. No live database or local build/env/database/install/worktree/archive operation.
+
+
+2026-11-28:3e2ba0b4 native12 tests all passed (zero failures/skips), but46169039107 failed the report checker before its WEB4 build: a broad scripted counter edit changed unchanged owned-preparation expectation11 to14. Current set/join runner inherited16 there. Corrected only that report section back to11; new public-session expectation stays16/25timings. This is an agent-owned qualification-script error; no runtime/PIPER data changed, no fullO03 credit and no unverified Dev promotion. Latest combined cohort must qualify.
+
+
+### 2026-11-28 — composed entity/set read breadth
+
+Extended captured owners to post-page entity stages, entity count, composed entity selection, entity-set count and set selection. Mongo count helpers propagate the explicit session and remaining deadline; SQLite uses its enlisted repository; Neo count-only row execution retains complete outcome flags. Both selection and source policies remain bound to the actor. Public native journey now21groups/30timings/store on the same2owned IDs and2committed mutations. Report expectations were edited only inside the session section (kernel11/preparation11/session21); no broad numeric replacement. Exact native/paired gates pending. Main148/168, fullO03 open.
+
+
+2026-11-28: fba5c253 native46169824447 found a real shared join rebinding failure on all3 stores: native eager admission rewrites Join to SelectMany, but the binding registry retained rewritten constants only. Source binding now records every non-identical lowered expression, preserving original Join recipe and rebuilding both inputs through the held owner. Corec6bf8c48 fixes the binding layer; no provider fallback or changed native access policy. New exact21group/30timing cohort must qualify. Previous failures remain recorded; no fullO03 or live acceptance claimed.
+
+
+### 2026-11-28 — composed held reads accepted
+ExactRootdf6eec93/Corec6bf8c48 passed native46171225889(12cases; session21groups/30timings per store) and paired46171049588(20compiler/15native), both WEB4 builds/exactcleanup. All32artifact entries inspected in RAM; compact receipt retained. Public scalar/projection/group/set/join/composed entity read paths accepted3/3 native stores; O03 stillopen148/168. Peer72da6789 contains separate portal fixture/workflow/evidence changes preserved unchanged. Selected25/29group feature batches excluded from this verified Development publication.

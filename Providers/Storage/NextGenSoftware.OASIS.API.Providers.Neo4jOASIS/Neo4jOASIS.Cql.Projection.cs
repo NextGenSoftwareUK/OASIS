@@ -45,7 +45,7 @@ public partial class Neo4jOASIS : ICosmicQueryEntityProjectionStorageProvider,IC
         CosmicProjectionPlan<T,TResult> plan,int maximumResults,int maximumPayloadBytes,CancellationToken cancellationToken,
         CosmicEntityProjectionPlan<T,TResult> entityProjection=null,
         CosmicSetProjectionPlan<T,TResult> setProjection=null,
-        Func<IAsyncTransaction,NeoCqlReadBudget,IReadOnlyList<CosmicProjectionRow>,IReadOnlyList<object>,Task> selectedContinuation=null) where T:IHolon
+        Func<IAsyncTransaction,NeoCqlReadBudget,IReadOnlyList<CosmicProjectionRow>,IReadOnlyList<object>,Task> selectedContinuation=null,NeoHeldTransactionCommands held=null) where T:IHolon
     {
         NeoCqlReadBudget readBudget = null;
         try
@@ -123,46 +123,55 @@ public partial class Neo4jOASIS : ICosmicQueryEntityProjectionStorageProvider,IC
                     projection:plan.Query.Columns,maximumProjectionBytes:maximumPayloadBytes);
             using var budget = readBudget = new NeoCqlReadBudget(maximumPayloadBytes, cancellationToken);
             budget.Check();
+            async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            {
+                budget.Check();
+                var cursor = await readTransaction.RunAsync(query, translator.Parameters).ConfigureAwait(false);
+                var rows = new List<CosmicProjectionRow>();
+                var nativeRows=selectedContinuation==null?null:new List<object>();
+                var entityOptions=entityProjection?.Source.Options??(setProjection==null?null:
+                    new CosmicEntityCompositionOptions(Math.Max(setProjection.Source.Options.MaximumLeftInputRows,
+                        setProjection.Source.Options.MaximumRightInputRows),setProjection.Source.Options.MaximumInputPayloadBytes));
+                var inputProof=entityOptions==null?null:new NeoCqlEntityInputProof(entityOptions,
+                    setProjection==null?null:checked((int)setProjection.Source.MaximumLeafRows));
+                while (true)
+                {
+                    budget.Check();
+                    if (!await cursor.FetchAsync().ConfigureAwait(false)) break;
+                    budget.Check();
+                    var record = cursor.Current;
+                    if (record["traversalCycle"].As<bool>()) throw new InvalidDataException("Projection traversal encountered a cycle.");
+                    if (record["traversalLimit"].As<bool>()) throw new NeoCqlLimitException("Projection traversal exceeds its visited-node budget.");
+                    if (!record["valid"].As<bool>()) throw new InvalidDataException("Projection ownership or membership is invalid.");
+                    if(inputProof!=null && record["entityInput"].As<bool>()){inputProof.Observe(record);continue;}
+                    if (record["payloadLimit"].As<bool>()) throw new NeoCqlLimitException("Projection row exceeds its native payload bound.");
+                    if (rows.Count >= maximumResults) throw new NeoCqlLimitException("Projection exceeds its result-count budget.");
+                    if (record["cells"] is not IReadOnlyList<object> native) throw new InvalidDataException("Projection cell buffer is invalid.");
+                    var row = ReadNativeProjectionRow(native, plan.Query.Columns);
+                    budget.ReserveProjection(row.Values);
+                    rows.Add(row);
+                    nativeRows?.Add(new Dictionary<string,object>{{"values",native}});
+                }
+                budget.Check();
+                if(selectedContinuation!=null)
+                {
+                    if(setProjection==null)throw new InvalidDataException("Selected set continuation requires its admitted native set read owner.");
+                    await selectedContinuation(readTransaction,budget,rows.AsReadOnly(),nativeRows.AsReadOnly()).ConfigureAwait(false);
+                    budget.Check();
+                }
+                return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows.AsReadOnly()) { IsLoaded = true };
+            }
+            if(held!=null)
+            {
+                if(!ReferenceEquals(_driver,held.Driver))return ProjectionCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
+                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+            }
             await using var readOwner = await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session = readOwner.Driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var cursor = await transaction.RunAsync(query, translator.Parameters).ConfigureAwait(false);
-            var rows = new List<CosmicProjectionRow>();
-            var nativeRows=selectedContinuation==null?null:new List<object>();
-            var entityOptions=entityProjection?.Source.Options??(setProjection==null?null:
-                new CosmicEntityCompositionOptions(Math.Max(setProjection.Source.Options.MaximumLeftInputRows,
-                    setProjection.Source.Options.MaximumRightInputRows),setProjection.Source.Options.MaximumInputPayloadBytes));
-            var inputProof=entityOptions==null?null:new NeoCqlEntityInputProof(entityOptions,
-                setProjection==null?null:checked((int)setProjection.Source.MaximumLeafRows));
-            while (true)
-            {
-                budget.Check();
-                if (!await cursor.FetchAsync().ConfigureAwait(false)) break;
-                budget.Check();
-                var record = cursor.Current;
-                if (record["traversalCycle"].As<bool>()) throw new InvalidDataException("Projection traversal encountered a cycle.");
-                if (record["traversalLimit"].As<bool>()) throw new NeoCqlLimitException("Projection traversal exceeds its visited-node budget.");
-                if (!record["valid"].As<bool>()) throw new InvalidDataException("Projection ownership or membership is invalid.");
-                if(inputProof!=null && record["entityInput"].As<bool>()){inputProof.Observe(record);continue;}
-                if (record["payloadLimit"].As<bool>()) throw new NeoCqlLimitException("Projection row exceeds its native payload bound.");
-                if (rows.Count >= maximumResults) throw new NeoCqlLimitException("Projection exceeds its result-count budget.");
-                if (record["cells"] is not IReadOnlyList<object> native) throw new InvalidDataException("Projection cell buffer is invalid.");
-                var row = ReadNativeProjectionRow(native, plan.Query.Columns);
-                budget.ReserveProjection(row.Values);
-                rows.Add(row);
-                nativeRows?.Add(new Dictionary<string,object>{{"values",native}});
-            }
-            budget.Check();
-            if(selectedContinuation!=null)
-            {
-                if(setProjection==null)throw new InvalidDataException("Selected set continuation requires its admitted native set read owner.");
-                await selectedContinuation(transaction,budget,rows.AsReadOnly(),nativeRows.AsReadOnly()).ConfigureAwait(false);
-                budget.Check();
-            }
-            await transaction.CommitAsync().ConfigureAwait(false);
-            budget.Check();
-            return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows.AsReadOnly()) { IsLoaded = true };
+            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            await transaction.CommitAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch (Exception cause) when (cancellationToken.IsCancellationRequested)
         { return ProjectionCqlFailure("CQL_QUERY_CANCELLED", "Neo4j CQL read was cancelled.", cause); }

@@ -1,0 +1,118 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
+namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
+public sealed partial class CqlV1Web4NativeTests
+{
+    [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
+    public Task NativeHeldSessionDefersPublicationAcrossFlushesAndEnlistsQueries(string providerName)
+        =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyHeldSession,
+            nativeJourneySuffix:"-held-session-native.json");
+    private static async Task<NativeFixtureJourneyProof> VerifyHeldSession(IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
+    {
+        var adapter=(ICosmicQueryStorageProvider)provider;var authority=adapter.QueryProviderType;
+        var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
+            StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
+        var registry=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoReplicationEnabled=false,IsAutoLoadBalanceEnabled=false};
+        var manager=new HolonManager(provider,dna,registry);var actor=Guid.NewGuid();var access=CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
+        async Task<TValue> Timed<TValue>(string name,Func<Task<TValue>> action)
+        {var watch=System.Diagnostics.Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,watch.ElapsedMilliseconds);}}
+        async Task<IReadOnlyList<Holon>> Outside(Guid id)
+        {
+            var query=CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result).WithReadAccess(access).Result.Where(row=>row.Id==id).Result.Take(2).Result;
+            var read=await CosmicLinq.Create(manager,adapter,query,2).Result.ToCosmicListAsync();
+            Assert.IsFalse(read.IsError,read.Message+read.Exception);return read.Result;
+        }
+        await using var session=CosmicSession.Create(manager,adapter,access).Result;
+        Assert.IsFalse(session.SetChangeTrackingStrategy(CosmicChangeTrackingStrategy.ChangedNotifications).IsError);
+        var before=0;var after=0;
+        Assert.IsFalse(session.SetLifecycle(new CosmicSessionLifecycle((context,token)=>
+        {Assert.IsFalse(context.IsCommitted);before++;return Task.FromResult(new OASISResult<bool>(true));},context=>
+        {Assert.IsTrue(context.IsCommitted);after++;return Task.FromResult(new OASISResult<bool>(true));})).IsError);
+        string name="session-first";
+        var rootQuery=session.Linq<Holon>(CosmicQueryTrackingMode.NoTracking,16).Result;
+        var precreated=rootQuery.Provider.CreateQuery<Holon>(rootQuery.Expression).Where(row=>row.Name==name).Take(2);
+        var future=session.Future(precreated);Assert.IsFalse(future.IsError,future.Message);
+        var entity=new Holon{Id=Guid.Empty,Name=name,IsActive=true,IsPublic=false};Assert.IsFalse(session.Add(entity).IsError);
+        var began=await Timed("session-begin",()=>session.BeginTransactionAsync(new CosmicNativeTransactionOptions(64,128)));
+        Assert.IsFalse(began.IsError,began.Message+began.Exception);
+        var first=await Timed("session-first-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(first.IsError,first.Message+first.Exception);Assert.IsFalse(first.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);Assert.AreEqual(0,after);
+        var executed=await Timed("session-future",()=>session.ExecuteFuturesAsync());Assert.IsFalse(executed.IsError,executed.Message+executed.Exception);
+        Assert.IsFalse(future.Result.Result.IsError,future.Result.Result.Message+future.Result.Result.Exception);
+        var planned=future.Result.Result.Result.Single().Id;owned.Add(planned);Assert.AreNotEqual(Guid.Empty,planned);
+        var tracked=await Timed("session-tracked-read",()=>precreated.AsCosmicTracking().ToCosmicListAsync());
+        Assert.IsFalse(tracked.IsError,tracked.Message+tracked.Exception);Assert.AreSame(entity,tracked.Result.Single());
+        Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
+        Assert.AreEqual(0,(await Timed("session-outside-invisible",()=>Outside(planned))).Count);
+        var count=await Timed("session-held-count",()=>precreated.ToCosmicCountAsync());
+        Assert.IsFalse(count.IsError,count.Message+count.Exception);Assert.AreEqual(1,count.Result);
+        var any=await Timed("session-held-any",()=>precreated.ToCosmicAnyAsync());
+        Assert.IsFalse(any.IsError,any.Message+any.Exception);Assert.IsTrue(any.Result);
+        var all=await Timed("session-held-all",()=>precreated.ToCosmicAllAsync(row=>row.Name==name));
+        Assert.IsFalse(all.IsError,all.Message+all.Exception);Assert.IsTrue(all.Result);
+        Assert.AreEqual(1,await Timed("session-held-sync-count",()=>Task.FromResult(precreated.Count())));
+        var expectedVersion=future.Result.Result.Result.Single().Version;
+        var sum=await Timed("session-held-selected-sum",()=>precreated.Select(row=>row.Version).ToCosmicSumAsync());
+        Assert.IsFalse(sum.IsError,sum.Message+sum.Exception);Assert.AreEqual(expectedVersion,sum.Result);
+        Assert.AreEqual(expectedVersion,await Timed("session-held-selected-min",()=>Task.FromResult(precreated.Min(row=>row.Version))));
+        var selected=await Timed("session-held-projection",()=>precreated.Select(row=>new{row.Name,row.Version}).ToCosmicListAsync());
+        Assert.IsFalse(selected.IsError,selected.Message+selected.Exception);Assert.AreEqual(name,selected.Result.Single().Name);Assert.AreEqual(expectedVersion,selected.Result.Single().Version);
+        var grouped=await Timed("session-held-group",()=>precreated.GroupBy(row=>row.Name).Select(group=>new{Key=group.Key,Count=group.Count()}).ToCosmicListAsync());
+        Assert.IsFalse(grouped.IsError,grouped.Message+grouped.Exception);Assert.AreEqual(name,grouped.Result.Single().Key);Assert.AreEqual(1,grouped.Result.Single().Count);
+        var firstEntity=await Timed("session-held-first",()=>precreated.AsCosmicTracking().ToCosmicFirstAsync());
+        Assert.IsFalse(firstEntity.IsError,firstEntity.Message+firstEntity.Exception);Assert.AreSame(entity,firstEntity.Result);
+        Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
+        var united=await Timed("session-held-union",()=>precreated.Union(precreated).ToCosmicListAsync());
+        Assert.IsFalse(united.IsError,united.Message+united.Exception);Assert.AreEqual(planned,united.Result.Single().Id);
+        var joined=await Timed("session-held-join",()=>precreated.Join(precreated,left=>left.Id,right=>right.Id,(left,right)=>new{Left=left.Name,Right=right.Name}).ToCosmicListAsync());
+        Assert.IsFalse(joined.IsError,joined.Message+joined.Exception);Assert.AreEqual(name,joined.Result.Single().Left);Assert.AreEqual(name,joined.Result.Single().Right);
+        var composed=precreated.Where(row=>row.Name==name);
+        var composedRows=await Timed("session-held-composed-rows",()=>composed.ToCosmicListAsync());
+        Assert.IsFalse(composedRows.IsError,composedRows.Message+composedRows.Exception);Assert.AreEqual(planned,composedRows.Result.Single().Id);
+        var composedNames=await Timed("session-held-composed-selection",()=>composed.Select(row=>row.Name).ToCosmicListAsync());
+        Assert.IsFalse(composedNames.IsError,composedNames.Message+composedNames.Exception);Assert.AreEqual(name,composedNames.Result.Single());
+        var composedCount=await Timed("session-held-composed-count",()=>composed.ToCosmicCountAsync());
+        Assert.IsFalse(composedCount.IsError,composedCount.Message+composedCount.Exception);Assert.AreEqual(1,composedCount.Result);
+        var setCount=await Timed("session-held-set-count",()=>precreated.Union(precreated).ToCosmicCountAsync());
+        Assert.IsFalse(setCount.IsError,setCount.Message+setCount.Exception);Assert.AreEqual(1,setCount.Result);
+        var setNames=await Timed("session-held-set-selection",()=>precreated.Union(precreated).Select(row=>row.Name).ToCosmicListAsync());
+        Assert.IsFalse(setNames.IsError,setNames.Message+setNames.Exception);Assert.AreEqual(name,setNames.Result.Single());
+        entity.Name=name="session-second";
+        var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
+        entity.Name="session-unflushed-edit";
+        var committed=await Timed("session-commit",()=>session.CommitTransactionAsync());
+        Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);Assert.AreEqual(planned,entity.Id);Assert.AreEqual(actor,entity.ParentHolonId);
+        Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(2,before);Assert.AreEqual(2,after);
+        Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out var accepted));
+        var outside=await Timed("session-outside-committed",()=>Outside(planned));Assert.AreEqual("session-second",outside.Single().Name);
+        Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(outside.Single(),authority),accepted);
+        Assert.AreEqual(CosmicEntityState.Modified,session.State(entity).Result);
+        var rollbackBegin=await Timed("session-begin-rollback",()=>session.BeginTransactionAsync(new CosmicNativeTransactionOptions(64,128)));
+        Assert.IsFalse(rollbackBegin.IsError,rollbackBegin.Message+rollbackBegin.Exception);Assert.IsFalse(session.SetFlushMode(CosmicFlushMode.Auto).IsError);
+        var abandoned=new Holon{Id=Guid.Empty,Name="session-abandoned",IsActive=true,IsPublic=false};Assert.IsFalse(session.Add(abandoned).IsError);
+        name=abandoned.Name;
+        var abandonedRead=await Timed("session-auto-flush-read",()=>precreated.ToCosmicListAsync());
+        Assert.IsFalse(abandonedRead.IsError,abandonedRead.Message+abandonedRead.Exception);var abandonedId=abandonedRead.Result.Single().Id;owned.Add(abandonedId);
+        Assert.AreEqual(Guid.Empty,abandoned.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(abandoned,authority,out _));
+        var rolled=await Timed("session-rollback",()=>session.RollbackTransactionAsync());Assert.IsFalse(rolled.IsError,rolled.Message+rolled.Exception);
+        Assert.AreEqual(Guid.Empty,abandoned.Id);Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(2,after);Assert.AreEqual(3,before);
+        Assert.AreEqual("session-second",(await Timed("session-outside-rollback-existing",()=>Outside(planned))).Single().Name);
+        Assert.AreEqual(0,(await Timed("session-outside-rollback-new",()=>Outside(abandonedId))).Count);
+        await using var foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
+        var attempt=HolonChangeTracking.Clone(entity);attempt.Name="session-forbidden";Assert.IsFalse(foreign.Update(attempt).IsError);
+        Assert.IsFalse((await foreign.BeginTransactionAsync()).IsError);
+        var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
+        Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
+        return new NativeFixtureJourneyProof(21,2,new Dictionary<string,bool>{["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+            ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
+            ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
+    }
+}
