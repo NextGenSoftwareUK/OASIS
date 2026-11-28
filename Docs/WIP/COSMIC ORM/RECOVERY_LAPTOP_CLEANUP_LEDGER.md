@@ -11654,3 +11654,7 @@ No local build/environment/database/worktree/download created. Native46181328104
 
 ### 2026-11-28 — avoid duplicate XML qualification
 Cancelled owned manual duplicate46183250083 on2362944d; automatic exact-source XML46183247881 remains active. Existing CI cleanup steps own disposable stores/outputs. Current peer-combinedb770 gates held46183573844,paired46183573837,XML46183589003; no local output created. Corrected workflow-label ordering in status.
+
+
+### 2026-11-28 — command recovery and qualified rollout
+A Git/tool command timed out after evidence commitd22e9e4e was already pushed; reconstructed helpers using existing GitHub CLI/Python3.14 cache, no runtime/env/install/download created. Authentication restored only in RAM from existing private login. Owned alternate index LocalState/COSMIC/GptScopedSnapshot.index removed after snapshots; no active build outputs to clean. All inspected archives remain RAM-only and released; compact tracked receipts retained. Prepared0aec release published20:17:18; LocalState recovery pointers retained. Last free34.07GiB; no deleted-space claim or removal blockers.

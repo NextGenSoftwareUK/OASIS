@@ -271,5 +271,61 @@ Exactadf12514/Core4e passed46181667872/46181667825/46181672516:12native,20compil
 Core26599390 resolves GetDatabaseValuesAsync through the existing held caller-to-private identity map, so a generated identity can be read without publishing it to the caller. Same actor-bound captured SDK query/transaction is used; changed caller identities refused; detached result never accepts caller revision or replaces pending edits. Existing native journey adds1group/1read timing/no writes:54groups76timings8IDs8operations per store. Exact gates pending; fullO03open148/168. Peer egg/signupdb2 retained.
 
 
-### 2026-11-28 — verified staged-value release
-Exacta4f09f93/Core26599390 passed46184071096/46184071198/46184075723,all52entries/WEB4/exactcleanup inspected. This release preserves peer1bfc6888 and excludes all later held-split changes. Deployment revision check pending. Main148/168 fullO03/M04open.
+### 2026-11-28 — held split model ownership (qualification pending)
+Core46d599e1 enrolls split fragment batches through separate captured native read operations after root read completion, with cumulative kernel row/byte budgets and caller cancellation. No nested semaphore or ordinary-provider escape. Staged root/fragment tracking never accepts provisional values; pending fragment state never becomes a clean root baseline. Added fragments already staged are deleted natively instead of detached. Begin now admits split models; root IDs must still be assigned, temporal split remains refused. Representative same journey adds first/second flush, detached/tracked read, postflush edit+commit and create-delete+rollback across root+fragment:60groups88timings12IDs10acknowledged operations/store total. Independent ownership review found only the corrected cancellation omission. Exact native/paired/XML/WEB4 gates required; fullO03open148/168. No shared DB/local environment/output.
+
+
+### 2026-11-28 — peer-combined exact native acceptance
+Sourceb7700bf4/Coredb2a passed held46183573844 (12native;53groups75timings),paired46183573837 (20compiler15native),XML46183589003 (18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52entries inspected with exact Root/Core and artifact hashes; buffers released. Peer1bfc egg/signup preserved. Receipt O03_XML_NESTED_COMBINED_ACCEPTANCE_2026-11-28.json. Eligible coordinated release>=20:15UTC; staged-value/held-split sources excluded. Main148/168 extension4/13 fullO03/M04open.
+
+
+### 2026-11-28 — staged generated database values accepted
+Exacta4f09f93/Core26599390 passed held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52artifact entries inspected and buffers released; receipt O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Detached private ID read preserves unpublished caller ID/revision/local edit on all3stores. Eligible next normal20:15UTC batch; newerheldsplit753756b1/Core46 remains excludedpending. Main148/168 fullO03open.
+
+
+### 2026-11-28 — held split native proof-bound correction
+Native46184630267 passed9existingcases but3new split journeys failed native admission: fragment input had a membership constraint and output cap but no explicit Take, so compiler proof capacity retained a wider limit than held transaction admission. Core5dc18a36 adds Take(batch.Length) to the canonical query; no actor/transaction bounds loosened or alternate read owner. Exact changed held/paired/XML gates required; prior unqualified753excluded from release. Main148/168 fullO03open.
+
+
+### 2026-11-28 — coordinated Development publication
+Published0aec884d/Core26599390 at20:17:18UTC, exact runtime match to qualifieda4f09f93,0deletions,peer1bfc egg/signup preserved. CoreDevelopment fast-forwarded from2c9547f6 to qualified265. Railwaydd6725a3 QUEUED exactparent; live acceptance pending. Held-splitf5/Core5dc excludedpending. Next normal ownpublication>=20:47:18UTC plus peercoordination. Main148/168 fullO03/M04open.
+
+
+### 2026-11-28 — private generated-parent enrollment (qualification pending)
+Core946421f3 binds captured parent references to allocated private plan nodes before authorization. Earlier-flush parents resolve through the same held caller/native identity map. No caller ID/reference publication before commit; explicit Guid/reference conflicts refused. Private continuations retain navigation intent. Effective remapped mixed reference/ID parent graphs validated under same authority owner before dispatch,256depth, no extra ancestry reads for ordinary non-remapped writes. Representative same native journey adds child-before-parent staging, earlier-flush parent attach, commit, rollback, pure/mixed cycle refusal and explicit conflict refusal:67groups103timings18IDs12acknowledged operations/store total. Independent review fixed mixed-cycle gap; exact native/paired/XML/WEB4 required. Main148/168 fullO03open; no shared database or local build/env/output.
+
+
+### 2026-11-28 — correct held split fixture read admission
+Run46185675460 still failed at first root read line286, before fragment hydration. Exact call requested defaultmaximumResults100 from a transaction configuredmaximumRows64; native rejection was correct. Previous fragment-only diagnosis did not explain that root call. Fixture now declares rootTake2 and maximumResults2 for both detached/tracked calls. Core fragmentTake remains a valid explicit query bound; no SDK guard, timeout or limit loosened. Superseded known-invalid sourceacda gates cancelled with CI-owned cleanup. New exact67group103timing gates required; main148/168 fullO03open.
+
+
+### 2026-11-28 — exact deployment success and peer reconciliation
+Railwaydd6725a3 SUCCESS exact0aec884d/Core265. Peer1fd90cbd20:22UTC retains identical API runtime/Core and updates provider matrix docs/script; all5files preserved here without replaying accepted tests. Current42181bcd/Core946 native67group103timing gates46186859022/46186859051/46186884846 pending; source remains excluded until qualified. Next normal globalslot>=20:52:49UTC. No shared DB/local environments or new David actions; main148/168.
+
+
+### 2026-11-28 — explicit staged refresh (qualification pending)
+Coref617e204 supports explicit Reload on staged saved/add entities without accepting native identity/revision or replacing the original rollback baseline. Database-value/refresh reads share ExecuteRows owner and deliberately bypass Auto flush, so discarding edits cannot write them first. Last submitted parent refs/rawIDs restored; successful refresh clears unstaged removal/update intent, preserves Added, and staged deletion still requires rollback. Exact Native/Submitted generations revalidated before publication to reject concurrent-flush stale snapshots. Candidate business setters validated privately; local publication failure freezes owner for explicit rollback. Same native journey verifies generated-ID reload/no auto writes and split reload discarding pending delete/edit before rollback:70groups105timings18IDs12ackops/store. Independent generation review no blockers. Exact native/paired/XML/WEB4 gates pending; main148/168 fullO03open.
+
+
+### 2026-11-28 — fresh authorization for tracked split fragments
+Core78b7d0e2 always re-reads required distinct fragment IDs under actor/tenant/captured native owner before using tracked values, rather than treating a cached part as a current grant. Returned native parent IDs validated before fragment registration; staged/pending values remain private and preserved after authorization. Same native journey adds public-root/part foreign tracked read, owner changing only part.IsPublic=false through real owned save, and foreign repeat refused despite cached values:71groups109timings18IDs13ackops/store total. One extra owned save; no new DB/environment/matrix. Independent review no blockers; exact gates pending. Main148/168 fullO03open; no shared database or deployed permission mutation.
+
+
+### 2026-11-28 — held split and generated-parent acceptance
+Exact42181bcd/Core946 passed46186859022(native12;67groups103timings18IDs12ackops/store),46186859051(20compiler15native),46186884846(18XMLnative2controls),WEB4/exactcleanup. All52entries inspected; receipt O03_SPLIT_AND_GENERATED_PARENT_NATIVE_ACCEPTANCE_2026-11-28.json. Initial paired inspector assumed every report used evidence dictionary; tuple report uses5explicit Verified booleans, corrected inspector verifies them, no omitted report. Buffers released/no download. Staged refresh/fresh fragment authorization remain under separate d743/Core78 gates; fullO03 staysopen148/168. Plain-class context lacks transaction wrappers, next owned model family; no native replay of completed cohorts.
+
+
+### 2026-11-28 — ordinary-class transaction family (qualification pending)
+Core5261dd39 exposes Begin/Commit/Rollback/State/OperationIds and async disposal on CosmicPocoContext, reusing its existing CosmicSession/captured shipping SDK owner. Private flush records Entry refs without publishing caller keys. Ordinary saves and commits share one acknowledged publisher; postflush business edits preserved, known native writes remain IsSaved=true even when local key publication fails and reconciliation is required. Rollback keeps pending objects/key0; async disposal rolls back active ownership. Existing numeric sequence/HiLo reservations retain their nontransactional allocator semantics (rollback gaps), separate from data record mutations. Representative same journey adds precreated private rows/scalar/tracking,2flush+noop, committed key/data, held deletion, rollback followed by ordinary save and disposal rollback:79groups133timings21IDs17ackops/store total. Independent review no blockers. Exact native/paired/XML/WEB4 pending; main148/168 fullO03open. No shared DB/local environment/build output.
+
+
+### 2026-11-28 — staged refresh and current fragment grants accepted
+Exactd74378ac/Core78b7d0e2 passed held46188167296(native12;71groups109timings18IDs13ackops/store),paired46188167348(20compiler15native),XML46188169323(18native2controls),WEB4/exactcleanup. All52artifact entries independently inspected. Explicit refresh does not auto-save edits; staged ID/revision remains private; pending split delete/edit discarded; foreign tracked reader denied after owned part becomes private. Receipt O03_REFRESH_AND_FRAGMENT_GRANTS_NATIVE_ACCEPTANCE_2026-11-28.json; no shared DB/deployed grant mutation. Plain-class526 source excluded until its own gates. Main148/168 fullO03open.
+
+
+### 2026-11-28 — preserve newer peer deployment graph before release
+PeerDevelopment71bd868c advances ONODECore/STAR and qualified portal fixtures alongside retained provider receipts; Core remains265. Preserved all peer file/gitlink/manifest changes, replacing only own Core pin526. Prior d743/Core78 permission cohort accepted52entries, but newer graph needs exact combined qualification before release; prepared old-graph candidate not deployed. Plain-class family participates in this new combined gate rather than downgrading peer dependencies. Next normal globalslot>=21:29:30UTC, gated on acceptance; current live0aec SUCCESS. Main148/168 fullO03open.
+
+
+### 2026-11-28 — current-graph model transaction release
+Exact6833/Core526/ONODE1f6/STARd304 passed46189791925/46189791918/46189797312,all52entries/WEB4/exactcleanup inspected. Candidate runtime matches qualified source, preserves peer71bd and excludes all later stateless code. Main148/168 fullO03open; publishonly>=21:29:30UTC after peer20:59batch, loaded deployment/hosted acceptance pending.
