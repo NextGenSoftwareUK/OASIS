@@ -73,3 +73,8 @@ Added a private typed after-image capture to the shared owned-save preparation. 
 ### 2026-11-28 — shared owned preparation qualified, session acceptance extracted
 
 CI46160301140 passed nine native cases on exact Root233898eb/Core290d4697: three held-owner cases (11 groups/store), three ordinary owned-UOW cases (26 groups/store), and three owned-preparation cases (6 groups/store). All eleven artifact entries verified in memory; WEB4 compiled, owned fixtures absent, shared database calls zero. Paired CQL46160301161 still running. Extracted existing acknowledged session bookkeeping into one method for ordinary and future held-commit use; no public transaction API added. Full O03 still open; main148/168. SQL and Ask engines remain backend-owned, browser unchanged.
+
+
+### 2026-11-28 — execution-time native read ownership
+
+Centralized held read admission/deadline/operation/result/payload bounds in one internal generic execution owner, reused by the existing public access-bound row query. The trusted session callback receives the held SDK provider at execution. Added a representative native read-your-private-create check without caller publication. No public callback API or query engine in the browser. Full public session integration and O03 remain open, main148/168. This checkpoint awaits native CI.

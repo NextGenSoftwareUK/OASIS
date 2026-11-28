@@ -45,6 +45,16 @@ public sealed partial class CqlV1Web4NativeTests
             var privateRows=owner.CapturePrivateAfterImages(staged.Result);
             Assert.AreEqual(planned,privateRows.Single().Value.Id);Assert.AreEqual("owned-held",privateRows.Single().Value.Name);
             Assert.AreEqual(Guid.Empty,entity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
+            var ownQuery=CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result).WithReadAccess(access).Result
+                .Where(row=>row.Id==planned).Result.Take(2).Result;
+            var privateRead=await transaction.ReadOwnedRowsAsync<Holon>(async (reads,token)=>
+            {
+                var query=CosmicLinq.Create(manager,reads,ownQuery,2);
+                Assert.IsFalse(query.IsError,query.Message+query.Exception);
+                return await query.Result.ToCosmicListAsync(token);
+            },2);
+            Assert.IsFalse(privateRead.IsError,privateRead.Message+privateRead.Exception);
+            Assert.AreEqual("owned-held",privateRead.Result.Single().Name);Assert.AreEqual(Guid.Empty,entity.Id);
             var refused=owner.PublishCommitted(new OASISResult<IEnumerable<IHolon>>(staged.Result.ReadProvisionalRows()){IsSaved=false});
             Assert.IsTrue(refused.IsError);Assert.AreEqual(Guid.Empty,entity.Id);
             var committed=await Timed("owned-commit",()=>transaction.CommitAsync());Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);
