@@ -608,7 +608,20 @@
       "run": 46187793831,
       "report": "OPORTAL_CELESTIAL_ACCEPTANCE_2026-11-28.json",
       "currentSharedGraphAccepted": false,
-      "hosted": false
+      "hosted": false,
+      "currentGraphCompiler": {
+        "run": 46188730840,
+        "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+        "artifact": 15280967477,
+        "bytes": 384,
+        "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+        "starApiCompilerPassed": true,
+        "ownedIgnoredOutputsCleaned": true,
+        "ownedCacheAbsent": true,
+        "backendCalls": 0,
+        "nativeTransportAcceptance": false,
+        "hostedAcceptance": false
+      }
     }
   },
   "hyperdrive": {
@@ -658,6 +671,16 @@
       "acceptedImagesTouched": false,
       "laptopReclaimedBytesClaimed": 0,
       "credentialNote": "Local metadata request403; existing repository package-write job token completed exact deletion. No new credential or owner action."
+    },
+    "latestOwnedVerification": {
+      "utc": "2026-11-28T20:59:23.768Z",
+      "freeDisk": "33GiB",
+      "ownedTemporaryIndexDirectories": 0,
+      "localBuildDownloadEnvironmentDatabaseOutputsCreated": false,
+      "starCompilerOutputsAndCacheRemoved": true,
+      "nativeCelestialCleanupFlags": 5,
+      "nativeActivityCleanupFlags": 5,
+      "sharedAtlasOperations": 0
     }
   },
   "documents": {
@@ -676,14 +699,7 @@
       }
     }
   },
-  "completedPendingIntegration": [
-    {
-      "item": "Populated celestial map/persistence",
-      "source": "1b4a1ffad3bb197b74609c1f045b242c300c2301",
-      "portal": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
-      "status": "Native1/1accepted; current-graph STAR compiler/integration pending."
-    }
-  ],
+  "completedPendingIntegration": [],
   "asOfUtc": "2026-11-28T19:45:18.995Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
@@ -707,9 +723,26 @@
   "latestScopedContinuation": {
     "sourceBase": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
     "currentCore": "26599390a1214504e97f3af4c2ff746c42509531",
-    "providerEvidenceCommit": "db5fa35d024b5048b9211b92679db895f5c1606c",
+    "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+    "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+    "preservedPeer": "0aec884d7f6e7c5d8826562fda0eadc4cec8dc59",
+    "portalNativeSource": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
+    "portalReadyMerge": "926dd70ab926e177d414e2eb0fb445de16e91b0e",
     "portalDev": "301aff7de424abdd34f0d4dfc28ce67a696f0211",
-    "portalDocumentationMain": "d46ec5de546a95b4f76315d869adba6268875495",
-    "scope": "Retained provider evidence and qualified activity-only controls/docs. Preserves peer CQL; excludes pending celestial controllers/models/UI from Development. No current combined-graph or hosted/DNA-loaded acceptance."
+    "portalDevNextEligibleUtc": "2026-11-28T21:10:14.866Z",
+    "compiler": {
+      "run": 46188730840,
+      "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+      "artifact": 15280967477,
+      "bytes": 384,
+      "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+      "starApiCompilerPassed": true,
+      "ownedIgnoredOutputsCleaned": true,
+      "ownedCacheAbsent": true,
+      "backendCalls": 0,
+      "nativeTransportAcceptance": false,
+      "hostedAcceptance": false
+    },
+    "scope": "Qualified celestial persistence/controller source and activity/celestial browser controls, plus11retained native registry receipts. This source batch preserves peer CQL. Running deployment and current hosted/native whole-graph acceptance remain separate."
   }
 }

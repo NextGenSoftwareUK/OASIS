@@ -86,5 +86,24 @@
       }
     }
   ],
-  "localOutputCreated": false
+  "localOutputCreated": false,
+  "currentGraphCompiler": {
+    "run": 46188730840,
+    "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+    "artifact": 15280967477,
+    "bytes": 384,
+    "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+    "starApiCompilerPassed": true,
+    "ownedIgnoredOutputsCleaned": true,
+    "ownedCacheAbsent": true,
+    "backendCalls": 0,
+    "nativeTransportAcceptance": false,
+    "hostedAcceptance": false
+  },
+  "integrationGraph": {
+    "core": "26599390a1214504e97f3af4c2ff746c42509531",
+    "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+    "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+    "preservesPeer": "0aec884d7f6e7c5d8826562fda0eadc4cec8dc59"
+  }
 }

@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## Verified current continuation — 28 November20:59UTC
+
+Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Celestial46187793831passed1/1and populated Activity/Provider Activity46187144962passed2/2with exact owned cleanup. Current-graph actual STAR compiler46188730840passed on sourcea264e9d6/Core26599390/ONODE1f6cb6f9/STARd304d67c; artifact15280967477(384B/SHA00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc) inspected in RAM, outputs/cache removed,0backend calls. Original paired-manifest/sync/7Dockerfile verification passed. This scoped source batch preserves peer0aec884d/CQL and carries only qualified source; deployment/hosted acceptance is separate.
+
+Portal verified source77f49696is preserved byte-for-byte in ready merge926dd70a(with accepted activity docs/rows), queued for21:10UTCdev cadence; portal dev301aff7dcurrently contains activity documentation. No premature portal/live claim. Provider baseline123/163within238projects unchanged; hash-bound native registry64/123, reconciliation11/70,59entries remain. No accepted provider/browser flow rerun, local runtime/install/download/environment/build/database/results, Atlas/535/543/DNA/worker change or new owner action. Latest disk33GiBfree, owned temporary index directories0.
+
+
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
 ## Latest signup and merged-Core continuation — 28 November
