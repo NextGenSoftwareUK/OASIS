@@ -1,0 +1,7 @@
+# Populated record browser and global search — in progress
+
+Portal50807ab6 fixes OAPP search-to-launcher identity: detail loads require the stable STARNET identity, while published records have separate stored IDs. Malformed OAPP identities remain explicit category errors; other search identities unchanged.
+
+New journeys prepare one actual Smart Brick and one actual metadata-published OAPP on the existing real isolated WEB4/WEB5 runner. Browser record/detail/filter and global Holon/published OAPP detail handoff are selected; older empty browser, avatar-only search and OAPP catalogue flows are retained without replay. Exact frozen source/image receipt is OPORTAL_WEB5_RECORDS_2026-11-28.json; this does not certify current whole-graph or hosted behavior. No CQL/history/transaction implementation or provider ownership.
+
+Cloud-only canonical build lease, owned .NET/npm/browser/publish caches and ignored compiler outputs removed after stopped processes. Compact native receipts retained. No local install/output/environment/download/database or shared Atlas operations. Acceptance pending.
