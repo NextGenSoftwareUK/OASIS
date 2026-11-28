@@ -32,7 +32,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -146,6 +146,11 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held projected set changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteProjectedSetReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
+        }
+        public async Task<OASISResult<Guid>> FindUniqueKeyHolderAsync(string scope,string value,CancellationToken cancellationToken=default)
+        {
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ReadUniqueKeyAsync(scope,value,cancellation.Token,this).ConfigureAwait(false);
         }
         CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,

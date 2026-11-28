@@ -183,3 +183,8 @@ Native46171994031 compiled and passed selected pipeline rows on all three stores
 
 ### 2026-11-28 18:08 UTC — selected composition accepted
 Exact614efdcf/Corec6 passed46173138998(native12; session30groups/39timings/store) +46173106730(20compiler/15native), actualWEB4/exactcleanup. All32artifact entries inspected in RAM; compact receipt retained. Selected/entity-selected row/cardinality/numeric/All and late set-selected composition verified3/3. Public projected-set and staged-delete additions are excluded from this acceptance. Next normal Development publication eligible18:16:26UTC; no cadence-breaking deployment. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — native alternate-key lookup (qualification pending)
+- Corea01022c3 resolves the native unique key and authorizes its holder inside one common session read owner, preserving identity resolution and private provisional state. Shipping Mongo/Neo/SQLite key readers share ordinary/held decoding, borrow the captured transaction without finalize/dispose, and enforce its remaining deadline/source identity. Mongo reads its captured repository database; SQLite commands explicitly enlist the borrowed transaction.
+- Same native session journey declares one isolated key scope, reads its own provisional key and refuses a foreign avatar private holder.36proof groups/49timings,3cleanup IDs/4committed operations per store; exact native/paired/WEB4 gates pending. No new public endpoint or browser engine. Main148/168 extension4/13; fullO03open.

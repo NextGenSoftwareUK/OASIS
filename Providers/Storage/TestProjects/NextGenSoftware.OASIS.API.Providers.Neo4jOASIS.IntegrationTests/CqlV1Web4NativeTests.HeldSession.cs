@@ -29,6 +29,8 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(read.IsError,read.Message+read.Exception);return read.Result;
         }
         await using var session=CosmicSession.Create(manager,adapter,access).Result;
+        var uniqueScope="held-session-"+actor.ToString("N");
+        Assert.IsFalse(session.HasUniqueKey<Holon>(uniqueScope,row=>row.Name).IsError);
         Assert.IsFalse(session.SetChangeTrackingStrategy(CosmicChangeTrackingStrategy.ChangedNotifications).IsError);
         var before=0;var after=0;
         Assert.IsFalse(session.SetLifecycle(new CosmicSessionLifecycle((context,token)=>
@@ -46,6 +48,8 @@ public sealed partial class CqlV1Web4NativeTests
         var executed=await Timed("session-future",()=>session.ExecuteFuturesAsync());Assert.IsFalse(executed.IsError,executed.Message+executed.Exception);
         Assert.IsFalse(future.Result.Result.IsError,future.Result.Result.Message+future.Result.Result.Exception);
         var planned=future.Result.Result.Result.Single().Id;owned.Add(planned);Assert.AreNotEqual(Guid.Empty,planned);
+        var keyRead=await Timed("session-held-unique-key",()=>session.FindByKeyAsync<Holon>(uniqueScope,name));
+        Assert.IsFalse(keyRead.IsError,keyRead.Message+keyRead.Exception);Assert.AreSame(entity,keyRead.Result);
         var tracked=await Timed("session-tracked-read",()=>precreated.AsCosmicTracking().ToCosmicListAsync());
         Assert.IsFalse(tracked.IsError,tracked.Message+tracked.Exception);Assert.AreSame(entity,tracked.Result.Single());
         Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
@@ -140,6 +144,9 @@ public sealed partial class CqlV1Web4NativeTests
         await using var foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
         var attempt=HolonChangeTracking.Clone(entity);attempt.Name="session-forbidden";Assert.IsFalse(foreign.Update(attempt).IsError);
         Assert.IsFalse((await foreign.BeginTransactionAsync()).IsError);
+        Assert.IsFalse(foreign.HasUniqueKey<Holon>(uniqueScope,row=>row.Name).IsError);
+        var foreignKey=await Timed("session-foreign-unique-key",()=>foreign.FindByKeyAsync<Holon>(uniqueScope,"session-second"));
+        Assert.IsFalse(foreignKey.IsError,foreignKey.Message+foreignKey.Exception);Assert.IsNull(foreignKey.Result);
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
@@ -161,7 +168,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(deleteCommit.IsError,deleteCommit.Message+deleteCommit.Exception);Assert.IsTrue(deleteCommit.IsDeleted);
         Assert.AreEqual(deletedId,deletedEntity.Id);Assert.IsFalse(deletedEntity.IsActive);Assert.AreEqual(CosmicEntityState.Detached,deleteSession.State(deletedEntity).Result);
         Assert.AreEqual(0,(await Timed("session-staged-delete-outside",()=>Outside(deletedId))).Count);
-        return new NativeFixtureJourneyProof(34,4,new Dictionary<string,bool>{["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(36,4,new Dictionary<string,bool>{["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }
