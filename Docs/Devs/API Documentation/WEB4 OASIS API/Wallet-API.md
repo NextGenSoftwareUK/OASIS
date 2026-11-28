@@ -15,6 +15,8 @@ The Wallet API provides comprehensive wallet management services for the OASIS e
 The WEB4 Wallet API is backed by `WalletController` and `WalletManager`.  
 It manages **provider wallets** per avatar across multiple chains, and all endpoints use `OASISResult<T>`.
 
+Provider-wallet reads preserve native errors. A failed read does not mean an empty wallet collection, even when the legacy test-data setting is enabled. Null or missing successful results return `WALLET_READ_NO_RESULT`; an exception returns `WALLET_READ_FAILED`. A genuinely successful empty collection remains valid.
+
 All endpoints live under:
 
 ```http
