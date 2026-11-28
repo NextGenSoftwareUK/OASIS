@@ -9,12 +9,15 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
+ let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
+ const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
+ const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -139,6 +142,17 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
+     walletSummaryRequests++;
+     if(!walletSummaryHeld){
+      walletSummaryHeld=true;heldWalletOperation=request.headers()['idempotency-key'];
+      const actual=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+      const raw=await actual.json();assert.equal(actual.status(),200);assert.equal(raw.isError,false);assert.equal(raw.result.count,0,'Real initial native summary');
+      walletSummaryReadyResolve();
+      await walletSummaryRelease;
+      return route.fulfill({response:actual});
+     }
+    }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
     if(selectedPopups.includes('Clan')){
@@ -212,7 +226,7 @@ async function main(){
       assert.match(body.expectedRevisions[savedHolonId],/^[0-9a-f-]{36}$/i);ownedOperation=true;
      }
     }
-    if(popupGroup==='wallet-create'&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
+    if(['wallet-create','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
      assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false});ownedOperation=true;
     }
@@ -621,6 +635,31 @@ async function main(){
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
    }
+   await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
+    stage='Health actual endpoint rendering';
+    const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
+    await page.evaluate(()=>window.openProviderHealthModal());
+    const response=await first;assert.equal(response.status(),200);assert.equal((await response.json()).status,'healthy');
+    await page.waitForFunction(()=>document.getElementById('ph-last-checked').textContent.startsWith('Last:'));
+    assert.equal(await page.locator('#ph-grid .ph-card').count(),7);
+    assert.match(await page.locator('#ph-card-0 .ph-badge').textContent(),/^Healthy/);
+    assert.match(await page.locator('#ph-card-0 .ph-card-latency').textContent(),/^\d+ ms$/);
+    assert.equal(await page.locator('#ph-card-1 .ph-badge').textContent(),'Unavailable');
+    assert.equal(await page.locator('#ph-card-2 .ph-badge').textContent(),'Unavailable');
+    assert.equal(await page.locator('#ph-grid .ph-card--unsupported').count(),4);
+    stage='Health bounded manual refresh';
+    const again=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
+    await page.locator('#ph-check-btn').click();assert.equal((await again).status(),200);
+    await page.waitForFunction(()=>!document.getElementById('ph-check-btn').disabled);
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
+    stage='Health explicit poll and close';
+    await page.locator('#ph-poll-btn').click();assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Stop auto-poll'));
+   });
+   if(popupGroup==='provider-health'){
+    assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Auto-poll (30s)'));
+    assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
+   }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Record populated browser';
     await page.evaluate(()=>window.openHolonBrowserModal());
@@ -654,6 +693,35 @@ async function main(){
     assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(recordOappIdentity));
     stage='Record search detail normal close';
     await page.locator('#oapp-launcher-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
+   });
+   await checkPopup('WalletDashboard','#wallet-modal-close-btn',async()=>{
+    try {
+     stage='Wallet legacy flag real read error';
+     ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+     const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID()});
+     const missing=await context.request.get(proxyOrigin+'/api/wallet/avatar/'+require('node:crypto').randomUUID()+'/wallets/false/false',{headers:headers()});
+     const absent=await missing.json();assert.equal(absent.isError,true);assert.ok(absent.result==null,'A native read failure is not a successful empty wallet list');
+     stage='Wallet dashboard configured native registration';
+     const registration=await context.request.post(proxyOrigin+'/api/provider/register-provider-type/SolanaOASIS',{headers:headers()});assert.equal(registration.status(),200);
+     const present=await context.request.get(proxyOrigin+'/api/provider/is-provider-registered/SolanaOASIS',{headers:headers()});assert.equal((await present.json()).result,true);
+     stage='Wallet dashboard holds real earlier snapshot';
+     let timer;try{await Promise.race([walletSummaryReady,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Real wallet summary deadline')),15000);})]);}finally{clearTimeout(timer);}
+     await page.locator('#dash-card-wallets').click();
+     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
+     await page.locator('#wallet-create-default').uncheck();
+     stage='Wallet dashboard acknowledged create';
+     const created=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'&&r.request().method()==='POST');
+     await page.locator('#wallet-create-btn').click();const reply=await created,body=await reply.json();assert.equal(reply.status(),200);assert.equal(body.isError,false);
+     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').textContent==='Solana wallet created.');
+     stage='Wallet dashboard newer real summary';
+     await page.waitForFunction(()=>document.getElementById('dash-card-wallets').textContent==='1');
+     assert.equal(walletCreates,1);assert.equal(walletSummaryRequests,2,'One initial read and one explicit mutation refresh');
+     const older=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/current-avatar/summary'&&r.request().headers()['idempotency-key']===heldWalletOperation);
+     releaseWalletSummary();const oldResponse=await older;await oldResponse.finished();
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     stage='Wallet dashboard late snapshot preserved';
+     assert.equal(await page.locator('#dash-card-wallets').textContent(),'1');
+    } finally {releaseWalletSummary();}
    });
    await checkPopup('WalletCreate','#wallet-modal-close-btn',async()=>{
     stage='Wallet rejected unsupported native keys';

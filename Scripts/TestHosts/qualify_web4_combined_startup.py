@@ -87,7 +87,7 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
-    if popup_group not in ('none', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -212,7 +212,7 @@ def main():
             if popup_group == 'map-search':
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Protocols']='Http2'
-            if popup_group == 'wallet-create':
+            if popup_group in ('wallet-create','wallet-dashboard'):
                 # Ephemeral, unfunded Ed25519 node identity; no external chain/network operation.
                 signer=marker+'_wallet_signer'
                 created.append(('container',signer))
@@ -223,6 +223,8 @@ def main():
                 wallet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 wallet_dna['OASIS']['StorageProviders']['SolanaOASIS']={
                     'ConnectionString':'http://127.0.0.1:1','PrivateKey':generated['privateKey'],'PublicKey':generated['publicKey']}
+                if popup_group == 'wallet-dashboard':
+                    wallet_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
                 encryption=wallet_dna['OASIS']['Security']['OASISProviderPrivateKeys']
                 encryption['Rijndael256Key']=secrets.token_hex(16)
                 fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
@@ -328,7 +330,7 @@ console.log(JSON.stringify(b));
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','FilesWrite','MapRoute','Messaging','MessagingRead','Chat','DirectoryMessage','Clan','HyperDrive','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','FilesWrite','MapRoute','Messaging','MessagingRead','Chat','DirectoryMessage','Clan','HyperDrive','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()

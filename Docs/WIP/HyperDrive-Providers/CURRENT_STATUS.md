@@ -2,7 +2,13 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
-## Latest accepted populated-record continuation — 28 November
+## Latest wallet/dashboard and API Health continuation — 28 November
+
+Accepted new representative browser cohort16/16, not whole-portal completion. Native46171578956passed1/1: actual native wallet creation, one summary refresh, delayed real initial0response cannot overwrite newer1, two total requests, normal close. Missing-avatar native wallet read remains a real error even with the legacy test-data flag enabled. Sourcebf5dd313/image91b7c3c0/portalcf5150e9; portal devd81b1cf7delivers frontend. Qualified API/controllers/combined controls wait for normal Development cadence after peer e3f949b3at17:45:45UTC; preserve current Corec6bf8c48/paired manifest. The three accepted native-wallet Core files remain byte-identical across eba→c6. No premature live-API claim.
+
+Artifact15274360401(6177B/SHAdfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c) inspected in RAM: all5Startup cleanup flags true, APIexit0/package container absent. API Health46173120072now accepted1/1: actual isolated healthy response/card, explicit unavailable/unsupported cards, one manual refresh and auto-poll close/reset. Required portal e2e46172016710passed203/203per target(80signed-in skips each), summaries/owned cleanup2/2. Mobile46172016769compiled/cleaned2/2. Previous mobile46169104240passed2/2and both owned cleanup steps. Shared Atlas operations0;535/543and shipping DNA/worker settings untouched.
+
+## Accepted populated-record continuation — 28 November
 
 Portal dev040f5b24integrates the verified OAPP stable-identity handoff. Native46168017544passed2/2: populated Smart Brick browser/detail/local name filter/close; real Holon search and a real later metadata OAPP version whose stored ID differs from STARNET identity, then correct search-to-launcher detail/close. Accepted new cohort14/14; inventory45/45is not whole-portal completion. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd reused; current whole-graph/hosted acceptance separate.
 

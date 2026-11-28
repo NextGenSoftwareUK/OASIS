@@ -245,3 +245,19 @@ Accepted cohort14/14; record CI46168017544passed2/2 with actual native records, 
 Root da6c26a8 has7/7successful Railway GitHub statuses; metadata only, no hosted backend/loaded-DNA acceptance. Portal mobile46169104240 passed Android/iOS compilation2/2 and both owned cleanup steps; no device/store acceptance.
 
 New wallet/dashboard and native read-error source remains on work/gpt-oportal-wallet-dashboard, pending isolated46171578956. No acceptance credit or deployment for this unqualified change. Shared Atlas operations0, protected535/543untouched, no source/deployed DNA or worker setting changes. No new owner actions, local environments/downloads/build outputs or provider reruns.
+
+
+### 2026-11-28 — wallet/dashboard accepted, frontend delivered
+
+Native46171578956passed1/1 with real initial0response held until after actual native creation and newer1summary; older response cannot overwrite1, exactly two summary requests including startup, normal close. Missing-avatar read remains a real error despite legacy test-data flag. Portal devd81b1cf7delivers UI/CI reporting fixes; API/combined controlsdcdeabb7are held for normal Development cadence after record integration72da6789at17:38UTC. No root API deployment credit yet. Accepted representative cohort15/15; provider123/163and inventory45/45unchanged, not full OPORTAL or HyperDrive acceptance.
+
+Compact artifact15274360401(6177B/SHAdfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c) inspected only in RAM, all5Startup cleanup flags true, APIexit0, package container absent. Native image91b7c3c0is current qualified candidate, not disposable unused standard image. All owned merge/index temp files removed; no local runtime/install/download/environment/build/test database/results or shared Atlas calls. Initial local syntax checker executable resolution failed before running; corrected using existing Bash-resolved tools, no new installs. No owner actions or shipping DNA/worker/protected-queue changes. API Health claim active and isolated46172571598running; no accepted suite replay.
+
+
+### 2026-11-28 — API Health and required CI acceptance; peer preservation
+
+Native API Health46173120072passed1/1, actual isolated WEB4 health status/card/latency, seven configured cards, two network-isolated unavailable services, four unsupported production routes, one manual refresh(two real WEB4 responses total), explicit poll then normal close/reset. No manufactured body or external/shared backend dispatch. Accepted representative browser cohort16/16; full OPORTAL remains open, provider baseline123/163unchanged.
+
+Artifact15274676711(6066B/SHAe3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351) and failed observer attempt15274437491(4759B/SHA680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7) inspected only in RAM; both all5Startup cleanup flags true, accepted APIexit0/package container absent. Required portal public46172016710passed203/203each target,80signed-in skips each,0failed/0flaky, compact summaries/owned cleanup2/2; no default archives. Mobile46172016769compiled/cleaned2/2.
+
+Peer Developmente3f949b3/Corec6bf8c48observed and preserved, accepted wallet3files unchanged. Wallet API/control batch remains staged until normal cadence after17:45:45UTC peer integration. Populated Eggs claim now owns Core6185a531(native hatch capability) and Rooteffff10f(controller read errors); full image46173645391and new native journey pending, no acceptance credit. No shipping DNA/worker/protected-queue change, shared Atlas call, owner action, local install/runtime/download/environment/build/database/result, or accepted native suite replay. Laptop34GiBfree, owned temp index directories0observed at17:53UTC.
