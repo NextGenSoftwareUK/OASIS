@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated 28 November 2026 21:47 UTC; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03/M04 remain open.
+Updated 28 November 2026 21:59 UTC; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03/M04 remain open.
 
 ## Deployment
 
@@ -10,7 +10,7 @@ Development **93bed6e6**, Core **5261dd39**, published 21:31:08 UTC; Railway **2
 
 Stateless source97608349/Core332e25db passed46192152732,46192152733,46192153360:90 groups/163 timings/26 owned IDs/22 acknowledged operations per store; all52 entries independently inspected. Explicit fresh reads, precreated LINQ/scalars, conditional writes, set statements, independent publication, rollback, permissions and async disposal use the same shipping native owner. Receipt O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Feature-only; not yet deployed.
 
-Source d6ea1606/Core7e7b82a6 qualifies acknowledgement after caller publication refusal:91 groups/167 timings/27 IDs/23 acknowledged operations per store. Runs46193439931,46193440019,46193477818 pending. Known native commit must remain acknowledged even if local publication fails; explicit reconciliation error retained. Full O03 and temporal split-version alignment/further lifecycle combinations remain open. M04 nested component bags accepted3/3; remaining full XML contract open.
+Source d6ea1606/Core7e7b82a6 qualifies acknowledgement after caller publication refusal:91 groups/167 timings/27 IDs/23 acknowledged operations per store. Paired46193440019 and XML46193477818 succeeded;38entries inspected. Held46193439931 pending. Known native commit must remain acknowledged even if local publication fails; explicit reconciliation error retained. Full O03 and temporal split-version alignment/further lifecycle combinations remain open. M04 nested component bags accepted3/3; remaining full XML contract open. New697f03da/Core94ae9d34 adds strict standalone XML secondary-fragment joins through the existing atomic split owner. Exact gates46194248915,46194248926,46194248891 pending; XML23cases=21native+2controls. Relationship associations remain separate/open.
 
 ## Backend ownership and rollout
 
