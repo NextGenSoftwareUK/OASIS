@@ -240,3 +240,8 @@ Review found the new detached root path cannot promise version-aligned values st
 
 ### 2026-11-28 — SQLite temporal test writer ordering
 Native46179988176 passed Mongo/Neo public journey but SQLite timed out because the fixture opened a second IMMEDIATE write transaction for the foreign actor while the owner transaction remained active. This is SQLite native single-writer isolation, not an AsOf reader failure. Moved foreign held current-grant check after acknowledged owner rollback, preserving all assertions/counts. No SDK timeout/isolation workaround or shipping data change. Native47groups69timings remains qualification pending.
+
+
+### 2026-11-28 — detached split read foundation (qualification pending)
+- Core4e3b5a2b fixes ordinary no-tracking split reads returning root defaults: shared native fragment reader hydrates detached result values without tracking or rewriting data. Existing tracked reads use the same bounded actor/tenant-bound fragment reader and preserve pending root values instead of overwriting/accepting them during hydration. Fragment reads are chunked by existing membership bound,10000IDs/32MiB maximum, missing/foreign/wrong-parent fragments are real errors.
+- This is a prerequisite for held split support, which remains explicitly refused until publication/fragment ownership is enrolled; temporal split still refuses incomplete historical state. Same native journey adds4groups6timings2IDs2acknowledged operations per store:51groups75timings8IDs8committed operations total. Exact native/paired/XML/WEB4 pending. Main148/168 extension4/13 O03open. No local builds/env/db/download/worktree or shared cluster calls.
