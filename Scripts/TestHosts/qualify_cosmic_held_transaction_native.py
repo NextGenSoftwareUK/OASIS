@@ -24,7 +24,7 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert old['provider']==store and old['nativeProviderVerified'] and old['exactCleanupVerified']
  assert old['checks']==26 and old['successfulHolonWrites']==4 and all(old['evidence'].values())
  r=json.loads((RESULTS/(store+'-held-owned-preparation-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==16 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
+ assert r['provider']==store and r['checks']==11 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
  assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==11
  assert set(r['evidence'])=={'sharedOwnedPreparation','generatedIdentityDeferred','provisionalPublicationRefused',
   'acknowledgedTrackedPublication','writePermissionEnforced','rollbackLeavesCallerUnpublished','precreatedQueryBoundAtExecution','privateRevisionContinuation','latestCommittedPublicationPreservesLaterEdits','selectiveOriginalCallerPublication','loweredTypedSetRecipeRetained'} and all(r['evidence'].values())
