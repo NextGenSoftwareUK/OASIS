@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## Verified current continuation — 28 November20:59UTC
+
+Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Celestial46187793831passed1/1and populated Activity/Provider Activity46187144962passed2/2with exact owned cleanup. Current-graph actual STAR compiler46188730840passed on sourcea264e9d6/Core26599390/ONODE1f6cb6f9/STARd304d67c; artifact15280967477(384B/SHA00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc) inspected in RAM, outputs/cache removed,0backend calls. Original paired-manifest/sync/7Dockerfile verification passed. This scoped source batch preserves peer0aec884d/CQL and carries only qualified source; deployment/hosted acceptance is separate.
+
+Portal verified source77f49696is preserved byte-for-byte in ready merge926dd70a(with accepted activity docs/rows), queued for21:10UTCdev cadence; portal dev301aff7dcurrently contains activity documentation. No premature portal/live claim. Provider baseline123/163within238projects unchanged; hash-bound native registry64/123, reconciliation11/70,59entries remain. No accepted provider/browser flow rerun, local runtime/install/download/environment/build/database/results, Atlas/535/543/DNA/worker change or new owner action. Latest disk33GiBfree, owned temporary index directories0.
+
+
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
 ## Latest signup and merged-Core continuation — 28 November
@@ -167,3 +174,33 @@ Root fix restores earlier0bc4d64f shared Holon boot filter/demo-substitution rem
 Reconciled4stale overview statements in the matrix and its generator: Valkey/Redis-family native status, Ethereum/Arbitrum/Polygon shared-native status, fresh Solana acceptance versus original memo recovery, and superseded LocalFile2/52history. Detailed provider rows and all counts are unchanged (123/163storage/specialized,238tracked/75non-storage); no suite rerun or new acceptance credit. Original Valkey native run43091045329is SUCCESS at23082ea9, confirmed through GitHub run metadata; its artifact list is empty, so this checkpoint does not invent a raw native report or current source-graph acceptance.
 
 Existing hash-bound registry has narrower report coverage than the manually reconciled provider table. This scoped change only aligns family summaries and their generator constants; it does not regenerate/replace accepted per-provider rows from the partial registry. Broader registry reconciliation remains agent-owned evidence work, not an owner secret/account request. Python syntax passed and exact per-provider-row preservation checked. COSMIC0aec884d/Core26599390preserved; no backend, deployment/DNA change, local runtime/build/download/env/database/results or new owner action.
+
+
+## 2026-11-28 — retained native registry reconciliation5/70
+
+Recovered5existing native receipts into hash-bound CONFORMANCE_RESULTS: ValKey43091045329, SQLServer43050650521, Supabase43015778894, SOLANA43027809655 and canonical Holo43178174352. Hash-bound native registry58/123documented passes,65entries remain; programme baseline123/163unchanged. Original workflow/test assertions and existing GitHub run/job/log facts establish26sync+26async, with scope and provider-tree comparison recorded. No provider backend rerun or new acceptance credit.
+
+Solana full note already retained successful43027809655; it is now the primary completed citation and cancelled43023043006is separate historical partial/teardown evidence. Holo workflow filename historically says Desktop, but its HoloConformance filter ran canonical new HoloOASIS(...),2/2,0skips; obsolete Desktop gains no acceptance/work. Holo receipt explicitly describes Development70d3fbb4+scopedf68ecc60overlay+pinned hApp rather than pretending its workflow HEAD was the complete tested checkout. Supabase logs confirm both actual storage cases despite the old credentials job name; its original process trap does not assert downloaded-directory removal, which stays explicit. ValKey directory unchanged; four priority provider directories changed, so these are historical native baselines, not current-graph/hosted/full-interface certification.
+
+All new compact JSON report hashes checked against emitted content; provider counts and existing controlled/history reports preserved. This reconciliation reads GitHub metadata/logs in memory only; full log buffers released, no downloaded archive/file/runtime/build/environment/database created and no shared Atlas/535/543/DNA/worker/new owner action. Current selected OPORTAL representative cohort20/20unchanged while new celestial/activity flows run.
+
+
+## 2026-11-28 — accepted populated activity scoped integration
+
+Selected new representative OPORTAL cohort22/22: actual Activity Feed/recorded Provider Activity46187144962passed2/2, real owned karma writes and independent feed readback/filter/manual/live-stop/close. Report OPORTAL_POPULATED_ACTIVITY_2026-11-28.md/json; all5Startup cleanup true/APIexit0/package absent, compact4341Bartifact15279958449inspected in RAM. No shipping portal UI change was required; Portal dev301aff7dand main docs d46ec5depublish this evidence. Corrected per-screen rows54963bedare queued for the next dev batch.
+
+This root integration isolates exact accepted activity setup/journey/tariff fragments from c5b666b6against current source, adds only its mode/receipt validators, and deliberately excludes unaccepted celestial modes/backend/models/UI. Syntax checks pass; no accepted provider/browser suite replay. Existing provider registry reconciliation5/70(db5fa35d) retained:58/123native reports, baseline123/163unchanged. Peer0aec884d/Core26599390is preserved. Pending celestial46187793831and the original hosted/paid/email/AI/device/remaining-screen gates remain open; no full OPORTAL/HyperDrive claim. No local install/download/environment/build/database/result, Atlas/535/543/DNA/worker change or new owner action.
+
+
+## 2026-11-28 — populated celestial acceptance and current-graph compiler pending
+
+New representative cohort23/23with celestial46187793831 1/1: actual create/stored identity/type/parent readback, membership grouping, mouse and keyboard selection, filter/reset/normal close. Artifact15281025598(3346B/SHA239b44ccfbd5391d7060ed571884399cecf19cfd32f2c5991136368bdbfa8ebd) inspected in RAM: all5Startup cleanup true/APIexit0/WEB5exit0. Prior failed new-flow attempts separately retain all5true; no accepted suite replay. Detailed report OPORTAL_CELESTIAL_ACCEPTANCE_2026-11-28.md/json.
+
+Current graph preserves peer0aec884d/Core26599390, advances only exact qualified ONODE1f6cb6f9/STARd304d67c and paired manifest. Four scalar metadata annotations and14controller sample-data branch removals are the actual source fixes; routes/DTO fields unchanged, official two API guides synchronized. Portal77f49696renders explicit returned parent relationships and accessible nodes with decorative edges excluded from pointer hits; no extra child hydration. Original sync/7Dockerfile checks required; one current-graph actual STAR API compiler follows without backend calls or old native-suite replay. Compiler/deployment/hosted acceptance is not yet claimed. Provider123/163and evidence registry58/123(5/70reconciled)unchanged. No local runtime/download/build/environment/database/results, Atlas/535/543/DNA/worker change or new owner action.
+
+
+## 2026-11-28 — retained native registry11/70
+
+Six further original native receipts recovered: NEAR43031215931, Cosmos43028889300, Hedera43056077700, Polkadot43041109458, EOSIO43048799690 and TRON43035175165. Hash-bound native registry64/123documented passes;59entries remain, programme baseline123/163unchanged. Immutable workflow/test/runner source gates and selected original logs verify26sync+26async plus native fixture cleanup; split-mode Hedera/EOSIO receipts record both successful jobs. NEAR also retained its managed avatar-history regression. Exact source/log hashes are recorded, logs read only in RAM and released; no raw report is invented.
+
+All six provider directories differ from original source, so no current shared-graph/hosted/full-interface certification or new provider credit. Protected original fixtures, missing SDK junctions, public ledgers and owner key/custody gates remain untouched. New OPORTAL cohort23/23retained; current STAR compiler46188730840pending before source rollout. No local backend/runtime/install/download/environment/build/database/results, shared Atlas/535/543/DNA/worker change or new owner action.

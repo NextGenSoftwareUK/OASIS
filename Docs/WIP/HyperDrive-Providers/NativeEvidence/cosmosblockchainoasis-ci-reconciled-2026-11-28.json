@@ -1,0 +1,47 @@
+{
+  "provider": "CosmosBlockChainOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43028889300,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43028889300",
+  "job": "storage",
+  "jobId": 130550484963,
+  "source": "7d943c897afd9cabd5f0e2a46c3c4ffebede80fb",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS",
+  "providerTree": "0bf0df0543a79440fa61a391b5cd6ee0b52775c8",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "3767a2c94806037d31034a24991d46b2bc7245ff",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/cosmos-native-storage.yml",
+  "workflowSha256": "8e8b6d0ef53e206d4791f4445db8c03737bdb0c1bc06a6ff58be4f6307a0826e",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 130550484963,
+      "name": "storage"
+    }
+  ],
+  "logSha256": "0ff4ec9218da1645154b7dccb6670b7da37109c3c17dbbcd6c8ca91897b5f200",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:02.7499786Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:02.7501964Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:02.7502454Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:02.9667701Z async: 26 native checks and logical fixture cleanup passed.",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:02.9693697Z sync: 26 native checks and logical fixture cleanup passed.",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:33:03.3732086Z Removed the owned wasmd container and its ledger."
+  ],
+  "providerTreeUnchanged": false,
+  "cleanup": "Original successful runner verifies logical native fixture cleanup and emits owned fixture/container removal. Reconciliation only reads existing source/logs in RAM; no current backend call, key access, SDK installation or download."
+}

@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      star_api_compile:
+        description: Compile actual shipping STAR API against exact current paired dependencies only
+        required: false
+        type: boolean
+        default: false
       clan_actor_compile:
         description: Compile only changed shipping MCP actor bindings; skip native package journeys
         required: false
@@ -78,7 +83,7 @@ on:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
+        options: [none, activity-populated, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -103,7 +108,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -324,7 +329,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && (inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -332,7 +337,7 @@ jobs:
     secrets: inherit
 
   clan-actor-source:
-    if: github.event_name == 'workflow_dispatch' && (inputs.clan_actor_compile || inputs.wallet_key_contract)
+    if: github.event_name == 'workflow_dispatch' && (inputs.clan_actor_compile || inputs.wallet_key_contract || inputs.star_api_compile)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -379,7 +384,7 @@ jobs:
           test "$(realpath -m "$owned")" = "$owned"
           printf '%s\n' "DOTNET_CLI_HOME=$owned/dotnet-home" "NUGET_PACKAGES=$owned/nuget" "NUGET_HTTP_CACHE_PATH=$owned/nuget-http" "DOTNET_CLI_TELEMETRY_OPTOUT=1" "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1" "DOTNET_GENERATE_ASPNET_CERTIFICATE=false" >> "$GITHUB_ENV"
       - name: Compile actual shipping MCP tools against paired Core
-        if: ${{ !inputs.wallet_key_contract }}
+        if: ${{ !inputs.wallet_key_contract && !inputs.star_api_compile }}
         id: compile
         working-directory: OASIS
         shell: pwsh
@@ -387,6 +392,16 @@ jobs:
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner oportal-clan-actor-mcp-ci -Operation {
             dotnet build 'WEB6/NextGenSoftware.OASIS.MCP.Tools/NextGenSoftware.OASIS.MCP.Tools.csproj' -c Release -m:2 -nr:false -p:UseSharedCompilation=false
             if ($LASTEXITCODE) { throw 'Actual MCP clan actor source compilation failed.' }
+          }
+      - name: Compile actual shipping STAR API against paired dependencies
+        if: inputs.star_api_compile
+        id: star-compile
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner oportal-celestial-star-api-ci -Operation {
+            dotnet build 'STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' -c Release -m:2 -nr:false -p:UseSharedCompilation=false
+            if ($LASTEXITCODE) { throw 'Actual STAR API source compilation failed.' }
           }
       - name: Verify actual wallet key and optional recovery contracts
         id: wallet-contract
@@ -404,6 +419,7 @@ jobs:
         env:
           EXPECTED_SOURCE: ${{ inputs.source }}
           COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+          STAR_COMPILE_OUTCOME: ${{ steps.star-compile.outcome }}
           WALLET_OUTCOME: ${{ steps.wallet-contract.outcome }}
         run: |
           set -euo pipefail
@@ -422,7 +438,7 @@ jobs:
           test ! -e "$owned"
           python3 - <<'PY'
           import json,os,pathlib
-          receipt={'source':os.environ['EXPECTED_SOURCE'],'mcpCompilerPassed':os.environ['COMPILE_OUTCOME']=='success','walletKeyContractsPassed':os.environ.get('WALLET_OUTCOME')=='success','ownedIgnoredOutputsCleaned':True,'ownedCacheAbsent':True,'backendCalls':0,'nativeTransportAcceptance':False,'hostedAcceptance':False}
+          receipt={'source':os.environ['EXPECTED_SOURCE'],'mcpCompilerPassed':os.environ['COMPILE_OUTCOME']=='success','starApiCompilerPassed':os.environ.get('STAR_COMPILE_OUTCOME')=='success','walletKeyContractsPassed':os.environ.get('WALLET_OUTCOME')=='success','ownedIgnoredOutputsCleaned':True,'ownedCacheAbsent':True,'backendCalls':0,'nativeTransportAcceptance':False,'hostedAcceptance':False}
           pathlib.Path(os.environ['GITHUB_WORKSPACE'],'oportal-clan-actor-source-receipt.json').write_text(json.dumps(receipt,indent=2))
           PY
       - name: Retain compact wallet contract receipt without an artifact archive

@@ -321,3 +321,7 @@ Core5261dd39 exposes Begin/Commit/Rollback/State/OperationIds and async disposal
 
 ### 2026-11-28 — staged refresh and current fragment grants accepted
 Exactd74378ac/Core78b7d0e2 passed held46188167296(native12;71groups109timings18IDs13ackops/store),paired46188167348(20compiler15native),XML46188169323(18native2controls),WEB4/exactcleanup. All52artifact entries independently inspected. Explicit refresh does not auto-save edits; staged ID/revision remains private; pending split delete/edit discarded; foreign tracked reader denied after owned part becomes private. Receipt O03_REFRESH_AND_FRAGMENT_GRANTS_NATIVE_ACCEPTANCE_2026-11-28.json; no shared DB/deployed grant mutation. Plain-class526 source excluded until its own gates. Main148/168 fullO03open.
+
+
+### 2026-11-28 — preserve newer peer deployment graph before release
+PeerDevelopment71bd868c advances ONODECore/STAR and qualified portal fixtures alongside retained provider receipts; Core remains265. Preserved all peer file/gitlink/manifest changes, replacing only own Core pin526. Prior d743/Core78 permission cohort accepted52entries, but newer graph needs exact combined qualification before release; prepared old-graph candidate not deployed. Plain-class family participates in this new combined gate rather than downgrading peer dependencies. Next normal globalslot>=21:29:30UTC, gated on acceptance; current live0aec SUCCESS. Main148/168 fullO03open.

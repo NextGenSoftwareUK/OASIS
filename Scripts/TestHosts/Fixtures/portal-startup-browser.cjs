@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -18,7 +18,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -138,7 +138,7 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
-   stage='explicit backend selection';assert.equal(!!api5,['web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
+   stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
@@ -471,6 +471,21 @@ async function main(){
    httpFacts.push({path:'/api/data/save-holon',status:created.status(),isError:saved?.isError===true,...(typeof saved?.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(saved.errorCode)?{errorCode:saved.errorCode}:{})});
    assert.equal(created.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);assert.equal(saved.result.id,migrationRootId);assert.ok(saved.result.children.some(row=>row.id===migrationChildId));
   }
+  if(popupGroup==='activity-populated'){
+   ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID(),'Content-Type':'application/json'});
+   stage='Activity real owned karma writes';
+   for(const record of [{direction:'add',type:'PickupLitter',title:'Owned litter cleanup'},{direction:'add',type:'HelpOtherPerson',title:'Owned community help'},{direction:'remove',type:'BeingSelfish',title:'Owned negative activity'}]){
+    const endpoint='/api/karma/'+(record.direction==='add'?'add-karma-to-avatar/':'remove-karma-from-avatar/')+account.avatar.id;
+    const response=await context.request.post(proxyOrigin+endpoint,{headers:headers(),data:{karmaType:record.type,karmaSourceType:'API',karamSourceTitle:record.title,karmaSourceDesc:'Actual isolated activity popup journey'}});
+    const saved=await response.json();httpFacts.push({path:'/api/karma/'+(record.direction==='add'?'add-karma-to-avatar/':'remove-karma-from-avatar/')+'{owned}',status:response.status(),isError:saved.isError===true});
+    assert.equal(response.status(),200);assert.equal(saved.isError,false);assert.equal(saved.result.avatarId,account.avatar.id);
+   }
+   stage='Activity independent actual feed read';
+   const response=await context.request.get(proxyOrigin+'/api/karma/activity?limit=50',{headers:headers()}),feed=await response.json();assert.equal(response.status(),200);assert.equal(feed.isError,false);
+   assert.equal(feed.result.length,3);assert.ok(feed.result.every(r=>r.avatarId===account.avatar.id&&r.provider==='MongoDBOASIS'&&Number.isFinite(Date.parse(r.date))));
+   assert.equal(feed.result.filter(r=>r.isPositive===true).length,2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
+  }
   if(popupGroup==='web5-records'){
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const headers={Authorization:'Bearer '+ownedToken};
@@ -741,6 +756,56 @@ async function main(){
     const raw=await(await failed).json();assert.equal(raw.isError,true);assert.ok(raw.result==null,'Invalid persisted native collection cannot become a successful empty list');
     await page.waitForFunction(()=>document.getElementById('eggs-status').classList.contains('eggs-status--error')&&!document.getElementById('eggs-status').hidden);
     assert.equal(await page.locator('#eggs-all-grid .egg-card').count(),0);
+   });
+   await checkPopup('ActivityPopulated','#activity-feed-modal-close-btn',async()=>{
+    stage='Activity populated signed records';await page.evaluate(()=>window.openActivityFeedModal());
+    await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
+    assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),3);
+    assert.ok((await page.locator('#activity-feed-list').textContent()).includes('Owned negative activity'));
+    const values=await page.locator('#activity-feed-list .afeed-karma').allTextContents();assert.equal(values.filter(v=>v.startsWith('+')).length,2);assert.equal(values.filter(v=>v.startsWith('-')).length,1);
+    stage='Activity type and source filters';await page.locator('#activity-feed-type-sel').selectOption('PickupLitter');assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),1);
+    await page.locator('#activity-feed-search').fill('no owned match');assert.equal(await page.locator('#activity-feed-list').textContent(),'No activity matches these filters.');
+    await page.locator('#activity-feed-search').fill('Owned litter cleanup');assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),1);
+    stage='Activity bounded refresh and live close';const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/karma/activity');await page.locator('#activity-feed-refresh-btn').click();assert.equal((await refreshed).status(),200);
+    await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
+    const live=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/karma/activity');await page.locator('#activity-feed-live-btn').click();assert.equal((await live).status(),200);
+    assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Pause live updates');
+   });
+   await checkPopup('ProviderActivityPopulated','#chain-explorer-modal-close-btn',async()=>{
+    stage='Provider activity populated records';await page.evaluate(()=>window.openChainExplorerModal());
+    await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');
+    assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('MongoDBOASIS'));
+    stage='Provider activity selected source and type';await page.locator('#chain-explorer-provider-select').selectOption('MongoDBOASIS');
+    await page.locator('#chain-explorer-filter').fill('Pickup Litter');assert.equal(await page.locator('#chain-explorer-tbody tr').count(),1);assert.ok(!(await page.locator('#chain-explorer-tbody').textContent()).includes('No matching'));
+    await page.locator('#chain-explorer-filter').fill('no owned match');assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('No matching recorded activity.'));
+    await page.locator('#chain-explorer-filter').fill('');const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/karma/activity');await page.locator('#chain-explorer-refresh-btn').click();assert.equal((await refreshed).status(),200);
+    await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);
+   });
+   if(popupGroup==='activity-populated')assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Start live updates');
+   await checkPopup('CelestialPopulated','#celestial-map-modal-close-btn',async()=>{
+    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID(),'Content-Type':'application/json'});
+    const bodyIdentity=require('node:crypto').randomUUID(),spaceIdentity=require('node:crypto').randomUUID();
+    stage='Celestial actual typed creation';
+    const createdSpace=await context.request.post(proxy5Origin+'/api/celestialspaces',{headers:headers(),data:{name:'Owned celestial space',description:'Actual stored space selection',celestialSpaceType:'SolarSystem',celestialSpaceId:spaceIdentity}});
+    const space=await createdSpace.json();httpFacts.push({path:'/api/celestialspaces',status:createdSpace.status(),isError:space.isError===true});assert.equal(createdSpace.status(),200);assert.equal(space.isError,false);assert.ok(space.result.id);
+    const createdBody=await context.request.post(proxy5Origin+'/api/celestialbodies',{headers:headers(),data:{name:'Owned celestial planet',description:'Actual stored body selection',celestialBodyType:'Planet',celestialBodyId:bodyIdentity,parentCelestialSpaceId:spaceIdentity}});
+    const body=await createdBody.json();httpFacts.push({path:'/api/celestialbodies',status:createdBody.status(),isError:body.isError===true});assert.equal(createdBody.status(),200);assert.equal(body.isError,false);assert.ok(body.result.id);
+    stage='Celestial independent persisted identities';
+    const storedSpaces=await context.request.get(proxy5Origin+'/api/celestialspaces',{headers:headers()}),spaces=await storedSpaces.json();
+    const storedBodies=await context.request.get(proxy5Origin+'/api/celestialbodies',{headers:headers()}),bodies=await storedBodies.json();
+    assert.equal(storedSpaces.status(),200);assert.equal(spaces.isError,false);assert.equal(storedBodies.status(),200);assert.equal(bodies.isError,false);
+    const savedSpace=spaces.result.find(row=>row.id===space.result.id),savedBody=bodies.result.find(row=>row.id===body.result.id);
+    assert.ok(savedSpace);assert.ok(savedBody);assert.equal(savedSpace.celestialSpaceId,spaceIdentity);assert.equal(savedBody.celestialBodyId,bodyIdentity);assert.equal(savedBody.celestialBodyType,'Planet');assert.equal(savedBody.parentCelestialSpaceId,spaceIdentity);
+    stage='Celestial populated map selection';await page.evaluate(()=>window.openCelestialMapModal());
+    await page.waitForFunction(()=>document.getElementById('celestial-map-status').textContent.startsWith('1 spaces · 1 bodies'));
+    const circles=page.locator('#celestial-map-svg circle');assert.equal(await circles.count(),2);
+    stage='Celestial space label selection';const spaceControl=page.getByRole('button',{name:'View space Owned celestial space',exact:true});
+    assert.equal(await spaceControl.evaluate(node=>{const rect=node.querySelector('circle').getBoundingClientRect();return node.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));}),true,'Decorative connectors do not intercept the node centre');await spaceControl.click();assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
+    stage='Celestial body label selection';await page.getByRole('button',{name:'View body Owned celestial planet',exact:true}).click();assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored body selection'));
+    stage='Celestial keyboard selection';await spaceControl.press('Enter');assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
+    stage='Celestial filter and reset';await page.locator('#celestial-map-filter').fill('Owned celestial planet');assert.equal(await page.locator('#celestial-map-svg circle').count(),2);
+    await page.locator('#celestial-map-reset-btn').click();assert.equal(await page.locator('#celestial-map-svg > g').getAttribute('transform'),'translate(0,0) scale(1)');
    });
    await checkPopup('CompetitionPopulated','#competition-close-btn',async()=>{
     stage='Competition real earned score';
