@@ -4,6 +4,7 @@ on:
   push:
     branches: [work/gpt-q50]
     paths:
+      - ".github/workflows/qualify-cql-set-cardinality-native.yml"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.Held*.cs"
       - "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
       - "Docker/oasis-dependency-versions.env"

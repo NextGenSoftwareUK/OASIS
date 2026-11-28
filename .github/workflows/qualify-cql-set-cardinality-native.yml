@@ -4,6 +4,9 @@ on:
   push:
     branches: [work/gpt-q50]
     paths:
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.Held*.cs"
+      - "Scripts/TestHosts/qualify_cosmic_held_transaction_native.py"
+      - ".github/workflows/qualify-cql-held-transactions-native.yml"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/MongoDBOASIS.Cql.ProjectedSetCount.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/SQLLiteDBOASIS.Cql.ProjectedSetCount.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/Neo4jOASIS.Cql.ProjectedSetCount.cs"

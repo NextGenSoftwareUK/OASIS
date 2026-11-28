@@ -200,3 +200,7 @@ Root238e10c9/Corec6 published18:18:36 after previous17:46:26 batch (>30minutes).
 
 ### 2026-11-28 — complete changed key-owner journey and automatic held gate
 Same isolated native journey adds one ordinary committed-key read to verify both sides of shared key reader extraction;37proof groups/50timings per store. Held gate push filters now cover Held partial fixtures, Core gitlink/manifest and native transaction/key readers; earlier pin-only fixes required manual dispatch. No extra test environments. Exact new source includes qualified peer wallet/APIHealth changes; native/paired/WEB4 gates required. Main148/168 O03open.
+
+
+### 2026-11-28 — paired exact-source gate trigger alignment
+Paired normal-set and held-session gates now observe held fixture/runner/workflow changes together, so new native-owner journeys receive both gates on one exact Root source without additional branches/tags or manual duplicate dispatch. No added fixture matrix or environment. Superseded queued held46175640502 cancelled; new source retains37groups50timings and Core403. Native/paired acceptance pending.
