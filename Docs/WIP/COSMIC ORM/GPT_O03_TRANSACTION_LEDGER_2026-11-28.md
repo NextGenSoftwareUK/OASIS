@@ -93,3 +93,8 @@ A continuation composes caller business edits over the preceding private native 
 ### 2026-11-28 — final publication across repeated private flushes
 
 Retained the original caller lease/publication owner while advancing its private typed staged values and captured submission baseline from an authorized later stage. Only matching pending actor/authority/type/root plans can advance; no global revision acceptance occurs before commit. Native journey now commits two flushes, publishes the final native revision exactly once, and preserves a caller edit made after the last flush; rollback journey also stages two private revisions. Owned-preparation9groups/store,10timings,2IDs,2committed mutations. Qualification pending; public session integration/fullO03 still open, main148/168. Automatic existing CI triggers reused; no extra manual dispatch.
+
+
+### 2026-11-28 — retained lowered recipes and selected caller publication
+
+Read-only review found typed set selection can lower to a fresh constant. Added explicit registration of its admitted original Queryable recipe, recursively rebuilt through native providers without capturing the old adapter. Representative native typed Union/Select recipe is rebuilt and executed outside the held scope; unsupported held set capabilities remain refused. Existing complete native acknowledgement validation now permits publishing only selected original callers, leaving private shadow tracking unaccepted. Owned-preparation11groups/store,11timings,2IDs,2committed mutations; native qualification pending. No fullO03 credit; main148/168.

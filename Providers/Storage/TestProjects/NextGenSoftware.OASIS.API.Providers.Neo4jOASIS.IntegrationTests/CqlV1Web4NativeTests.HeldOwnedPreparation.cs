@@ -77,13 +77,26 @@ public sealed partial class CqlV1Web4NativeTests
             var committed=await Timed("owned-commit",()=>transaction.CommitAsync());Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);
             var acknowledged=committed.Result.Operations.Single(item=>item.OperationId==nextOwner.Request.Write.OperationId);
             var published=await Timed("owned-publish",()=>Task.FromResult(owner.PublishCommitted(
-                new OASISResult<IEnumerable<IHolon>>(acknowledged.ReadProvisionalRows()){IsSaved=true,SavedCount=acknowledged.HolonIds.Count})));
+                new OASISResult<IEnumerable<IHolon>>(acknowledged.ReadProvisionalRows()){IsSaved=true,SavedCount=acknowledged.HolonIds.Count},new HashSet<Guid>{planned})));
             Assert.IsFalse(published.IsError,published.Message+published.Exception);Assert.IsTrue(published.IsSaved);Assert.AreEqual(planned,entity.Id);
+            var shadowOutcome=nextOwner.PublishCommitted(new OASISResult<IEnumerable<IHolon>>(acknowledged.ReadProvisionalRows()){IsSaved=true},new HashSet<Guid>());
+            Assert.IsFalse(shadowOutcome.IsError,shadowOutcome.Message+shadowOutcome.Exception);Assert.AreEqual(0,shadowOutcome.Result.Count());
+            Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(nextCandidate,authority,out _));
             Assert.AreEqual("edit-after-last-flush",entity.Name);
             Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out var acceptedRevision));
             Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(finalPrivate,authority),acceptedRevision);
         }
         Assert.AreEqual("second-committed-flush",(await Timed("owned-outside-read",()=>Outside(planned))).Single().Name);
+        var ownRows=originalRoot.Where(row=>row.Id==planned);
+        var values=ownRows.Select(row=>row.Name);
+        var unionRecipe=System.Linq.Expressions.Expression.Call(typeof(Queryable),nameof(Queryable.Union),new[]{typeof(string)},values.Expression,values.Expression);
+        var union=values.Union(values);binding.RegisterDerived(union,unionRecipe);
+        System.Linq.Expressions.Expression<Func<string,string>> identity=value=>value;
+        var selectedRecipe=System.Linq.Expressions.Expression.Call(typeof(Queryable),nameof(Queryable.Select),new[]{typeof(string),typeof(string)},union.Expression,
+            System.Linq.Expressions.Expression.Quote(identity));
+        var selected=union.Select(identity);binding.RegisterDerived(selected,selectedRecipe);
+        var rebound=await Timed("owned-lowered-query-recipe",()=>binding.BindRows(selected,adapter).ToCosmicListAsync());
+        Assert.IsFalse(rebound.IsError,rebound.Message+rebound.Exception);CollectionAssert.AreEqual(new[]{"second-committed-flush"},rebound.Result.ToArray());
         var outsider=Guid.NewGuid();var foreign=await CosmicNativeTransaction.BeginAsync(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(outsider).Result);
         Assert.IsFalse(foreign.IsError,foreign.Message+foreign.Exception);
         await using(var transaction=foreign.Result)
@@ -126,7 +139,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(Guid.Empty,rollbackEntity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(rollbackEntity,authority,out _));
         }
         Assert.AreEqual(0,(await Timed("owned-absent-after-rollback",()=>Outside(rolledId))).Count);
-        return new NativeFixtureJourneyProof(9,2,new Dictionary<string,bool>{["latestCommittedPublicationPreservesLaterEdits"]=true,["privateRevisionContinuation"]=true,["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
+        return new NativeFixtureJourneyProof(11,2,new Dictionary<string,bool>{["loweredTypedSetRecipeRetained"]=true,["selectiveOriginalCallerPublication"]=true,["latestCommittedPublicationPreservesLaterEdits"]=true,["privateRevisionContinuation"]=true,["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
             ["provisionalPublicationRefused"]=true,["acknowledgedTrackedPublication"]=true,["writePermissionEnforced"]=true,["rollbackLeavesCallerUnpublished"]=true});
     }
 }
