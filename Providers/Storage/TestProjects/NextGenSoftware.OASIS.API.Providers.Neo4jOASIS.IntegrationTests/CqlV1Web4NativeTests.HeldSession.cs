@@ -72,6 +72,17 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(united.IsError,united.Message+united.Exception);Assert.AreEqual(planned,united.Result.Single().Id);
         var joined=await Timed("session-held-join",()=>precreated.Join(precreated,left=>left.Id,right=>right.Id,(left,right)=>new{Left=left.Name,Right=right.Name}).ToCosmicListAsync());
         Assert.IsFalse(joined.IsError,joined.Message+joined.Exception);Assert.AreEqual(name,joined.Result.Single().Left);Assert.AreEqual(name,joined.Result.Single().Right);
+        var composed=precreated.Where(row=>row.Name==name);
+        var composedRows=await Timed("session-held-composed-rows",()=>composed.ToCosmicListAsync());
+        Assert.IsFalse(composedRows.IsError,composedRows.Message+composedRows.Exception);Assert.AreEqual(planned,composedRows.Result.Single().Id);
+        var composedNames=await Timed("session-held-composed-selection",()=>composed.Select(row=>row.Name).ToCosmicListAsync());
+        Assert.IsFalse(composedNames.IsError,composedNames.Message+composedNames.Exception);Assert.AreEqual(name,composedNames.Result.Single());
+        var composedCount=await Timed("session-held-composed-count",()=>composed.ToCosmicCountAsync());
+        Assert.IsFalse(composedCount.IsError,composedCount.Message+composedCount.Exception);Assert.AreEqual(1,composedCount.Result);
+        var setCount=await Timed("session-held-set-count",()=>precreated.Union(precreated).ToCosmicCountAsync());
+        Assert.IsFalse(setCount.IsError,setCount.Message+setCount.Exception);Assert.AreEqual(1,setCount.Result);
+        var setNames=await Timed("session-held-set-selection",()=>precreated.Union(precreated).Select(row=>row.Name).ToCosmicListAsync());
+        Assert.IsFalse(setNames.IsError,setNames.Message+setNames.Exception);Assert.AreEqual(name,setNames.Result.Single());
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -100,7 +111,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(16,2,new Dictionary<string,bool>{["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(21,2,new Dictionary<string,bool>{["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

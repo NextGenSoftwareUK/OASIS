@@ -32,7 +32,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -114,6 +114,55 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held join changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCqlJoinAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
+        }
+        bool ICosmicSetCountQueryStorageProvider.SupportsSetCount=>true;
+        public async Task<OASISResult<long>> ExecuteCosmicSetCountAsync<T>(CosmicSetQueryPlan<T> plan,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Anchor?.Query?.ReadAccess==null||!plan.Anchor.Query.ReadAccess.SamePolicy(Access))
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held set count changed its actor policy."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteCqlSetCountAsync(plan,cancellation.Token,this).ConfigureAwait(false);
+        }
+        CosmicEntityCompositionCapabilities ICosmicQueryEntityCompositionStorageProvider.EntityCompositionCapabilities=>provider.EntityCompositionCapabilities;
+        public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicEntityCompositionAsync<T>(
+            CosmicEntityCompositionPlan<T> plan,int maximumResults=100,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Source?.Query?.ReadAccess==null||!plan.Source.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity composition changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteCqlRowsAsync(plan.Source,maximumResults,cancellation.Token,composition:plan,held:this).ConfigureAwait(false);
+        }
+        bool ICosmicQueryEntityProjectionStorageProvider.SupportsEntityProjection=>true;
+        bool ICosmicQuerySetProjectionStorageProvider.SupportsSetProjection=>true;
+        public async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ExecuteCosmicEntityProjectionAsync<T,TResult>(
+            CosmicEntityProjectionPlan<T,TResult> plan,int maximumResults=100,
+            int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Selection?.Query?.Source?.ReadAccess==null||!plan.Selection.Query.Source.ReadAccess.SamePolicy(Access)
+                ||plan.Source.Source.Query.ReadAccess==null||!plan.Source.Source.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held composed projection changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteProjectionReadAsync(plan.Selection,maximumResults,maximumPayloadBytes,cancellation.Token,entityProjection:plan,held:this).ConfigureAwait(false);
+        }
+        public async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ExecuteCosmicSetProjectionAsync<T,TResult>(
+            CosmicSetProjectionPlan<T,TResult> plan,int maximumResults=100,
+            int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Selection?.Query?.Source?.ReadAccess==null||!plan.Selection.Query.Source.ReadAccess.SamePolicy(Access)
+                ||plan.Source.Anchor.Query.ReadAccess==null||!plan.Source.Anchor.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held set projection changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteProjectionReadAsync(plan.Selection,maximumResults,maximumPayloadBytes,cancellation.Token,setProjection:plan,held:this).ConfigureAwait(false);
+        }
+        bool ICosmicQueryEntityCountStorageProvider.SupportsEntityCount=>true;
+        public async Task<OASISResult<long>> ExecuteCosmicEntityCountAsync<T>(CosmicEntityCompositionPlan<T> plan,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Source?.Query?.ReadAccess==null||!plan.Source.Query.ReadAccess.SamePolicy(Access))
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity count changed its actor policy."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteCqlEntityCountAsync(plan,cancellation.Token,this).ConfigureAwait(false);
         }
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {

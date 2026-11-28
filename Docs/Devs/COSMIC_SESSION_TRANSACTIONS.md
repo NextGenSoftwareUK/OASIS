@@ -29,3 +29,6 @@ Native isolation is provider-specific: Mongo snapshot/majority, SQLite serializa
 The dedicated CI runner is Scripts/TestHosts/qualify_cosmic_held_transaction_native.py. It uses isolated Mongo and Neo4j containers plus disposable SQLite data, the shared build lease and bounded .NET workers. It verifies the public session journey, existing owned-write regression, held kernels, actual WEB4 compilation and exact owned cleanup. Accepted receipts and remaining coverage belong in Docs/WIP/COSMIC ORM.
 
 This is a Core C# library change, not a new network endpoint. SQL and AI Search/Ask engines remain backend-owned at WEB4 /api/data/query-cql/sql and /ask; no browser engine copy is changed.
+
+
+Entity composition/count and entity/set selection/count now also retain the held owner; this further slice awaits native qualification. Selected-result composition and other advanced contracts remain explicitly unenrolled until implemented.

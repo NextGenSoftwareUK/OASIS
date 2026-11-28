@@ -138,3 +138,8 @@ Public journey adds private entity Union and self-Join before commit (16groups/2
 
 
 2026-11-28:3e2ba0b4 native12 tests all passed (zero failures/skips), but46169039107 failed the report checker before its WEB4 build: a broad scripted counter edit changed unchanged owned-preparation expectation11 to14. Current set/join runner inherited16 there. Corrected only that report section back to11; new public-session expectation stays16/25timings. This is an agent-owned qualification-script error; no runtime/PIPER data changed, no fullO03 credit and no unverified Dev promotion. Latest combined cohort must qualify.
+
+
+### 2026-11-28 — composed entity/set read breadth
+
+Extended captured owners to post-page entity stages, entity count, composed entity selection, entity-set count and set selection. Mongo count helpers propagate the explicit session and remaining deadline; SQLite uses its enlisted repository; Neo count-only row execution retains complete outcome flags. Both selection and source policies remain bound to the actor. Public native journey now21groups/30timings/store on the same2owned IDs and2committed mutations. Report expectations were edited only inside the session section (kernel11/preparation11/session21); no broad numeric replacement. Exact native/paired gates pending. Main148/168, fullO03 open.
