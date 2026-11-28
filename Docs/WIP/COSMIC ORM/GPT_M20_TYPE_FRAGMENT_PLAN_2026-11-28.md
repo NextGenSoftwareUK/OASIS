@@ -20,3 +20,6 @@ Fragment identity, root-parent binding, uniqueness, current actor/tenant visibil
 ## Representative acceptance
 
 One base/two-derived three-store journey: physical field separation; base runtime hydration; derived native predicate/order/projection/paging; acknowledged update and atomic delete; missing/foreign fragment error. Actual WEB4 build, exact disposable cleanup and native source/commit receipts. Retain accepted cohorts and defer scalar variants, benchmarks, exhaustive cross-products and hosted image/package acceptance. Full M20 remains open until this invariant is implemented and native evidence inspected.
+
+### 2026-11-28 22:38 UTC — structural capture implemented, not enrolled
+Core809a154d captures bounded immutable hierarchy segments, assembly-qualified stable names, duplicate-name refusal, per-segment storage keys and immutable part-property lists. Existing split callers retain property-name defaults. No builder/query/native provider enrollment; Root source remains pinned to d96 for accepted XML/diagnostics. This is not M20 functional/native completion and must not be swept into a deployment as such. Native fragment lowering/guard proofs are the next implementation work.
