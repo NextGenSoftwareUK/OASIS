@@ -13,8 +13,8 @@ def prepare(root, api, owner):
         raise ValueError('Owned cloud migration fixture required.')
     workspace=Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
     runtime=Path(os.environ['OASIS_PROFILE_BROWSER_RUNTIME']).resolve(strict=True)
-    expected=workspace/'portal-startup-owned'/'runtime'
-    if runtime!=expected or runtime.is_symlink():
+    expected=(workspace/'portal-startup-owned'/'runtime',workspace/'portal-web5-owned'/'browser')
+    if runtime not in expected or runtime.is_symlink():
         raise ValueError('Exact owned browser runtime required.')
     owned=runtime.parent/'migration-bootstrap'
     if owned.exists() or owned.is_symlink():
