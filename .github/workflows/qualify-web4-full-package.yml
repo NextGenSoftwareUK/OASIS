@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      fauna_native:
+        description: Run real Fauna native core-storage in an owned official CI container
+        required: false
+        type: boolean
+        default: false
       star_api_compile:
         description: Compile actual shipping STAR API against exact current paired dependencies only
         required: false
@@ -95,6 +100,12 @@ permissions:
   packages: read
   actions: read
 jobs:
+  fauna-native:
+    if: github.event_name == 'workflow_dispatch' && inputs.fauna_native
+    uses: ./.github/workflows/fauna-native-storage.yml
+    with:
+      source: ${{ inputs.source }}
+    secrets: inherit
   controls:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -108,7 +119,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -329,7 +340,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
