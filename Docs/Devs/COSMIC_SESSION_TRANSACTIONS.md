@@ -37,3 +37,6 @@ Duration defaults30seconds; default32operations,1000returned/staged rows and16Mi
 Scripts/TestHosts/qualify_cosmic_held_transaction_native.py uses isolated CI Mongo/Neo containers and disposable SQLite fixtures, the shared build lease and bounded workers. It checks native session journeys, owned-write regression, kernels, actual WEB4 build and exact owned cleanup. Compact accepted receipts live in Docs/WIP/COSMIC ORM; no shared Atlas tests.
 
 These are Core C# library capabilities. SQL/AI engines are backend-owned at POST /api/data/query-cql/sql and /api/data/query-cql/ask. Browsers call those endpoints; cql-text.js/cql-ask.js are not separate engines to upgrade.
+
+
+Accepted update: exact2fc232e2/Core403b144c passed native46175317831 andpaired46175056773,32artifact entries/WEB4/exactcleanup. Provisional alternate-key lookup, foreign private-holder isolation and staged save-to-delete with authoritative parent preservation are verified on all3stores. Not deployed yet. The newer37group ordinary-key/peer-combined journey remains subject to exact20689ec3 gates; fullO03open.

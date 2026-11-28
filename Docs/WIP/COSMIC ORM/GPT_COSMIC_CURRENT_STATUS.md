@@ -16,3 +16,6 @@ Key/history/graph/model/lifecycle gaps remain; alternate keys pending qualificat
 
 
 Latest feature qualification:20689ec3/Core403b144c, native46175806057 +paired46175806022 queued. This includes peer wallet/APIHealth changes, staged-delete parent correction, alternate-key readers, ordinary committed-key check and aligned exact-source workflow triggers. Session37groups/50timings. Earlier2fc native46175317831 andpaired46175056773 running. Disk34.26GiB free; no new runtime/env/build/download/database artifacts.
+
+
+Accepted2fc232e2/Core403b144c: native46175317831(12;session36groups49timings/store)+paired46175056773(20compiler15native),32entries/WEB4/exactcleanup inspected. Native staged-delete and held alternate-key slice accepted3/3, not yet deployed. Exact peer-combined20689ec3 gates46175806057/46175806022 running. CurrentXMLcomponentd58e952c/Coreb55c8c72: XML46176403433(native18+controls2 expected), held46176403451 and paired46176403521 queued. Main148/168 remains unchanged.

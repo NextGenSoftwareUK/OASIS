@@ -204,3 +204,7 @@ Same isolated native journey adds one ordinary committed-key read to verify both
 
 ### 2026-11-28 — paired exact-source gate trigger alignment
 Paired normal-set and held-session gates now observe held fixture/runner/workflow changes together, so new native-owner journeys receive both gates on one exact Root source without additional branches/tags or manual duplicate dispatch. No added fixture matrix or environment. Superseded queued held46175640502 cancelled; new source retains37groups50timings and Core403. Native/paired acceptance pending.
+
+
+### 2026-11-28 — native key and final-deletion acceptance
+Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/store) +46175056773(20compiler15native),WEB4/exactcleanup. All32artifact entries inspected in RAM. Staged save-to-delete, authoritative private parent preservation, provisional-key read-your-writes and foreign private-holder isolation verified3/3. Later ordinary-key/peer-combined20689ec3 and XML component bagsd58e952c still await exact gates; do not substitute source evidence. Main148/168 extension4/13, fullO03open. Next normal ownDev eligible18:48:36UTC.
