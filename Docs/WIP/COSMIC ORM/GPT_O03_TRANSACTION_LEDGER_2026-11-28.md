@@ -174,3 +174,8 @@ Native46171994031 compiled and passed selected pipeline rows on all three stores
 ### 2026-11-28 — projected value-set breadth (qualification pending)
 - Existing held native command owners enroll projected-set rows/count/numeric scalar contracts. Both immutable operand anchor policies checked, proof and input budgets retained; scalar proof reservations remain separate from final transaction result counts. Mongo projected-set universal compiler uses same-collection lookup operands rather than transaction-forbidden unionWith; ordinary and held readers share this compiler.
 - Existing Mongo selected owner now accepts captured SDK session/deadline; Neo selected snapshot helper accepts held owner; SQLite already-enlisted repository reused. Same public-session journey33proof groups/42timings per store,2cleanup IDs/2writes. Runner syntax valid. Exact native/paired/WEB4 gates pending. Main148/168 extension4/13; fullO03open.
+
+
+### 2026-11-28 — staged save-to-delete root fix (qualification pending)
+- Core0ca39a84 fixes Remove on privately staged Add: retain tracking and queue a real native deletion; do not detach and later commit the hidden saved row. Original save publisher advances from the delete plan and publishes final acknowledged deletion audit/IsActive fields only after commit. Explicit update IDs exclude delete inputs; CancelRemoval cannot pretend to restore an already-staged native deletion.
+- Existing native journey adds an isolated session save/remove/flush/commit proof:34groups/47timings,3cleanup IDs/4committed native operations per store. No new database, process or environment. Python runner syntax and exact source manifest checks required; full native/paired/WEB4 CI pending. Main148/168 extension4/13; O03open.
