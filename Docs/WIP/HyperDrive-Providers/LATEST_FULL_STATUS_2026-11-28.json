@@ -60,18 +60,18 @@
     "nonStorageProjectRows": 75,
     "storageAndSpecializedProjectRows": 163,
     "nativeBaselineRows": {
-      "done": 126,
+      "done": 127,
       "total": 163
     },
-    "rowsWithoutNativeBaseline": 37,
-    "limits": "Historical scoped native baselines:126/163storage/specialized project rows within238tracked projects and75non-storage rows. Not126hosted/current-graph/all-interface certifications; remaining rows include obsolete/covered/specialized/account-gated cases.",
+    "rowsWithoutNativeBaseline": 36,
+    "limits": "127/163historical scoped native baselines across storage/specialized project rows;238tracked projects include75non-storage. Aura is a tested compatibility entry with canonical Neo4j identity, not another admitted HyperDrive provider. Not127hosted/all-interface/current-graph certifications; remaining36include account-gated/covered/obsolete/specialized rows.",
     "retainedNativeRegistry": {
-      "asOfUtc": "2026-11-28T22:54:41.283Z",
-      "documentedNativeBaseline": 126,
-      "hashBoundNativeReports": 89,
-      "missingNativeRegistryEntries": 37,
-      "reconciledThisBatch": 13,
-      "reconciledTotal": 33,
+      "asOfUtc": "2026-11-28T23:34:35.296Z",
+      "documentedNativeBaseline": 127,
+      "hashBoundNativeReports": 95,
+      "missingNativeRegistryEntries": 32,
+      "reconciledThisBatch": 5,
+      "reconciledTotal": 38,
       "reconciledTarget": 70,
       "backendReruns": 0,
       "newProviderCredit": 0,
@@ -103,6 +103,19 @@
       "nativeKvRows": 0,
       "cleanupVerified": true,
       "hostedAccepted": false
+    },
+    "auraNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "76589b623dce004b10c9ff1380da2d99cdc293b6",
+      "run": 46202018213,
+      "nativeDataNodes": 0,
+      "nativeRelationships": 0,
+      "requiredSchemaMarkers": 1,
+      "cleanupVerified": true,
+      "hostedAccepted": false,
+      "newProviderIdentity": false
     }
   },
   "portal": {
@@ -743,7 +756,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T22:54:41.283Z",
+  "asOfUtc": "2026-11-28T23:34:35.296Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
