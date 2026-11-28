@@ -78,3 +78,8 @@ CI46160301140 passed nine native cases on exact Root233898eb/Core290d4697: three
 ### 2026-11-28 — execution-time native read ownership
 
 Centralized held read admission/deadline/operation/result/payload bounds in one internal generic execution owner, reused by the existing public access-bound row query. The trusted session callback receives the held SDK provider at execution. Added a representative native read-your-private-create check without caller publication. No public callback API or query engine in the browser. Full public session integration and O03 remain open, main148/168. This checkpoint awaits native CI.
+
+
+### 2026-11-28 — pre-created native query rebinding
+
+Added one internal bounded registered-root rebuilder: rebuild each Queryable sequence bottom-up through the selected native provider, preserving native intermediate registration and current closure values. Exact registered roots only; no predicate compilation, local enumeration or foreign source admission. A shared execution map retains multi-root identity. Native owned-preparation fixture now creates its query before transaction start and executes it through the held provider, adding one representative proof group (7/store); source qualification pending. Public session routing and full O03 remain open, main148/168.

@@ -29,6 +29,12 @@ public sealed partial class CqlV1Web4NativeTests
             var read=await CosmicLinq.Create(manager,adapter,query,4).Result.ToCosmicListAsync();
             Assert.IsFalse(read.IsError,read.Message+read.Exception);return read.Result;
         }
+        var rootIntent=CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result).WithReadAccess(access).Result;
+        var originalRoot=CosmicLinq.Create(manager,adapter,rootIntent,2).Result;
+        var binding=new CosmicLinqExecutionBinding();
+        binding.Register(originalRoot,reads=>CosmicLinq.Value(CosmicLinq.Create(manager,reads,rootIntent,2)));
+        Guid deferredId=Guid.Empty;
+        var deferredQuery=originalRoot.Where(row=>row.Id==deferredId).Take(2);
         var entity=new Holon{Id=Guid.Empty,Name="owned-held",IsActive=true,IsPublic=false,IsNewHolon=true};
         var opened=await CosmicNativeTransaction.BeginAsync(manager,adapter,access,new CosmicNativeTransactionOptions(maximumRows:32));
         Assert.IsFalse(opened.IsError,opened.Message+opened.Exception);
@@ -45,13 +51,11 @@ public sealed partial class CqlV1Web4NativeTests
             var privateRows=owner.CapturePrivateAfterImages(staged.Result);
             Assert.AreEqual(planned,privateRows.Single().Value.Id);Assert.AreEqual("owned-held",privateRows.Single().Value.Name);
             Assert.AreEqual(Guid.Empty,entity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
-            var ownQuery=CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result).WithReadAccess(access).Result
-                .Where(row=>row.Id==planned).Result.Take(2).Result;
+            deferredId=planned;
             var privateRead=await transaction.ReadOwnedRowsAsync<Holon>(async (reads,token)=>
             {
-                var query=CosmicLinq.Create(manager,reads,ownQuery,2);
-                Assert.IsFalse(query.IsError,query.Message+query.Exception);
-                return await query.Result.ToCosmicListAsync(token);
+                var query=binding.BindRows(deferredQuery,reads);
+                return await query.ToCosmicListAsync(token);
             },2);
             Assert.IsFalse(privateRead.IsError,privateRead.Message+privateRead.Exception);
             Assert.AreEqual("owned-held",privateRead.Result.Single().Name);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -92,7 +96,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(Guid.Empty,rollbackEntity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(rollbackEntity,authority,out _));
         }
         Assert.AreEqual(0,(await Timed("owned-absent-after-rollback",()=>Outside(rolledId))).Count);
-        return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
+        return new NativeFixtureJourneyProof(7,1,new Dictionary<string,bool>{["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
             ["provisionalPublicationRefused"]=true,["acknowledgedTrackedPublication"]=true,["writePermissionEnforced"]=true,["rollbackLeavesCallerUnpublished"]=true});
     }
 }
