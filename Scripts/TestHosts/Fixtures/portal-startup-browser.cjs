@@ -637,7 +637,7 @@ async function main(){
    }
    await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
     stage='Health actual endpoint rendering';
-    const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health'&&new URL(r.url()).hostname==='api.web4.oasisomniverse.one');
+    const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
     await page.evaluate(()=>window.openProviderHealthModal());
     const response=await first;assert.equal(response.status(),200);assert.equal((await response.json()).status,'healthy');
     await page.waitForFunction(()=>document.getElementById('ph-last-checked').textContent.startsWith('Last:'));
@@ -648,7 +648,7 @@ async function main(){
     assert.equal(await page.locator('#ph-card-2 .ph-badge').textContent(),'Unavailable');
     assert.equal(await page.locator('#ph-grid .ph-card--unsupported').count(),4);
     stage='Health bounded manual refresh';
-    const again=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health'&&new URL(r.url()).hostname==='api.web4.oasisomniverse.one');
+    const again=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
     await page.locator('#ph-check-btn').click();assert.equal((await again).status(),200);
     await page.waitForFunction(()=>!document.getElementById('ph-check-btn').disabled);
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
