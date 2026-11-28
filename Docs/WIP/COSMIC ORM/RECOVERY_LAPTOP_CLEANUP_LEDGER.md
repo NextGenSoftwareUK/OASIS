@@ -11667,3 +11667,6 @@ All52 final d6ea1606 artifact entries inspected in RAM, archive buffers released
 
 ### 2026-11-28 22:18 UTC — XML acceptance and cancelled duplicate cleanup
 All55 entries for697f03da joins inspected in RAM and archive buffers released; compact M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json retained. Superseded54471131 runs46195442850/46195442840/46195442852 cancelled; all6CI ownedMongo stop/absence steps succeeded. No local build/download/env/database/worktree or Atlas/PIPER operations; scoped index removed; free32.00GiB last measured. No blocked owned disposable path.
+
+### 2026-11-28 23:08UTC — M17 accepted; model draft source retained
+All70 current-graph artifact entries inspected in RAM and ZIP buffers released; retain M17_MATERIALIZATION_NATIVE_ACCEPTANCE_2026-11-28.json and M17_XML_CURRENT_GRAPH_NATIVE_ACCEPTANCE_2026-11-28.json. No local builds/tests/databases/downloads/runtime/envs/worktrees. Diagnostic46197136291 ownedMongo stop+absence succeeded; priorfailed native fixture reportsackexactcleanup. Pending M20 source is committed Core5361c983/Root7f9a14fb, not disposable output. Owned alternate index removed; no blocked owned disposable path. Lastfree31.38GiB; no space-reclaimed claim. No Atlas/PIPER or durablequeue changes.
