@@ -410,8 +410,17 @@ async function main(){
    stage='Search actual metadata publication';
    const published=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
    const publication=await published.json();assert.equal(published.status(),200);assert.equal(publication.isError,false);assert.equal(publication.isSaved,true);
-   recordOappStoredId=publication.result.id;assert.equal(publication.result.starnetdna.id,recordOappIdentity);
-   assert.notEqual(recordOappStoredId,recordOappIdentity,'Published stored identity must differ to exercise the actual handoff bug');
+   assert.equal(publication.result.starnetdna.id,recordOappIdentity);
+   stage='Search actual second metadata publication';
+   const recordSourceFolder=path.join(owned,'record-oapp-source');await fs.mkdir(recordSourceFolder);
+   await fs.writeFile(path.join(recordSourceFolder,'OAPPDNA.json'),JSON.stringify({...publication.result.starnetdna,version:'2.0.0',description:'Actual second search version'}));
+   const second=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:recordSourceFolder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+   const secondPublication=await second.json();
+   httpFacts.push({path:'/api/oapps/{id}/publish',status:second.status(),isError:secondPublication.isError===true,routingMessage:'Saved='+String(secondPublication.isSaved===true)+'; distinctStoredIdentity='+String(secondPublication.result?.id!==recordOappIdentity)});
+   assert.equal(second.status(),200);assert.equal(secondPublication.isError,false);assert.equal(secondPublication.isSaved,true);
+   recordOappStoredId=secondPublication.result.id;assert.equal(secondPublication.result.starnetdna.id,recordOappIdentity);
+   assert.notEqual(recordOappStoredId,recordOappIdentity,'A later published version has its own stored identity');
+
   }
   if(popupGroup==='web5-diff'){
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
