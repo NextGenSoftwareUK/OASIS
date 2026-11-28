@@ -7,6 +7,8 @@ RESULTS=ROOT/'TestResults'/'Neo4jCurrent'
 RESULTS.mkdir(parents=True,exist_ok=True)
 os.environ['OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT']=str(ROOT)
 BOUNDS=['-m:2','-nr:false','-p:UseSharedCompilation=false']
+subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,
+ '--filter','FullyQualifiedName~GetterOnlyStorageSlotAdmissionMatchesReflection','--results-directory',str(RESULTS),'--logger','trx;LogFileName=materialization-admission.trx'],cwd=ROOT,check=True)
 methods=['NativeBackingFieldsUseOneStorageSlotAcrossOrmPaths','NativeExplicitPrivateSettersHydrateTrackAndQuery','NativeOrdinaryClassesPersistQueryAndTrackWithoutHolonInheritance']
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,
  '--filter','|'.join('FullyQualifiedName~'+name for name in methods),'--results-directory',str(RESULTS),'--logger','trx;LogFileName=materialization-native.trx'],cwd=ROOT,check=True)

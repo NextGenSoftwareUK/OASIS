@@ -5,6 +5,7 @@ on:
     branches: [work/cosmic-cql-ton-public, work/gpt-q50]
     paths:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.BackingFields.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.PrivateSetterModel.cs"
       - "Scripts/TestHosts/qualify_cosmic_m17_native.py"
       - ".github/workflows/qualify-cql-backing-field-native.yml"
   workflow_dispatch:
@@ -94,6 +95,7 @@ jobs:
         with:
           name: cql-backing-field-native
           path: |
+            OASIS/TestResults/Neo4jCurrent/materialization-admission.trx
             OASIS/TestResults/Neo4jCurrent/materialization-native.trx
             OASIS/TestResults/Neo4jCurrent/*-backing-field-native.json
             OASIS/TestResults/Neo4jCurrent/*-private-setter-native.json
