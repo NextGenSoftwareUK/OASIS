@@ -3322,3 +3322,12 @@ Claimed gpt-hyperdrive/work/gpt-oportal-celestial after reviewing both claims le
 
 
 Celestial follow-up: first new run46184436543failed in outcome-name validation before its diagnostic was emitted; no acceptance credit. Compact artifact15279505808(2442B, SHA25677706fcc18e60750b2d205dffdb41a9f233f5b043294188d5d2a4f3dcaeb690b) inspected only in RAM: all5owned Startup cleanup flags true. Added the explicit CelestialPopulated outcome to the validator. Source fixes are scoped ONODE1f6cb6f9/STARd304d67c/root1b4a1ffa and portal9672ae77, not Development acceptance. Original validator and sync-check match all gitlinks/manifest; no DNA change. Next check uses actual explicit parent-space identity and no embedded interface fixture. Provider123/163/cohort20/20unchanged.
+
+
+## 2026-11-28 — celestial selection fix and populated activity in progress
+
+Celestial46185401430passed actual typed creation, separate persisted ID/type/parent readback, then failed popup selection with normal close. SVG labels overlapped circles without a shared selection target. Portal997384e5groups each node/label under one accessible mouse/keyboard control; the next failed-flow-only check targets that real control. All5Startup cleanup flags true in artifact15279567061(2928B/SHA29ddf51127c525d8dbb6b1737682a1d417e18e6f473923144451b9aad0b9dd33), inspected in RAM. No acceptance increment.
+
+Separate unclaimed Activity Feed/Provider Activity claims taken in both ledgers. Preparing2new populated journeys from3bounded actual karma API mutations on one owned avatar and independent feed readback, then UI filters/manual refresh/live stop/normal close. This is recorded karma/provider context, not blockchain transaction acceptance; existing empty-state and51-record ledger evidence retained. No local installs/downloads/environments/build/databases/results, shared Atlas/535/543/DNA setting or new owner action.
+
+Deployment metadata for root1bfc6888shows WEB4–WEB10success7/7; this is not hosted/current graph or loaded-settings acceptance. Disk33GiB available at20:15UTC, owned temporary index directories0. Provider baseline123/163and selected new representative cohort20/20unchanged.
