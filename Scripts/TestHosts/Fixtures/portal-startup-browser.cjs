@@ -475,10 +475,10 @@ async function main(){
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID(),'Content-Type':'application/json'});
    stage='Activity real owned karma writes';
-   for(const record of [{direction:'add',type:'PickupLitter',title:'Owned litter cleanup'},{direction:'add',type:'HelpOtherPerson',title:'Owned community help'},{direction:'remove',type:'DropLitter',title:'Owned negative activity'}]){
+   for(const record of [{direction:'add',type:'PickupLitter',title:'Owned litter cleanup'},{direction:'add',type:'HelpOtherPerson',title:'Owned community help'},{direction:'remove',type:'BeingSelfish',title:'Owned negative activity'}]){
     const endpoint='/api/karma/'+(record.direction==='add'?'add-karma-to-avatar/':'remove-karma-from-avatar/')+account.avatar.id;
     const response=await context.request.post(proxyOrigin+endpoint,{headers:headers(),data:{karmaType:record.type,karmaSourceType:'API',karamSourceTitle:record.title,karmaSourceDesc:'Actual isolated activity popup journey'}});
-    const saved=await response.json();httpFacts.push({path:'/api/karma/'+record.direction+'-karma-to-avatar/{owned}',status:response.status(),isError:saved.isError===true});
+    const saved=await response.json();httpFacts.push({path:'/api/karma/'+(record.direction==='add'?'add-karma-to-avatar/':'remove-karma-from-avatar/')+'{owned}',status:response.status(),isError:saved.isError===true});
     assert.equal(response.status(),200);assert.equal(saved.isError,false);assert.equal(saved.result.avatarId,account.avatar.id);
    }
    stage='Activity independent actual feed read';
