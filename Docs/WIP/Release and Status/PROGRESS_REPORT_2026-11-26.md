@@ -2,7 +2,11 @@
 
 Progress is written as done/total. Sources: the status docs and checklists on Development (`CQL_PARITY_CHECKLIST.md`, `HyperDrive-Providers/CURRENT_STATUS.md`, `PROVIDER_MATRIX.md`, `NATIVE_DATA_IMPORT.md`) and the sessions' reports.
 
-## Summary
+## Provider and OPORTAL checkpoint — 28 November
+
+Native storage126/163within238tracked projects(75non-storage); Fauna46195023225 and FlyIO46196363775 pass52/52 each on real official local backends with independent empty stores and owned cleanup. Registry89/126hash-bound native reports; retained reconciliation33/70,37missing, no accepted-suite replay. OPORTAL selected new representative journeys23/23; whole portal, paid/hosted/device/AI and global HyperDrive gates remain open. Qualified provider source is in Development6dfface2; docs-master3d502482. These figures supersede only the historical HyperDrive/OPORTAL snapshot below, not COSMIC or other owners’ figures.
+
+## Historical summary — 26 November
 
 | Area | Progress |
 |---|---|
@@ -142,3 +146,5 @@ Native46156859773passed1/1ordinary member self-leave, absence of owner edit cont
 Selected new journeys11/11; separate OAPP API1/1, map search transports3/3, native SDK purpose1/1 and source/bundle wire checks retain their scopes. No provider baseline increment, accepted suite replay, production/shared Atlas test or new David action. Actor binding adds no database lookup; permissions, billing/settlement and owner semantics remain. Missing Core actor gives CLAN_ACTOR_REQUIRED; empty owner gives CLAN_OWNER_REQUIRED. Source-compatible optional actingAvatarId must be supplied by trusted Core callers; public HTTP/protobuf/GraphQL/MCP argument shapes unchanged.
 
 Native artifact15267384514(4352B/SHAeecb6d9f700da86ef41e5b719c2ac8724c5476958ad5fa3f10bf0e3d69a811da) and compiler artifact15267858143(353B/SHAac20849f349f68518aabd60f828ab91b2b2aa7c4da0df95c4d2295478c7d1b39) read in RAM. Native owned containers/network/database volumes removed(all5Startupflags true); compiler ignored outputs cleaned/owned cache absent. Initial writer failure46154472548cleanup3857Breceipt15266803696also true. No historical audit record rewritten, no protected535/543replay, no shipping DNA change or local runtime/download/database/results. Current combined-graph/deployed settings acceptance and legacy treasury atomicity remain separate.
+
+Deno46198707620adds52/52native official-KV checks plus2provider-key modes, zero physical KV rows and owned cleanup; hosted remains separate.
