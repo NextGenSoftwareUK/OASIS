@@ -1,23 +1,23 @@
 # COSMIC current status
 
-Updated28November2026,17:27UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. Full O03 remains open.
+Updated 28 November 2026; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03 remains open.
 
 ## Accepted
 
-Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15native),32artifact entries/WEB4/cleanup verified. Full scalar401f0d5d/Core380 passed46167523996(native12)+46167523860(20compiler/15native),32entries verified. Compact receipts/session timings retained. No full O03 credit.
+Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15native),32artifact entries/WEB4/cleanup verified. Full scalar401f0d5d/Core380 passed46167523996(native12)+46167523860(20compiler/15native),32entries verified. No full O03 credit.
 
 ## Development and peer integration
 
-Last own qualified batch9bde4c34/Core7a at16:30:53UTC, Railway0aa74a50 SUCCESS. A17:00public-row attempt was rejected safely because peer Core advanced; no force push or parent rollout. Peer now publishedDevelopmentda6c26a8/Coreeba wallet batch; all16changed root files/release controls are preserved here. OurCore2f7b57ee contains wallet mergee04d0b45 plus public-session source and root reconstruction correction. New combined source must qualify before Dev integration; no unverified push to synchronize.
+Last own qualified Development9bde4c34/Core7a at16:30:53UTC, Railway0aa74a50 SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 remains running. No unverified Development push.
 
 ## Current native breadth
 
-Current7c5e85d0/Core2f7b57ee enrolls scalar/projection/group/entity-set/join and composed entity/set row/selection/count readers under one SDK owner. Mongo uses a single transaction-compatible lookup set compiler because unionWith is forbidden in transactions. Native46170595045 and paired46170595039 running. Public journey21groups/30timings/store on2IDs/2committed writes. Earlier3e2ba0b4 native12 all passed but report checker failed after tests (old preparation expectation edited incorrectly); corrected section-specific kernel11/preparation11/session21 expectations. This is not native acceptance.
+Selected composition batch3b9fc32e/Corec6bf8c48 enrolls selected filtering/order/window rows, cardinality, numeric reductions and projected All under the existing native SDK owners. Same public session journey now25proof groups/34timings per store;2owned IDs/2committed writes. Native46171994031 and paired46171993995 pending. Earlier composed batch21groups/30timings awaits held46171225889. Mongo uses one transaction-compatible lookup set compiler. Acceptance requires exact native gates and WEB4 build, not source presence.
 
 ## Remaining
 
-Selected projection/entity composition reductions, late set/tuple composition, keyed/history and specialized graph/join-fetch contracts, staged-delete transitions and additional held lifecycle/model cases stay open. See session guide and O03ledger. Full XML and other remaining20mainrows preserved. SQL/Ask engines remain backend-owned at /api/data/query-cql/sql and /ask; browser engine files unchanged.
+Entity-selected and late set/tuple composition, keyed/history and specialized graph/join-fetch contracts, staged-delete transitions and further held lifecycle/model cases remain open. Full XML and remaining20mainrows preserved. SQL/AI engines are backend-owned at /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js unchanged.
 
 ## Isolation and cleanup
 
-No Atlas/PIPER calls or queue535/543 changes, no staging/production rollout, no local builds/envs/db/install/worktrees/archive outputs. CI owns/deletes fixtures; artifacts inspected in RAM then released and compact receipts retained. No new ACTIONS-FOR-DAVID entry. Canonical status is this feature-ref file; shared physical Root checkout is not switched.
+No Atlas/PIPER calls, queue535/543 changes or staging/production rollout. No local builds, environments, databases, installs, worktrees or downloaded artifacts. New work exists as source Git objects and compact evidence; no archive output. CI owns fixture cleanup. No new ACTIONS-FOR-DAVID entry. Canonical status is this feature-ref file; shared physical Root checkout remains untouched.
