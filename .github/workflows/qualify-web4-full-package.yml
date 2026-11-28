@@ -78,7 +78,7 @@ on:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
+        options: [none, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -155,6 +155,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/startup-authentication.cjs "$RUNNER_TEMP/startup-authentication.cjs"
           cp Scripts/TestHosts/owned_migration_bootstrap.py "$RUNNER_TEMP/owned_migration_bootstrap.py"
           cp Scripts/TestHosts/Fixtures/migration-wizard-bootstrap.cs "$RUNNER_TEMP/migration-wizard-bootstrap.cs"
+          cp Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs "$RUNNER_TEMP/eggs-collection-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/portal-startup-browser.cjs "$RUNNER_TEMP/portal-startup-browser.cjs"
           cp Scripts/TestHosts/Fixtures/profile-browser-runtime.json "$RUNNER_TEMP/profile-browser-runtime.json"
           if [[ "$POPUP_GROUP" == map-search ]]; then
@@ -181,6 +182,7 @@ jobs:
           cp "$RUNNER_TEMP/startup-authentication.cjs" Scripts/TestHosts/Fixtures/startup-authentication.cjs
           cp "$RUNNER_TEMP/owned_migration_bootstrap.py" Scripts/TestHosts/owned_migration_bootstrap.py
           cp "$RUNNER_TEMP/migration-wizard-bootstrap.cs" Scripts/TestHosts/Fixtures/migration-wizard-bootstrap.cs
+          cp "$RUNNER_TEMP/eggs-collection-bootstrap.cs" Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs
           cp "$RUNNER_TEMP/startup-authentication.cjs" Scripts/TestHosts/Fixtures/startup-authentication.cjs
           cp "$RUNNER_TEMP/portal-startup-browser.cjs" Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
       - name: Validate immutable portal browser selection
@@ -215,7 +217,7 @@ jobs:
           test "$actual" = "$expected"
           npm install --prefix "$owned/runtime" --cache "$owned/npm-cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
       - uses: actions/setup-dotnet@v4
-        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search'
+        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'eggs-populated'
         with:
           dotnet-version: '10.0.x'
       - name: Build the real standalone gRPC client from exact API proto

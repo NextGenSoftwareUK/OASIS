@@ -8,7 +8,9 @@ import subprocess
 import tarfile
 
 
-def prepare(root, api, owner):
+def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs"):
+    if fixture not in ("migration-wizard-bootstrap.cs", "eggs-collection-bootstrap.cs"):
+        raise ValueError("Unsupported owned native fixture.")
     if os.environ.get('GITHUB_ACTIONS')!='true' or not re.fullmatch(r'oasis_startup_[0-9]+_[0-9]+',owner) or api!=owner+'_api':
         raise ValueError('Owned cloud migration fixture required.')
     workspace=Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
@@ -36,7 +38,7 @@ def prepare(root, api, owner):
                 with tar.extractfile(member) as source, (refs/member.name).open('xb') as destination:
                     shutil.copyfileobj(source,destination)
         del archive
-        source=root/'Scripts/TestHosts/Fixtures/migration-wizard-bootstrap.cs'
+        source=root/'Scripts/TestHosts/Fixtures'/fixture
         shutil.copyfile(source,owned/'Program.cs')
         (owned/'NuGet.Config').write_text('<configuration><packageSources><clear /></packageSources></configuration>')
         project=owned/'OwnedMigrationBootstrap.csproj'
