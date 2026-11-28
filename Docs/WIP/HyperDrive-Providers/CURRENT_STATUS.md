@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — five more retained native receipts
+
+Sui43058209983, CockroachDB43060207358, TimescaleDB43061942830, RavenDB43071621377 and priority TON45569556743 reconciled from original successful jobs/immutable source/logs into hash-bound registry. Each enforces26sync+26async and logical fixture cleanup. TON is actual compiled-contract TVM sandbox, not public-network writes; its original cleanup trap lacks explicit post-removal absence assertion, recorded honestly. Registry73/123; reconciliation20/70,50missing; accepted baseline123/163 unchanged. No accepted-suite rerun, native backend call, local runtime/download/build/env/database/result, shared Atlas or owner action.
+
 ## 28 November — four retained popular-provider receipts
 
 Reconciled existing successful Avalanche43080136029, BNB43084066216, Cassandra43066716817 and Memcached43075704036 source/workflow/job/log evidence into hash-bound registry entries. Both26-check modes and required logical cleanup are enforced by immutable source; original owned-runtime/fixture cleanup is recorded. No backend rerun, new provider acceptance, local runtime/download/build/env/database/result or Atlas access. Registry68/123; reconciliation15/70,55missing; accepted baseline123/163 unchanged. Hosted/current graph/full interfaces remain separate.

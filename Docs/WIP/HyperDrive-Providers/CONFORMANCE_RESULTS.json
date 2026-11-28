@@ -845,6 +845,66 @@
       "blockers": [
         "Retained CI43075704036 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
       ]
+    },
+    {
+      "provider": "SuiOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/suioasis-ci-reconciled-2026-11-28.json",
+      "sha256": "76d12b74ff054af2eac65b4b9e9b9a3fef254a6e88afad96f2729bf3e282e07d",
+      "blockers": [
+        "Retained native CI43058209983 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "CockroachDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cockroachdboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "a4afe3b1dae34b641f21f2008a6c3f0993447ea1ab093c4da7a9819334dc721b",
+      "blockers": [
+        "Retained native CI43060207358 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "TimescaleDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/timescaledboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "185f4e5b346baf761c7d058d728fa0489584b1d3271de209c19c7d2dc1b82bbd",
+      "blockers": [
+        "Retained native CI43061942830 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "RavenDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/ravendboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "cd725c6bdf4d70061673b6dd67ae622923799847e19b9a020b9f74d967049842",
+      "blockers": [
+        "Retained native CI43071621377 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "TONOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/tonoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "464aace97604852cc6df774515dfb6a58a6152eb53523dfb3a38585c352ee57f",
+      "blockers": [
+        "Retained native CI45569556743 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
     }
   ],
   "providerBlockers": {
