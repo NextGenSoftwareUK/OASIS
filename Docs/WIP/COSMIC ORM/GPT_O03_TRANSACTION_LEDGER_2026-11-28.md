@@ -277,3 +277,7 @@ Core46d599e1 enrolls split fragment batches through separate captured native rea
 
 ### 2026-11-28 — peer-combined exact native acceptance
 Sourceb7700bf4/Coredb2a passed held46183573844 (12native;53groups75timings),paired46183573837 (20compiler15native),XML46183589003 (18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52entries inspected with exact Root/Core and artifact hashes; buffers released. Peer1bfc egg/signup preserved. Receipt O03_XML_NESTED_COMBINED_ACCEPTANCE_2026-11-28.json. Eligible coordinated release>=20:15UTC; staged-value/held-split sources excluded. Main148/168 extension4/13 fullO03/M04open.
+
+
+### 2026-11-28 — staged generated database values accepted
+Exacta4f09f93/Core26599390 passed held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52artifact entries inspected and buffers released; receipt O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Detached private ID read preserves unpublished caller ID/revision/local edit on all3stores. Eligible next normal20:15UTC batch; newerheldsplit753756b1/Core46 remains excludedpending. Main148/168 fullO03open.
