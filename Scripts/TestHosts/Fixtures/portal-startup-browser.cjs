@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
@@ -17,7 +17,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -114,6 +114,19 @@ async function main(){
   const origin='http://127.0.0.1:'+server.address().port,proxyOrigin='https://127.0.0.1:'+proxy.address().port;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+  function ownedEggNative(mode,id){
+     const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT,apiName=owner+'_api';
+     assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+     assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',apiName],{encoding:'utf8',timeout:15000}).trim(),owner);
+     const args=['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,mode];if(id)args.push(id);
+     let output;
+     try{output=execFileSync('docker',args,{encoding:'utf8',timeout:30000});}
+     catch(error){const phase=String(error.stderr||'').match(/EGGS_BOOTSTRAP_FAILURE:([A-Z_]+)/)?.[1];if(phase)console.error('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+JSON.stringify({phase}));throw error;}
+     const receipts=output.split('\n').filter(line=>line.startsWith('OWNED_EGGS_NATIVE_PROOF:'));
+     assert.equal(receipts.length,1,'Exactly one owned native receipt');
+     const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
+    }
+
   if(['provider-migration','onet','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account,popupGroup==='onet'?'/api/v1/onet/network/status':'/api/data/copy-holon/providers');
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
@@ -649,6 +662,23 @@ async function main(){
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
    }
+   await checkPopup('EggQuests','#eggs-modal-close-btn',async()=>{
+    stage='Egg quest native persisted writers';const proof=ownedEggNative('quests');
+    assert.equal(proof.activeQuests,1);assert.equal(proof.leaderboardRows,1);assert.equal(proof.score,75);
+    stage='Egg quest current persisted tab';
+    const quests=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/get-current-egg-quests');
+    await page.evaluate(()=>window.openEggsModal('quests'));const response=await quests,body=await response.json();
+    assert.equal(response.status(),200);assert.equal(body.isError,false);assert.equal(body.result.length,1);assert.equal(body.result[0].id,proof.questId);assert.equal(body.result[0].avatarId,account.avatar.id);assert.equal(body.result[0].isActive,true);
+    await page.waitForFunction(()=>document.getElementById('eggs-quests-list').textContent.includes('Owned persisted egg quest'));
+    assert.equal(await page.locator('#eggs-quests-list .egg-quest-item').count(),1);
+    assert.ok((await page.locator('#eggs-quests-list').textContent()).includes('1 / 3 steps'));assert.ok(!(await page.locator('#eggs-quests-list').textContent()).includes('Inactive owned egg quest'));
+    stage='Egg quest leaderboard persisted read';
+    const leaders=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/get-current-egg-quest-leader-board');
+    await page.locator('#eggs-modal-block .eggs-tab[data-tab="leaderboard"]').click();const leadersResponse=await leaders,leaderboard=await leadersResponse.json();
+    assert.equal(leadersResponse.status(),200);assert.equal(leaderboard.isError,false);assert.equal(leaderboard.result.length,1);assert.equal(leaderboard.result[0].avatarId,account.avatar.id);assert.equal(leaderboard.result[0].score,75);assert.equal(leaderboard.result[0].rank,1);
+    await page.waitForFunction(name=>document.getElementById('eggs-leaderboard-list').textContent.includes(name),account.username);
+    assert.equal(await page.locator('#eggs-leaderboard-list tbody tr').count(),1);assert.equal(await page.locator('#eggs-leaderboard-list tbody tr td').last().textContent(),'75');
+   });
    await checkPopup('EggsPopulated','#eggs-modal-close-btn',async()=>{
     stage='Eggs real discovery';
     ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
@@ -660,29 +690,17 @@ async function main(){
     stage='Eggs collectible native refusal';
     const refused=await context.request.post(proxyOrigin+'/api/eggs/hatch/'+collectible.id,{headers:headers()});const denied=await refused.json();
     assert.equal(denied.isError,true);assert.equal(denied.errorCode,'EGG_NOT_HATCHABLE');assert.ok(denied.result==null);
-    function native(mode,id){
-     const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT,apiName=owner+'_api';
-     assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
-     assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',apiName],{encoding:'utf8',timeout:15000}).trim(),owner);
-     const args=['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,mode];if(id)args.push(id);
-     let output;
-     try{output=execFileSync('docker',args,{encoding:'utf8',timeout:30000});}
-     catch(error){const phase=String(error.stderr||'').match(/EGGS_BOOTSTRAP_FAILURE:([A-Z_]+)/)?.[1];if(phase)console.error('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+JSON.stringify({phase}));throw error;}
-     const receipts=output.split('\n').filter(line=>line.startsWith('OWNED_EGGS_NATIVE_PROOF:'));
-     assert.equal(receipts.length,1,'Exactly one owned native receipt');
-     const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
-    }
-    stage='Eggs real hatchable record';const hatchedId=native('seed').id;eggHatchId=hatchedId;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
+    stage='Eggs real hatchable record';const hatchedId=ownedEggNative('seed').id;eggHatchId=hatchedId;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
     await page.evaluate(()=>window.openEggsModal());
     const button=page.locator('[data-egg-id="'+hatchedId+'"]');await button.waitFor({state:'visible'});
     assert.equal(await page.locator('#eggs-my-grid .egg-card').count(),2);assert.equal(await page.locator('[data-egg-id="'+collectible.id+'"]').count(),0);
     stage='Eggs acknowledged UI hatch';const hatch=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/hatch/'+hatchedId&&r.request().method()==='POST');
     await button.click();const reply=await hatch,body=await reply.json();assert.equal(reply.status(),200);assert.equal(body.isError,false);assert.equal(body.isSaved,true);assert.equal(body.result.isHatched,true);
     await page.waitForFunction(()=>document.getElementById('eggs-status').textContent==='Egg hatch saved.'&&document.querySelectorAll('#eggs-my-grid .egg-card--hatched').length===1);
-    assert.equal(native('verify',hatchedId).id,hatchedId);assert.equal(eggHatches,1);
+    assert.equal(ownedEggNative('verify',hatchedId).id,hatchedId);assert.equal(eggHatches,1);
     stage='Eggs all populated tab';await page.locator('#eggs-modal-block .eggs-tab[data-tab="all"]').click();
     await page.waitForFunction(()=>document.querySelectorAll('#eggs-all-grid .egg-card').length===2);
-    stage='Eggs real corrupt-read error';assert.equal(native('corrupt',hatchedId).id,hatchedId);
+    stage='Eggs real corrupt-read error';assert.equal(ownedEggNative('corrupt',hatchedId).id,hatchedId);
     const failed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/get-all-eggs');await page.locator('#eggs-refresh-btn').click();
     const raw=await(await failed).json();assert.equal(raw.isError,true);assert.ok(raw.result==null,'Invalid persisted native collection cannot become a successful empty list');
     await page.waitForFunction(()=>document.getElementById('eggs-status').classList.contains('eggs-status--error')&&!document.getElementById('eggs-status').hidden);
