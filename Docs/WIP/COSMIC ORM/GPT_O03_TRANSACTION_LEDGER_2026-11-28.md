@@ -156,3 +156,7 @@ Extended captured owners to post-page entity stages, entity count, composed enti
 ### 2026-11-28 — entity-selected composition breadth (qualification pending)
 - Existing native held owners now explicitly enroll entity-selected row/cardinality/numeric/All contracts, checking both immutable entity and selection actor policies. The same Mongo/Neo selected decoder handles its captured held owner; SQLite reuses its enlisted repository.
 - Same isolated session journey29proof groups/38timings per store; two cleanup IDs and two committed writes unchanged. Runner syntax valid. Native and paired CI/WEB4 gates pending; main148/168 extension4/13; full O03 open. No browser engine, endpoint, environment or shared database change.
+
+
+### 2026-11-28 17:46 UTC — verified Development publication
+Root e3f949b3/Corec6bf8c48 published after exactdf6eec93 native46171225889(12) + paired46171049588(20compiler/15native),32artifact entries inspected in RAM. Peer72da6789 portal changes preserved. Railway08ea4dff queued exacte3f949b3; live acceptance pending. New selected433f0821 batch remains feature-only. Main148/168 extension4/13; O03open.

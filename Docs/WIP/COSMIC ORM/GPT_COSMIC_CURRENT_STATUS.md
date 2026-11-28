@@ -8,11 +8,11 @@ Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15
 
 ## Development and peer integration
 
-Last own qualified Development9bde4c34/Core7a at16:30:53UTC, Railway0aa74a50 SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 remains running. No unverified Development push.
+Latest own qualified Development e3f949b3/Corec6bf8c48 published17:46:26UTC, Railway08ea4dff QUEUED; prior9bde4c34 was SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 SUCCESS;32artifact entries inspected in RAM. No unverified Development push.
 
 ## Current native breadth
 
-Selected composition batch3b9fc32e/Corec6bf8c48 enrolls selected filtering/order/window rows, cardinality, numeric reductions and projected All under the existing native SDK owners. Same public session journey now25proof groups/34timings per store;2owned IDs/2committed writes. Native46171994031 and paired46171993995 pending. Earlier composed batch21groups/30timings awaits held46171225889. Mongo uses one transaction-compatible lookup set compiler. Acceptance requires exact native gates and WEB4 build, not source presence.
+Selected composition batch3b9fc32e/Corec6bf8c48 enrolls selected filtering/order/window rows, cardinality, numeric reductions and projected All under the existing native SDK owners. Same public session journey now25proof groups/34timings per store;2owned IDs/2committed writes. Native46171994031 and paired46171993995 pending. Entity-selected followup433f0821 adds29proof groups/38timings;46172293114/46172293149 pending. Earlier composed batch21groups/30timings awaits held46171225889. Mongo uses one transaction-compatible lookup set compiler. Acceptance requires exact native gates and WEB4 build, not source presence.
 
 ## Remaining
 
