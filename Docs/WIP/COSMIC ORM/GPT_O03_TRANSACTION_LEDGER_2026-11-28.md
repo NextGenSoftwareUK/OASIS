@@ -257,3 +257,7 @@ Core6abf9745 closes the same incomplete-value path for synchronous no-tracking e
 
 ### 2026-11-28 — exact native temporal acceptance
 Sourceffc0a261/Core7b00e01a passed held46181328104 (12native;47groups69timings/store),paired46181328145 (20compiler15native),XML46181331431 (18native2controls),WEB4/exactcleanup. All52artifact entries inspected in RAM; receipt O03_TEMPORAL_NATIVE_ACCEPTANCE_2026-11-28.json records hashes and native proof. Detached current/history values, current-grant authorization, rollback and pending-edit preservation verified3/3. Temporal split remains explicit refusal. No local downloads/builds/DBs or shared-cluster calls; fullO03open148/168. Later split/nested source remains excluded until qualified.
+
+
+### 2026-11-28 — peer durable egg/signup synchronization
+Peer Development1bfc6888 published19:45UTC with qualified egg/signup and Core2c9547f6 preserving our grapha784. Merged its sole Core delta EggsManager into task Coredb2a726a and preserved every peer Root doc/control file. Next normal global batch no earlier20:15UTC, pending exact combined qualification. No duplicate portal/provider work, force push or immediate extra deployment. Temporal/split/nested native gates continue isolated.

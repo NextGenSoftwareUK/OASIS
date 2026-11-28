@@ -302,3 +302,28 @@ Representative new cohort18/18; provider123/163within238projects and source inve
 Portal dev5309f282delivered qualified Competition JS/cache key and current acceptance docs. This Root batch preserves peer238e10c9and its CQL source, pairs Core6185a531with manifest, and combines unchanged accepted cases through explicit list/fixture-ownership merge resolution. Combined JS/Python/YAML parsed; original manifest/seven-Dockerfile validation applies. No accepted native/browser/provider replay for merge. Core is a9-line descendant of peerc6bf8c48; no unrelated dependency bump.
 
 Compact accepted receipts15275792220(6068B/SHA6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649) and15275949217(3497B/SHA47cd5382847e9208fc825b9bf62d852355d34d69c5628cb39bc20c59c84354fe) inspected only in RAM; both all5Startup cleanup flags true, APIexit0and WEB5exit0where used. Compiler/publish/browser/cache/TLS outputs removed. Existing failed receipt hashes/cleanup and pre-startup cancellation preserved separately. No local install/runtime/download/environment/build/test/database/results, Atlas/PIPER operations,535/543/DNA/worker changes or new owner actions. Durable egg quests/leaderboard remain open engineering work.
+
+
+### 2026-11-28 — combined source delivery observed
+
+Root Development63c5137c3e679d6dce23042f4a5c60fba2bc715c/pairedCore6185a531published and remote verified18:50:38UTC, preserving peer238e10c9. Portal dev5309f282delivers qualified Competition UI. Original manifest sync --check-ref and seven-Dockerfile --require-gitlinks checks passed against exact candidate; accepted wallet controller remains byte-identical. No current whole-graph/hosted/loaded-settings acceptance claimed.
+
+First Competition topology failure artifact15276430418(2314B/SHA4b29c47b4ef8678a219cd744f5fd3a68d38afb4932cadaffb7697500b899a287) inspected in RAM; all5Startup cleanup flags true. Accepted artifacts and earlier failed receipts retained compactly; no local package/runtime/download/environment/build/database/results, shared backend,535/543or DNA/worker change. Durability gap in egg quests/leaderboard is next engineering work, no David action required.
+
+
+### 2026-11-28 — durable egg tabs accepted
+
+Native46180224492passed1/1on source46f69418/Core17a22e33/image6491bd57/portal5309f282: public native writers persisted active/inactive quests and real-owner score, a fresh manager and actual API/page returned the active quest/progress and exact leaderboard owner/rank/score; normal close. Process-only dictionaries removed, no fake data. Existing collection/hatch/provider suites retained without replay. Selected representative cohort19/19; automatic game reward callbacks and hosted/full-portal gates remain separate. CoreDevelopment17a22e33published after acceptance; this parent batch pairs gitlink/manifest, current source settings unchanged.
+
+Artifact15277456076(6064B/SHAbe0a3d3829b246307bca35939534a01016b2679fbfbb88172a1b605e108cc0f5) inspected in RAM: all5Startup cleanup flags true, APIexit0/package absent; owned private compiler/browser/cache/TLS removed. New metadata is stored on the same owner settings holon, not new databases/collections. Public scoped manager constructor supports actual native hosts, HTTP routes/DTOs unchanged. Latest portal46178066945public and46178066985mobile succeeded; browser summary/cleanup2/2verified. Native signup46181100074pending after visible navigation/terms-fixture corrections, no acceptance or mail-delivery claim. No local package/runtime/download/environment/build/database/results, Atlas/PIPER/535/543/DNA/worker changes or owner action. Laptop34.3GiBfree/indexes0observed19:14UTC.
+
+
+### 2026-11-28 — actual signup accepted and peer Core merge compiled
+
+Native46181100074passed1/1on portal20b68d54/sourceeffff10f/imageb055efa0: visible guest navigation/terms, actual one registration, real native token, standard verification/true ack, portal-home return and same-ID first login. Signup avatar was not pre-created. Email delivery explicitly disabled; Founder/hosted/error variants separate. Cohort20/20, provider123/163unchanged, full OPORTAL not accepted.
+
+Artifact15277249194(5989B/SHAef8baaa0238c45d1358101ee044fb188719e6575e60fb7f822a8967770edc4ec) inspected only in RAM: all5Startup cleanup flags true/APIexit0/package absent. Failed pre-request46180044811/15276949166(4391B/SHA6dbc2bc5c31fc8fe5dfc858f678954386c793ab937f9fe13ad8cb76bfa60479a) and46180624720/15277547483(4391B/SHA31aa1aa2a934e81efa9e7aface303594df05d7cdf32e8c52a1e882c9588873c3) both all5true. Corrected test only guest link visibility and custom input consent label; no failed backend data/response substituted.
+
+Peer Rootedc68d6e/Corea784031carrived before parent rollout. MergedCore2c9547f6preserves both a784and17a22e33histories; exact qualified egg-manager file unchanged. Shared save-plan diff affects held deletion/private continuation paths; ordinary settings behavior unchanged. Required actual compiler46182239328passed Core/MCP source1001a96e,0backend calls/no old tests; compact receipt15278475545(376B/SHA7dbfb490ea7393da6d864a3f3ea30ee4eb47ab413d5f3274b8a377e373f742cb) confirms ignored outputs/cache removed. CoreDevelopment2c9547f6published after this check. No native/provider replay.
+
+Portal dev1ba3b45bdelivered verified signup page/current config/home and durable-tab docs. This parent batch pairs merged Core/manifest and preserves all peer CQL source. No current whole-graph/loaded-DNA acceptance or source/deployed DNA/worker/535/543change, shared backend, owner action, local install/runtime/download/build/environment/database/results. Owned temp indexes0, free34.3GiBlast observed.
