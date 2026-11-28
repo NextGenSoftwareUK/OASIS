@@ -11645,4 +11645,12 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 - 2026-11-28 gpt-cosmic: key/deletion archives15275980693(12015B/14entries) +15275492841(18467B/18entries) validated only in RAM, buffers released. Compact receipt retained. No ZIP/TRX files or local runtime/build/database/env/worktree created. XML component source/evidence staged as Git objects only; all CI fixtures disposable.
 
 
-- 2026-11-28 gpt-cosmic: complete combined archives15277295420(13061B/20entries),15277056963(12356B/14entries),15277216125(18445B/18entries) validated in RAM and buffers released;52entries, compact receipt retained. No ZIP/TRX downloaded, local build/env/database/worktree. Three peer evidence docs preserved; no source/data deletion.
+- 2026-11-28 gpt-cosmic: complete52-entry graph/XML archives validated in RAM and released; compact receipt retained. Current recovery pointer9ca773df/Core7b00e01a, qualified3a22c244/Corea784, ready Devcandidateedc68d6e; all are Git source refs, no runtime/build artifacts. No local environment/database/worktree/install/download file created. Keep active pointer and receipts until task handoff; no local removals claimed.
+
+
+### 2026-11-28 — native temporal evidence and current source
+No local build/environment/database/worktree/download created. Native46181328104 artifact15278340941 inspected entirely in RAM:14entries/12843bytes/SHA256 96e52d55e3f83a375957f8b0dca7d0ff26bd9c8346f4c5cc3a664d39d1dea35c; buffer released. Current b34c5e5b/Core6abf9745 qualifies53groups75timings per store. Compact source/evidence pointers retained for recovery. Last disk34.22GiB; no cleanup deletion or reclaimed-space claim. No owned files blocked from removal.
+
+
+### 2026-11-28 — avoid duplicate XML qualification
+Cancelled owned manual duplicate46183250083 on2362944d; automatic exact-source XML46183247881 remains active. Existing CI cleanup steps own disposable stores/outputs. Current peer-combinedb770 gates held46183573844,paired46183573837,XML46183589003; no local output created. Corrected workflow-label ordering in status.

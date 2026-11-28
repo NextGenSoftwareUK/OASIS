@@ -43,7 +43,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
@@ -166,6 +166,13 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         {
             using var cancellation=Bounded(cancellationToken);
             return await provider.ReadUniqueKeyAsync(scope,value,cancellation.Token,this).ConfigureAwait(false);
+        }
+        public async Task<OASISResult<IReadOnlyList<IHolon>>> ReadCosmicHistoricalVersionsAsync(IHolon current,int minimumVersion,int maximumPayloadBytes,CancellationToken cancellationToken=default)
+        {
+            if(current==null||!Access.CanRead(current))
+                return new(){IsError=true,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="Historical reads require the captured current-record grant."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ReadHistoricalWindowAsync(current,minimumVersion,maximumPayloadBytes,cancellation.Token,this).ConfigureAwait(false);
         }
         CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,

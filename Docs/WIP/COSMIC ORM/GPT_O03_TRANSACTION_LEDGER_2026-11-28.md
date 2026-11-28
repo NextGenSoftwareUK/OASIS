@@ -220,5 +220,56 @@ Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/
 PeerDevelopment63c5137c/Core6185a531 published18:49UTC from accepted native Egg46176813187 and Competition46177145208 cohorts. Preserved every scoped peer Root change and merged its9-line EggsManager capability guard into Corea784031c. No CQL overlap or duplicate provider work. Combined exact held/paired/XML gates required before publication. Previous ownDev238e10c9 SUCCESS. Avoid immediate extra rollout; next normal global batch no earlier19:19UTC. Main148/168 O03/M04open.
 
 
-### 2026-11-28 — complete combined graph and XML acceptance
-Exact3a22c244/Corea784031c passed held46178660548(native12,session40groups57timings/store), paired46178660569(20compiler15native) andXML46178662761(18native2controls),WEB4/exactcleanup. All52archive entries inspected in RAM; complete component reports retained. Peer63c5137c/Core618 native egg changes and all existing peer docs preserved. New temporal4c03a08c/Core75 excluded. Main148/168 O03/M04open.
+### 2026-11-28 — detached native temporal reads (qualification pending)
+- Core75c6687a729c8fb7f78c481e81b24a1ebc2fc170 fixes FindAsOf returning local tracked edits as historical data. Current permission is checked on a detached native record under the same session operation; historical results remain detached. Existing current-record grant semantics preserved.
+- Mongo/Neo/SQLite read one bounded logical-version window via their real SDK and existing archive decoders, with captured held owner/deadline and no borrowed-owner finalize. Maximum1000prior versions/16MiB input; missing required history is explicit error, not partial answer. Other ordinary authorities retain their existing native point-version contract; a held owner never escapes to it and failures never switch contracts.
+- Same isolated journey adds committed2-version setup, ordinary pending-edit preservation, held3rd-version history/current reads, foreign current-grant refusal and rollback/accepted-revision preservation:45groups67timings/6owned IDs/6committed native operations per store. Exact native/paired/XML/WEB4 gates pending. Main148/168 extension4/13; fullO03open. No API endpoint/browser/DNA change, local build/env/db/download/worktree or Atlas call.
+
+
+### 2026-11-28 — preserve omitted peer documentation before integration
+Integration diff identified3peer record evidence documents absent from the feature snapshot; no runtime source differed unexpectedly. Restored all3from peer63c5137c and exclude every deletion from this no-delete feature integration. Development copies were never deleted or overwritten. Complete3a22c244/Corea784 acceptance52entries retained. Temporal4c03a08c still pending/excluded from release. Main148/168.
+
+
+### 2026-11-28 — handoff and exact source boundary
+Accepted3a22c244/Corea784:52entries/held12/paired20+15/XML18+2/WEB4/cleanup. Ready scoped candidateedc68d6e retains all peer files and excludes temporal4c03a08c/Core75. Active exact temporal gates46179988176/46179988198/46179991724. No new owner action, local outputs or shared DB calls. Main148/168 extension4/13; O03/M04open.
+
+
+### 2026-11-28 — temporal split-default admission correction
+Review found the new detached root path cannot promise version-aligned values stored in split fragments; old current Find hydrated current parts, which is also insufficient for historical fragments. Core7b00e01a explicitly refuses affected declared/polymorphic type families and returned runtime split types, rather than returning defaults. Unrelated model types remain admitted. Same native journey adds affected/unrelated checks:47groups69timings6IDs6committed operations/store. Exact gates pending; no change to data, DNA or browser engines. FullO03/split temporal remainsopen148/168.
+
+
+### 2026-11-28 — SQLite temporal test writer ordering
+Native46179988176 passed Mongo/Neo public journey but SQLite timed out because the fixture opened a second IMMEDIATE write transaction for the foreign actor while the owner transaction remained active. This is SQLite native single-writer isolation, not an AsOf reader failure. Moved foreign held current-grant check after acknowledged owner rollback, preserving all assertions/counts. No SDK timeout/isolation workaround or shipping data change. Native47groups69timings remains qualification pending.
+
+
+### 2026-11-28 — detached split read foundation (qualification pending)
+- Core4e3b5a2b fixes ordinary no-tracking split reads returning root defaults: shared native fragment reader hydrates detached result values without tracking or rewriting data. Existing tracked reads use the same bounded actor/tenant-bound fragment reader and preserve pending root values instead of overwriting/accepting them during hydration. Fragment reads are chunked by existing membership bound,10000IDs/32MiB maximum, missing/foreign/wrong-parent fragments are real errors.
+- This is a prerequisite for held split support, which remains explicitly refused until publication/fragment ownership is enrolled; temporal split still refuses incomplete historical state. Same native journey adds4groups6timings2IDs2acknowledged operations per store:51groups75timings8IDs8committed operations total. Exact native/paired/XML/WEB4 pending. Main148/168 extension4/13 O03open. No local builds/env/db/download/worktree or shared cluster calls.
+
+
+### 2026-11-28 — verified deployment and backend search ownership
+Development edc68d6e/Corea784 published19:21:24UTC; Railway959f84ce SUCCESS exact parent. Peer Core Development17a22e33 preserved without overwrite. Current adf12514/Core4e split/temporal qualification46181667872/46181667825/46181672516 remains pending. SQL and AI engines stay exclusively in backend /api/data/query-cql/sql and /ask; no browser engine edits. Main148/168 extension4/13; fullO03/M04open.
+
+
+### 2026-11-28 — synchronous detached split completeness
+Core6abf9745 closes the same incomplete-value path for synchronous no-tracking entity terminals: split entities require the existing async hydration contract regardless of tracking mode. Native scalar projection remains admitted. Representative journey adds2groups, no extra writes or stores:53groups75timings8IDs8operations per store. Independent Core4e detached hydration review found no blockers; new source still requires exact gates. Main148/168 O03open.
+
+
+### 2026-11-28 — exact native temporal acceptance
+Sourceffc0a261/Core7b00e01a passed held46181328104 (12native;47groups69timings/store),paired46181328145 (20compiler15native),XML46181331431 (18native2controls),WEB4/exactcleanup. All52artifact entries inspected in RAM; receipt O03_TEMPORAL_NATIVE_ACCEPTANCE_2026-11-28.json records hashes and native proof. Detached current/history values, current-grant authorization, rollback and pending-edit preservation verified3/3. Temporal split remains explicit refusal. No local downloads/builds/DBs or shared-cluster calls; fullO03open148/168. Later split/nested source remains excluded until qualified.
+
+
+### 2026-11-28 — peer durable egg/signup synchronization
+Peer Development1bfc6888 published19:45UTC with qualified egg/signup and Core2c9547f6 preserving our grapha784. Merged its sole Core delta EggsManager into task Coredb2a726a and preserved every peer Root doc/control file. Next normal global batch no earlier20:15UTC, pending exact combined qualification. No duplicate portal/provider work, force push or immediate extra deployment. Temporal/split/nested native gates continue isolated.
+
+
+### 2026-11-28 — complete detached split acceptance
+Exactadf12514/Core4e passed46181667872/46181667825/46181672516:12native,20compiler15native,18XMLnative2controls,WEB4/exactcleanup;52artifact entries inspected. Shared detached split hydration and preserving tracked pending fields verified3/3,51groups75timings/store. Source not deployed. Synchronous split guard and nested component/peercombined b7700bf4 require their own gates; no acceptance substitution. Main148/168 fullO03open.
+
+
+### 2026-11-28 — detached database values for staged generated identities
+Core26599390 resolves GetDatabaseValuesAsync through the existing held caller-to-private identity map, so a generated identity can be read without publishing it to the caller. Same actor-bound captured SDK query/transaction is used; changed caller identities refused; detached result never accepts caller revision or replaces pending edits. Existing native journey adds1group/1read timing/no writes:54groups76timings8IDs8operations per store. Exact gates pending; fullO03open148/168. Peer egg/signupdb2 retained.
+
+
+### 2026-11-28 — verified staged-value release
+Exacta4f09f93/Core26599390 passed46184071096/46184071198/46184075723,all52entries/WEB4/exactcleanup inspected. This release preserves peer1bfc6888 and excludes all later held-split changes. Deployment revision check pending. Main148/168 fullO03/M04open.

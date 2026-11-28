@@ -1,11 +1,9 @@
 # COSMIC current status
 
-Updated28November2026; main148/168 extension4/13; fullO03/M04open.
+28November2026; gpt-cosmic; main148/168 extension4/13. FullO03/M04open.
 
-Qualified3a22c244/Corea784031c: held46178660548(native12,session40groups57timings/store), paired46178660569(20compiler15native),XML46178662761(18native2controls),52complete artifact entries/WEB4/exactcleanup inspected. Includes graph/keys/final-deletion slices and XML component bags. Peer63c5137c/Core618 egg changes and record evidence preserved; no source/data deletions.
+Scoped release pins exact qualified sourcea4f09f93/Core26599390, preserving peer1bfc6888 egg/signup. Held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup passed. All52artifact entries inspected in RAM; see O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Detached temporal/split reads, pending-value preservation, sync split completeness, nested XML component bags and staged generated database values verified3/3. Deployment and hosted data acceptance pending until exact revision checked.
 
-Development publication preparing for coordinated slot>=19:19UTC. Previous own238e10c9 Railway449439d6 SUCCESS; peer63c5137c has its own rollout. Hosted data acceptance separate.
+Newer held-split source753756b1 failed fragment proof-bound admission and was correctedf5c064ec/Core5dc18a36; both excluded from this release. Exact new gates required. Unassigned parents, temporal split fragments and further lifecycle/model combinations remainopen. No full-row credit. SQL/AI engines backend-only /api/data/query-cql/sql and /ask; browser engines untouched.
 
-Feature4c03a08c/Core75 adds detached temporal/as-of reads and bounded native history windows; native/paired/XML pending. Excluded from this qualified publication. Split-model hydration, unassigned parent references, further held model/lifecycle and full XML relationship/schema/type/generator cases remain open.
-
-SQL/AI engines are backend-owned at /api/data/query-cql/sql and /ask; browser engines unchanged. No Atlas/PIPER calls,queues535/543 changes,staging/production rollout,owner actions or local build/env/db/download/worktree. Compact receipts only; cleanupledger records RAM inspection.
+No Atlas/PIPER/535/543 operations, local build/runtime/env/database/worktree/downloaded archives, staging/production deployment or new owner actions. Compact receipts retained; buffers released. Last free34.07GiB.

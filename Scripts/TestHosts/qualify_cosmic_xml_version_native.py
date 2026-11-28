@@ -40,9 +40,9 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert set(r['evidence'])=={'ordinaryClassXmlCollections','sharedOwnedCollectionCodec','orderedDuplicatesAndNulls','exactInt64AndSetElements','atomicUnsupportedMappingRefusal','callerIsolation'} and all(r['evidence'].values())
 for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  r=json.loads((RESULTS/(store+'-xml-component-bag-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==8 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==4
+ assert r['provider']==store and r['checks']==9 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==4
  assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==9
- assert set(r['evidence'])=={'xmlCompositeBagMapping','completeReflectedShape','orderedDuplicateObjects','detachedCallerObjectGraphs','acknowledgedNestedCollectionUpdate','ordinaryClassSharedCodec','atomicInvalidImportPreservesModel','foreignCallerIsolation'} and all(r['evidence'].values())
+ assert set(r['evidence'])=={'nestedCompositeElementNative','xmlCompositeBagMapping','completeReflectedShape','orderedDuplicateObjects','detachedCallerObjectGraphs','acknowledgedNestedCollectionUpdate','ordinaryClassSharedCodec','atomicInvalidImportPreservesModel','foreignCallerIsolation'} and all(r['evidence'].values())
 subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
