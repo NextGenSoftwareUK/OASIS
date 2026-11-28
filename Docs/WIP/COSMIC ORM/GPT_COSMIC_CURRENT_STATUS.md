@@ -1,30 +1,23 @@
 # COSMIC current status
 
-Updated 28 November 2026, 16:55 UTC. Session: gpt-cosmic. Feature branch: work/gpt-q50.
+Updated28November2026,17:27UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. Full O03 remains open.
 
-## Progress
+## Accepted
 
-Main **148/168**, extension **4/13**. Seven full rows completed this session: O07, M01, M09, Q50, Q51, Q53, Q54. Twenty main rows remain open. Public transaction row workflow is native-qualified **3/3**, but full O03 remains open for the remaining held query/write families.
+Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15native),32artifact entries/WEB4/cleanup verified. Full scalar401f0d5d/Core380 passed46167523996(native12)+46167523860(20compiler/15native),32entries verified. Compact receipts/session timings retained. No full O03 credit.
 
-## Development
+## Development and peer integration
 
-Published **9bde4c34/Core7a688c64** at16:30:53UTC from qualified runtime4ce67472. Railway **0aa74a50-19d4-4353-9db1-cf07ce1ce794 SUCCESS**, exact commit confirmed. Gates46163529945(native9) and46163529944(20compiler/15native), WEB4 and exact cleanup passed;29artifact entries inspected. Peer54b4f0c0 documentation preserved. No new hosted database/browser acceptance claimed. Next normal own Dev batch at or after17:00:53UTC, verified source only.
+Last own qualified batch9bde4c34/Core7a at16:30:53UTC, Railway0aa74a50 SUCCESS. A17:00public-row attempt was rejected safely because peer Core advanced; no force push or parent rollout. Peer now publishedDevelopmentda6c26a8/Coreeba wallet batch; all16changed root files/release controls are preserved here. OurCore2f7b57ee contains wallet mergee04d0b45 plus public-session source and root reconstruction correction. New combined source must qualify before Dev integration; no unverified push to synchronize.
 
-## Qualified feature slice
+## Current native breadth
 
-Public session **897371cd/Core380b6bf0** passed46165420317(native12) and46165420285(20compiler/15native), WEB4 build and exact cleanup. All32artifact entries verified in RAM; compact receipt and session timing maps retained. Covers Begin/SaveChanges/Commit/Rollback/asyncDispose, repeated flushes, pre-created future/row binding, tracking without provisional acceptance, preserved postflush notification edits, commit-only callbacks, auto-flush rollback and foreign-write denial. Representative CI flushes5–32ms and commits2–8ms; these are observations, not live benchmarks. This public source is not yet deployed.
+Current7c5e85d0/Core2f7b57ee enrolls scalar/projection/group/entity-set/join and composed entity/set row/selection/count readers under one SDK owner. Mongo uses a single transaction-compatible lookup set compiler because unionWith is forbidden in transactions. Native46170595045 and paired46170595039 running. Public journey21groups/30timings/store on2IDs/2committed writes. Earlier3e2ba0b4 native12 all passed but report checker failed after tests (old preparation expectation edited incorrectly); corrected section-specific kernel11/preparation11/session21 expectations. This is not native acceptance.
 
-## Current work
+## Remaining
 
-Feature **401f0d5d/Core380b6bf0** extends held Count/LongCount/Any/All and selected Min/Max/Sum/Average through the existing native SDK compilers/decoders. Mongo carries the held session/deadline; SQLite retains its enlisted context; Neo uses the held write transaction. Gates46167523996 and46167523860 running. No ordinary-provider escape or implicit commit. Projection/group/set/join row contracts and further held model/write cases remain open. See Docs/Devs/COSMIC_SESSION_TRANSACTIONS.md.
+Selected projection/entity composition reductions, late set/tuple composition, keyed/history and specialized graph/join-fetch contracts, staged-delete transitions and additional held lifecycle/model cases stay open. See session guide and O03ledger. Full XML and other remaining20mainrows preserved. SQL/Ask engines remain backend-owned at /api/data/query-cql/sql and /ask; browser engine files unchanged.
 
-## Backend and later phases
+## Isolation and cleanup
 
-SQL and Ask Your Data engines are backend-owned at /api/data/query-cql/sql and /ask; no browser engine changes. Preserve roadmap238providerprojects, native import8/238, demo virtual mappings3/238 and107baseline sandbox sources. These figures do not certify every source live. Full XML mapping and the remaining parity rows stay open.
-
-## Coordination and cleanup
-
-Review peer Development/HyperDrive work every30minutes; verified own Dev batches at least30minutes apart. No staging/production deployment, shared Atlas/PIPER operations or queue535/543 changes. Builds and databases remain isolated in CI; no local installs, environments, worktrees or archive outputs. Artifact buffers released after inspection, compact evidence retained, CI fixture cleanup verified. Last observed free disk34.67GiB; no reclamation claimed. No new ACTIONS-FOR-DAVID entry. Canonical status is this file on the feature branch; the shared physical Root checkout is not switched.
-
-
-17:00coordination: peer advancedCore toeba66eba(wallet changes); attemptedCore380Dev push was rejected safely, Root not pushed. Merged wallet with public-session source inCoree04d0b45, then registered-root reconstruction fix2f7b57ee. Combined projection/group/element cohort now awaiting exact native/paired qualification. LastownDev9bde4c34/Core7a remainsSUCCESS; no unverified rollout.
+No Atlas/PIPER calls or queue535/543 changes, no staging/production rollout, no local builds/envs/db/install/worktrees/archive outputs. CI owns/deletes fixtures; artifacts inspected in RAM then released and compact receipts retained. No new ACTIONS-FOR-DAVID entry. Canonical status is this feature-ref file; shared physical Root checkout is not switched.
