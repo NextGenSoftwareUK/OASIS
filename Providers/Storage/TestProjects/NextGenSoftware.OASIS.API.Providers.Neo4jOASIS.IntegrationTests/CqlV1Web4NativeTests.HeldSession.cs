@@ -68,6 +68,10 @@ public sealed partial class CqlV1Web4NativeTests
         var firstEntity=await Timed("session-held-first",()=>precreated.AsCosmicTracking().ToCosmicFirstAsync());
         Assert.IsFalse(firstEntity.IsError,firstEntity.Message+firstEntity.Exception);Assert.AreSame(entity,firstEntity.Result);
         Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
+        var united=await Timed("session-held-union",()=>precreated.Union(precreated).ToCosmicListAsync());
+        Assert.IsFalse(united.IsError,united.Message+united.Exception);Assert.AreEqual(planned,united.Result.Single().Id);
+        var joined=await Timed("session-held-join",()=>precreated.Join(precreated,left=>left.Id,right=>right.Id,(left,right)=>new{Left=left.Name,Right=right.Name}).ToCosmicListAsync());
+        Assert.IsFalse(joined.IsError,joined.Message+joined.Exception);Assert.AreEqual(name,joined.Result.Single().Left);Assert.AreEqual(name,joined.Result.Single().Right);
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -96,7 +100,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(14,2,new Dictionary<string,bool>{["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(16,2,new Dictionary<string,bool>{["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

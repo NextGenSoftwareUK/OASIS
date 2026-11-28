@@ -41,8 +41,17 @@ internal sealed partial class MongoCqlTranslator
                 {"_id",0},{"row","$rows"},{"position",1},{"side",Literal(side)}}));
             return current;
         }
-        var pipeline=Occurrences(left,0);
-        pipeline.Add(new("$unionWith",new BsonDocument {{"coll","Holon"},{"pipeline",new BsonArray(Occurrences(right,1))}}));
+        // A constant seed plus same-collection lookups works inside a native transaction.
+        // An empty Holon collection implies two empty operands, so no synthetic row is needed.
+        // Unlike unionWith, lookup also composes recursively without leaving the read owner.
+        var pipeline=new List<BsonDocument>{
+            new("$limit",1),
+            new("$project",new BsonDocument{{"_id",0},{"__cosmicSetSeed",Literal(1)}}),
+            new("$lookup",new BsonDocument{{"from","Holon"},{"pipeline",new BsonArray(Occurrences(left,0))},{"as","__cosmicLeftOccurrences"}}),
+            new("$lookup",new BsonDocument{{"from","Holon"},{"pipeline",new BsonArray(Occurrences(right,1))},{"as","__cosmicRightOccurrences"}}),
+            new("$project",new BsonDocument{{"_id",0},{"occurrence",new BsonDocument("$concatArrays",new BsonArray{"$__cosmicLeftOccurrences","$__cosmicRightOccurrences"})}}),
+            new("$unwind","$occurrence"),
+            new("$replaceRoot",new BsonDocument("newRoot","$occurrence"))};
         pipeline.Add(new("$sort",new BsonDocument {{"side",1},{"position",1}}));
         if(plan.Query.Kind!=CosmicSetQueryKind.Concat)
         {

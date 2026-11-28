@@ -53,7 +53,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
         }
     }
 
-    private sealed class SqliteHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider
+    private sealed class SqliteHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
         private readonly object sourceRepository;
@@ -124,6 +124,27 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held grouping changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await repository.ExecuteCosmicGroupedAsync(plan,maximumGroups,maximumPayloadBytes,cancellation.Token).ConfigureAwait(false);
+        }
+        CosmicSetQueryCapabilities ICosmicSetQueryStorageProvider.SetQueryCapabilities=>provider.SetQueryCapabilities;
+        public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicSetQueryAsync<T>(
+            CosmicSetQueryPlan<T> plan,int maximumResults=100,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Anchor?.Query?.ReadAccess==null||!plan.Anchor.Query.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held set changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await repository.ExecuteCosmicSetQueryAsync(plan,maximumResults,cancellation.Token).ConfigureAwait(false);
+        }
+        CosmicJoinCapabilities ICosmicQueryJoinStorageProvider.JoinCapabilities=>CqlJoinCapabilities;
+        public async Task<OASISResult<CosmicJoinPacket>> ExecuteCosmicJoinAsync<TLeft,TRight,TKey,TResult>(
+            CosmicJoinPlan<TLeft,TRight,TKey,TResult> plan,CosmicJoinExecutionLimits limits,
+            CancellationToken cancellationToken=default) where TLeft:IHolon where TRight:IHolon
+        {
+            if(plan?.Query?.Join?.Left?.ReadAccess==null||plan.Query.Join.Right.ReadAccess==null
+                ||!plan.Query.Join.Left.ReadAccess.SamePolicy(Access)||!plan.Query.Join.Right.ReadAccess.SamePolicy(Access)
+                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held join changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await repository.ExecuteCosmicJoinAsync(plan,limits,cancellation.Token).ConfigureAwait(false);
         }
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {

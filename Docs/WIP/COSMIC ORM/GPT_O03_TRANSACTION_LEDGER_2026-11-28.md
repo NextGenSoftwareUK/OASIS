@@ -126,3 +126,12 @@ Mongo and Neo projection/group compilers and decoders now accept the captured na
 
 
 2026-11-28: full held scalar401f0d5d/Core380 accepted46167523996(native12) plus46167523860(20compiler/15native),32artifact entries inspected in RAM, WEB4 and exactcleanup passed. Public journey11groups/20timings/store including Count/Any/All/syncCount/selectedSum/Min; session timing maps retained. Combined peer/projection/group source3e2ba0b4/Core2f7b57ee still qualifying. FullO03 remains open; main148/168.
+
+
+### 2026-11-28 — native entity set/join breadth
+
+Held SDK commands now enroll native entity sets and joins, binding both join policies to the captured actor and retaining output/deadline bounds. Mongo joins propagate the held session through source/proof/pair reads; SQLite retains its enlisted connection; Neo shares its decoder without committing the outer owner.
+
+Root cause found: MongoDB forbids $unionWith in transactions (https://www.mongodb.com/docs/manual/reference/operator/aggregation/unionwith/). Replaced that operator in the single shared set compiler with a constant seed and same-collection native lookups, preserving occurrence ordering, identity reduction and protected input validation; no transaction-specific fallback compiler. Empty physical collection means both source operands are empty. Required paired native set regression remains a release gate.
+
+Public journey adds private entity Union and self-Join before commit (16groups/25timings/store, unchanged2IDs/2committed writes). Combined exact-source/native12/paired qualification pending; fullO03 and main148/168 unchanged. No live database or local build/env/database/install/worktree/archive operation.
