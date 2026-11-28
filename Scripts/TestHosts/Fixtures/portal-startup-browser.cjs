@@ -595,21 +595,23 @@ async function main(){
     stage='Wallet rejected unsupported native keys';
     ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     const headers={Authorization:'Bearer '+ownedToken};
+    const requestHeaders=()=>({...headers,'Idempotency-Key':require('node:crypto').randomUUID()});
     const walletsPath='/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false';
     async function readWallets(){
-     const r=await page.request.get(new URL(walletsPath,api).href,{headers,timeout:15000});
-     assert.equal(r.status(),200);const b=await r.json();assert.equal(b.isError,false);
+     const r=await page.request.get(new URL(walletsPath,api).href,{headers:requestHeaders(),timeout:15000});
+     const b=await r.json();httpFacts.push({path:'/api/wallet/avatar/{id}/wallets/false/false',status:r.status(),isError:b.isError===true,resultShape:b.result===null?'null':Array.isArray(b.result)?'array':typeof b.result,...(typeof b.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(b.errorCode)?{errorCode:b.errorCode}:{})});assert.equal(r.status(),200);assert.equal(b.isError,false);
      assert.ok(b.result&&typeof b.result==='object'&&!Array.isArray(b.result));return Object.values(b.result).flat();
     }
-    const before=await readWallets();
+    stage='Wallet initial native list';const before=await readWallets();
+    stage='Wallet unsupported native key rejection';
     const rejected=await page.request.post(new URL('/api/wallet/avatar/'+account.avatar.id+'/create-wallet',api).href,
-     {headers,data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
-    const rejection=await rejected.json();assert.equal(rejection.isError,true);assert.equal(rejection.result,null);
-    assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
+     {headers:requestHeaders(),data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
+    const rejection=await rejected.json();httpFacts.push({path:'/api/wallet/avatar/{id}/create-wallet',status:rejected.status(),isError:rejection.isError===true,resultShape:rejection.result===null?'null':typeof rejection.result,...(typeof rejection.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(rejection.errorCode)?{errorCode:rejection.errorCode}:{})});assert.equal(rejection.isError,true);assert.equal(rejection.result,null);
+    stage='Wallet unchanged native list';assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
     stage='Wallet configured native SDK registration';
-    const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers,timeout:15000});
+    const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers:requestHeaders(),timeout:15000});
     assert.equal(registered.status(),200);
-    const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers,timeout:15000});
+    const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers:requestHeaders(),timeout:15000});
     assert.equal((await registration.json()).result,true,'Actual configured provider is registered without activating chain storage');
     stage='Wallet create through actual UI';
     await page.locator('#dash-card-wallets').click();
