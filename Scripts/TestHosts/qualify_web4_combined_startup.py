@@ -357,6 +357,19 @@ console.log(JSON.stringify(b));
                 (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
             if browser.returncode:
+                failures=[]
+                for match in re.finditer(r'PORTAL_STARTUP_POPUP_FAILURE:(\{[^\n]*\})',browser.stderr):
+                    failure=json.loads(match.group(1))
+                    assert set(failure)=={'name','stage','errorType','sourceLine'}
+                    assert re.fullmatch(r'[A-Za-z]{1,40}',failure['name'])
+                    assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',failure['stage'])
+                    assert failure['errorType'] in ('AssertionError','TimeoutError','TypeError','Error')
+                    assert isinstance(failure['sourceLine'],int) and 0<=failure['sourceLine']<=20000
+                    failures.append(failure)
+                assert len(failures)<=3
+                if failures:
+                    (out/'portal-popup-failures.json').write_text(json.dumps(failures,indent=2))
+                    print('PORTAL_STARTUP_POPUP_FAILURES:'+json.dumps(failures,separators=(',',':')),flush=True)
                 native_egg=re.search(r'PORTAL_STARTUP_EGGS_NATIVE_FAILURE:(\{[^\n]*\})',browser.stderr)
                 if native_egg:
                     detail=json.loads(native_egg.group(1))

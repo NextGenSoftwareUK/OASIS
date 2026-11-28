@@ -800,8 +800,10 @@ async function main(){
     stage='Celestial populated map selection';await page.evaluate(()=>window.openCelestialMapModal());
     await page.waitForFunction(()=>document.getElementById('celestial-map-status').textContent.startsWith('1 spaces · 1 bodies'));
     const circles=page.locator('#celestial-map-svg circle');assert.equal(await circles.count(),2);
-    stage='Celestial space label selection';await page.getByRole('button',{name:'View space Owned celestial space',exact:true}).click();assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
+    stage='Celestial space label selection';const spaceControl=page.getByRole('button',{name:'View space Owned celestial space',exact:true});
+    assert.equal(await spaceControl.evaluate(node=>{const rect=node.querySelector('circle').getBoundingClientRect();return node.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));}),true,'Decorative connectors do not intercept the node centre');await spaceControl.click();assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
     stage='Celestial body label selection';await page.getByRole('button',{name:'View body Owned celestial planet',exact:true}).click();assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored body selection'));
+    stage='Celestial keyboard selection';await spaceControl.press('Enter');assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
     stage='Celestial filter and reset';await page.locator('#celestial-map-filter').fill('Owned celestial planet');assert.equal(await page.locator('#celestial-map-svg circle').count(),2);
     await page.locator('#celestial-map-reset-btn').click();assert.equal(await page.locator('#celestial-map-svg > g').getAttribute('transform'),'translate(0,0) scale(1)');
    });
