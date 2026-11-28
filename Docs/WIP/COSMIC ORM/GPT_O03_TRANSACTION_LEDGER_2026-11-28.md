@@ -88,3 +88,8 @@ Added one internal bounded registered-root rebuilder: rebuild each Queryable seq
 ### 2026-11-28 — private repeat-flush candidate
 
 A continuation composes caller business edits over the preceding private native after-image, retaining native ID/revision/audit fields and refusing setters that alter them. It does not accept caller tracking. Representative rollback journey now stages a create, edits the original still-unassigned caller, prepares and stages a second native update using the private revision, and verifies rollback leaves caller edits pending and no stored record. Owned-preparation8groups/store, existing10timings/2IDs/1committed mutation remain bounded. CI pending; no fullO03 credit, main148/168.
+
+
+### 2026-11-28 — final publication across repeated private flushes
+
+Retained the original caller lease/publication owner while advancing its private typed staged values and captured submission baseline from an authorized later stage. Only matching pending actor/authority/type/root plans can advance; no global revision acceptance occurs before commit. Native journey now commits two flushes, publishes the final native revision exactly once, and preserves a caller edit made after the last flush; rollback journey also stages two private revisions. Owned-preparation9groups/store,10timings,2IDs,2committed mutations. Qualification pending; public session integration/fullO03 still open, main148/168. Automatic existing CI triggers reused; no extra manual dispatch.

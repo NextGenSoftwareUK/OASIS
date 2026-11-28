@@ -61,14 +61,29 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual("owned-held",privateRead.Result.Single().Name);Assert.AreEqual(Guid.Empty,entity.Id);
             var refused=owner.PublishCommitted(new OASISResult<IEnumerable<IHolon>>(staged.Result.ReadProvisionalRows()){IsSaved=false});
             Assert.IsTrue(refused.IsError);Assert.AreEqual(Guid.Empty,entity.Id);
+            entity.Name="second-committed-flush";
+            var publicationBaseline=owner.CaptureSavePublicationBaseline(planned);
+            var nextCandidate=HolonSavePlan.CreatePrivateContinuation(entity,privateRows[planned]);
+            var nextRevision=CosmicConcurrency.GetProviderRevisionId(privateRows[planned],authority);
+            Assert.IsTrue(nextRevision.HasValue);
+            var nextPrepared=await manager.PrepareOwnedUnitOfWorkAsync(new[]{nextCandidate},Array.Empty<IHolon>(),actor,
+                new CosmicWriteOptions(Guid.NewGuid(),new Dictionary<Guid,Guid?>{{planned,nextRevision}}),true,authority,
+                new[]{planned},null,authorityRead:id=>transaction.ReadAuthorityRecordAsync(id));
+            Assert.IsFalse(nextPrepared.IsError,nextPrepared.Message+nextPrepared.Exception);using var nextOwner=nextPrepared.Result;
+            var nextStage=await transaction.StageAsync(nextOwner.Request);Assert.IsFalse(nextStage.IsError,nextStage.Message+nextStage.Exception);
+            owner.AdvanceSavePublication(planned,nextOwner,publicationBaseline,nextStage.Result);
+            var finalPrivate=nextOwner.CapturePrivateAfterImages(nextStage.Result)[planned];
+            entity.Name="edit-after-last-flush";
             var committed=await Timed("owned-commit",()=>transaction.CommitAsync());Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);
-            var acknowledged=committed.Result.Operations.Single(item=>item.OperationId==owner.Request.Write.OperationId);
+            var acknowledged=committed.Result.Operations.Single(item=>item.OperationId==nextOwner.Request.Write.OperationId);
             var published=await Timed("owned-publish",()=>Task.FromResult(owner.PublishCommitted(
                 new OASISResult<IEnumerable<IHolon>>(acknowledged.ReadProvisionalRows()){IsSaved=true,SavedCount=acknowledged.HolonIds.Count})));
             Assert.IsFalse(published.IsError,published.Message+published.Exception);Assert.IsTrue(published.IsSaved);Assert.AreEqual(planned,entity.Id);
-            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
+            Assert.AreEqual("edit-after-last-flush",entity.Name);
+            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out var acceptedRevision));
+            Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(finalPrivate,authority),acceptedRevision);
         }
-        Assert.AreEqual("owned-held",(await Timed("owned-outside-read",()=>Outside(planned))).Single().Name);
+        Assert.AreEqual("second-committed-flush",(await Timed("owned-outside-read",()=>Outside(planned))).Single().Name);
         var outsider=Guid.NewGuid();var foreign=await CosmicNativeTransaction.BeginAsync(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(outsider).Result);
         Assert.IsFalse(foreign.IsError,foreign.Message+foreign.Exception);
         await using(var transaction=foreign.Result)
@@ -111,7 +126,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(Guid.Empty,rollbackEntity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(rollbackEntity,authority,out _));
         }
         Assert.AreEqual(0,(await Timed("owned-absent-after-rollback",()=>Outside(rolledId))).Count);
-        return new NativeFixtureJourneyProof(8,1,new Dictionary<string,bool>{["privateRevisionContinuation"]=true,["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
+        return new NativeFixtureJourneyProof(9,2,new Dictionary<string,bool>{["latestCommittedPublicationPreservesLaterEdits"]=true,["privateRevisionContinuation"]=true,["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
             ["provisionalPublicationRefused"]=true,["acknowledgedTrackedPublication"]=true,["writePermissionEnforced"]=true,["rollbackLeavesCallerUnpublished"]=true});
     }
 }
