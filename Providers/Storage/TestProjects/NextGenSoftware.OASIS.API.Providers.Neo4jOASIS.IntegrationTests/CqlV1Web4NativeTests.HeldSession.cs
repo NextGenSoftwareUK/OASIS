@@ -29,6 +29,8 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(read.IsError,read.Message+read.Exception);return read.Result;
         }
         await using var session=CosmicSession.Create(manager,adapter,access).Result;
+        var uniqueScope="held-session-"+actor.ToString("N");
+        Assert.IsFalse(session.HasUniqueKey<Holon>(uniqueScope,row=>row.Name).IsError);
         Assert.IsFalse(session.SetChangeTrackingStrategy(CosmicChangeTrackingStrategy.ChangedNotifications).IsError);
         var before=0;var after=0;
         Assert.IsFalse(session.SetLifecycle(new CosmicSessionLifecycle((context,token)=>
@@ -46,6 +48,8 @@ public sealed partial class CqlV1Web4NativeTests
         var executed=await Timed("session-future",()=>session.ExecuteFuturesAsync());Assert.IsFalse(executed.IsError,executed.Message+executed.Exception);
         Assert.IsFalse(future.Result.Result.IsError,future.Result.Result.Message+future.Result.Result.Exception);
         var planned=future.Result.Result.Result.Single().Id;owned.Add(planned);Assert.AreNotEqual(Guid.Empty,planned);
+        var keyRead=await Timed("session-held-unique-key",()=>session.FindByKeyAsync<Holon>(uniqueScope,name));
+        Assert.IsFalse(keyRead.IsError,keyRead.Message+keyRead.Exception);Assert.AreSame(entity,keyRead.Result);
         var tracked=await Timed("session-tracked-read",()=>precreated.AsCosmicTracking().ToCosmicListAsync());
         Assert.IsFalse(tracked.IsError,tracked.Message+tracked.Exception);Assert.AreSame(entity,tracked.Result.Single());
         Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
@@ -126,6 +130,10 @@ public sealed partial class CqlV1Web4NativeTests
         var outside=await Timed("session-outside-committed",()=>Outside(planned));Assert.AreEqual("session-second",outside.Single().Name);
         Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(outside.Single(),authority),accepted);
         Assert.AreEqual(CosmicEntityState.Modified,session.State(entity).Result);
+        await using var keyReader=CosmicSession.Create(manager,adapter,access).Result;
+        Assert.IsFalse(keyReader.HasUniqueKey<Holon>(uniqueScope,row=>row.Name).IsError);
+        var committedKey=await Timed("session-ordinary-unique-key",()=>keyReader.FindByKeyAsync<Holon>(uniqueScope,"session-second"));
+        Assert.IsFalse(committedKey.IsError,committedKey.Message+committedKey.Exception);Assert.AreEqual(planned,committedKey.Result.Id);
         var rollbackBegin=await Timed("session-begin-rollback",()=>session.BeginTransactionAsync(new CosmicNativeTransactionOptions(64,128)));
         Assert.IsFalse(rollbackBegin.IsError,rollbackBegin.Message+rollbackBegin.Exception);Assert.IsFalse(session.SetFlushMode(CosmicFlushMode.Auto).IsError);
         var abandoned=new Holon{Id=Guid.Empty,Name="session-abandoned",IsActive=true,IsPublic=false};Assert.IsFalse(session.Add(abandoned).IsError);
@@ -140,10 +148,55 @@ public sealed partial class CqlV1Web4NativeTests
         await using var foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
         var attempt=HolonChangeTracking.Clone(entity);attempt.Name="session-forbidden";Assert.IsFalse(foreign.Update(attempt).IsError);
         Assert.IsFalse((await foreign.BeginTransactionAsync()).IsError);
+        Assert.IsFalse(foreign.HasUniqueKey<Holon>(uniqueScope,row=>row.Name).IsError);
+        var foreignKey=await Timed("session-foreign-unique-key",()=>foreign.FindByKeyAsync<Holon>(uniqueScope,"session-second"));
+        Assert.IsFalse(foreignKey.IsError,foreignKey.Message+foreignKey.Exception);Assert.IsNull(foreignKey.Result);
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(33,2,new Dictionary<string,bool>{["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        await using var deleteSession=CosmicSession.Create(manager,adapter,access).Result;
+        var deleteRoot=deleteSession.Linq<Holon>(CosmicQueryTrackingMode.NoTracking,16).Result;
+        var deletedEntity=new Holon{Id=Guid.Empty,Name="session-staged-then-deleted",IsActive=true,IsPublic=false};
+        Assert.IsFalse(deleteSession.Add(deletedEntity).IsError);
+        Assert.IsFalse((await deleteSession.BeginTransactionAsync(new CosmicNativeTransactionOptions(64,128))).IsError);
+        var beforeDeleteSave=await Timed("session-before-delete-save",()=>deleteSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(beforeDeleteSave.IsError,beforeDeleteSave.Message+beforeDeleteSave.Exception);Assert.AreEqual(Guid.Empty,deletedEntity.Id);
+        var beforeDeleteRead=await Timed("session-before-delete-read",()=>deleteRoot.Where(row=>row.Name=="session-staged-then-deleted").ToCosmicListAsync());
+        Assert.IsFalse(beforeDeleteRead.IsError,beforeDeleteRead.Message+beforeDeleteRead.Exception);var deletedId=beforeDeleteRead.Result.Single().Id;owned.Add(deletedId);
+        Assert.IsFalse(deleteSession.Remove(deletedEntity).IsError);Assert.AreEqual(CosmicEntityState.Deleted,deleteSession.State(deletedEntity).Result);
+        var deleteFlush=await Timed("session-staged-delete-flush",()=>deleteSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(deleteFlush.IsError,deleteFlush.Message+deleteFlush.Exception);Assert.IsFalse(deleteFlush.IsSaved);Assert.AreEqual(Guid.Empty,deletedEntity.Id);
+        Assert.IsTrue(deletedEntity.IsActive);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(deletedEntity,authority,out _));
+        Assert.IsTrue(deleteSession.CancelRemoval(deletedEntity).IsError);
+        var deleteCommit=await Timed("session-staged-delete-commit",()=>deleteSession.CommitTransactionAsync());
+        Assert.IsFalse(deleteCommit.IsError,deleteCommit.Message+deleteCommit.Exception);Assert.IsTrue(deleteCommit.IsDeleted);
+        Assert.AreEqual(deletedId,deletedEntity.Id);Assert.IsFalse(deletedEntity.IsActive);Assert.AreEqual(CosmicEntityState.Detached,deleteSession.State(deletedEntity).Result);
+        var tombstones=await Timed("session-staged-delete-outside",()=>Outside(deletedId));
+        Assert.AreEqual(1,tombstones.Count);Assert.IsFalse(tombstones.Single().IsActive);Assert.IsTrue(tombstones.Single().IsDeleted);
+        await using var graphSession=CosmicSession.Create(manager,adapter,access).Result;
+        var graphRoot=new Holon{Id=Guid.NewGuid(),Name="held-graph-root",IsActive=true,IsPublic=false};
+        var graphChild=new Holon{Id=Guid.NewGuid(),ParentHolonId=graphRoot.Id,Name="held-graph-child",IsActive=true,IsPublic=false};
+        owned.Add(graphRoot.Id);owned.Add(graphChild.Id);
+        Assert.IsFalse(graphSession.Add(graphRoot).IsError);Assert.IsFalse(graphSession.Add(graphChild).IsError);
+        var graphBegin=await Timed("session-graph-begin",()=>graphSession.BeginTransactionAsync(new CosmicNativeTransactionOptions(16,5)));
+        Assert.IsFalse(graphBegin.IsError,graphBegin.Message+graphBegin.Exception);
+        var graphWrite=await Timed("session-graph-stage",()=>graphSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(graphWrite.IsError,graphWrite.Message+graphWrite.Exception);Assert.IsFalse(graphWrite.IsSaved);
+        var graphOptions=CosmicQueryGraphOptions.Create(recursive:false,maxChildDepth:1,maximumNodes:4,maximumPayloadBytes:1048576).Result;
+        var graphQuery=graphSession.Query<Holon>().Result.Where(row=>row.Id==graphRoot.Id).Result.WithChildren(graphOptions).Result;
+        var graphRows=await Timed("session-held-graph-read",()=>graphSession.ReadAsync(graphQuery,CosmicQueryTrackingMode.NoTracking,1));
+        Assert.IsFalse(graphRows.IsError,graphRows.Message+graphRows.Exception);Assert.AreEqual(graphRoot.Id,graphRows.Result.Single().Id);
+        Assert.AreEqual(graphChild.Id,graphRows.Result.Single().Children.Single().Id);Assert.AreEqual("held-graph-child",graphRows.Result.Single().Children.Single().Name);
+        Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(graphRoot,authority,out _));Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(graphChild,authority,out _));
+        var graphLimited=await Timed("session-held-graph-total-budget",()=>graphSession.ReadAsync(graphQuery,CosmicQueryTrackingMode.NoTracking,1));
+        Assert.IsTrue(graphLimited.IsError);Assert.AreEqual("COSMIC_TRANSACTION_LIMIT",graphLimited.ErrorCode,graphLimited.Message+graphLimited.Exception);
+        Assert.IsNull(graphLimited.Result);
+        var graphRollback=await Timed("session-graph-rollback",()=>graphSession.RollbackTransactionAsync());
+        Assert.IsFalse(graphRollback.IsError,graphRollback.Message+graphRollback.Exception);
+        Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphRoot).Result);Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphChild).Result);
+        Assert.AreEqual(0,(await Timed("session-graph-outside-root",()=>Outside(graphRoot.Id))).Count);
+        Assert.AreEqual(0,(await Timed("session-graph-outside-child",()=>Outside(graphChild.Id))).Count);
+        return new NativeFixtureJourneyProof(40,4,new Dictionary<string,bool>{["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

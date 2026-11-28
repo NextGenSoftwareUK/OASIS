@@ -1,11 +1,11 @@
 # COSMIC current status
 
-Updated28November2026; gpt-cosmic; main148/168 extension4/13; fullO03open.
+Updated28November2026; main148/168 extension4/13; fullO03/M04open.
 
-Qualified0160219f/Corec6bf8c48: native46173446320(12cases,session33groups42timings/store) +paired46173446318(20compiler15native),32artifact entries/actualWEB4/exactcleanup inspected in RAM. Includes selected/entity-selected row/count/numeric/All,late set-selected and projected-value set readers.
+Qualified3a22c244/Corea784031c: held46178660548(native12,session40groups57timings/store), paired46178660569(20compiler15native),XML46178662761(18native2controls),52complete artifact entries/WEB4/exactcleanup inspected. Includes graph/keys/final-deletion slices and XML component bags. Peer63c5137c/Core618 egg changes and record evidence preserved; no source/data deletions.
 
-PriorDevelopment e3f949b3 Railway08ea4dff SUCCESS. Next verified snapshot preparing; rollout/live acceptance pending. No unverified source included.
+Development publication preparing for coordinated slot>=19:19UTC. Previous own238e10c9 Railway449439d6 SUCCESS; peer63c5137c has its own rollout. Hosted data acceptance separate.
 
-Feature2fc232e2/Core403b144c additionally implements staged save-to-delete and alternate-key readers; both await exact CI. SQLite parent continuation and soft-delete fixture corrections applied after65614bfe native failure. Key/history/graph/model/lifecycle gaps remain.
+Feature4c03a08c/Core75 adds detached temporal/as-of reads and bounded native history windows; native/paired/XML pending. Excluded from this qualified publication. Split-model hydration, unassigned parent references, further held model/lifecycle and full XML relationship/schema/type/generator cases remain open.
 
-SQL and AI search engines stay backend-owned at /api/data/query-cql/sql and /ask. No browser engines edited. No Atlas/PIPER tests,queues535/543 changes,staging/production rollout,local builds/databases/envs/worktrees/archive downloads. Cleanup receipts kept compact; no new ACTIONS-FOR-DAVID entries.
+SQL/AI engines are backend-owned at /api/data/query-cql/sql and /ask; browser engines unchanged. No Atlas/PIPER calls,queues535/543 changes,staging/production rollout,owner actions or local build/env/db/download/worktree. Compact receipts only; cleanupledger records RAM inspection.

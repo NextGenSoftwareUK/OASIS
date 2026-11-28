@@ -82,6 +82,8 @@ public partial class HolonRepository
             cause is OperationCanceledException?"COSMIC_CONDITIONAL_WRITE_CANCELLED":"COSMIC_CONDITIONAL_WRITE_FAILED",cause);}
     }
 
+    internal IMongoDatabase NativeTransactionDatabase=>_dbContext.Holon.Database;
+
     internal async Task<IClientSessionHandle> OpenHeldTransactionAsync(CancellationToken token)
     {
         var session=await _dbContext.MongoDB.Client.StartSessionAsync(cancellationToken:token).ConfigureAwait(false);

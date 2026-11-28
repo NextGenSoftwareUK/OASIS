@@ -176,5 +176,49 @@ Native46171994031 compiled and passed selected pipeline rows on all three stores
 - Existing Mongo selected owner now accepts captured SDK session/deadline; Neo selected snapshot helper accepts held owner; SQLite already-enlisted repository reused. Same public-session journey33proof groups/42timings per store,2cleanup IDs/2writes. Runner syntax valid. Exact native/paired/WEB4 gates pending. Main148/168 extension4/13; fullO03open.
 
 
-### 2026-11-28 — projected-value held sets accepted
-Exact0160219f/Corec6 passed46173446320(native12; session33groups42timings) and46173446318(20compiler15native),WEB4/exactcleanup; all32artifact entries verified in RAM. Includes selected/entity-selected/late-set plus projected value sets. Staged deletion and alternate keys explicitly excluded. Main148/168 extension4/13 O03open.
+### 2026-11-28 — staged save-to-delete root fix (qualification pending)
+- Core0ca39a84 fixes Remove on privately staged Add: retain tracking and queue a real native deletion; do not detach and later commit the hidden saved row. Original save publisher advances from the delete plan and publishes final acknowledged deletion audit/IsActive fields only after commit. Explicit update IDs exclude delete inputs; CancelRemoval cannot pretend to restore an already-staged native deletion.
+- Existing native journey adds an isolated session save/remove/flush/commit proof:34groups/47timings,3cleanup IDs/4committed native operations per store. No new database, process or environment. Python runner syntax and exact source manifest checks required; full native/paired/WEB4 CI pending. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 18:08 UTC — selected composition accepted
+Exact614efdcf/Corec6 passed46173138998(native12; session30groups/39timings/store) +46173106730(20compiler/15native), actualWEB4/exactcleanup. All32artifact entries inspected in RAM; compact receipt retained. Selected/entity-selected row/cardinality/numeric/All and late set-selected composition verified3/3. Public projected-set and staged-delete additions are excluded from this acceptance. Next normal Development publication eligible18:16:26UTC; no cadence-breaking deployment. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — native alternate-key lookup (qualification pending)
+- Corea01022c3 resolves the native unique key and authorizes its holder inside one common session read owner, preserving identity resolution and private provisional state. Shipping Mongo/Neo/SQLite key readers share ordinary/held decoding, borrow the captured transaction without finalize/dispose, and enforce its remaining deadline/source identity. Mongo reads its captured repository database; SQLite commands explicitly enlist the borrowed transaction.
+- Same native session journey declares one isolated key scope, reads its own provisional key and refuses a foreign avatar private holder.36proof groups/49timings,3cleanup IDs/4committed operations per store; exact native/paired/WEB4 gates pending. No new public endpoint or browser engine. Main148/168 extension4/13; fullO03open.
+
+
+### 2026-11-28 — authoritative private parent continuation correction
+Held65614bfe native46173975072 exposed two issues: Mongo/Neo successfully committed final deletion but fixture wrongly expected absent soft-deleted row; changed to verify inactive tombstone. SQLite refused receipt parent topology: CreatePrivateContinuation copied the unaccepted caller parent0 over the native assigned parent. Core403b144c retains that native parent only while caller parent remains unspecified, without publishing early or accepting explicit reparenting. All receipt and permission validation retained. Requalify exact new source; no unqualified rollout. Main148/168 O03open.
+
+
+### 2026-11-28 18:18 UTC — qualified selected/projected batch published
+Root238e10c9/Corec6 published18:18:36 after previous17:46:26 batch (>30minutes). Exact0160219f passed46173446320 native12 +46173446318 compiler20/native15,32artifact entries/WEB4/exactcleanup inspected in RAM. Preserved peerf6c95716 wallet/APIHealth batch and sharedCorepin, no force push. Staged-delete/alternate-key Core403 feature remains excluded. Live deployment pending. Main148/168 extension4/13 O03open.
+
+
+### 2026-11-28 — complete changed key-owner journey and automatic held gate
+Same isolated native journey adds one ordinary committed-key read to verify both sides of shared key reader extraction;37proof groups/50timings per store. Held gate push filters now cover Held partial fixtures, Core gitlink/manifest and native transaction/key readers; earlier pin-only fixes required manual dispatch. No extra test environments. Exact new source includes qualified peer wallet/APIHealth changes; native/paired/WEB4 gates required. Main148/168 O03open.
+
+
+### 2026-11-28 — paired exact-source gate trigger alignment
+Paired normal-set and held-session gates now observe held fixture/runner/workflow changes together, so new native-owner journeys receive both gates on one exact Root source without additional branches/tags or manual duplicate dispatch. No added fixture matrix or environment. Superseded queued held46175640502 cancelled; new source retains37groups50timings and Core403. Native/paired acceptance pending.
+
+
+### 2026-11-28 — native key and final-deletion acceptance
+Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/store) +46175056773(20compiler15native),WEB4/exactcleanup. All32artifact entries inspected in RAM. Staged save-to-delete, authoritative private parent preservation, provisional-key read-your-writes and foreign private-holder isolation verified3/3. Later ordinary-key/peer-combined20689ec3 and XML component bagsd58e952c still await exact gates; do not substitute source evidence. Main148/168 extension4/13, fullO03open. Next normal ownDev eligible18:48:36UTC.
+
+
+### 2026-11-28 — native graph read enrollment (qualification pending)
+- Coredc5bc322bf0040e51e5a163ca7bc3024167b5810 permits actor-bound held graph reads and charges every returned node plus its canonical non-navigation payload against transaction-wide budgets. Traversal storage is reused within each query, avoiding per-row traversal allocations. Existing native graph admission and child visibility remain unchanged.
+- Mongo graph expansion now borrows the captured SDK session and remaining deadline through the existing graph helper; Neo/SQLite already use the held transaction/repository. No ordinary-owner escape or commit.
+- Same native session journey adds private parent+child read-your-writes, cumulative node-budget refusal with no partial publication, rollback and outside absence;40groups57timings/5cleanup IDs/4committed operations per store. Exact held/paired/XML/WEB4 gates pending because Core also includes XML component bags. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — peer native egg integration and rollout coordination
+PeerDevelopment63c5137c/Core6185a531 published18:49UTC from accepted native Egg46176813187 and Competition46177145208 cohorts. Preserved every scoped peer Root change and merged its9-line EggsManager capability guard into Corea784031c. No CQL overlap or duplicate provider work. Combined exact held/paired/XML gates required before publication. Previous ownDev238e10c9 SUCCESS. Avoid immediate extra rollout; next normal global batch no earlier19:19UTC. Main148/168 O03/M04open.
+
+
+### 2026-11-28 — complete combined graph and XML acceptance
+Exact3a22c244/Corea784031c passed held46178660548(native12,session40groups57timings/store), paired46178660569(20compiler15native) andXML46178662761(18native2controls),WEB4/exactcleanup. All52archive entries inspected in RAM; complete component reports retained. Peer63c5137c/Core618 native egg changes and all existing peer docs preserved. New temporal4c03a08c/Core75 excluded. Main148/168 O03/M04open.

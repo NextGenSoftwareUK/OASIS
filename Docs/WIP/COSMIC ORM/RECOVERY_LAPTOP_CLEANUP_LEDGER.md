@@ -11628,3 +11628,21 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 
 
 - 2026-11-28 gpt-cosmic: selected-composition source batch3b9fc32e prepared using in-memory source and scoped Git index (index removed by snapshot helper). No downloads/build outputs/databases/environments/worktrees created. Retain compact source/evidence ledgers. Native46171994031 and paired46171993995 own disposable CI fixtures; cleanup acceptance pending. No local removal claimed.
+
+
+- 2026-11-28 gpt-cosmic: qualified composed-held archives15274695067(11201bytes/14entries) and15274340722(18446bytes/18entries) fetched/inspected wholly in RAM, buffers released;32entries validated, compact receipt committed. No ZIP/TRX downloaded to disk. Source snapshots use disposable scoped index removed by helper. No environments/builds/worktrees created. Cancelled known-invalid46172293114,46172956722,46172956709. Retain compact LocalState last-Dev JSON recordinge3f949b3/Corec6, Railway08ea4dff SUCCESS. No local space reclamation claimed.
+
+
+- 2026-11-28 18:08UTC gpt-cosmic: selected-composition evidence archives15274489850(11501bytes/14entries) +15274888328(18476bytes/18entries) verified in RAM; buffers released, compact receipt retained. No archive/TRX file saved. No new local build/database/environment/worktree.
+
+
+- 2026-11-28 18:18UTC gpt-cosmic: projected-set archives15274869155(11654bytes/14entries) +15275540069(18454bytes/18entries) validated in RAM and buffers released;32entries. Compact acceptance receipt retained. No disk archive/TRX/build/database/env/worktree. Known-invalid held46174852170 cancelled; corrected exact held46175317831 running. LastDev LocalState updated238e10c9; no local removals claimed.
+
+
+- 2026-11-28 gpt-cosmic: free disk measured34.26GiB; no local build/runtime/env/database/worktree/download artifacts created. Retain compact ledgers/source-ref JSON. Superseded queued46175640502 cancelled; combined-source gates46175806057/46175806022 pending. No local removal or reclaimed-space claim.
+
+
+- 2026-11-28 gpt-cosmic: key/deletion archives15275980693(12015B/14entries) +15275492841(18467B/18entries) validated only in RAM, buffers released. Compact receipt retained. No ZIP/TRX files or local runtime/build/database/env/worktree created. XML component source/evidence staged as Git objects only; all CI fixtures disposable.
+
+
+- 2026-11-28 gpt-cosmic: complete combined archives15277295420(13061B/20entries),15277056963(12356B/14entries),15277216125(18445B/18entries) validated in RAM and buffers released;52entries, compact receipt retained. No ZIP/TRX downloaded, local build/env/database/worktree. Three peer evidence docs preserved; no source/data deletion.

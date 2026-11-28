@@ -4,7 +4,13 @@ on:
   push:
     branches: [work/gpt-q50]
     paths:
-      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.HeldTransactions.cs"
+      - ".github/workflows/qualify-cql-nhibernate-xml-native.yml"
+      - ".github/workflows/qualify-cql-set-cardinality-native.yml"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.Held*.cs"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - "Docker/oasis-dependency-versions.env"
+      - "Providers/Storage/**/**.Cql.NativeTransaction.cs"
+      - "Providers/Storage/**/**.UniqueKeys.cs"
       - "Scripts/TestHosts/qualify_cosmic_held_transaction_native.py"
       - ".github/workflows/qualify-cql-held-transactions-native.yml"
   workflow_dispatch:
