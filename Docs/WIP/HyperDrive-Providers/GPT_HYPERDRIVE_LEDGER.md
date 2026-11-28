@@ -386,3 +386,8 @@ Fauna initial direct dispatch rejected404because a newly named workflow is not r
 
 
 Fauna first actual CI46192604742stopped at pre-test local-server readiness with ConnectionResetError; no native suite credit. Readiness now classifies connection-reset/aborted alongside refused/timeouts within its existing30probe bound; actual FQL/storage operations still have no retries or alternate path. Added phase/type-only diagnostics. Artifact15282556699(269B/SHAca3715957c91fa03e393fd3373856ed84150922e0f35deb6d41654f55fea6d71) inspected in RAM: all recorded owned container/volume/image-reference/fixture/cache/build cleanup fields true. No laptop runtime/download/environment/output or shared Atlas activity. Next run is the failed startup path only;123/163unchanged.
+
+
+## 28 November — Fauna native contract repair
+
+Real Fauna run46193094466 reached2/52 (activation in both modes); avatar-save rejected missing save acknowledgement/count. Artifact15282043285 SHA256 766bf09f12c1088ee037526064a650dd25b2486a94662b3dfad248657017cc4b inspected in RAM. Owned container, volume, fixture/cache, ignored build outputs and owned image reference removed; no laptop runtime. Provider remains unaccepted and baseline123/163 unchanged. Shipping fix now validates native document acknowledgement, reports real save/read/delete counts, persists graph children, deletes associated avatar detail atomically, and propagates collection errors. Only failed Fauna is scheduled for verification; no accepted provider replay. No DNA, worker, shared Atlas or owner-action change.

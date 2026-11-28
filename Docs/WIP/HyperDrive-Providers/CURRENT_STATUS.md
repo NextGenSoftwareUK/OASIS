@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — Fauna native contract repair
+
+Real Fauna run46193094466 reached2/52 (activation in both modes); avatar-save rejected missing save acknowledgement/count. Artifact15282043285 SHA256 766bf09f12c1088ee037526064a650dd25b2486a94662b3dfad248657017cc4b inspected in RAM. Owned container, volume, fixture/cache, ignored build outputs and owned image reference removed; no laptop runtime. Provider remains unaccepted and baseline123/163 unchanged. Shipping fix now validates native document acknowledgement, reports real save/read/delete counts, persists graph children, deletes associated avatar detail atomically, and propagates collection errors. Only failed Fauna is scheduled for verification; no accepted provider replay. No DNA, worker, shared Atlas or owner-action change.
+
 ## Verified current continuation — 28 November20:59UTC
 
 Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Celestial46187793831passed1/1and populated Activity/Provider Activity46187144962passed2/2with exact owned cleanup. Current-graph actual STAR compiler46188730840passed on sourcea264e9d6/Core26599390/ONODE1f6cb6f9/STARd304d67c; artifact15280967477(384B/SHA00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc) inspected in RAM, outputs/cache removed,0backend calls. Original paired-manifest/sync/7Dockerfile verification passed. This scoped source batch preserves peer0aec884d/CQL and carries only qualified source; deployment/hosted acceptance is separate.

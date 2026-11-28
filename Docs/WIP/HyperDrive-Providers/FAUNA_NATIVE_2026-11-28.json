@@ -1,0 +1,23 @@
+{
+  "provider": "FaunaOASIS",
+  "accepted": false,
+  "passed": 2,
+  "total": 52,
+  "run": 46193094466,
+  "source": "ad0b331754b5302c98dea7460889b4269ccba011",
+  "failure": "avatar-save: save acknowledgement/count",
+  "artifact": {
+    "id": 15282043285,
+    "sha256": "766bf09f12c1088ee037526064a650dd25b2486a94662b3dfad248657017cc4b"
+  },
+  "cleanup": {
+    "ownedContainerAbsent": true,
+    "ownedVolumeRemoved": true,
+    "ownedFixtureAndCachesAbsent": true,
+    "ownedIgnoredBuildOutputsCleaned": true,
+    "imageRemovedIfOwned": true,
+    "localLaptopRuntimeCreated": false
+  },
+  "scope": "Official pinned Fauna 6.6.0 local server in disposable CI. No shared backend or laptop runtime.",
+  "fixPendingVerification": true
+}
