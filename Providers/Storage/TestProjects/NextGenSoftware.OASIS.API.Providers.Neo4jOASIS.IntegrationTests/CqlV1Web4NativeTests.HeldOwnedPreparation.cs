@@ -92,11 +92,26 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(prepared.IsError,prepared.Message+prepared.Exception);using var owner=prepared.Result;
             rolledId=owner.Request.Entries.Single().Holon.Id;owned.Add(rolledId);
             var staged=await Timed("owned-stage-rollback",()=>transaction.StageAsync(owner.Request));Assert.IsFalse(staged.IsError,staged.Message+staged.Exception);
+            var privateBefore=owner.CapturePrivateAfterImages(staged.Result).Single().Value;
+            rollbackEntity.Name="second-private-flush";
+            var continuation=HolonSavePlan.CreatePrivateContinuation(rollbackEntity,privateBefore);
+            Assert.AreEqual(rolledId,continuation.Id);Assert.AreEqual("second-private-flush",continuation.Name);
+            var privateRevision=CosmicConcurrency.GetProviderRevisionId(privateBefore,authority);
+            Assert.IsTrue(privateRevision.HasValue);
+            var continued=await manager.PrepareOwnedUnitOfWorkAsync(new[]{continuation},Array.Empty<IHolon>(),actor,
+                new CosmicWriteOptions(Guid.NewGuid(),new Dictionary<Guid,Guid?>{{rolledId,privateRevision}}),true,authority,
+                new[]{rolledId},null,authorityRead:id=>transaction.ReadAuthorityRecordAsync(id));
+            Assert.IsFalse(continued.IsError,continued.Message+continued.Exception);using var continuationOwner=continued.Result;
+            var second=await transaction.StageAsync(continuationOwner.Request);Assert.IsFalse(second.IsError,second.Message+second.Exception);
+            var privateAfter=continuationOwner.CapturePrivateAfterImages(second.Result).Single().Value;
+            Assert.AreEqual("second-private-flush",privateAfter.Name);
+            Assert.AreNotEqual(privateRevision,CosmicConcurrency.GetProviderRevisionId(privateAfter,authority));
+            Assert.AreEqual(Guid.Empty,rollbackEntity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(rollbackEntity,authority,out _));
             var aborted=await Timed("owned-native-rollback",()=>transaction.RollbackAsync());Assert.IsFalse(aborted.IsError,aborted.Message+aborted.Exception);
             Assert.AreEqual(Guid.Empty,rollbackEntity.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(rollbackEntity,authority,out _));
         }
         Assert.AreEqual(0,(await Timed("owned-absent-after-rollback",()=>Outside(rolledId))).Count);
-        return new NativeFixtureJourneyProof(7,1,new Dictionary<string,bool>{["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
+        return new NativeFixtureJourneyProof(8,1,new Dictionary<string,bool>{["privateRevisionContinuation"]=true,["precreatedQueryBoundAtExecution"]=true,["sharedOwnedPreparation"]=true,["generatedIdentityDeferred"]=true,
             ["provisionalPublicationRefused"]=true,["acknowledgedTrackedPublication"]=true,["writePermissionEnforced"]=true,["rollbackLeavesCallerUnpublished"]=true});
     }
 }

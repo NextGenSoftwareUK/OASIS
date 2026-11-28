@@ -83,3 +83,8 @@ Centralized held read admission/deadline/operation/result/payload bounds in one 
 ### 2026-11-28 — pre-created native query rebinding
 
 Added one internal bounded registered-root rebuilder: rebuild each Queryable sequence bottom-up through the selected native provider, preserving native intermediate registration and current closure values. Exact registered roots only; no predicate compilation, local enumeration or foreign source admission. A shared execution map retains multi-root identity. Native owned-preparation fixture now creates its query before transaction start and executes it through the held provider, adding one representative proof group (7/store); source qualification pending. Public session routing and full O03 remain open, main148/168.
+
+
+### 2026-11-28 — private repeat-flush candidate
+
+A continuation composes caller business edits over the preceding private native after-image, retaining native ID/revision/audit fields and refusing setters that alter them. It does not accept caller tracking. Representative rollback journey now stages a create, edits the original still-unassigned caller, prepares and stages a second native update using the private revision, and verifies rollback leaves caller edits pending and no stored record. Owned-preparation8groups/store, existing10timings/2IDs/1committed mutation remain bounded. CI pending; no fullO03 credit, main148/168.
