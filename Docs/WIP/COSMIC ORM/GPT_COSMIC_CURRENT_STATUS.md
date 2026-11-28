@@ -1,21 +1,19 @@
 # COSMIC current status
 
-Updated28November2026,18:18UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03open.
+Updated28November2026; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
 
-## Qualified and published
+## Verified
 
-Root0160219f/Corec6bf8c48 passed46173446320(native12; session33proof groups/42timings per store) +46173446318(20compiler/15native),32artifact entries/WEB4/exactcleanup inspected in RAM. Includes selected/entity-selected row/count/numeric/All, late set-selected and projected-value sets. Published Development238e10c9 at18:18:36UTC preserving peerf6c95716 wallet/APIHealth changes. Deployment pending; no hosted-data acceptance. EarlierDeve3f949b3 Railway08ea4dff SUCCESS.
+Own Developmentedc68d6e/Corea784 deployed SUCCESS (Railway959f84ce) after exact source3a22c244 passed all3gates,52artifact entries/WEB4/cleanup. Graph/key/final-delete and XML component bags verified3/3. Temporal sourceffc0a261/Core7b passed46181328104/46181328145/46181331431. Detached split/pending-value sourceadf12514/Core4e passed46181667872/46181667825/46181672516. All52entries inspected for each source, no downloaded archives. Latest accepted session51groups75timings8IDs8operations/store. Temporal and detached split batches not yet deployed.
 
-## Pending feature
+## Current combined source
 
-Root2fc232e2/Core403b144c implements staged save-to-delete and native alternate-key lookup. Staged Add removal now queues native deletion, final deletion publishes only after commit, and private continuations preserve an assigned native parent while caller parent is still empty. Native65614bfe failed: Mongo/Neo tombstones contradicted incorrect fixture absence expectation; SQLite receipt rejected overwritten parent0. Both corrected. Exact held46175317831 +paired46175056773 pending. Session36groups/49timings per store;3IDs/4committed operations. Source-only; no full parity credit.
+Rootb7700bf4/Coredb2a726a preserves peer Development1bfc6888/Core2c9547f6 egg/signup work and adds synchronous split completeness plus nested XML components. Held46183573837,paired46183573844,XML46183589003 pending. Session53groups75timings/store; component9groups9timings/store. Independent review found no blockers. Full held/temporal split remains refused. No new full-row credit until its complete contract qualifies. Next normal combined publication no earlier20:15UTC after peer19:45batch and exact acceptance.
 
-## Remaining and ownership
+## Backend search and remaining scope
 
-Key/history/graph/model/lifecycle gaps remain; alternate keys pending qualification. FullM04 XML and20mainrows open. SQL/AI engines remain backend-owned at /api/data/query-cql/sql and /ask; cql-text.js/cql-ask.js unchanged. No Atlas/PIPER tests,queues535/543 mutations,staging/production rollout,new owner actions,local builds/databases/envs/worktrees/downloaded archives. Compact receipts kept; cleanupledger updated. Canonical status is feature-ref file; shared dirty physical Root checkout untouched.
+SQL/AI engines live exclusively at POST /api/data/query-cql/sql and /ask. Browsercql-text.js/cql-ask.js untouched.20mainrows remain, including full transaction and XML mapping families; later provider/import/virtual/hybrid and host-profile phases preserved.
 
+## Isolation/cleanup
 
-Latest feature qualification:20689ec3/Core403b144c, native46175806057 +paired46175806022 queued. This includes peer wallet/APIHealth changes, staged-delete parent correction, alternate-key readers, ordinary committed-key check and aligned exact-source workflow triggers. Session37groups/50timings. Earlier2fc native46175317831 andpaired46175056773 running. Disk34.26GiB free; no new runtime/env/build/download/database artifacts.
-
-
-Accepted2fc232e2/Core403b144c: native46175317831(12;session36groups49timings/store)+paired46175056773(20compiler15native),32entries/WEB4/exactcleanup inspected. Native staged-delete and held alternate-key slice accepted3/3, not yet deployed. Exact peer-combined20689ec3 gates46175806057/46175806022 running. CurrentXMLcomponentd58e952c/Coreb55c8c72: XML46176403433(native18+controls2 expected), held46176403451 and paired46176403521 queued. Main148/168 remains unchanged.
+No local builds/runtime/env/database/worktree/downloaded artifacts or shared Atlas/PIPER/535/543 operations. Compact receipts retained, RAM buffers released. Last free34.22GiB. No new owner actions, staging/production deployment or hosted data acceptance. Shared physical Root dirty changes untouched.
