@@ -3381,3 +3381,6 @@ Real Fauna run46193094466 reached2/52 (activation in both modes); avatar-save re
 
 
 Fauna46193944394 stopped at compilation: IsDeleted is derived/read-only and must be represented through DeletedDate. Removed both invalid assignments; retained DeletedDate as the single tombstone state. No native acceptance credit. Artifact15283021463 SHA256 4e17c0ea259929f9e826d414cb117be2fe22b49152ffe05bd5c542c4a5f98326 confirms all owned runtime/build/cache cleanup conditions; no local artifacts.
+
+
+Fauna46194298845 compiled and reached12/52:6per mode, stopping detail-id. Its plain System.Text.Json decoder cannot restore AvatarDetail interface-valued members (including Chakras); Core already owns the supported restricted StoredRecordJson codec and constructor population contract. Fauna now uses that canonical entity codec for writes/reads, preserving FQL request JSON separately. Navigation is persisted by IDs; owned cleanup observes canonical Id/CreatedByAvatarId property names. No alternate legacy decoder/fallback. Artifact15282743062 SHA256 31d7da2555487d1351ceb39277d3a162742be14881f068b53d024b33b89f5882 confirms all5owned runtime/build/cache cleanup conditions; no laptop runtime. Acceptance pending failed-provider rerun only.

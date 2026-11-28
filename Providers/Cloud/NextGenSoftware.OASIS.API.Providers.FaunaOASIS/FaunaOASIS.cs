@@ -15,6 +15,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 
@@ -63,15 +64,15 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }
 
-        private static string Ser(object o) => JsonSerializer.Serialize(o, _jsonOpts);
-        private static T? Des<T>(string? json) => json == null ? default : JsonSerializer.Deserialize<T>(json, _jsonOpts);
+        private static string Ser<T>(T value) => StoredRecordJson.Serialize(value);
+        private static T? Des<T>(string? json) => json == null ? default : StoredRecordJson.DeserializeStored<T>(json);
 
         // ─── FQL helper ───────────────────────────────────────────────────────────
 
         private async Task<JsonElement> FqlAsync(string fql)
         {
             var body = new { query = fql };
-            using var content = new StringContent(Ser(body), Encoding.UTF8, "application/json");
+            using var content = new StringContent(JsonSerializer.Serialize(body, _jsonOpts), Encoding.UTF8, "application/json");
             using var response = await _http.PostAsync($"{_endpoint}/query/1", content).ConfigureAwait(false);
             var raw = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new Exception($"Fauna HTTP {(int)response.StatusCode}: {raw}");

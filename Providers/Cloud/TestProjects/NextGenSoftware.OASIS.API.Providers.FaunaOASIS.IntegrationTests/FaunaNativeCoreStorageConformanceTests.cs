@@ -44,8 +44,8 @@ public sealed class FaunaNativeCoreStorageConformanceTests
             Assert.AreEqual(JsonValueKind.Object,row.ValueKind);
             var stored=row.GetProperty("data_json").GetString()!;
             using var payload=JsonDocument.Parse(stored);
-            Assert.AreEqual(id,payload.RootElement.GetProperty("id").GetGuid());
-            Assert.AreEqual(current.OwnerId,payload.RootElement.GetProperty("createdByAvatarId").GetGuid());
+            Assert.AreEqual(id,payload.RootElement.GetProperty("Id").GetGuid());
+            Assert.AreEqual(current.OwnerId,payload.RootElement.GetProperty("CreatedByAvatarId").GetGuid());
             Assert.IsTrue(row.GetProperty("is_deleted").GetBoolean());
             var deleted=await Query($"let d = oasis_holons.where(.id_field == {literal}).first(); if (d != null && d.is_deleted && d.data_json == {JsonSerializer.Serialize(stored)}) {{ d.delete(); true }} else {{ false }}");
             Assert.IsTrue(deleted.ValueKind==JsonValueKind.True);
