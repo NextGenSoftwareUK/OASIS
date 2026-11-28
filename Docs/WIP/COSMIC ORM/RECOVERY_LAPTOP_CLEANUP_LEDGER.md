@@ -11643,3 +11643,6 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 
 
 - 2026-11-28 gpt-cosmic: key/deletion archives15275980693(12015B/14entries) +15275492841(18467B/18entries) validated only in RAM, buffers released. Compact receipt retained. No ZIP/TRX files or local runtime/build/database/env/worktree created. XML component source/evidence staged as Git objects only; all CI fixtures disposable.
+
+
+- 2026-11-28 gpt-cosmic: complete52-entry graph/XML archives validated in RAM and released; compact receipt retained. Current recovery pointer9ca773df/Core7b00e01a, qualified3a22c244/Corea784, ready Devcandidateedc68d6e; all are Git source refs, no runtime/build artifacts. No local environment/database/worktree/install/download file created. Keep active pointer and receipts until task handoff; no local removals claimed.
