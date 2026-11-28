@@ -77,11 +77,12 @@ def run():
         report=json.loads((owned/(mode+'.json')).read_text())
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
         if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
-        if not identity['providerKeyRoundTrip'] or identity['remainingNativeNodes']!=0 or not identity['falseCodeGenerationAdmissionRemoved']:raise RuntimeError('Native identity/cleanup receipt incomplete.')
+        if not identity['providerKeyRoundTrip'] or identity['remainingNativeDataNodes']!=0 or identity['retainedSchemaMarkers']!=1 or not identity['falseCodeGenerationAdmissionRemoved']:raise RuntimeError('Native identity/cleanup receipt incomplete.')
     nodes=query('MATCH (n) RETURN count(n) AS count')
     edges=query('MATCH ()-[r]->() RETURN count(r) AS count')
-    if nodes!=0 or edges!=0:raise RuntimeError('Independent native graph not empty.')
-    (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'image':IMAGE,'nativeNodes':nodes,'nativeRelationships':edges,'done':52,'total':52,'providerKeyModes':2,'hosted':False,'canonicalProviderIdentity':'Neo4jOASIS','independentHttpClient':True},indent=2))
+    markers=query("MATCH (g) WHERE labels(g)=['CosmicMigrationRecordGate'] AND g.HolonId='cosmic-migration-record-gate-schema-v1' AND g.Format=1 AND size(keys(g))=2 RETURN count(g) AS count")
+    if nodes!=1 or markers!=1 or edges!=0:raise RuntimeError('Independent native data/coordination state is invalid.')
+    (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'image':IMAGE,'nativeDataNodes':0,'nativeTotalNodes':nodes,'retainedRequiredSchemaMarkers':markers,'nativeRelationships':edges,'done':52,'total':52,'providerKeyModes':2,'hosted':False,'canonicalProviderIdentity':'Neo4jOASIS','independentHttpClient':True},indent=2))
     return 0
 
 def cleanup():

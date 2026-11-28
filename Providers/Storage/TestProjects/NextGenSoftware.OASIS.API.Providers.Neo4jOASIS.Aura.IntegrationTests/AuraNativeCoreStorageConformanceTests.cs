@@ -23,8 +23,24 @@ public sealed class AuraNativeCoreStorageConformanceTests
         Assert.IsTrue(endpoint.IsLoopback&&endpoint.Scheme=="bolt");
         var password=Environment.GetEnvironmentVariable("OASIS_AURA_CI_PASSWORD");Assert.IsFalse(string.IsNullOrWhiteSpace(password));
         using var observer=GraphDatabase.Driver(endpoint,AuthTokens.Basic("neo4j",password));
-        async Task<long> Count(){await using var session=observer.AsyncSession();var row=await(await session.RunAsync("MATCH (n) RETURN count(n) AS count")).SingleAsync();return row["count"].As<long>();}
-        Assert.AreEqual(0L,await Count(),"The owned graph must be empty before each mode.");
+        async Task<long> ValidateNativeGraph(bool requireMarker)
+        {
+            await using var session=observer.AsyncSession();
+            var nodes=await(await session.RunAsync("MATCH (n) RETURN n")).ToListAsync(row=>row["n"].As<Neo4j.Driver.INode>());
+            Assert.IsTrue(nodes.Count<=1,"No application, version or unknown metadata nodes may remain.");
+            if(requireMarker)Assert.AreEqual(1,nodes.Count,"The required migration admission marker must remain.");
+            if(nodes.Count==1){
+                var marker=nodes[0];
+                CollectionAssert.AreEquivalent(new[]{"CosmicMigrationRecordGate"},marker.Labels.ToArray());
+                CollectionAssert.AreEquivalent(new[]{"HolonId","Format"},marker.Properties.Keys.ToArray());
+                Assert.AreEqual("cosmic-migration-record-gate-schema-v1",marker["HolonId"]);
+                Assert.IsTrue(marker["Format"] is long format&&format==1);
+            }
+            var relationships=await(await session.RunAsync("MATCH ()-[r]->() RETURN count(r) AS count")).SingleAsync();
+            Assert.AreEqual(0L,relationships["count"].As<long>());
+            return nodes.Count;
+        }
+        await ValidateNativeGraph(requireMarker:false);
         var provider=new Provider(endpoint.AbsoluteUri,"neo4j",password!);
         Assert.AreEqual(ProviderType.Neo4jOASIS,provider.ProviderType.Value,"Aura is the canonical Neo4j identity.");
         Assert.IsFalse(typeof(IOASISSuperStar).IsAssignableFrom(provider.GetType()),"A database must not advertise a code generator that never generated code.");
@@ -46,7 +62,7 @@ public sealed class AuraNativeCoreStorageConformanceTests
         Console.WriteLine("AURA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
-        var remaining=await Count();Console.WriteLine("AURA_NATIVE_GRAPH:"+JsonSerializer.Serialize(new{sync=synchronous,remainingNativeNodes=remaining}));Assert.AreEqual(0L,remaining,"No owned graph or history nodes may remain.");
-        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="Neo4jOASIS.Aura",providerKeyRoundTrip=identityVerified,remainingNativeNodes=remaining,falseCodeGenerationAdmissionRemoved=true}));
+        var remaining=await ValidateNativeGraph(requireMarker:true);Console.WriteLine("AURA_NATIVE_GRAPH:"+JsonSerializer.Serialize(new{sync=synchronous,remainingNativeDataNodes=0,retainedSchemaMarkers=remaining}));
+        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="Neo4jOASIS.Aura",providerKeyRoundTrip=identityVerified,remainingNativeDataNodes=0,retainedSchemaMarkers=remaining,falseCodeGenerationAdmissionRemoved=true}));
     }
 }
