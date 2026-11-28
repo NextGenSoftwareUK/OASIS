@@ -380,7 +380,7 @@ async function main(){
    stage='Signup owned form fields';
    await page.locator('#signup-first-name').fill('Owned');await page.locator('#signup-last-name').fill('Signup');
    await page.locator('#signup-username').fill(signupName);await page.locator('#signup-email').fill(signupName+'@startup.invalid');
-   await page.locator('#signup-password').fill(signupPassword);await page.locator('#confirm-signup-password').fill(signupPassword);await page.locator('#acceptTerms').check();
+   await page.locator('#signup-password').fill(signupPassword);await page.locator('#confirm-signup-password').fill(signupPassword);stage='Signup visible terms consent';await page.locator('label[for="acceptTerms"]').click({position:{x:4,y:4}});assert.equal(await page.locator('#acceptTerms').isChecked(),true);
    stage='Signup acknowledged registration';const registration=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/avatar/register'&&r.request().method()==='POST');
    await page.locator('#signup-submit').click();const reply=await registration,raw=await reply.json();assert.equal(reply.status(),200);assert.equal(raw.result.isError,false);signupAvatarId=raw.result.result.id;assert.match(signupAvatarId,/^[0-9a-f-]{36}$/i);
    await page.waitForFunction(()=>!document.getElementById('signup-submit').disabled);await page.locator('#signup-error.success').waitFor({state:'visible'});assert.equal(signupRegistrations,1);
