@@ -1,19 +1,21 @@
 # COSMIC current status
 
-Updated28November2026 20:31UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
+Updated 28 November 2026 21:47 UTC; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03/M04 remain open.
 
-## Deployed verified slice
+## Deployment
 
-Development0aec884d/Core26599390 published20:17:18UTC, Railwaydd6725a3 SUCCESS exactparent. Exact sourcea4f09f93 passed held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; nestedcomponent9groups9timings/store),WEB4/exactcleanup. All52entries inspected; receipt O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Detached history/current values, ordinary split reads/pending values, sync split completeness, nested XML bags and staged generated-ID database values verified3/3. This confirms deployment revision; no new hosted data acceptance or staging/production rollout. Peer1fd90cbd20:22UTC reconciles provider docs/script and retains identical API runtime/Core265; Railway5bf93809 QUEUED.
+Development **93bed6e6**, Core **5261dd39**, published 21:31:08 UTC; Railway **2740443d-6f60-40ba-a20d-43924e7aa154 SUCCESS**, exact revision. Source6833e861 passed46189791925 (native12;79 groups/133 timings/21 IDs/17 acknowledged operations per store),46189791918 (20 compiler/15 native),46189797312 (18 XML native/2 controls); all52 artifact entries/actual WEB4/exact cleanup inspected. Qualified held split, generated parent references, current fragment permissions, staged refresh and plain-class transaction workflows. Peer ONODE1f6cb6f9/STARd304d67c preserved. Deployment success confirms revision, not a new hosted data test. No staging/production deployment.
 
-## Current owned continuation
+## Current continuation
 
-Source42181bcd/Core946421f3 qualifies held46186859022,paired46186859051,XML46186884846.67groups103timings18IDs12acknowledged operations/store pending. Held split fragments share native owner and budgets, preserve provisional tracking and cancellation, and stay in staged deletion. Generated parent references bind to private planned IDs before authorization, including earlier flushes; effective mixed reference/ID cycles and explicit parent conflicts refused. Independent review found no further blockers or fixture count errors. Initial753/f5 split tests requested default100rows under64row transaction; corrected rootTake2/maxResults2. Known invalidacda gates cancelled, CI owns cleanup. New source excluded from release until exact acceptance. Temporal split fragments/staged reload/further lifecycle/model scope remains open.
+Stateless source97608349/Core332e25db passed46192152732,46192152733,46192153360:90 groups/163 timings/26 owned IDs/22 acknowledged operations per store; all52 entries independently inspected. Explicit fresh reads, precreated LINQ/scalars, conditional writes, set statements, independent publication, rollback, permissions and async disposal use the same shipping native owner. Receipt O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Feature-only; not yet deployed.
 
-## Backend search and rollout cadence
+Source d6ea1606/Core7e7b82a6 qualifies acknowledgement after caller publication refusal:91 groups/167 timings/27 IDs/23 acknowledged operations per store. Runs46193439931,46193440019,46193477818 pending. Known native commit must remain acknowledged even if local publication fails; explicit reconciliation error retained. Full O03 and temporal split-version alignment/further lifecycle combinations remain open. M04 nested component bags accepted3/3; remaining full XML contract open.
 
-SQL/AI engines exclusively backend POST /api/data/query-cql/sql and /ask; browsercql-text.js/cql-ask.js untouched.20mainrows remain; later provider/import/virtual/hybrid/hosting roadmap intact. Review peer every30min; next coordinated normal release>=20:52:49UTC after peer20:22batch, only qualified changes.
+## Backend ownership and rollout
+
+SQL/AI engines exclusively backend POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched.20 main rows remain; provider/import/virtual/hybrid/hosting phases intact. Review shared Development and peers every30minutes. Next normal own Development batch no earlier than22:01:08UTC, exact qualified source only; re-evaluate peer advances first.
 
 ## Isolation and cleanup
 
-No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/downloaded artifacts or new owner actions. CI disposable stores; compact reports retained, RAM buffers released. Last free34.07GiB. Reused existing tools after timeout, credentials RAM-only. Owned alternate indexes removed; unrelated physical Root edits preserved.
+No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/downloaded artifacts or new owner actions. CI uses disposable stores. Compact receipts retained; inspected ZIP buffers released in RAM; owned alternate index removed. Last measured free32.07GiB; no reclaimed-space claim. Unrelated physical Root edits preserved.
