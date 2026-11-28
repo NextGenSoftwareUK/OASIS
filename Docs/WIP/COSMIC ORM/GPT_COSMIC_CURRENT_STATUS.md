@@ -1,23 +1,19 @@
 # COSMIC current status
 
-Updated28November2026; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
+Updated 28 November 2026; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03/M04 remain open.
 
-## Accepted and ready
+## Verified Development release
 
-Exact3a22c244/Corea784031c passed held46178660548(native12;session40groups57timings/store), paired46178660569(20compiler15native),XML46178662761(18native2controls), actualWEB4/exactcleanup. All52artifact entries independently inspected in RAM, including all3new component reports. Graph/key/final-delete transaction slices and XML component bags verified3/3. Complete receipt O03_GRAPH_AND_XML_NATIVE_ACCEPTANCE_2026-11-28.json. Peer63c5137c/Core618 egg/Competition changes preserved. Three older peer record evidence docs restored in feature; Development copies never deleted.
+Development edc68d6e155f52faf6704cb04fd93a148d9632cc pins qualified Core a784031cd8913bf6194727dc7f9fb49145967b63. Published 19:21:24 UTC; Railway 959f84ce-8bb9-49b5-909c-c5c6ef79555a is SUCCESS at that exact parent revision. Native source 3a22c244 passed held46178660548 (12 tests), paired46178660569 (20 compiler/15 native), XML46178662761 (18 native/2 controls), WEB4 builds and exact cleanup. All 52 artifact entries independently inspected in memory. Graph, key and final-delete transaction slices plus XML component bags verified on MongoDB/SQLite/Neo4j. This confirms deployment revision, not additional hosted data acceptance. Peer Core Development17a22e33 remains untouched; parent pins the separately qualified feature Core. No staging/production deployment.
 
-## Rollout
+## Current qualification
 
-Previous ownDev238e10c9/Corec6 at18:18:36, Railway449439d6 SUCCESS exactrevision. Current peerDev63c5137c/Core618 published18:49:25. Verified no-delete candidateedc68d6e/Corea784 preparing for normal coordinated slot>=19:19:25UTC; no unqualified or temporal source included. No hosted data acceptance or staging/production rollout.
+Root adf125145062f2a94fc3f2a561f917c7185d7b37 / Core4e3b5a2b adds detached native temporal reads and ordinary detached split hydration while preserving tracked pending values. Held46181667872, paired46181667825 and XML46181672516 are running. Same native session journey:51 proof groups/75 timings/8 cleanup IDs/8 acknowledged operations per store. No acceptance until exact gates and reports pass. Earlier SQLite fixture incorrectly started a second writer before owner rollback; fixture ordering fixed without changing SDK timeout or isolation. Held split and temporal split remain explicitly refused pending complete ownership/version semantics.
 
-## Current source under qualification
+## Remaining and backend ownership
 
-Root4c03a08c/Core75c6687a adds detached FindAsOf native values, fixing pending tracked edits returned as historical data. Bounded native version windows on Mongo/SQLite/Neo preserve the current-record authorization policy and captured SDK transaction. Native46179988176,paired46179988198,XML46179991724 running. Same public session journey45groups67timings/6ownedIDs/6committed operations/store. Independent review found no blockers; exact gates required. This source is excluded from the ready candidate.
-
-## Remaining
-
-Full transaction split-model/unassigned-parent and further model/lifecycle combinations remain open. Full XML relationships/schema/type/generator support and remaining20mainrows remain open. Preserve prior accepted cohorts. SQL/AI engines are backend-owned at /api/data/query-cql/sql and /ask; cql-text.js/cql-ask.js unchanged.
+20 main rows remain open, including full O03 transaction combinations and full M04 XML relationships/schema/type/generator support. SQL/AI query engines are backend-owned at POST /api/data/query-cql/sql and /ask. Browser cql-text.js/cql-ask.js remain unchanged. Preserve accepted cohorts and the full provider/import/virtual/hybrid roadmap.
 
 ## Isolation and cleanup
 
-No Atlas/PIPER tests or mutations,protected535/543 changes,new owner actions,local builds/envs/databases/worktrees/downloaded archives. CI owns disposable stores; archive buffers released and compact receipts retained. Last free disk34.26GiB. Shared dirty physical Root checkout untouched; canonical files are the feature ref. Recovery pointers retained in LocalState/COSMIC.
+No shared Atlas/PIPER operations, protected535/543 changes, local builds, runtime installs, database copies, worktrees or downloaded archives. CI uses disposable isolated stores. Compact receipts retained; artifact buffers released. Last measured free disk34.26GiB. No new owner actions. Physical shared dirty Root checkout untouched; canonical task source is the feature ref.

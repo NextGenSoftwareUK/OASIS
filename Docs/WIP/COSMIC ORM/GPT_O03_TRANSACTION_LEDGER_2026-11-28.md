@@ -245,3 +245,7 @@ Native46179988176 passed Mongo/Neo public journey but SQLite timed out because t
 ### 2026-11-28 — detached split read foundation (qualification pending)
 - Core4e3b5a2b fixes ordinary no-tracking split reads returning root defaults: shared native fragment reader hydrates detached result values without tracking or rewriting data. Existing tracked reads use the same bounded actor/tenant-bound fragment reader and preserve pending root values instead of overwriting/accepting them during hydration. Fragment reads are chunked by existing membership bound,10000IDs/32MiB maximum, missing/foreign/wrong-parent fragments are real errors.
 - This is a prerequisite for held split support, which remains explicitly refused until publication/fragment ownership is enrolled; temporal split still refuses incomplete historical state. Same native journey adds4groups6timings2IDs2acknowledged operations per store:51groups75timings8IDs8committed operations total. Exact native/paired/XML/WEB4 pending. Main148/168 extension4/13 O03open. No local builds/env/db/download/worktree or shared cluster calls.
+
+
+### 2026-11-28 — verified deployment and backend search ownership
+Development edc68d6e/Corea784 published19:21:24UTC; Railway959f84ce SUCCESS exact parent. Peer Core Development17a22e33 preserved without overwrite. Current adf12514/Core4e split/temporal qualification46181667872/46181667825/46181672516 remains pending. SQL and AI engines stay exclusively in backend /api/data/query-cql/sql and /ask; no browser engine edits. Main148/168 extension4/13; fullO03/M04open.
