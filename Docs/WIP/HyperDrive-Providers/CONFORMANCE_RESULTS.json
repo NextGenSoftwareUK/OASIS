@@ -797,6 +797,54 @@
       "blockers": [
         "Retained original native CI43035175165 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
       ]
+    },
+    {
+      "provider": "AvalancheOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/avalancheoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "2d968c2a99908ed10d6df6ba4813a11b27b4539c1d961ecc1140cee4ea1c3c8c",
+      "blockers": [
+        "Retained CI43080136029 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BNBChainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/bnbchainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "b8807cc9e43286247895fedd4f69da68dc65a7a541ae20ac89d7c158264b61a5",
+      "blockers": [
+        "Retained CI43084066216 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "CassandraOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cassandraoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "f8f6f3aa8167af572dddcf6b1e0d64fabf1a89c1ac0568fa6d1a948813f807bd",
+      "blockers": [
+        "Retained CI43066716817 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "MemcachedOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/memcachedoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "e7fb0fc8fa93428f9cef68a02d7f404f02a6338af05cc8409978b98b18ef5929",
+      "blockers": [
+        "Retained CI43075704036 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
     }
   ],
   "providerBlockers": {
