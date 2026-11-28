@@ -249,7 +249,7 @@ if (existing != null) {{
                 {
                     var loaded = await LoadAvatarAsync(id).ConfigureAwait(false);
                     if (loaded.IsError || loaded.Result == null) { result.IsError = true; result.ErrorCode = loaded.ErrorCode; result.Message = loaded.Message; return result; }
-                    var av = loaded.Result; av.IsDeleted = true; av.DeletedDate = DateTime.UtcNow;
+                    var av = loaded.Result; av.DeletedDate = DateTime.UtcNow;
                     RequireWrite(await FqlAsync($"oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(av))} }})").ConfigureAwait(false), id, Ser(av));
                 }
                 else
@@ -459,7 +459,7 @@ if (existing != null) {{
             try
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: Holon '{id}' not found."); return result; }
-                var holon = (Holon)loaded.Result; holon.IsDeleted = true; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
                 RequireWrite(await FqlAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(holon))} }})").ConfigureAwait(false), id, Ser(holon));
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.IsError = false; result.Message = $"FaunaOASIS: Holon '{id}' soft-deleted.";
             }

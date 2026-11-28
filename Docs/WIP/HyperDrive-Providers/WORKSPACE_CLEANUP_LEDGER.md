@@ -3378,3 +3378,6 @@ Fauna first actual CI46192604742stopped at pre-test local-server readiness with 
 ## 28 November — Fauna native contract repair
 
 Real Fauna run46193094466 reached2/52 (activation in both modes); avatar-save rejected missing save acknowledgement/count. Artifact15282043285 SHA256 766bf09f12c1088ee037526064a650dd25b2486a94662b3dfad248657017cc4b inspected in RAM. Owned container, volume, fixture/cache, ignored build outputs and owned image reference removed; no laptop runtime. Provider remains unaccepted and baseline123/163 unchanged. Shipping fix now validates native document acknowledgement, reports real save/read/delete counts, persists graph children, deletes associated avatar detail atomically, and propagates collection errors. Only failed Fauna is scheduled for verification; no accepted provider replay. No DNA, worker, shared Atlas or owner-action change.
+
+
+Fauna46193944394 stopped at compilation: IsDeleted is derived/read-only and must be represented through DeletedDate. Removed both invalid assignments; retained DeletedDate as the single tombstone state. No native acceptance credit. Artifact15283021463 SHA256 4e17c0ea259929f9e826d414cb117be2fe22b49152ffe05bd5c542c4a5f98326 confirms all owned runtime/build/cache cleanup conditions; no local artifacts.

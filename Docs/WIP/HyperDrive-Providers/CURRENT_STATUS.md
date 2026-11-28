@@ -223,3 +223,6 @@ Fauna initial direct dispatch rejected404because a newly named workflow is not r
 
 
 Fauna first actual CI46192604742stopped at pre-test local-server readiness with ConnectionResetError; no native suite credit. Readiness now classifies connection-reset/aborted alongside refused/timeouts within its existing30probe bound; actual FQL/storage operations still have no retries or alternate path. Added phase/type-only diagnostics. Artifact15282556699(269B/SHAca3715957c91fa03e393fd3373856ed84150922e0f35deb6d41654f55fea6d71) inspected in RAM: all recorded owned container/volume/image-reference/fixture/cache/build cleanup fields true. No laptop runtime/download/environment/output or shared Atlas activity. Next run is the failed startup path only;123/163unchanged.
+
+
+Fauna46193944394 stopped at compilation: IsDeleted is derived/read-only and must be represented through DeletedDate. Removed both invalid assignments; retained DeletedDate as the single tombstone state. No native acceptance credit. Artifact15283021463 SHA256 4e17c0ea259929f9e826d414cb117be2fe22b49152ffe05bd5c542c4a5f98326 confirms all owned runtime/build/cache cleanup conditions; no local artifacts.
