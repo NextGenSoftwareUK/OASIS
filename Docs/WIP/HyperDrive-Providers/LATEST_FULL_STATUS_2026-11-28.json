@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 17,
-      "total": 17,
+      "done": 18,
+      "total": 18,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -83,7 +83,8 @@
         "populatedRecords": 46168017544,
         "walletDashboard": 46171578956,
         "apiHealth": 46173120072,
-        "populatedEggs": 46176813187
+        "populatedEggs": 46176813187,
+        "competition": 46177145208
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -469,6 +470,45 @@
       "eggQuestsAndLeaderboardAccepted": false,
       "sharedAtlasOperations": 0,
       "localOutputCreated": false
+    },
+    "competition": {
+      "date": "2026-11-28",
+      "run": 46177145208,
+      "done": 1,
+      "total": 1,
+      "portal": "acfbbfcea7a9950028f519374076d8900b855c10",
+      "web5Source": "f6d4d602706b790aa9f33375253ed3bb29530644",
+      "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+      "star": "bda2d2a8f9a3d2177cadf202771756d9cfb9f333",
+      "web4Source": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
+      "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+      "checks": [
+        "Actual persisted discovery projects an earned Yearly EggCollection rank",
+        "Actual Wizard publishes a real registration tournament",
+        "Populated leaderboard/My Rank/tournament tabs",
+        "Exactly one real UI registration and independent API membership/count readback",
+        "Competition filter changes reload rank/tournament headers",
+        "Manual tournament refresh has one tournament request, no duplicate summary read",
+        "Normal close"
+      ],
+      "actorRole": "Owned fixture avatar upgraded to Wizard by native isolated bootstrap; no ordinary-role join certification",
+      "artifact": {
+        "id": 15275949217,
+        "bytes": 3497,
+        "sha256": "47cd5382847e9208fc825b9bf62d852355d34d69c5628cb39bc20c59c84354fe"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "web5GracefulExit": 0,
+      "hosted": false,
+      "currentWholeGraphAccepted": false,
+      "localOutputCreated": false
     }
   },
   "hyperdrive": {
@@ -488,13 +528,6 @@
       "core": "18dad5ae096288129097a29352de4e010e335c4e",
       "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
-    },
-    {
-      "item": "Competition populated rank/tournament and summary/filter wiring",
-      "portal": "acfbbfcea7a9950028f519374076d8900b855c10",
-      "source": "00ab7c945766af0ee2d1f98eaa9c1bd40d1328c7",
-      "run": 46177145208,
-      "status": "New real native attempt in progress; first owned topology guard corrected, no acceptance credit."
     },
     {
       "item": "Egg quest and leaderboard durable persistence",
@@ -547,21 +580,13 @@
       }
     }
   },
-  "completedPendingIntegration": [
-    {
-      "item": "Qualified populated native egg collection/hatch/read-error source",
-      "branch": "work/gpt-oportal-eggs-integration",
-      "source": "a2917f28b9d64112a0e9e58f96e3d39c117a90c0",
-      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
-      "status": "Core Development published; parent next normal batch, latest peer238e10c9preserved."
-    }
-  ],
-  "asOfUtc": "2026-11-28T18:43:07.598Z",
+  "completedPendingIntegration": [],
+  "asOfUtc": "2026-11-28T18:49:19.735Z",
   "sourceIntegration": {
-    "rootCurrent": "238e10c91f23232f98729f5849b35f62d8608077",
-    "rootCoreCurrent": "c6bf8c487cc1e238b85d9bd4eada694d581aafb7",
-    "coreDevelopmentPublished": "6185a5317dd26cee6e76812a03ebe274659f35ee",
-    "preparedParent": "a2917f28b9d64112a0e9e58f96e3d39c117a90c0",
-    "status": "Native egg source qualified and Core descendant published; parent Core gitlink/manifest/controller/controls staged for normal batch. Current hosted graph not certified."
+    "preservedPeer": "238e10c91f23232f98729f5849b35f62d8608077",
+    "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+    "portalDev": "5309f282259f4a56938637666b331ad82102aa37",
+    "qualifiedCombinedControls": "d06fb34c93fe56445fa7ead28465f33ba7f3b39a",
+    "status": "This Development batch delivers qualified native egg capability/read errors plus combined accepted Competition controls/docs. Frozen proof scopes retained; current hosted/loaded-state acceptance pending."
   }
 }
