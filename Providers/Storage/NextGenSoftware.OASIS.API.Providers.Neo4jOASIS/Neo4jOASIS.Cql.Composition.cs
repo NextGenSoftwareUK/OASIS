@@ -20,11 +20,16 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
     public bool SupportsEntityProjectionNumeric => true;
     public bool SupportsEntityProjectionCardinality=>true;
     public bool SupportsEntityProjectionComposition=>true;
-    public async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
+    public Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
         CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken cancellationToken=default) where T:IHolon
+        => ExecuteEntityCompositionReadAsync(plan,limits,cancellationToken);
+
+    private async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteEntityCompositionReadAsync<T,TResult>(
+        CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken cancellationToken,NeoHeldTransactionCommands held=null) where T:IHolon
     {
-        var result=await ExecuteSelectedSnapshotAsync(plan,null,limits,cancellationToken,entity:true).ConfigureAwait(false);
+        var result=await ExecuteSelectedSnapshotAsync(plan,null,limits,cancellationToken,entity:true,held:held).ConfigureAwait(false);
         return result.IsError
             ? OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<NeoSelectedResult,CosmicProjectionCompositionPacket>(result)
             : new OASISResult<CosmicProjectionCompositionPacket>(result.Result.Proof){IsLoaded=true};

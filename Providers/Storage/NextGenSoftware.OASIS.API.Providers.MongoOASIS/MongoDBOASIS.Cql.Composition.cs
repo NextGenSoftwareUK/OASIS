@@ -24,6 +24,11 @@ public partial class MongoDBOASIS : ICosmicQueryProjectedAllStorageProvider, ICo
     public Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
         CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken cancellationToken=default) where T:IHolon
+        => ExecuteEntityCompositionReadAsync(plan,limits,cancellationToken);
+
+    private Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteEntityCompositionReadAsync<T,TResult>(
+        CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
         => ExecuteSelectedCqlAsync(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -32,7 +37,9 @@ public partial class MongoDBOASIS : ICosmicQueryProjectedAllStorageProvider, ICo
             var command=new MongoCqlTranslator().CompileComposition(plan,limits);
             if(!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return SelectedCqlFailure<CosmicProjectionCompositionPacket>("CQL_PROVIDER_NOT_READY","Activate MongoDB before entity-selected composition execution.");
-            var packet=await repository.ExecuteNativeCqlCompositionAsync(command,plan.Query,limits,cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))
+                return SelectedCqlFailure<CosmicProjectionCompositionPacket>("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB repository changed.");
+            var packet=await repository.ExecuteNativeCqlCompositionAsync(command,plan.Query,limits,cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<CosmicProjectionCompositionPacket>(packet){IsLoaded=true};
         });
 

@@ -151,3 +151,8 @@ Extended captured owners to post-page entity stages, entity count, composed enti
 ### 2026-11-28 — held selected composition breadth (qualification pending)
 - Enrolled selected filtering/order/window rows, cardinality, numeric reductions and projected All on existing MongoDB, SQLite and Neo4j held owners. Shared decoders retain actor policy and work/proof limits; borrowed transactions are never finalized by reads.
 - Same isolated public-session journey:25 proof groups/34 timed calls per store. Python runner syntax passed; exact native, paired regression and WEB4 CI required. No local builds, downloads, databases or browser engine edits. Main148/168 extension4/13; O03 remains open.
+
+
+### 2026-11-28 — entity-selected composition breadth (qualification pending)
+- Existing native held owners now explicitly enroll entity-selected row/cardinality/numeric/All contracts, checking both immutable entity and selection actor policies. The same Mongo/Neo selected decoder handles its captured held owner; SQLite reuses its enlisted repository.
+- Same isolated session journey29proof groups/38timings per store; two cleanup IDs and two committed writes unchanged. Runner syntax valid. Native and paired CI/WEB4 gates pending; main148/168 extension4/13; full O03 open. No browser engine, endpoint, environment or shared database change.

@@ -53,7 +53,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
         }
     }
 
-    private sealed class SqliteHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider
+    private sealed class SqliteHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
         private readonly object sourceRepository;
@@ -117,6 +117,32 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held selected All changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await repository.ExecuteCosmicProjectedAllAsync(plan,limits,cancellation.Token).ConfigureAwait(false);
+        }
+        bool ICosmicQueryEntityProjectionCompositionStorageProvider.SupportsEntityProjectionComposition=>true;
+        bool ICosmicQueryEntityProjectionCardinalityStorageProvider.SupportsEntityProjectionCardinality=>true;
+        bool ICosmicQueryEntityProjectionNumericStorageProvider.SupportsEntityProjectionNumeric=>true;
+        bool ICosmicQueryEntityProjectedAllStorageProvider.SupportsEntityProjectedAll=>true;
+        public async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
+            CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access)
+                ||plan.EntitySource?.Source?.Query?.ReadAccess==null||!plan.EntitySource.Source.Query.ReadAccess.SamePolicy(Access)
+                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity-selected composition changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await repository.ExecuteCosmicEntityProjectionCompositionAsync(plan,limits,cancellation.Token).ConfigureAwait(false);
+        }
+        public async Task<OASISResult<CosmicProjectedAllPacket>> ExecuteCosmicEntityProjectedAllAsync<T,TResult>(
+            CosmicProjectedAllPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.Projection?.Source?.ReadAccess==null||!plan.Query.Projection.Source.ReadAccess.SamePolicy(Access)
+                ||plan.EntitySource?.Source?.Query?.ReadAccess==null||!plan.EntitySource.Source.Query.ReadAccess.SamePolicy(Access)
+                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity-selected All changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await repository.ExecuteCosmicEntityProjectedAllAsync(plan,limits,cancellation.Token).ConfigureAwait(false);
         }
         CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
