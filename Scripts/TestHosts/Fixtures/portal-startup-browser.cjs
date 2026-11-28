@@ -59,9 +59,16 @@ async function main(){
   const ordinary=await account.call('ordinary migration sign-in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
   const refused=await fetch(api.origin+privilegedPath,{headers:{Authorization:'Bearer '+ordinary.jwtToken},signal:AbortSignal.timeout(20000)});
   assert.equal(refused.status,403,'Ordinary role cannot enumerate admin copy providers');await refused.arrayBuffer();
+  let expectedMongoUri='mongodb://mongo:27017/?replicaSet=rs0';
+  if(api5){
+   const networks=JSON.parse(execFileSync('docker',['inspect','--format','{{json .NetworkSettings.Networks}}',mongo],{encoding:'utf8',timeout:15000}));
+   const attached=Object.values(networks);assert.equal(attached.length,1);const ip=attached[0].IPAddress;
+   assert.equal(require('node:net').isIP(ip),4);assert.match(ip,/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/);
+   expectedMongoUri='mongodb://'+ip+':27017/?replicaSet=rs0&directConnection=true';
+  }
   stage='Owned Wizard native provider bootstrap';
   try{
-   const seeded=execFileSync('docker',['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id],{encoding:'utf8',timeout:30000});
+   const seeded=execFileSync('docker',['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,expectedMongoUri],{encoding:'utf8',timeout:30000});
    assert.ok(seeded.split(/\r?\n/).includes('OWNED_WIZARD_NATIVE_PROVIDER_SEED'));
   }catch(error){
    const code=String(error.stderr||'').match(/MIGRATION_BOOTSTRAP_FAILURE:[A-Z_]+/);
