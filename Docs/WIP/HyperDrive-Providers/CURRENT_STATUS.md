@@ -2,6 +2,16 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
+## Current OPORTAL work — 28 November
+
+Portal dev9dcdeefc integrates the qualified dependency batch. Maintained mobile migration46162309165has0audit findings; Android/iOS native compilation2/2passed in46162661048, while both binary uploads failed on artifact quota. Android cleanup passed; first iOS cleanup wiring was missing and is now corrected, not falsely credited. Default debug downloads are opt-in. SDK/tooling46163753395passed3/3locked clients, exact source/Profile/session/endpoint guards and owned cleanup; all SDK asset blobs remain unchanged. esbuild0.25.12 and mobile tar7.5.24/glob14.0.6/minimatch11.0.9 are locked. Device links/safe areas/signing remain separate.
+
+Selected47/47literal SDK calls resolve(40WEB4,7WEB5); this is source wiring only. Selected browser journeys remain11/11, storage baseline123/163, tracked projects238. No accepted native suite replay or whole-portal completion credit.
+
+Wallet sourceCoree1e8e90a63bdf35442ec0f8210aab3f84c73d30a requires real requested-provider keys and rejects incomplete generation before wallet persistence. It no longer invents an unrelated recovery phrase; absent optional phrases are not decrypted. Real-manager/no-provider-mock contract checks46164766014passed2/2with0skips and owned cleanup; full shipping-image46164883811is still building. First native46164503683stopped at tag selection before Startup: standard image was built, but the full qualifier requires the teaching flavor. Browser runtime/cache removal passed; no wallet journey credit. No source/deployed DNA setting, worker hold, protected delivery or shared Atlas operation changed.
+
+Latest observed peer Development5d5914c8/Core290d4697 has7/7successful GitHub Railway statuses; these are metadata, not hosted runtime/loaded-setting acceptance. Current peer native preparation is preserved; public CosmicSession held transaction work remains peer-owned.
+
 ## Latest OPORTAL continuation — 28 November
 
 Selected new native/browser journeys11/11: recovery1,populated OAPP Map/Launcher2,migration1,ONET1,Holon Diff1,geo layers1,actual renderer1,manual Visit1,clan owner removal1,self-leave1.45/45is a source-surface inventory; OPORTAL is not fully accepted. Separate API contracts remain OAPP missing-detail1/1,map search transports3/3,and native delivered-SDK map-purpose1/1. Storage baseline123/163within238tracked projects unchanged; no accepted provider retest or new provider credit.
