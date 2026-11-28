@@ -265,3 +265,7 @@ Peer Development1bfc6888 published19:45UTC with qualified egg/signup and Core2c9
 
 ### 2026-11-28 — complete detached split acceptance
 Exactadf12514/Core4e passed46181667872/46181667825/46181672516:12native,20compiler15native,18XMLnative2controls,WEB4/exactcleanup;52artifact entries inspected. Shared detached split hydration and preserving tracked pending fields verified3/3,51groups75timings/store. Source not deployed. Synchronous split guard and nested component/peercombined b7700bf4 require their own gates; no acceptance substitution. Main148/168 fullO03open.
+
+
+### 2026-11-28 — detached database values for staged generated identities
+Core26599390 resolves GetDatabaseValuesAsync through the existing held caller-to-private identity map, so a generated identity can be read without publishing it to the caller. Same actor-bound captured SDK query/transaction is used; changed caller identities refused; detached result never accepts caller revision or replaces pending edits. Existing native journey adds1group/1read timing/no writes:54groups76timings8IDs8operations per store. Exact gates pending; fullO03open148/168. Peer egg/signupdb2 retained.
