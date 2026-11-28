@@ -64,9 +64,14 @@ def run():
     PHASE='native-tests'
     result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~AuraNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
-        if re.search(r'AURA_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
+        if re.search(r'AURA_NATIVE_OUTCOME:|AURA_NATIVE_GRAPH:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(password,'[REDACTED]')[:1200],flush=True)
-    if result.returncode:return result.returncode
+    if result.returncode:
+        PHASE='failed-native-graph-observation'
+        observed=query('MATCH (n) WITH labels(n) AS labels, count(*) AS count, collect(keys(n))[0] AS fields RETURN collect({labels:labels,count:count,fields:fields}) AS observed')
+        (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'accepted':False,'nativeGraphLabelsAndFieldsOnly':observed,'scope':'Owned fresh CI graph only; no record values, credentials or shared graph inspected.'},indent=2))
+        print('AURA_NATIVE_FAILED_GRAPH:'+json.dumps({'labelsAndFieldsOnly':observed}),flush=True)
+        return result.returncode
     PHASE='native-receipts'
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())

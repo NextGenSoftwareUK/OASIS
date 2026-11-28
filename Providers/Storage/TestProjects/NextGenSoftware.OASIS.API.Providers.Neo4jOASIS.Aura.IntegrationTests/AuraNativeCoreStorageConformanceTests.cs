@@ -46,7 +46,7 @@ public sealed class AuraNativeCoreStorageConformanceTests
         Console.WriteLine("AURA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
-        var remaining=await Count();Assert.AreEqual(0L,remaining,"No owned graph or history nodes may remain.");
+        var remaining=await Count();Console.WriteLine("AURA_NATIVE_GRAPH:"+JsonSerializer.Serialize(new{sync=synchronous,remainingNativeNodes=remaining}));Assert.AreEqual(0L,remaining,"No owned graph or history nodes may remain.");
         await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="Neo4jOASIS.Aura",providerKeyRoundTrip=identityVerified,remainingNativeNodes=remaining,falseCodeGenerationAdmissionRemoved=true}));
     }
 }
