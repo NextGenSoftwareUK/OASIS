@@ -8,7 +8,7 @@ Main **148/168**, extension **4/13**. Seven full rows completed this session: O0
 
 ## Development
 
-Last own verified batch **3f23c388/Core250c5936**, published 2026-11-28T15:22:04.945Z. Railway deployment **55016276-091d-4e72-84b8-4c1ec6e6aa14 SUCCESS**, exact commit confirmed from deployment metadata. Runtime source84b488cd passed held46158243226 (6 native cases) and paired46158243287 (20 compiler/15 native), actual WEB4 build and exact fixture cleanup. All26 artifact entries verified in RAM. Peer clan actor fixes and WEB6 pin are preserved. No new hosted data/browser acceptance claimed. Normal own Dev batches at least30minutes apart and qualified only; next eligible15:52:04UTC. No staging/production deployment.
+Last own verified batch **5d5914c8/Core290d4697**, published 2026-11-28T15:53:35.992Z. Prior3f23c388 runtime deployment succeeded. Latest Railway deployment **b5a0fcb9-3a0b-461b-8dcd-e672c2c92988 BUILDING**, exact commit5d5914c8 confirmed. Runtime source84b488cd passed held46158243226 (6 native cases) and paired46158243287 (20 compiler/15 native), actual WEB4 build and exact fixture cleanup. All26 artifact entries verified in RAM. Peer clan actor fixes and WEB6 pin are preserved. No new hosted data/browser acceptance claimed. Normal own Dev batches at least30minutes apart and qualified only; next eligible16:23:35UTC. No staging/production deployment.
 
 ## Current O03 work
 
@@ -25,3 +25,8 @@ SQL and Ask Your Data engines live only in WEB4 Services/Cql/Text/cql-text.js an
 ## Isolation and cleanup
 
 No shared Atlas/PIPER calls, queue535/543 changes, local builds/databases/runtime installs/environments/worktrees or archive files. Artifacts inspected in RAM and released; compact tracked receipts retained; CI removes owned fixtures with2day artifact retention. LocalState/COSMIC/GPT_O03_ACTIVE_SOURCE_DRAFTS_2026-11-28.json is a needed compact source-ref checkpoint. No new ACTIONS-FOR-DAVID entry.
+
+
+## Latest feature checkpoint
+
+Shared private after-images and acknowledged session acceptance0ea646ff/Core781a9de4 passed held46161825995(native9) and paired46161831252(20compiler/15native),29artifact entries RAMverified, actualWEB4 and exactcleanup. Feature d8d8b430/Corea2729c03 additionally contains bounded execution-time read ownership, registered-root LINQ rebinding and private repeat-flush candidates; native46162565414/paired46162565421 queued. Public CosmicSession integration is still open and no extra row credited. These later sources are excluded from deployed5d5914c8. SQL/AI browser engines unchanged.
