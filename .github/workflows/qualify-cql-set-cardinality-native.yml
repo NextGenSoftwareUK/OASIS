@@ -4,6 +4,7 @@ on:
   push:
     branches: [work/gpt-q50]
     paths:
+      - ".github/workflows/qualify-cql-nhibernate-xml-native.yml"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.Held*.cs"
       - "Scripts/TestHosts/qualify_cosmic_held_transaction_native.py"
       - ".github/workflows/qualify-cql-held-transactions-native.yml"
