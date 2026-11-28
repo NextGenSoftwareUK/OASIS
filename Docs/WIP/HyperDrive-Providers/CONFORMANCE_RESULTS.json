@@ -1085,6 +1085,90 @@
       "blockers": [
         "CI46196363775 passes26sync+26async plus real delegated provider-key identity/round trips, native empty-table readback and exact owned runtime cleanup. Hosted Fly account/TLS/network/PgBouncer/full-interface/global-routing gates remain separate."
       ]
+    },
+    {
+      "provider": "DenoDeployOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/denodeployoasis-native-2026-11-28.json",
+      "sha256": "db865b96e2926d56429e00fb858a3f5f5aa2b0acea6d38ae5d385be05e67a0f6",
+      "blockers": [
+        "CI46198707620 passes26sync+26asyncplus2realprovider-key modes, official protocol3/relative metadata endpoint and zero physical KV rows. Exact owned runtime/volume/build/cache cleanup verified. Hosted/retained-data/other-interface/global-routing gates remain separate."
+      ]
+    },
+    {
+      "provider": "PlanetScaleOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/planetscaleoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "20092cd7b664876c5f08f9b31d5af23c5c7d1ca2ae29c5b7cecb3ad85c42d14a",
+      "blockers": [
+        "Retained successful native CI43064133424 and immutable both26-check modes/required logical cleanup recovered. Historical scoped baseline; current graph/hosted/full-interface and original physical cleanup limits remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ScyllaDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/scylladboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "9ddd5882737f81d7068a1db98d428623cab875520200549436676e6062ef42f0",
+      "blockers": [
+        "Retained successful native CI43069185380 and immutable both26-check modes/required logical cleanup recovered. Historical scoped baseline; current graph/hosted/full-interface and original physical cleanup limits remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "MilvusOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/milvusoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "bc8cffad9cdc1d75bf7e37e0ed167ad6992f13612c3e187584cdfeb01b584a00",
+      "blockers": [
+        "Retained successful native CI43078055694 and immutable both26-check modes/required logical cleanup recovered. Historical scoped baseline; current graph/hosted/full-interface and original physical cleanup limits remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "RoninOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/roninoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "f91f1e2be24594a55da458270bf5b30320a56e2c55040925da397e6018bb055c",
+      "blockers": [
+        "Retained successful native CI45721795530 and immutable both26-check modes/required logical cleanup recovered. Historical scoped baseline; current graph/hosted/full-interface and original physical cleanup limits remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ImmutableZkEVMOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/immutablezkevmoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "c5d6dc718834048a0cda4ab5b98657976bd734cf7c4bde05f77a6de699102f72",
+      "blockers": [
+        "Retained successful native CI45721795530 and immutable both26-check modes/required logical cleanup recovered. Historical scoped baseline; current graph/hosted/full-interface and original physical cleanup limits remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "Neo4jOASIS.Aura",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/neo4joasis-aura-native-2026-11-28.json",
+      "sha256": "0623d6034c50c34d42c6092980748547bd4ca4824afc565b8fef4072b5ac9c3a",
+      "blockers": [
+        "Actual changed Aura constructor passes26sync+26asyncplus2provider-key modes in46202018213. Independent zero application data/relationships and exact required schema marker; allownedruntimecleanup verified. Same canonical Neo4j provider identity; hosted/legacy-API/data migration/broader interfaces separate."
+      ]
     }
   ],
   "providerBlockers": {
@@ -1271,6 +1355,12 @@
     ],
     "FlyIOOASIS": [
       "Local native PostgreSQL adapter accepted52/52plus2provider-key modes in CI46196363775. Actual Fly Managed Postgres account/private network/TLS/PgBouncer/managed-service lifecycle and broader interfaces remain separate."
+    ],
+    "DenoDeployOASIS": [
+      "Official local denokv0.14.0 native52/52 accepted in46198707620; hosted account/TLS and retained-data acceptance remain separate. Shipping hosted metadata URL corrected to current documented v2 route, but no hosted request or credential reuse occurred."
+    ],
+    "Neo4jOASIS.Aura": [
+      "Actual compatibility entry point on canonical Neo4j passed52/52 in CI46202018213. Removes obsolete duplicate storage/driver implementation and false code-generation admission. Same Neo4jOASIS identity, not a second HyperDrive provider. Hosted Aura/TLS/old graph/removed setter consumers/broader interfaces remain separate."
     ]
   },
   "suites": [

@@ -11,6 +11,8 @@ Provider implementation and native capability verification precede global routin
 | Gate | Current blocker / next action |
 |---|---|
 | SOLID storage | An isolated Community Solid Server pod passed the shared storage suite. Access to the original protected fixture is still required for verification against its retained data. Hosted storage and COSMIC acceptance have separate evidence. |
+| Neo4j Aura compatibility entry | Actual changed constructor passes52/52plus2provider-key modes in46202018213 on local official Neo4j; zero application data and validated admission marker. Same canonical identity; hosted/TLS/old API/data acceptance separate. |
+| Deno KV | Official denokv0.14.0 CI46198707620 passes52/52plus2provider-key modes, physical KV rows0 and owned cleanup. Hosted account/TLS/retained-data/other-interface gates remain separate. |
 | FlyIO PostgreSQL adapter | CI46196363775 passes52/52plus2provider-key modes on official PostgreSQL, empty native tables and owned cleanup. Actual hosted Fly/TLS/PgBouncer/full-interface gates remain separate. |
 | Fauna | Official local Fauna6.6.0 CI46195023225 passes52/52 with native empty-store readback and owned cleanup. Hosted/retained-data/full-interface gates remain separate. |
 | Cloudflare KV |52controlled core checks/25controls; native credentials absent at inspected locations. Eventual consistency, same-key rate limit and no CAS/transactions remain contract gates; see CLOUDFLARE_KV_STORAGE_BASELINE.md |
@@ -42,7 +44,7 @@ Provider implementation and native capability verification precede global routin
 
 ## Remaining verification
 
-Storage/specialized project baseline125/163within238tracked provider projects (75non-storage). These are historical scoped native receipts, not125current hosted/all-interface certifications. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
+Storage/specialized project baseline127/163within238tracked provider projects (75non-storage). These are historical scoped native receipts, not127current hosted/all-interface certifications. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
 
 - All relevant provider interfaces, hosted credentials/IAM/durability and federation/authenticated social actions need their own evidence.
 - Global V2 failover, load balancing and replication follow acceptance of the eligible providers.

@@ -30,16 +30,25 @@ internal sealed partial class MongoCqlTranslator
             .Where(value=>value!=null).Distinct(StringComparer.Ordinal).Select(value=>(BsonValue)new BsonString(value)).ToArray();
         if(values.Length==0)throw new NotSupportedException("A fragment source requires declared discriminator values.");
         var eligible=Op("$and",visibility,Metadata(new[]{discriminatorKey},value=>Op("$in",value,Literal(new BsonArray(values))),"cqltypekind"));
+        var contracts=query.Model.EntityTypes.Where(type=>typeof(T).IsAssignableFrom(type)).ToArray();
+        var parts=contracts.SelectMany(type=>query.Model.TypeFragments(type)).Distinct().ToArray();
+        if(parts.Length>CosmicSplitPart.MaximumParts)throw new MongoCqlLimitException();
+        const int maximumFragmentWork=10000;
+        var maximumRoots=maximumFragmentWork/Math.Max(1,parts.Length);
         var pipeline=new List<BsonDocument>{
             new("$match",new BsonDocument("$expr",eligible)),
+            // The extra root makes an exceeded whole-source budget observable
+            // before any business filter or empty/page window can hide it.
+            new("$limit",maximumRoots+1),
             new("$set",new BsonDocument{{"__cosmicTypeFragments",new BsonDocument()},
-                {"__cosmicTypeFragmentError",Literal(0)},{"__cosmicTypeFragmentBytes",Literal(0L)}})};
-        var parts=query.Model.TypeFragments(typeof(T));
-        if(parts.Count>CosmicSplitPart.MaximumParts)throw new MongoCqlLimitException();
-        for(var index=0;index<parts.Count;index++)
+                {"__cosmicTypeFragmentError",Literal(0)},{"__cosmicTypeFragmentBytes",new BsonDocument("$bsonSize","$ROOT")}})};
+        for(var index=0;index<parts.Length;index++)
         {
             var part=parts[index];
             if(part.TypeIdentityKey==null)throw new NotSupportedException("Type-fragment source requires its frozen native identity key.");
+            var requiredValues=contracts.Where(type=>query.Model.TypeFragments(type).Contains(part))
+                .Select(type=>{query.Model.TryGetDiscriminator(type,out _,out var value);return (BsonValue)new BsonString(value);}).ToArray();
+            var required=Metadata(new[]{discriminatorKey},value=>Op("$in",value,Literal(new BsonArray(requiredValues))),"cqltyperequired"+index);
             var alias="__cosmicTypeFragmentCandidates"+index;
             var candidates=new BsonArray{
                 new BsonDocument("$match",new BsonDocument("$expr",Op("$and",
@@ -50,22 +59,30 @@ internal sealed partial class MongoCqlTranslator
                     Op("$eq","$IsActive",Literal(true)),Op("$eq","$Name",Literal(part.Name)),
                     Op("$eq",new BsonDocument("$toLower","$ParentHolonId"),"$$rootId"))))};
             pipeline.Add(new("$lookup",new BsonDocument{{"from","Holon"},
-                {"let",new BsonDocument{{"fragmentId",TypeFragmentId("$HolonId",part.TypeIdentityKey)},
+                {"let",new BsonDocument{{"fragmentId",Choose(required,TypeFragmentId("$HolonId",part.TypeIdentityKey),Literal(BsonNull.Value))},
                     {"rootId",new BsonDocument("$toLower","$HolonId")}}},
                 {"pipeline",candidates},{"as",alias}}));
             var first=Op("$arrayElemAt","$"+alias,Literal(0));
-            var valid=Choose(Op("$eq",new BsonDocument("$size","$"+alias),Literal(1)),
-                SingleLet("cqltypepart",first,Op("$eq","$$cqltypepart.__cosmicTypeFragmentValid",Literal(true))),Literal(false));
+            var valid=Choose(required,Choose(Op("$eq",new BsonDocument("$size","$"+alias),Literal(1)),
+                SingleLet("cqltypepart",first,Op("$eq","$$cqltypepart.__cosmicTypeFragmentValid",Literal(true))),Literal(false)),Literal(true));
             pipeline.Add(new("$set",new BsonDocument{
                 {"__cosmicTypeFragmentError",Choose(valid,"$__cosmicTypeFragmentError",Literal(1))},
-                {"__cosmicTypeFragments."+part.Name,Choose(valid,first,Literal(BsonNull.Value))},
+                {"__cosmicTypeFragments."+part.Name,Choose(Op("$and",required,valid),first,Literal(BsonNull.Value))},
                 {"__cosmicTypeFragmentBytes",Op("$add","$__cosmicTypeFragmentBytes",
-                    Choose(valid,new BsonDocument("$bsonSize",first),Literal(0)))}}));
+                    Choose(Op("$and",required,valid),new BsonDocument("$bsonSize",first),Literal(0)))}}));
             pipeline.Add(new("$unset",alias));
         }
         pipeline.Add(new("$set",new BsonDocument("__cosmicTypeFragmentError",
             Choose(Op("$ne","$__cosmicTypeFragmentError",Literal(0)),"$__cosmicTypeFragmentError",
                 Choose(Op("$gt","$__cosmicTypeFragmentBytes",Literal(16L*1024*1024)),Literal(2),Literal(0))))));
+        var wholeWindow=new BsonDocument("documents",new BsonArray{"unbounded","unbounded"});
+        pipeline.Add(new("$setWindowFields",new BsonDocument("output",new BsonDocument{
+            {"__cosmicTypeFragmentRootCount",new BsonDocument{{"$count",new BsonDocument()},{"window",wholeWindow}}},
+            {"__cosmicTypeFragmentTotalBytes",new BsonDocument{{"$sum","$__cosmicTypeFragmentBytes"},{"window",wholeWindow}}}})));
+        pipeline.Add(new("$set",new BsonDocument("__cosmicTypeFragmentError",
+            Choose(Op("$ne","$__cosmicTypeFragmentError",Literal(0)),"$__cosmicTypeFragmentError",
+                Choose(Op("$or",Op("$gt","$__cosmicTypeFragmentRootCount",Literal(maximumRoots)),
+                    Op("$gt","$__cosmicTypeFragmentTotalBytes",Literal(64L*1024*1024))),Literal(2),Literal(0))))));
         var business=CompileRootPredicates(query,new BsonArray())["$expr"];
         // $cond avoids evaluating a business expression on an invalid fragment.
         pipeline.Add(new("$match",new BsonDocument("$expr",Choose(

@@ -15,6 +15,16 @@ on:
         required: false
         type: boolean
         default: false
+      aura_native:
+        description: Verify the actual Aura compatibility constructor on an official isolated Neo4j server
+        required: false
+        type: boolean
+        default: false
+      deno_native:
+        description: Verify shipping Deno KV Connect on the official isolated denokv server
+        required: false
+        type: boolean
+        default: false
       flyio_native:
         description: Verify the actual FlyIO Npgsql storage provider on an official isolated PostgreSQL server
         required: false
@@ -124,7 +134,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -345,7 +355,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -479,6 +489,20 @@ jobs:
   flyio-native:
     if: github.event_name == 'workflow_dispatch' && inputs.flyio_native
     uses: ./.github/workflows/flyio-native-storage.yml
+    with:
+      source: ${{ inputs.source }}
+    secrets: inherit
+
+  deno-native:
+    if: github.event_name == 'workflow_dispatch' && inputs.deno_native
+    uses: ./.github/workflows/deno-native-storage.yml
+    with:
+      source: ${{ inputs.source }}
+    secrets: inherit
+
+  aura-native:
+    if: github.event_name == 'workflow_dispatch' && inputs.aura_native
+    uses: ./.github/workflows/aura-native-storage.yml
     with:
       source: ${{ inputs.source }}
     secrets: inherit
