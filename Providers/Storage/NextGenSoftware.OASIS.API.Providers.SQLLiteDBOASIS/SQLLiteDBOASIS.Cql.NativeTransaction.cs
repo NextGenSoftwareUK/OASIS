@@ -16,10 +16,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
 {
-    private static readonly CosmicScalarCapabilities HeldCardinalityCapabilities=new(
-        new[]{CosmicScalarOperation.Count,CosmicScalarOperation.LongCount,CosmicScalarOperation.Any,CosmicScalarOperation.All},
-        Array.Empty<CosmicScalarSelectionCapability>(),supportsAllChildren:true,supportsAllDescendants:true,
-        supportsAllChildDescendants:true,supportsAllDescendantPredicates:true,supportsPostWindowCardinality:true);
 
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
@@ -100,14 +96,14 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
             using var cancellation=Bounded(cancellationToken);
             return await repository.ExecuteCosmicQueryAsync(plan,maximumResults,cancellation.Token).ConfigureAwait(false);
         }
-        CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>HeldCardinalityCapabilities;
+        CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
             CancellationToken cancellationToken=default) where T:IHolon
         {
             if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access))
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held scalar changed its actor policy."};
             using var cancellation=Bounded(cancellationToken);
-            return await repository.ExecuteCosmicScalarAsync(plan,cancellation.Token,HeldCardinalityCapabilities).ConfigureAwait(false);
+            return await repository.ExecuteCosmicScalarAsync(plan,cancellation.Token).ConfigureAwait(false);
         }
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {

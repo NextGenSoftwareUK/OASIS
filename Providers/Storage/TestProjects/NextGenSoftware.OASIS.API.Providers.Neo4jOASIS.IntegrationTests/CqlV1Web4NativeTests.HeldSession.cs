@@ -56,6 +56,10 @@ public sealed partial class CqlV1Web4NativeTests
         var all=await Timed("session-held-all",()=>precreated.ToCosmicAllAsync(row=>row.Name==name));
         Assert.IsFalse(all.IsError,all.Message+all.Exception);Assert.IsTrue(all.Result);
         Assert.AreEqual(1,await Timed("session-held-sync-count",()=>Task.FromResult(precreated.Count())));
+        var expectedVersion=future.Result.Result.Result.Single().Version;
+        var sum=await Timed("session-held-selected-sum",()=>precreated.Select(row=>row.Version).ToCosmicSumAsync());
+        Assert.IsFalse(sum.IsError,sum.Message+sum.Exception);Assert.AreEqual(expectedVersion,sum.Result);
+        Assert.AreEqual(expectedVersion,await Timed("session-held-selected-min",()=>Task.FromResult(precreated.Min(row=>row.Version))));
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -84,7 +88,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(10,2,new Dictionary<string,bool>{["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(11,2,new Dictionary<string,bool>{["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

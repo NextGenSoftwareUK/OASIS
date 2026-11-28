@@ -1,6 +1,6 @@
 # COSMIC session-held native transactions
 
-Status: feature-branch row workflow passed native12case46165420317 on897371cd/Core380b6bf0; paired CQL and hosted acceptance remain separate. Held cardinality extension qualification pending as of28November2026. Full O03 parity remains open. MongoDB, SQLite and Neo4j use their shipping provider SDK owners; no replica failover, ordinary-provider escape or automatic replay is allowed inside the held transaction.
+Status: feature-branch row workflow passed native12case46165420317 on897371cd/Core380b6bf0; paired46165420285 passed20compiler/15native on the same source;32artifact entries inspected. Hosted acceptance remains separate. Held full-scalar extension qualification pending as of28November2026. Full O03 parity remains open. MongoDB, SQLite and Neo4j use their shipping provider SDK owners; no replica failover, ordinary-provider escape or automatic replay is allowed inside the held transaction.
 
 ## C# session API
 
@@ -20,7 +20,7 @@ A tracking read of a staged identity resolves to the existing caller object with
 
 The initial public journey covers bounded root row queries, deferred LINQ/futures, authorized root writes, repeated save flushes, commit, rollback and lifecycle callbacks on all three native owners, subject to qualification. Maximum duration is30seconds; defaults are32operations,1000returned/staged rows and16MiB snapshots, with explicit bounded configuration available in CosmicNativeTransactionOptions.
 
-Held Count/LongCount/Any/All now use the same SDK owner through their native scalar compiler/decoder; the cardinality increment awaits native qualification. Advanced held projection, grouping, set, selected numeric aggregate/extremum and native join contracts still need provider enrollment. Temporal versions, alternate-key reads and split-model hydration are explicitly refused while held. Repeated deletion, changing an already staged save into deletion, references to unassigned parents, reload of staged entities and detaching/clearing staged entities also remain unenrolled. Unsupported capability never falls back to an ordinary read. These gaps prevent full O03 credit.
+Held Count/LongCount/Any/All and selected Min/Max/Sum/Average now share their ordinary native compiler/decoder on the held SDK owner; this full-scalar increment awaits qualification. Mongo numeric/checked/extremum helpers propagate the captured session and remaining server deadline. Advanced held projection, grouping, set and native join row contracts still need provider enrollment. Temporal versions, alternate-key reads and split-model hydration are explicitly refused while held. Repeated deletion, changing an already staged save into deletion, references to unassigned parents, reload of staged entities and detaching/clearing staged entities also remain unenrolled. Unsupported capability never falls back to an ordinary read. These gaps prevent full O03 credit.
 
 Native isolation is provider-specific: Mongo snapshot/majority, SQLite serializable IMMEDIATE, and Neo4j explicit write transaction/read-committed. This is not a cross-store distributed transaction, savepoint implementation or promise of identical isolation semantics.
 

@@ -11,10 +11,6 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
 public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
 {
-    private static readonly CosmicScalarCapabilities HeldCardinalityCapabilities=new(
-        new[]{CosmicScalarOperation.Count,CosmicScalarOperation.LongCount,CosmicScalarOperation.Any,CosmicScalarOperation.All},
-        Array.Empty<CosmicScalarSelectionCapability>(),supportsAllChildren:true,supportsAllDescendants:true,
-        supportsAllChildDescendants:true,supportsAllDescendantPredicates:true,supportsPostWindowCardinality:true);
 
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
@@ -83,7 +79,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
             using var cancellation=Bounded(cancellationToken);
             return await ProjectCqlRowsAsync(provider.ExecuteCqlReadAsync(plan,maximumResults,cancellation.Token,held:this)).ConfigureAwait(false);
         }
-        CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>HeldCardinalityCapabilities;
+        CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
             CancellationToken cancellationToken=default) where T:IHolon
         {

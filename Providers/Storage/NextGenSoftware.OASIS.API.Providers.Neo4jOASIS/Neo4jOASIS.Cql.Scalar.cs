@@ -38,7 +38,7 @@ public partial class Neo4jOASIS : ICosmicQueryScalarStorageProvider
         NeoCqlReadBudget readBudget = null;
         try
         {
-            var admission = CosmicScalarPlanner.Admit(plan, Core.Enums.ProviderType.Neo4jOASIS, CqlCapabilities, held==null?CqlScalarCapabilities:HeldCardinalityCapabilities);
+            var admission = CosmicScalarPlanner.Admit(plan, Core.Enums.ProviderType.Neo4jOASIS, CqlCapabilities, CqlScalarCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             var source = plan.Query.Source;
             var compiled = CompileCqlSource(source);

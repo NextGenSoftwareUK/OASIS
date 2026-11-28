@@ -38,7 +38,7 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var admission = CosmicScalarPlanner.Admit(plan, Core.Enums.ProviderType.MongoDBOASIS, CqlCapabilities, held==null?CqlScalarCapabilities:HeldCardinalityCapabilities);
+            var admission = CosmicScalarPlanner.Admit(plan, Core.Enums.ProviderType.MongoDBOASIS, CqlCapabilities, CqlScalarCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ScalarCqlFailure<TResult>("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native scalar execution.");
@@ -49,8 +49,8 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
             {
                 var numericCommand = translator.CompileNumeric(plan.Query);
                 var numeric = plan.Query.UsesInt64DoubleAverage
-                    ? await repository.ExecuteNativeCqlCheckedNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false)
-                    : await repository.ExecuteNativeCqlNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false);
+                    ? await repository.ExecuteNativeCqlCheckedNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false)
+                    : await repository.ExecuteNativeCqlNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
                 if (plan.Query.UsesInt64DoubleAverage)
                     return CosmicNumericScalarResults.FromCheckedInt64AverageParts(plan.Query, numeric.High, numeric.Low, numeric.Count,
                         numeric.PrefixOverflow ?? throw new InvalidOperationException("Checked native prefix acknowledgement is missing."));
@@ -63,7 +63,7 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
             if (plan.Query.Selector != null)
             {
                 var selected = await repository.ExecuteNativeCqlExtremumAsync(translator.CompileExtremum(plan.Query),
-                    plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false);
+                    plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
                 return CosmicSelectedScalarResults.FromValue(plan.Query, selected.Value, selected.HasValue);
             }
             var command = plan.Query.CardinalityPredicate != null ? translator.CompileCardinalityPredicate(plan.Query)
