@@ -56,7 +56,19 @@
       "total": 163
     },
     "rowsWithoutNativeBaseline": 40,
-    "limits": "Historical accepted baseline and project inventory include legacy/obsolete/specialized rows. Not123current-hosted/all-interface certifications or40eligible missing backend implementations."
+    "limits": "Historical accepted baseline and project inventory include legacy/obsolete/specialized rows. Not123current-hosted/all-interface certifications or40eligible missing backend implementations.",
+    "retainedNativeRegistry": {
+      "asOfUtc": "2026-11-28T20:55:01.431Z",
+      "documentedNativeBaseline": 123,
+      "hashBoundNativeReports": 64,
+      "missingNativeRegistryEntries": 59,
+      "reconciledThisBatch": 6,
+      "reconciledTotal": 11,
+      "reconciledTarget": 70,
+      "backendReruns": 0,
+      "newProviderCredit": 0,
+      "currentSharedGraphAccepted": false
+    }
   },
   "portal": {
     "inventory": {
@@ -66,8 +78,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 20,
-      "total": 20,
+      "done": 23,
+      "total": 23,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -86,7 +98,9 @@
         "populatedEggs": 46176813187,
         "competition": 46177145208,
         "durableEggTabs": 46180224492,
-        "signup": 46181100074
+        "signup": 46181100074,
+        "populatedActivity": 46187144962,
+        "celestialMap": 46187793831
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -579,6 +593,35 @@
       "hosted": false,
       "precreatedSignupAvatar": false,
       "localOutputCreated": false
+    },
+    "populatedActivity": {
+      "done": 2,
+      "total": 2,
+      "run": 46187144962,
+      "report": "OPORTAL_POPULATED_ACTIVITY_2026-11-28.json",
+      "hosted": false,
+      "allChainTransactionsAccepted": false
+    },
+    "celestialMap": {
+      "done": 1,
+      "total": 1,
+      "run": 46187793831,
+      "report": "OPORTAL_CELESTIAL_ACCEPTANCE_2026-11-28.json",
+      "currentSharedGraphAccepted": false,
+      "hosted": false,
+      "currentGraphCompiler": {
+        "run": 46188730840,
+        "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+        "artifact": 15280967477,
+        "bytes": 384,
+        "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+        "starApiCompilerPassed": true,
+        "ownedIgnoredOutputsCleaned": true,
+        "ownedCacheAbsent": true,
+        "backendCalls": 0,
+        "nativeTransportAcceptance": false,
+        "hostedAcceptance": false
+      }
     }
   },
   "hyperdrive": {
@@ -628,6 +671,16 @@
       "acceptedImagesTouched": false,
       "laptopReclaimedBytesClaimed": 0,
       "credentialNote": "Local metadata request403; existing repository package-write job token completed exact deletion. No new credential or owner action."
+    },
+    "latestOwnedVerification": {
+      "utc": "2026-11-28T20:59:23.768Z",
+      "freeDisk": "33GiB",
+      "ownedTemporaryIndexDirectories": 0,
+      "localBuildDownloadEnvironmentDatabaseOutputsCreated": false,
+      "starCompilerOutputsAndCacheRemoved": true,
+      "nativeCelestialCleanupFlags": 5,
+      "nativeActivityCleanupFlags": 5,
+      "sharedAtlasOperations": 0
     }
   },
   "documents": {
@@ -665,8 +718,39 @@
       "ownedOutputsAndCacheRemoved": true
     },
     "portalDev": "1ba3b45b4a31b03baa9152ede0a7b4a5f620019e",
-    "status": "This batch delivers the verified Core merge and accepted signup/durable-tab controls/docs; frozen/native/hosted boundaries remain explicit.",
-    "deliveredRoot": "1bfc6888a4ee4232dad4f5b81c6c7f8c80cbd7b2",
-    "deliveredAtUtc": "2026-11-28T19:46:29Z"
+    "status": "This batch delivers the verified Core merge and accepted signup/durable-tab controls/docs; frozen/native/hosted boundaries remain explicit."
+  },
+  "latestScopedContinuation": {
+    "sourceBase": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+    "currentCore": "26599390a1214504e97f3af4c2ff746c42509531",
+    "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+    "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+    "preservedPeer": "0aec884d7f6e7c5d8826562fda0eadc4cec8dc59",
+    "portalNativeSource": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
+    "portalReadyMerge": "926dd70ab926e177d414e2eb0fb445de16e91b0e",
+    "portalDev": "301aff7de424abdd34f0d4dfc28ce67a696f0211",
+    "portalDevNextEligibleUtc": "2026-11-28T21:10:14.866Z",
+    "compiler": {
+      "run": 46188730840,
+      "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+      "artifact": 15280967477,
+      "bytes": 384,
+      "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+      "starApiCompilerPassed": true,
+      "ownedIgnoredOutputsCleaned": true,
+      "ownedCacheAbsent": true,
+      "backendCalls": 0,
+      "nativeTransportAcceptance": false,
+      "hostedAcceptance": false
+    },
+    "scope": "Qualified celestial persistence/controller source and activity/celestial browser controls, plus11retained native registry receipts. This source batch preserves peer CQL. Running deployment and current hosted/native whole-graph acceptance remain separate."
+  },
+  "documentationPublication": {
+    "developmentSource": "71bd868c76286df9ced693e5f987a7ea9a6840a2",
+    "documentationOnly": true,
+    "backendPromoted": false,
+    "portalCodePromoted": false,
+    "productionAcceptance": false,
+    "masterRegistryNativeReports": 64
   }
 }
