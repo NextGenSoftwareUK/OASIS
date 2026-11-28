@@ -146,3 +146,8 @@ Extended captured owners to post-page entity stages, entity count, composed enti
 
 
 2026-11-28: fba5c253 native46169824447 found a real shared join rebinding failure on all3 stores: native eager admission rewrites Join to SelectMany, but the binding registry retained rewritten constants only. Source binding now records every non-identical lowered expression, preserving original Join recipe and rebuilding both inputs through the held owner. Corec6bf8c48 fixes the binding layer; no provider fallback or changed native access policy. New exact21group/30timing cohort must qualify. Previous failures remain recorded; no fullO03 or live acceptance claimed.
+
+
+### 2026-11-28 — held selected composition breadth (qualification pending)
+- Enrolled selected filtering/order/window rows, cardinality, numeric reductions and projected All on existing MongoDB, SQLite and Neo4j held owners. Shared decoders retain actor policy and work/proof limits; borrowed transactions are never finalized by reads.
+- Same isolated public-session journey:25 proof groups/34 timed calls per store. Python runner syntax passed; exact native, paired regression and WEB4 CI required. No local builds, downloads, databases or browser engine edits. Main148/168 extension4/13; O03 remains open.

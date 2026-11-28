@@ -15,42 +15,45 @@ public partial class HolonRepository
 {
     internal async Task<CosmicProjectionCompositionPacket> ExecuteNativeCqlCompositionAsync<T, TResult>(
         MongoCqlCompositionCommand command, CosmicProjectionQuery<T, TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken) where T : IHolon
-        => (await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken).ConfigureAwait(false)).Proof;
+        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken, IClientSessionHandle heldSession=null, TimeSpan? duration=null) where T : IHolon
+        => (await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken,heldSession,duration).ConfigureAwait(false)).Proof;
 
     internal async Task<CosmicProjectedAllPacket> ExecuteNativeCqlProjectedAllAsync<T, TResult>(
         MongoCqlCompositionCommand command, CosmicProjectionQuery<T, TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken) where T : IHolon
+        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken, IClientSessionHandle heldSession=null, TimeSpan? duration=null) where T : IHolon
     {
         if (command.Reduction == null) throw new InvalidDataException("Projected All requires a native reduction command.");
-        var result = await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken).ConfigureAwait(false);
+        var result = await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken,heldSession,duration).ConfigureAwait(false);
         if (!result.Counterexamples.HasValue) throw new InvalidDataException("Projected All did not acknowledge its native reduction.");
         return new CosmicProjectedAllPacket(result.Proof, result.Counterexamples.Value);
     }
 
     private Task<(CosmicProjectionCompositionPacket Proof,long? Counterexamples)> ExecuteNativeSelectedSnapshotAsync<T,TResult>(
         MongoCqlCompositionCommand command,CosmicProjectionQuery<T,TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken) where T:IHolon
+        CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken,IClientSessionHandle heldSession=null,TimeSpan? duration=null) where T:IHolon
         =>ExecuteSelectedSnapshotOwnerAsync((session,options,token)=>
-            ReadNativeSelectedPacketAsync(command,query,limits,session,options,token),cancellationToken);
+            ReadNativeSelectedPacketAsync(command,query,limits,session,options,token),cancellationToken,heldSession,duration);
 
     private async Task<TRead> ExecuteSelectedSnapshotOwnerAsync<TRead>(
-        Func<IClientSessionHandle,Func<AggregateOptions>,CancellationToken,Task<TRead>> read,CancellationToken cancellationToken)
+        Func<IClientSessionHandle,Func<AggregateOptions>,CancellationToken,Task<TRead>> read,CancellationToken cancellationToken,IClientSessionHandle heldSession=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var allowed=duration??TimeSpan.FromSeconds(30);
+        if(allowed<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(allowed);
         var elapsed=System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
             deadline.Token.ThrowIfCancellationRequested();
-            var remaining=TimeSpan.FromSeconds(30)-elapsed.Elapsed;
+            var remaining=allowed-elapsed.Elapsed;
             if(remaining<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
             return new AggregateOptions{Collation=Collation.Simple,AllowDiskUse=false,BatchSize=1,
                 MaxTime=TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds))};
         }
         try
         {
+            if(heldSession!=null)return await read(heldSession,Options,deadline.Token).ConfigureAwait(false);
             using var session=await _dbContext.MongoClient.StartSessionAsync(
                 new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
             return await read(session,Options,deadline.Token).ConfigureAwait(false);
