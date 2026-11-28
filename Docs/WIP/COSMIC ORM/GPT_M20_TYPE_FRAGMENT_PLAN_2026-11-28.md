@@ -1,0 +1,30 @@
+# M20 native type-fragment inheritance — implementation decision
+
+2026-11-28 gpt-cosmic, claims1119f2d6, work/gpt-q50. Main149/168 extension4/13. Proposed implementation; **not built or credited**. Released design-only claim resumed without requiring an owner decision.
+
+## Native invariant
+
+One logical entity has one authoritative root and one required atomic fragment for each declared derived type segment. Base fields remain on the root; declared derived fields belong only to their segment. Immutable hierarchy/segment descriptors preserve stable identities, discriminator resolution and model/filter-bypass copies. Reuse shipping split ownership, conditional writes, held transactions, hydration and root/part deletion. Do not mutate existing records, backfill or change live storage while implementing this opt-in model.
+
+A model-bound fragment field must remain distinguishable from root metadata. Its scalar value must be looked up natively before user filters, ordering, projection, grouping or windows. Base queries materialize the actual declared runtime subtype and hydrate its complete segment chain. The existing explicit split-field refusal stays until the native translation is enrolled. Storage layout or post-page hydration alone does not qualify M20.
+
+## Shared and provider work
+
+- Core: frozen storage-strategy and fragment-field descriptors, bounded declared ownership/alias/domain validation, immutable builder snapshots, model-bound expression paths and explicit capability admission. No metadata merge, implicit client evaluation or browser engine.
+- MongoDB: protected same-collection lookup before CompileSource predicates in both source branches; reuse source error envelopes and FinishDescendantEnvelope so errors survive paging/Take0.
+- SQLite: shared protected source relation/correlated operand plus same-transaction integrity proof, extending ValidateEntityCompositionAsync patterns across row/scalar/group/projection/set builders.
+- Neo4j: protected optional match and exact native projection lookup before CompileCqlSource parent predicates, carrying fragment validity through existing protected error sentinels.
+
+Fragment identity, root-parent binding, uniqueness, current actor/tenant visibility and source budgets must be verified. Missing or inaccessible required parts return a real error, never a null value, dropped root or successful zero count. Decoder validation may validate native integrity envelopes; it must not run user predicates or joins in memory. Existing canonical SHA-derived fragment IDs require an exact identity proof; parent/name lookup alone is insufficient.
+
+## Representative acceptance
+
+One base/two-derived three-store journey: physical field separation; base runtime hydration; derived native predicate/order/projection/paging; acknowledged update and atomic delete; missing/foreign fragment error. Actual WEB4 build, exact disposable cleanup and native source/commit receipts. Retain accepted cohorts and defer scalar variants, benchmarks, exhaustive cross-products and hosted image/package acceptance. Full M20 remains open until this invariant is implemented and native evidence inspected.
+
+### 2026-11-28 22:38 UTC — structural capture implemented, not enrolled
+Core809a154d captures bounded immutable hierarchy segments, assembly-qualified stable names, duplicate-name refusal, per-segment storage keys and immutable part-property lists. Existing split callers retain property-name defaults. No builder/query/native provider enrollment; Root source remains pinned to d96 for accepted XML/diagnostics. This is not M20 functional/native completion and must not be swept into a deployment as such. Native fragment lowering/guard proofs are the next implementation work.
+
+### 2026-11-28 23:08 UTC — per-type model and fragment query intent implemented; native0/3
+Core 5361c9835549047afe207ca397fc4a66e3501634 adds opt-in UseTablePerType, immutable inherited/root/segment aliases, guarded ownership/domain admission, model-owned fragment markers/paths, root metadata exclusion and frozen filter copies. Query/projection capabilities refuse unenrolled fragments before I/O; no shipping provider is enrolled, no managed query fallback, no M20 native credit. Native source enrichment/required-part integrity remains next.
+
+Qualification decision: one existing M17 CI cohort (3managed controls including2newmodel controls +9native existing materialization cases +actualWEB4/exactcleanup) checks changed shared model/metadata paths. Commit skips automatic broad reruns; explicitly dispatch that one cohort under queue20. Preserve accepted CQL/XML cohorts; requalify their changed native paths with the coming actual fragment translations. No local build/env/database/worktree or Atlas/PIPER calls. Model/intent source excluded from deployedff89; main150/168 extension4/13.
