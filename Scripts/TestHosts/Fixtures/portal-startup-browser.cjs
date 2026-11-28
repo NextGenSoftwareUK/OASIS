@@ -612,7 +612,7 @@ async function main(){
     const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers,timeout:15000});
     assert.equal((await registration.json()).result,true,'Actual configured provider is registered without activating chain storage');
     stage='Wallet create through actual UI';
-    await page.goto(origin+'/portal.html?view=wallet',{waitUntil:'domcontentloaded'});
+    await page.locator('#dash-card-wallets').click();
     await page.locator('#wallet-modal-block.is-selected').waitFor({state:'visible'});
     await page.locator('#wallet-create-btn').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
