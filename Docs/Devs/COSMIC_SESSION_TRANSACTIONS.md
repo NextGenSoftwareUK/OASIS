@@ -1,6 +1,6 @@
 # COSMIC session-held native transactions
 
-Status 28 November 2026: main148/168; full O03 remains open. Source97608349/Core332e25db passed native46192152732 (12 cases;90 session groups per store), paired46192152733 (20 compiler/15 native), XML46192153360 (18 native/2 controls), actual WEB4 builds and exact cleanup. All52 artifact entries inspected. Prior plain-class source6833e861/Core5261dd39 deployed as Development93bed6e6, Railway2740443d SUCCESS. Latest stateless slice is feature-only; hosted data acceptance is separate.
+Status 28 November 2026: main149/168; O03 spanning-call transaction breadth is verified natively3/3. Source97608349/Core332e25db passed native46192152732 (12 cases;90 session groups per store), paired46192152733 (20 compiler/15 native), XML46192153360 (18 native/2 controls), actual WEB4 builds and exact cleanup. All52 artifact entries inspected. Prior plain-class source6833e861/Core5261dd39 deployed as Development93bed6e6, Railway2740443d SUCCESS. Final O03 source d6ea1606/Core7e7b82a6 passed all three gates and was published as Development790cce15 at22:02:08UTC; exact deployment is pending. Hosted data acceptance is separate.
 
 ## Session API and acknowledged state
 
@@ -26,7 +26,7 @@ Ordinary asynchronous detached split reads hydrate required actor/tenant-authori
 
 ## Remaining scope and bounds
 
-Temporal split-version alignment and further lifecycle/model combinations remain open. Explicit database-value and reload operations never auto-flush edits; staged reload preserves private identity/revision and the last submitted parent references, discarding only unstaged business edits. Changing an already-staged deletion requires rollback; detaching or clearing staged entities requires finishing the transaction. Unsupported paths return explicit errors. These gaps prevent full O03 credit.
+Temporal split-version alignment and further lifecycle/model combinations remain open. Explicit database-value and reload operations never auto-flush edits; staged reload preserves private identity/revision and the last submitted parent references, discarding only unstaged business edits. Changing an already-staged deletion requires rollback; detaching or clearing staged entities requires finishing the transaction. Unsupported paths return explicit errors. These restrictions remain explicit cross-feature limitations; they do not remove the verified spanning-call transaction capability.
 
 Duration defaults30seconds; default32operations,1000returned/staged rows and16MiB snapshots, configurable within CosmicNativeTransactionOptions bounds. Isolation: Mongo snapshot/majority, SQLite serializable IMMEDIATE, Neo4j explicit write transaction/read-committed. Cross-store distributed transactions and savepoints are separate capabilities.
 
@@ -42,4 +42,4 @@ CosmicPocoContext exposes BeginTransactionAsync, CommitTransactionAsync, Rollbac
 
 CosmicStatelessSession exposes the same explicit native transaction lifecycle without a hidden tracking session or identity map. Precreated LINQ/scalar queries, Get and Read execute on the captured native owner and return fresh authorized values. Write operations are explicit and conditional. A submitted source stays leased until completion; another write uses a fresh detached snapshot rather than reusing the leased object. Each operation publishes its own acknowledged snapshot, so different source objects for the same identity are not silently synchronized. Rollback leaves caller identity/revision unchanged. Set update/delete/insert-select statements remain pinned to their starting read owner and reject a changed owner before writing. Provisional saves/deletes never claim acknowledgement before commit.
 
-Core7e7b82a6 additionally preserves known native commit acknowledgement when caller publication fails; exact source d6ea1606 qualification is pending. Such an error requires reconciliation and must never replay the committed write. Full O03 remains open.
+Core7e7b82a6 additionally preserves known native commit acknowledgement when caller publication fails; exact source d6ea1606 passed46193439931,46193440019 and46193477818 with all52entries inspected. Such an error requires reconciliation and must never replay the committed write. O03 is complete for explicit native begin/commit/rollback spanning calls. Separate savepoint, isolation configuration, distributed enlistment and temporal-split capabilities remain open.

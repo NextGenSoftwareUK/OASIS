@@ -339,3 +339,6 @@ Core 7e7b82a6ce8cc1d0b2cc6bc96e521bb65021a66a fixes the held-session acknowledge
 
 ### 2026-11-28 21:47 UTC — stateless accepted, deployment93bed verified
 Source97608349/Core332e25db passed46192152732,46192152733,46192153360; all52entries/WEB4/exactcleanup inspected,90groups163timings26IDs22ackops/store. Compact stateless receipt retained. Prior plain-class79-group slice published21:31:08UTC as Development93bed6e6/Core5261dd39; Railway2740443d SUCCESS exactrevision, no hosted data acceptance claim. d6ea1606/Core7e7 pending91group known-commit outcome check. Main148/168 extension4/13; fullO03/M04 open. Backend SQL/AI ownership unchanged.
+
+### 2026-11-28 22:03 UTC — O03 native3/3 complete; main149/168
+Exact d6ea1606/Core7e7b82a6 passed46193439931/46193440019/46193477818,52entries/WEB4/cleanup inspected. O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json retains hashes and explicit cross-feature limitations. Published Development790cce15 at22:02:08UTC; Railwayd5fac40c queued, no hosted/staging/production acceptance. XML joins697f03da/Core94ae feature-only and pending.
