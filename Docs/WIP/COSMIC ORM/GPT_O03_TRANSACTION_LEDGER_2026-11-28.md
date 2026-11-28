@@ -232,3 +232,7 @@ Integration diff identified3peer record evidence documents absent from the featu
 
 ### 2026-11-28 — handoff and exact source boundary
 Accepted3a22c244/Corea784:52entries/held12/paired20+15/XML18+2/WEB4/cleanup. Ready scoped candidateedc68d6e retains all peer files and excludes temporal4c03a08c/Core75. Active exact temporal gates46179988176/46179988198/46179991724. No new owner action, local outputs or shared DB calls. Main148/168 extension4/13; O03/M04open.
+
+
+### 2026-11-28 — temporal split-default admission correction
+Review found the new detached root path cannot promise version-aligned values stored in split fragments; old current Find hydrated current parts, which is also insufficient for historical fragments. Core7b00e01a explicitly refuses affected declared/polymorphic type families and returned runtime split types, rather than returning defaults. Unrelated model types remain admitted. Same native journey adds affected/unrelated checks:47groups69timings6IDs6committed operations/store. Exact gates pending; no change to data, DNA or browser engines. FullO03/split temporal remainsopen148/168.
