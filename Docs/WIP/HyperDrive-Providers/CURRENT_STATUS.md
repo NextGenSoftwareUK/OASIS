@@ -2,7 +2,7 @@
 
 ## 28 November — verified Deno integration with current COSMIC graph
 
-This integration preserves peer ff89f138/Cored b85c6c9c and merges accepted Deno source7b55364a(native46198707620 frozen ef5a70ae). Peer changes affect COSMIC XML/materialization, plus a private helper member rename and compiler warning gate; provider-called DTOs/interfaces/canonical record codec/shared KV implementation are unchanged. No accepted native suite replay. Original manifest/7Dockerfile/gitlink and synchronization checks apply to this exact merged revision. Global current-graph/hosted acceptance remains separate. Baseline126/163, registry89/126, retained reconciliation33/70(37missing), OPORTAL23/23selected new flows. Aura remains isolated and unaccepted. No DNA/worker/shared Atlas/535/543 or new owner action.
+This integration preserves peer ff89f138/Core b85c6c9c and merges accepted Deno source7b55364a(native46198707620 frozen ef5a70ae). Peer changes affect COSMIC XML/materialization, plus a private helper member rename and compiler warning gate; provider-called DTOs/interfaces/canonical record codec/shared KV implementation are unchanged. No accepted native suite replay. Original manifest/7Dockerfile/gitlink and synchronization checks apply to this exact merged revision. Global current-graph/hosted acceptance remains separate. Baseline126/163, registry89/126, retained reconciliation33/70(37missing), OPORTAL23/23selected new flows. Aura remains isolated and unaccepted. No DNA/worker/shared Atlas/535/543 or new owner action.
 
 ## 28 November — Deno native52/52 accepted
 
@@ -244,3 +244,5 @@ Pre-integration checks: original Railway manifest validator passed all7Dockerfil
 
 
 Deno46198331420 compiled and reached activation on real official0.14.0;0/52passed. The official v2/v3 metadata schema uses databaseId; shipping parser unconditionally read legacy v1 uuid. Fixed strict negotiated-version field selection(version1uuid, version2/3databaseId), not format guessing or fallback. Relative URL routing fix remains in place. Artifact15284473014 SHA256 99403f63baaf6785a1da5466d02b1b70bd58dde3e6e07add534a87c2b5a7020d inspected only in RAM; all5owned runtime/volume/cache/build/image cleanup conditions true, laptopruntimefalse. No acceptance until failed-provider rerun passes.
+
+Exact merged-revision verification completed: original7Dockerfile/manifest/gitlink validator and original pin-synchronization check passed; native receipt hash and frozen Deno shipping-source blob match. No backend/native suite rerun or local artifacts were created for these source checks.
