@@ -10,7 +10,7 @@ async function main(){
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
  assert.ok(['none','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
- let visitWrites=0;
+ let visitWrites=0,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
  let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
@@ -225,6 +225,9 @@ async function main(){
       assert.equal(body.providerType,'MongoDBOASIS');assert.deepEqual(Object.keys(body.expectedRevisions),[savedHolonId]);
       assert.match(body.expectedRevisions[savedHolonId],/^[0-9a-f-]{36}$/i);ownedOperation=true;
      }
+    }
+    if(popupGroup==='eggs-populated'&&request.method()==='POST'&&eggHatchId&&url.pathname==='/api/eggs/hatch/'+eggHatchId){
+     assert.equal(++eggHatches,1,'One explicit owned UI hatch');assert.equal(request.postData(),null);ownedOperation=true;
     }
     if(['wallet-create','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
@@ -658,14 +661,14 @@ async function main(){
      assert.equal(receipts.length,1,'Exactly one owned native receipt');
      const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
     }
-    stage='Eggs real hatchable record';const hatchedId=native('seed').id;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
+    stage='Eggs real hatchable record';const hatchedId=native('seed').id;eggHatchId=hatchedId;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
     await page.evaluate(()=>window.openEggsModal());
     const button=page.locator('[data-egg-id="'+hatchedId+'"]');await button.waitFor({state:'visible'});
     assert.equal(await page.locator('#eggs-my-grid .egg-card').count(),2);assert.equal(await page.locator('[data-egg-id="'+collectible.id+'"]').count(),0);
     stage='Eggs acknowledged UI hatch';const hatch=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/hatch/'+hatchedId&&r.request().method()==='POST');
     await button.click();const reply=await hatch,body=await reply.json();assert.equal(reply.status(),200);assert.equal(body.isError,false);assert.equal(body.isSaved,true);assert.equal(body.result.isHatched,true);
     await page.waitForFunction(()=>document.getElementById('eggs-status').textContent==='Egg hatch saved.'&&document.querySelectorAll('#eggs-my-grid .egg-card--hatched').length===1);
-    assert.equal(native('verify',hatchedId).id,hatchedId);
+    assert.equal(native('verify',hatchedId).id,hatchedId);assert.equal(eggHatches,1);
     stage='Eggs all populated tab';await page.locator('#eggs-modal-block .eggs-tab[data-tab="all"]').click();
     await page.waitForFunction(()=>document.querySelectorAll('#eggs-all-grid .egg-card').length===2);
     stage='Eggs real corrupt-read error';assert.equal(native('corrupt',hatchedId).id,hatchedId);
