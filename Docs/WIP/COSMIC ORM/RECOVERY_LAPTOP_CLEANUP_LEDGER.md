@@ -11661,3 +11661,6 @@ A Git/tool command timed out after evidence commitd22e9e4e was already pushed; r
 
 ### 2026-11-28 21:47 UTC — stateless acceptance and backend continuation
 No local build/test/database/runtime/environment/worktree or artifact download. Inspected all52 entries of CI runs46192152732/46192152733/46192153360 in RAM; released archive buffers. Retain compact O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Scoped alternate Git index removed after each snapshot. No owned disposable path currently blocked from removal. Last measured free32.07GiB; do not attribute unrelated disk changes to reclaimed outputs. No Atlas/PIPER data touched.
+
+### 2026-11-28 22:03 UTC — O03 final native evidence and rollout
+All52 final d6ea1606 artifact entries inspected in RAM, archive buffers released; compact O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json retained. No local builds/databases/downloads/envs/worktrees or Atlas/PIPER calls. Scoped alternate index removed. Last measured free32.00GiB; no owned disposable output blocked from cleanup. Shared master cleanup history preserved by ff80d030 after evidence mirror; no source/credential/user data removed.
