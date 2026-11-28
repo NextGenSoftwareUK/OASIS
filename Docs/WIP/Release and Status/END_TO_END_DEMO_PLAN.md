@@ -78,3 +78,7 @@ Native artifact15267384514(4352B/SHAeecb6d9f700da86ef41e5b719c2ac8724c5476958ad5
 Deno46198707620adds52/52native official-KV checks plus2provider-key modes, zero physical KV rows and owned cleanup; hosted remains separate.
 
 Aura entry46202018213adds52/52plus2provider-key modes, zero application data/relationships, one required marker and owned cleanup; canonical identity unchanged. Hosted/migration/interfaces separate.
+
+## 2026-11-28 — Zilliz native storage accepted: 128/163
+
+CI46203812436 on 06d09a8db363ab5fefb51f0087e5c992b7dc5e97 passed26async+26sync, plus2actual Zilliz provider-key round trips with no inner Milvus key. Independent native reads: oasis_avatars0, oasis_avatar_details0, oasis_holons0. Artifact15286738494 (2729bytes, SHA256 bb6ac6fedc70910b85341a45c73d969369d7be5fb43239ab14f56fdffe8d25c1). All5owned cleanup assertions true; no local runtime/build/download/output. Hosted Zilliz Cloud/TLS/IAM/retained data and other interfaces remain separate. Canonical Milvus/CQL code untouched. Hash-bound registry96/128; original reconciliation38/70,32missing; no accepted suite reruns. Seven deployment statuses for previous Developmenteef6961382fb were read back successful; that is metadata, not hosted or loaded-DNA acceptance. Shared Atlas calls0, deliveries535/543 untouched, workers/DNA unchanged; no new David action.

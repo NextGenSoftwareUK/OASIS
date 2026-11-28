@@ -1169,6 +1169,18 @@
       "blockers": [
         "Actual changed Aura constructor passes26sync+26asyncplus2provider-key modes in46202018213. Independent zero application data/relationships and exact required schema marker; allownedruntimecleanup verified. Same canonical Neo4j provider identity; hosted/legacy-API/data migration/broader interfaces separate."
       ]
+    },
+    {
+      "provider": "ZillizOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/zillizoasis-native-2026-11-28.json",
+      "sha256": "3f847c35bbbcb20d00ecee48f039e852aeee34fca4dc297ce37fe4f24f7a01e4",
+      "blockers": [
+        "Native REST v2 adapter accepted in CI46203812436 with two Zilliz-key round trips and independently empty native collections. Managed Zilliz Cloud/TLS/IAM/retained-data and full-interface acceptance remain open."
+      ]
     }
   ],
   "providerBlockers": {
