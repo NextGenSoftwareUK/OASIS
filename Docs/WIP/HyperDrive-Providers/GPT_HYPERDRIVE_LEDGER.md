@@ -245,3 +245,10 @@ Accepted cohort14/14; record CI46168017544passed2/2 with actual native records, 
 Root da6c26a8 has7/7successful Railway GitHub statuses; metadata only, no hosted backend/loaded-DNA acceptance. Portal mobile46169104240 passed Android/iOS compilation2/2 and both owned cleanup steps; no device/store acceptance.
 
 New wallet/dashboard and native read-error source remains on work/gpt-oportal-wallet-dashboard, pending isolated46171578956. No acceptance credit or deployment for this unqualified change. Shared Atlas operations0, protected535/543untouched, no source/deployed DNA or worker setting changes. No new owner actions, local environments/downloads/build outputs or provider reruns.
+
+
+### 2026-11-28 — wallet/dashboard accepted, frontend delivered
+
+Native46171578956passed1/1 with real initial0response held until after actual native creation and newer1summary; older response cannot overwrite1, exactly two summary requests including startup, normal close. Missing-avatar read remains a real error despite legacy test-data flag. Portal devd81b1cf7delivers UI/CI reporting fixes; API/combined controlsdcdeabb7are held for normal Development cadence after record integration72da6789at17:38UTC. No root API deployment credit yet. Accepted representative cohort15/15; provider123/163and inventory45/45unchanged, not full OPORTAL or HyperDrive acceptance.
+
+Compact artifact15274360401(6177B/SHAdfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c) inspected only in RAM, all5Startup cleanup flags true, APIexit0, package container absent. Native image91b7c3c0is current qualified candidate, not disposable unused standard image. All owned merge/index temp files removed; no local runtime/install/download/environment/build/test database/results or shared Atlas calls. Initial local syntax checker executable resolution failed before running; corrected using existing Bash-resolved tools, no new installs. No owner actions or shipping DNA/worker/protected-queue changes. API Health claim active and isolated46172571598running; no accepted suite replay.

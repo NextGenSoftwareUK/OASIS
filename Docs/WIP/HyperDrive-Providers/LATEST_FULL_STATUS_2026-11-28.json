@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 14,
-      "total": 14,
+      "done": 15,
+      "total": 15,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -80,9 +80,10 @@
         "clanOwnerRemoval": 46153889539,
         "clanSelfLeave": 46156859773,
         "walletCreation": 46167179266,
-        "populatedRecords": 46168017544
+        "populatedRecords": 46168017544,
+        "walletDashboard": 46171578956
       },
-      "scope": "Accepted new cohort only; pending places/record journeys remain separate, not whole-portal completion."
+      "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
     "sdkDelivery": {
       "done": 3,
@@ -312,6 +313,39 @@
       "cqlOrCurrentMergedGraphAccepted": false,
       "hosted": false,
       "localOutputCreated": false
+    },
+    "walletDashboard": {
+      "date": "2026-11-28",
+      "run": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46171578956",
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "cf5150e9807cf39d03a6119db5cf6f2ebde2f6bf",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "artifact": {
+        "id": 15274360401,
+        "bytes": 6177,
+        "sha256": "dfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c"
+      },
+      "checks": [
+        "Real missing-avatar wallet read remains an error with legacy test-data flag enabled",
+        "Actual UI native Solana wallet creation and persisted readback",
+        "One post-create wallet summary refresh; exactly two total including initial",
+        "Delayed actual initial zero-count response cannot overwrite new count one",
+        "Normal popup close"
+      ],
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "sharedAtlasOperations": 0,
+      "hosted": false,
+      "allWalletProvidersAccepted": false,
+      "localOutputCreated": false
     }
   },
   "hyperdrive": {
@@ -331,6 +365,13 @@
       "core": "18dad5ae096288129097a29352de4e010e335c4e",
       "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
+    },
+    {
+      "item": "OPORTAL API Health actual isolated response/manual refresh/poll close",
+      "branch": "work/gpt-oportal-health-breadth",
+      "source": "e85a48a650579aa66acf47abedfa49d8da23f20b",
+      "run": 46172571598,
+      "status": "New representative journey pending; no external or shared-backend probes"
     }
   ],
   "ownerActions": {
@@ -381,12 +422,12 @@
   },
   "completedPendingIntegration": [
     {
-      "item": "Verified populated-record test controls and central docs",
-      "branch": "work/gpt-oportal-record-breadth",
-      "source": "13d07f22140c1518bb9b8475da733328de2f8cfb",
-      "portalDev": "040f5b24eae017135257618699617ed18ff8f0a4",
-      "status": "Frontend shipped; Root next batch at least30minutes after17:04UTC wallet push"
+      "item": "Qualified native wallet read-error API and combined record/dashboard controls",
+      "branch": "work/gpt-oportal-wallet-dashboard-integration",
+      "source": "dcdeabb7ce7a0f1db7575623fbd8edb621508179",
+      "portalDev": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "status": "Frontend shipped; API/control batch held for normal at-least30minute Development cadence after17:38UTC record push"
     }
   ],
-  "asOfUtc": "2026-11-28T17:17:49.520Z"
+  "asOfUtc": "2026-11-28T17:48:17.078Z"
 }

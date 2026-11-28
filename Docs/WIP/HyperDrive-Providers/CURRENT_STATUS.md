@@ -2,7 +2,13 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
-## Latest accepted populated-record continuation — 28 November
+## Latest wallet/dashboard continuation — 28 November
+
+Accepted new representative browser cohort15/15, not whole-portal completion. Native46171578956passed1/1: actual native wallet creation, one summary refresh, delayed real initial0response cannot overwrite newer1, two total requests, normal close. Missing-avatar native wallet read remains a real error even with the legacy test-data flag enabled. Sourcebf5dd313/image91b7c3c0/portalcf5150e9; portal devd81b1cf7delivers frontend. Qualified API/controllers/combined controlsdcdeabb7wait for normal Development cadence; current root72da6789contains accepted record controls and preserved Coreeba/manifest. No premature live-API claim.
+
+Artifact15274360401(6177B/SHAdfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c) inspected in RAM: all5Startup cleanup flags true, APIexit0/package container absent. API Health is next unaccepted screen in46172571598; no new acceptance yet. Required portal e2e46172016710/mobile46172016769are running. Previous mobile46169104240passed2/2and both owned cleanup steps. Shared Atlas operations0;535/543and shipping DNA/worker settings untouched.
+
+## Accepted populated-record continuation — 28 November
 
 Portal dev040f5b24integrates the verified OAPP stable-identity handoff. Native46168017544passed2/2: populated Smart Brick browser/detail/local name filter/close; real Holon search and a real later metadata OAPP version whose stored ID differs from STARNET identity, then correct search-to-launcher detail/close. Accepted new cohort14/14; inventory45/45is not whole-portal completion. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd reused; current whole-graph/hosted acceptance separate.
 
