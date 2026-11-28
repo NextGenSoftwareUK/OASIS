@@ -457,10 +457,13 @@
       "item": "Populated Eggs and native hatch capability/read-error integrity",
       "branch": "work/gpt-oportal-eggs-breadth",
       "source": "effff10fcdd58397424749ebfbe856202ede232e",
-      "controls": "9675d342bc3ba822c3b1164a1a86266f47a38ec4",
+      "controls": "bc193c9c2de20fdb067df23fd8571d90fd686929",
       "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
       "imageBuild": 46173645391,
-      "status": "Source implemented; full image build/native browser qualification pending. No acceptance credit."
+      "status": "First46174649594stopped at fixture compile(internal reader); corrected to public GetAllSettingsAsync. All5failed-run cleanup flags true. Retry running; no native acceptance credit.",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "imageBuildPassed": true,
+      "run": 46174982431
     }
   ],
   "ownerActions": {
@@ -509,13 +512,14 @@
       }
     }
   },
-  "completedPendingIntegration": [
-    {
-      "item": "Qualified wallet native read-error controller and combined wallet/record/API Health test controls",
-      "branch": "work/gpt-oportal-wallet-dashboard-integration",
-      "portalDev": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
-      "status": "Pending at-least30minute cadence after peer Development e3f949b3 at17:45:45UTC. Preserve Corec6bf8c48 and paired manifest."
-    }
-  ],
-  "asOfUtc": "2026-11-28T18:05:40.451Z"
+  "completedPendingIntegration": [],
+  "asOfUtc": "2026-11-28T18:14:46.489Z",
+  "sourceIntegration": {
+    "peerParent": "e3f949b34951b73a2b1a8d05348f3be0879506dd",
+    "core": "c6bf8c487cc1e238b85d9bd4eada694d581aafb7",
+    "qualifiedWalletControllerSource": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+    "walletCoreBlobsUnchangedAcrossPeerMerge": true,
+    "manifestSevenDockerfilesValidated": true,
+    "scope": "Qualified wallet read-error controller and record/dashboard/API Health controls delivered by this Development source batch; hosted/loaded-settings acceptance pending."
+  }
 }
