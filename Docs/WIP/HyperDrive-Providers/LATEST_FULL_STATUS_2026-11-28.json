@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 18,
-      "total": 18,
+      "done": 20,
+      "total": 20,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -84,7 +84,9 @@
         "walletDashboard": 46171578956,
         "apiHealth": 46173120072,
         "populatedEggs": 46176813187,
-        "competition": 46177145208
+        "competition": 46177145208,
+        "durableEggTabs": 46180224492,
+        "signup": 46181100074
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -509,6 +511,74 @@
       "hosted": false,
       "currentWholeGraphAccepted": false,
       "localOutputCreated": false
+    },
+    "durableEggTabs": {
+      "date": "2026-11-28",
+      "run": 46180224492,
+      "done": 1,
+      "total": 1,
+      "source": "46f69418704a74a5c5212fca5277a9b9b5caeb5c",
+      "core": "17a22e33cd7bc76cc6d27d65b449a3cd16be27db",
+      "image": "sha256:6491bd5701b21e058d25941d0e170c0c6a05a0d5156ddb745c2db1186f008aad",
+      "portal": "5309f282259f4a56938637666b331ad82102aa37",
+      "checks": [
+        "Native public writers persist owner-scoped quests and leaderboard through real Holon settings",
+        "Fresh native manager reads persisted active quest and stored score",
+        "Actual UI/API returns one active quest, excludes stored inactive quest, shows persisted progress",
+        "Actual leaderboard API/UI matches real owner identity, stored rank one and score75",
+        "Normal close"
+      ],
+      "artifact": {
+        "id": 15277456076,
+        "bytes": 6064,
+        "sha256": "be0a3d3829b246307bca35939534a01016b2679fbfbb88172a1b605e108cc0f5"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "hosted": false,
+      "questRewardIssuanceOrGameCallbacksAccepted": false,
+      "sharedAtlasOperations": 0,
+      "localOutputCreated": false
+    },
+    "signupVerification": {
+      "date": "2026-11-28",
+      "run": 46181100074,
+      "done": 1,
+      "total": 1,
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "portal": "20b68d54e776fe25912e1e86196165dbb663b1ed",
+      "checks": [
+        "Actual guest Beam In to Sign Up navigation and visible consent label",
+        "Exactly one actual UI registration and successful visible feedback",
+        "Real token read only from owned native Mongo in memory",
+        "Standard backend verification path and explicit true acknowledgement",
+        "Portal-home return and first password login to same persisted avatar identity"
+      ],
+      "artifact": {
+        "id": 15277249194,
+        "bytes": 5989,
+        "sha256": "ef8baaa0238c45d1358101ee044fb188719e6575e60fb7f822a8967770edc4ec"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "emailDelivery": false,
+      "founderActivation": false,
+      "hosted": false,
+      "precreatedSignupAvatar": false,
+      "localOutputCreated": false
     }
   },
   "hyperdrive": {
@@ -528,10 +598,6 @@
       "core": "18dad5ae096288129097a29352de4e010e335c4e",
       "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
-    },
-    {
-      "item": "Egg quest and leaderboard durable persistence",
-      "status": "Engineering gap identified: read paths use process-only dictionaries. No full Eggs surface acceptance; separate implementation/qualification required."
     }
   ],
   "ownerActions": {
@@ -581,14 +647,26 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T18:49:19.735Z",
+  "asOfUtc": "2026-11-28T19:45:18.995Z",
   "sourceIntegration": {
-    "preservedPeer": "238e10c91f23232f98729f5849b35f62d8608077",
-    "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
-    "portalDev": "5309f282259f4a56938637666b331ad82102aa37",
-    "qualifiedCombinedControls": "d06fb34c93fe56445fa7ead28465f33ba7f3b39a",
-    "status": "This Development batch delivers qualified native egg capability/read errors plus combined accepted Competition controls/docs. Frozen proof scopes retained; current hosted/loaded-state acceptance pending.",
-    "deliveredRoot": "63c5137c3e679d6dce23042f4a5c60fba2bc715c",
-    "deliveredAtUtc": "2026-11-28T18:50:38Z"
+    "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
+    "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
+    "core": "2c9547f6b8c33e91ab326ed802ef36ada48a5c82",
+    "qualifiedEggCore": "17a22e33cd7bc76cc6d27d65b449a3cd16be27db",
+    "eggManagerBlobMatchesNativeProof": true,
+    "compiler": {
+      "run": 46182239328,
+      "source": "1001a96e9d7746e01a468a7a073729aaf792f1a8",
+      "artifact": 15278475545,
+      "bytes": 376,
+      "sha256": "7dbfb490ea7393da6d864a3f3ea30ee4eb47ab413d5f3274b8a377e373f742cb",
+      "backendCalls": 0,
+      "passed": true,
+      "ownedOutputsAndCacheRemoved": true
+    },
+    "portalDev": "1ba3b45b4a31b03baa9152ede0a7b4a5f620019e",
+    "status": "This batch delivers the verified Core merge and accepted signup/durable-tab controls/docs; frozen/native/hosted boundaries remain explicit.",
+    "deliveredRoot": "1bfc6888a4ee4232dad4f5b81c6c7f8c80cbd7b2",
+    "deliveredAtUtc": "2026-11-28T19:46:29Z"
   }
 }
