@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — verified Aura/evidence integration
+
+This scoped batch follows Development717f7fcc and preserves its current COSMIC/Coreb85c6c9c graph. Aura shipping wrapper and native runner/test source match accepted76589b62/CI46202018213; no canonical Neo4j/CQL source change. Original manifest/7Dockerfile/gitlink validation and original pin-sync check passed; six new native evidence hashes match registry entries,95native reports total. No old backend suite replay. Baseline127/163, registry95/127, retained reconciliation38/70(32missing), OPORTAL23/23selected new flows; broader/hosted/global gates remain separate.
+
 ## 28 November — Aura constructor native52/52 accepted; five old receipts recovered
 
 CI46202018213 passes26sync+26asyncplus2provider-key modes on official Neo4j5.26.12 through actual changed Aura constructor/canonical driver. Independent Driver/HTTP checks require zero application/version/unknown data nodes and relationships and exactly the validated required migration admission marker. All5owned container/volume/image/fixture/build/cache cleanup conditions true; artifact15286251448(2724B/SHA6f1263d0b1a6149f7ca1e8a80cede335c170bc3e68643deaa06de0e25b9a8884) inspected only in RAM. Canonical Neo4j/CQL source untouched; false codegen removed, duplicate3471-line implementation/old drivers retired and package ID corrected. Same canonical Neo4j identity, not another HyperDrive provider. Hosted Aura/TLS/old setter/data and broader interfaces remain separate.
