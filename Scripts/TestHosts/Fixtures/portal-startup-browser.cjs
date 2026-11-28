@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
@@ -17,7 +17,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -634,6 +634,31 @@ async function main(){
      }
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
+   }
+   await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
+    stage='Health actual endpoint rendering';
+    const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health'&&new URL(r.url()).hostname==='api.web4.oasisomniverse.one');
+    await page.evaluate(()=>window.openProviderHealthModal());
+    const response=await first;assert.equal(response.status(),200);assert.equal((await response.json()).status,'healthy');
+    await page.waitForFunction(()=>document.getElementById('ph-last-checked').textContent.startsWith('Last:'));
+    assert.equal(await page.locator('#ph-grid .ph-card').count(),7);
+    assert.match(await page.locator('#ph-card-0 .ph-badge').textContent(),/^Healthy/);
+    assert.match(await page.locator('#ph-card-0 .ph-card-latency').textContent(),/^\d+ ms$/);
+    assert.equal(await page.locator('#ph-card-1 .ph-badge').textContent(),'Unavailable');
+    assert.equal(await page.locator('#ph-card-2 .ph-badge').textContent(),'Unavailable');
+    assert.equal(await page.locator('#ph-grid .ph-card--unsupported').count(),4);
+    stage='Health bounded manual refresh';
+    const again=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health'&&new URL(r.url()).hostname==='api.web4.oasisomniverse.one');
+    await page.locator('#ph-check-btn').click();assert.equal((await again).status(),200);
+    await page.waitForFunction(()=>!document.getElementById('ph-check-btn').disabled);
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
+    stage='Health explicit poll and close';
+    await page.locator('#ph-poll-btn').click();assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Stop auto-poll'));
+   });
+   if(popupGroup==='provider-health'){
+    assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Auto-poll (30s)'));
+    assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Record populated browser';
