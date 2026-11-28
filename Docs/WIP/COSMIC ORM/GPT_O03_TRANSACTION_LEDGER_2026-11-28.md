@@ -354,3 +354,6 @@ Development790cce15/Core7e7b82a6 published22:02:08UTC; runtime byte-identical to
 
 ### 2026-11-28 — canonical parent fixture semantic correction before acceptance
 Independent review identified canonical save policy: empty ParentHolonId defaults to CreatedByAvatarId. A null LoadParent result alone is not an empty-FK roundtrip. Added native stored-parent assertion equals actor after clear; renamed evidence to canonicalParentClearDefaultsToActor,9timings per store. Preserve existing save policy; no data or provider behavior change. Superseded54471131 not accepted.
+
+### 2026-11-28 22:24 UTC — canonical XML parent accepted3/3
+9ca4c1a1/Cored96a9eeb passed46195521848(native12;91sessiongroups),46195521794(20compiler15native),46195521791(24XMLnative2controls). All58entries/actualWEB4/exactcleanup inspected. Canonical parent journey7groups9timings2IDs2ackops/store verifies explicit association declaration, real owned binding, inverse tracking, private parent not visible through public child, and persisted creator-avatar default after clear. Receipt M04_XML_PARENT_ASSOCIATION_NATIVE_ACCEPTANCE_2026-11-28.json. FullM04 staysopen; main149/168. M17 run46195901265 pending; M20 claimed native per-type design. Next normal own Development>=22:32:09UTC. No Atlas/local builds/newowneractions.

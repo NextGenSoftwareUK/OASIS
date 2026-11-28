@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated 28 November 2026 22:18 UTC; gpt-cosmic; work/gpt-q50. Main **149/168**, extension **4/13**. Eight full rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03. M04 and M17 remain open.
+Updated 28 November 2026 22:24 UTC; gpt-cosmic; work/gpt-q50. Main **149/168**, extension **4/13**. Eight full rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03. M04 and M17 remain open.
 
 ## Development
 
@@ -10,7 +10,7 @@ Updated 28 November 2026 22:18 UTC; gpt-cosmic; work/gpt-q50. Main **149/168**, 
 
 M04 standalone required owned XML secondary fragments accepted697f03da/Core94ae9d34 in46194248915/46194248926/46194248891:21XMLnative2controls,55entries/WEB4/cleanup inspected. Fragment journey7groups8timings2IDs3ackops/store. Receipt M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json; feature-only.
 
-Canonical XML parent association source9ca4c1a1/Cored96a9eeb qualifies46195521848/46195521794/46195521791. Reuses existing authorized parent/inverse loaders and native parent binding. Corrected fixture verifies clearing follows canonical avatar-parent default; it does not imply empty-FK persistence.7groups9timings2IDs2ackops/store; XML26cases=24native2controls. Superseded54471131 gates46195442850/46195442840/46195442852 cancelled; all6ownedMongo stop/absence checks succeeded. Arbitrary typed XML associations and remaining full XML contract remain open.
+Canonical XML parent association source9ca4c1a1/Cored96a9eeb passed46195521848/46195521794/46195521791; all58entries/WEB4/cleanup inspected. Receipt M04_XML_PARENT_ASSOCIATION_NATIVE_ACCEPTANCE_2026-11-28.json; feature-only. Reuses existing authorized parent/inverse loaders and native parent binding. Corrected fixture verifies clearing follows canonical avatar-parent default; it does not imply empty-FK persistence.7groups9timings2IDs2ackops/store; XML26cases=24native2controls. Superseded54471131 gates46195442850/46195442840/46195442852 cancelled; all6ownedMongo stop/absence checks succeeded. Arbitrary typed XML associations and remaining full XML contract remain open. M20 native type-fragment inheritance is claimed; native fragment query lowering before predicates/windows is required, and current refusal remains in place.
 
 M17 current-graph cohort b8addbdf/Cored96a9eeb qualifies46195901265. Reuses existing backing-field/private-setter/constructor-only fixtures unchanged:9native cases, actualWEB4 and exactcleanup. Retain earlier accepted constructors/components; no new scalar matrix. Readonly-field mutation/all access-mode combinations and legacy Holon new() constraints remain explicit limitations. No full M17 credit pending inspection.
 
