@@ -72,7 +72,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             CancellationToken cancellationToken=default) where T:IHolon
         {
             if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access)
-                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                ||limits==null||!plan.IsScalarTerminal&&limits.MaximumResults>options.MaximumRows)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held selected composition changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCompositionReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
@@ -82,7 +82,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             CancellationToken cancellationToken=default) where T:IHolon
         {
             if(plan?.Query?.Projection?.Source?.ReadAccess==null||!plan.Query.Projection.Source.ReadAccess.SamePolicy(Access)
-                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                ||limits==null)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held selected All changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteProjectedAllReadAsync(plan,limits,cancellation.Token,false,this).ConfigureAwait(false);
@@ -97,7 +97,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
         {
             if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access)
                 ||plan.EntitySource?.Source?.Query?.ReadAccess==null||!plan.EntitySource.Source.Query.ReadAccess.SamePolicy(Access)
-                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                ||limits==null||!plan.IsScalarTerminal&&limits.MaximumResults>options.MaximumRows)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity-selected composition changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteEntityCompositionReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
@@ -108,7 +108,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
         {
             if(plan?.Query?.Projection?.Source?.ReadAccess==null||!plan.Query.Projection.Source.ReadAccess.SamePolicy(Access)
                 ||plan.EntitySource?.Source?.Query?.ReadAccess==null||!plan.EntitySource.Source.Query.ReadAccess.SamePolicy(Access)
-                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                ||limits==null)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity-selected All changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteProjectedAllReadAsync(plan,limits,cancellation.Token,true,this).ConfigureAwait(false);

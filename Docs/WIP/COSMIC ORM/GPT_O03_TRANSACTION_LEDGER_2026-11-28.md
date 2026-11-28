@@ -165,3 +165,7 @@ Root e3f949b3/Corec6bf8c48 published after exactdf6eec93 native46171225889(12) +
 ### 2026-11-28 — late set-selected composition (qualification pending)
 - Existing held native command owners enroll selected filtering/order/window after identity-set operations. MongoDB/Neo4j use their existing selected continuation with the captured owner; SQLite uses its enlisted repository. Both selection and anchor read policies checked; ordinary admission/proof bounds retained.
 - Same journey adds one representative union/select/filter/order/window result,30proof groups/39timings per store;2cleanup IDs/2committed writes unchanged. Python runner syntax valid; exact native/paired/WEB4 gates pending. Main148/168 extension4/13; O03open. No local runtime/build/download/database setup.
+
+
+### 2026-11-28 — selected scalar proof/result bounds correction
+Native46171994031 compiled and passed selected pipeline rows on all three stores, then rejected selected Count because the new held guard compared the scalar executor proof reservation with the transaction returned-row budget. Corrected the capability boundary: scalar terminals retain planner input/stage/proof admission; their single published value is bounded by the existing common transaction kernel. Row-producing composition still checks transaction result capacity. Projected All likewise preserves proof limits independently of one Boolean result. No input/proof limit raised. Known-invalid successor held runs cancelled to avoid wasted CI; paired46171993995 passed. FullO03 remains open148/168.
