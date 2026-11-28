@@ -9319,3 +9319,9 @@ All52 final outcome artifact entries inspected in RAM; buffers released. Compact
 
 ### 2026-11-28 23:08UTC — gpt-cosmic150/168 and qualified batch
 All70 current graph artifact entries inspected in RAM; ZIP/log buffers released. Compact M17/materialization/currentgraph/XML receipts retained. CI ownedMongo stop/absence confirmed after failed/cancelled diagnostics. No local build/runtime/env/database/worktree/downloaded artifacts; no Atlas/PIPER/queue535/543 changes. Owned alternate index removed; no blocked owned disposable path. Lastfree31.38GiB; no reclaimed-space claim. Pending committed M20 sources retained; no native credit0/3. Developmentff89f138/Coreb85published23:00:04UTC, exactdeploymentbuilding.
+
+### 2026-11-28 23:44 UTC — inheritance model evidence and retained source patches
+Artifact15285293087(9453bytes/12entries) inspected entirely in RAM, buffer released; compact model-only receipt retained. No local build/database/runtime/env/worktree/download output. Retain LocalState/COSMIC/GptM20MongoRendererPatch.json and GptM20MongoFragmentIdPatch.json as small owned source patches until integrated, then remove those exact files. They are not disposable test outputs. Scoped index removed by snapshot helper. No owned blocked disposable outputs or Atlas/PIPER operations. Last measured free31.38GiB; no reclaimed-space claim.
+
+### 2026-11-28 — native source patch inventory
+Retain small owned source handoffs LocalState/COSMIC/GptM20MongoSourcePatch.json, GptM20MongoSourceBudgetPatch.json, GptM20MongoOwnerPatch.json and GptM20NeoRendererPatch.json alongside earlier renderer/identity patches until fully integrated and recovery pointers updated. Source changes are committed scoped Git objects, not local build outputs. No new environment/runtime/database/worktree or disk CI artifact. Alternate index removed after snapshots; no owned disposable output blocked from cleanup.

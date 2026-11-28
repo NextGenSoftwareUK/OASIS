@@ -1,6 +1,6 @@
 # M20 native type-fragment inheritance — implementation decision
 
-2026-11-28 gpt-cosmic, claims1119f2d6, work/gpt-q50. Main149/168 extension4/13. Proposed implementation; **not built or credited**. Released design-only claim resumed without requiring an owner decision.
+2026-11-28 gpt-cosmic, claims1119f2d6, work/gpt-q50. Main150/168 extension4/13. Proposed implementation; **not built or credited**. Released design-only claim resumed without requiring an owner decision.
 
 ## Native invariant
 
@@ -15,7 +15,7 @@ A model-bound fragment field must remain distinguishable from root metadata. Its
 - SQLite: shared protected source relation/correlated operand plus same-transaction integrity proof, extending ValidateEntityCompositionAsync patterns across row/scalar/group/projection/set builders.
 - Neo4j: protected optional match and exact native projection lookup before CompileCqlSource parent predicates, carrying fragment validity through existing protected error sentinels.
 
-Fragment identity, root-parent binding, uniqueness, current actor/tenant visibility and source budgets must be verified. Missing or inaccessible required parts return a real error, never a null value, dropped root or successful zero count. Decoder validation may validate native integrity envelopes; it must not run user predicates or joins in memory. Existing canonical SHA-derived fragment IDs require an exact identity proof; parent/name lookup alone is insufficient.
+Fragment identity, root-parent binding, uniqueness, current actor/tenant visibility and source budgets must be verified. Missing or inaccessible required parts return a real error, never a null value, dropped root or successful zero count. Decoder validation may validate native integrity envelopes; it must not run user predicates or joins in memory. Classic split IDs retain their SHA-1 algorithm. New opt-in TPT segments use a captured 32-hex key and per-nibble modular addition with an explicit zero swap, computable natively in all three stores without JavaScript/plugins or client query loops. Exact ID plus parent/name/current-read-policy proof is required; parent/name lookup alone is insufficient. No TPT data has been deployed or written; no backfill/migration is introduced.
 
 ## Representative acceptance
 
@@ -28,3 +28,12 @@ Core809a154d captures bounded immutable hierarchy segments, assembly-qualified s
 Core 5361c9835549047afe207ca397fc4a66e3501634 adds opt-in UseTablePerType, immutable inherited/root/segment aliases, guarded ownership/domain admission, model-owned fragment markers/paths, root metadata exclusion and frozen filter copies. Query/projection capabilities refuse unenrolled fragments before I/O; no shipping provider is enrolled, no managed query fallback, no M20 native credit. Native source enrichment/required-part integrity remains next.
 
 Qualification decision: one existing M17 CI cohort (3managed controls including2newmodel controls +9native existing materialization cases +actualWEB4/exactcleanup) checks changed shared model/metadata paths. Commit skips automatic broad reruns; explicitly dispatch that one cohort under queue20. Preserve accepted CQL/XML cohorts; requalify their changed native paths with the coming actual fragment translations. No local build/env/database/worktree or Atlas/PIPER calls. Model/intent source excluded from deployedff89; main150/168 extension4/13.
+
+### 2026-11-28 23:44 UTC — model controls qualified; exact identity implemented
+CI46200218454 on Root7f9a14fb/Core5361c983 passed3managed controls and9retained native materialization cases, actualWEB4 and exactcleanup; all12entries inspected in RAM. This qualifies model/admission changes only, native inheritance remains0/3. Corece9c1440 preserves fragment ownership in path comparisons; Core8d8acd78 implements native-translatable TPT identities and typed UTC fragment values without changing classic split storage. Native SDK source enrichment remains in progress, not deployed.
+
+### Native Mongo source implementation draft
+Protected native exact-ID fragment lookup and typed scalar renderers implemented; capabilities remain unenrolled. Required integration before enrollment: snapshot ownership, aggregate whole-source budgets, final carrier decoding, all scalar/group/window consumers and empty-window validation. Explicitly unsupported application/tenant filters, graph/indexed/relationship and shared/inherited access compositions are refused. No M20 native credit, no deployment. CI compile and retained materialization controls qualify this intermediate source only.
+
+### Native source ownership and whole-source proof
+Mongo source bounds10,000 root-segment work units and64MiB root+fragment payload before businessfilters/windows; protected sentinel survives empty/page/scalar execution. All applicable runtime subtype segments are validated even for basequeries. Commands require actual SDK snapshots for protected sources without requesting unrelated membership checks; held sessions remain borrowed. Final entity decoding strips carriers only after payload accounting. This source is unenrolled and awaits compile/native provider tests; no M20 credit.
