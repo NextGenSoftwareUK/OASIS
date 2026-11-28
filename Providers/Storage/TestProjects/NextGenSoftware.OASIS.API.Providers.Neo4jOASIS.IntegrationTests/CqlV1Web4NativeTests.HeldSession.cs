@@ -281,10 +281,10 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse((await Timed("session-split-held-begin",()=>splitHeld.BeginTransactionAsync(new CosmicNativeTransactionOptions(16,64)))).IsError);
         var heldProfileFirst=await Timed("session-split-held-first",()=>splitHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(heldProfileFirst.IsError,heldProfileFirst.Message+heldProfileFirst.Exception);Assert.IsFalse(heldProfileFirst.IsSaved);
-        var heldProfileQuery=splitHeld.Query<SplitProfileHolon>().Result.Where(row=>row.Id==heldProfile.Id).Result;
-        var heldProfileRead=await Timed("session-split-held-detached",()=>splitHeld.ReadAsync(heldProfileQuery,CosmicQueryTrackingMode.NoTracking));
+        var heldProfileQuery=splitHeld.Query<SplitProfileHolon>().Result.Where(row=>row.Id==heldProfile.Id).Result.Take(2).Result;
+        var heldProfileRead=await Timed("session-split-held-detached",()=>splitHeld.ReadAsync(heldProfileQuery,CosmicQueryTrackingMode.NoTracking,maximumResults:2));
         Assert.IsFalse(heldProfileRead.IsError,heldProfileRead.Message+heldProfileRead.Exception);Assert.AreEqual("split-first",heldProfileRead.Result.Single().Bio);Assert.AreEqual(31,heldProfileRead.Result.Single().Age);
-        var heldProfileTracked=await Timed("session-split-held-tracked",()=>splitHeld.ReadAsync(heldProfileQuery));
+        var heldProfileTracked=await Timed("session-split-held-tracked",()=>splitHeld.ReadAsync(heldProfileQuery,maximumResults:2));
         Assert.IsFalse(heldProfileTracked.IsError,heldProfileTracked.Message+heldProfileTracked.Exception);Assert.AreSame(heldProfile,heldProfileTracked.Result.Single());
         Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(heldProfile,authority,out _));
         heldProfile.Bio="split-second";heldProfile.Age=32;
