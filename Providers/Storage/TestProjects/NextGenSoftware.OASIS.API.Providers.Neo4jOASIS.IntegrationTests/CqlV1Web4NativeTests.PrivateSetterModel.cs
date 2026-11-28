@@ -26,6 +26,7 @@ public sealed partial class CqlV1Web4NativeTests
         var accessor=typeof(CosmicModelBuilder).Assembly.GetType("NextGenSoftware.OASIS.API.Core.Helpers.HolonPropertyAccess",throwOnError:true)!;
         var slot=accessor.GetMethod("Capture",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.Invoke(null,new object[]{property});
         var canWrite=(bool)accessor.GetProperty("CanWrite",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(slot)!;
+        Assert.IsFalse((bool)accessor.GetProperty("UsesField",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(slot)!,"A getter-only property has no explicitly declared field binding.");
         Assert.IsFalse(canWrite,"A getter-only property without an explicit mutable backing slot cannot be materialized.");
         var builder=new CosmicModelBuilder();ArgumentException? refusal=null;
         try{builder.Entity<GetterOnlyMappedHolon>().Property(row=>row.Score).HasMetadataKey("read_only_score");}
