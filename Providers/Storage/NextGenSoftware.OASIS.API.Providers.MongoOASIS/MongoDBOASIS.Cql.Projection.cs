@@ -44,7 +44,7 @@ public partial class MongoDBOASIS : ICosmicQueryEntityProjectionStorageProvider,
         CosmicProjectionPlan<T,TResult> plan,int maximumResults,int maximumPayloadBytes,CancellationToken cancellationToken,
         CosmicEntityProjectionPlan<T,TResult> entityProjection=null,
         CosmicSetProjectionPlan<T,TResult> setProjection=null,
-        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null) where T:IHolon
+        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
@@ -79,7 +79,9 @@ public partial class MongoDBOASIS : ICosmicQueryEntityProjectionStorageProvider,
                 :translator.CompileProjection(plan.Query,maximumResults);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ProjectionCqlFailure("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native projection execution.");
-            var rows = await repository.ExecuteNativeCqlProjectionAsync(command, plan.Query.Columns, maximumResults, maximumPayloadBytes, cancellationToken,selectedContinuation).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))
+                return ProjectionCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var rows = await repository.ExecuteNativeCqlProjectionAsync(command, plan.Query.Columns, maximumResults, maximumPayloadBytes, cancellationToken,selectedContinuation,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows) { IsLoaded = true };
         }
         catch (System.IO.InvalidDataException cause) { return ProjectionCqlFailure("CQL_DATA_INVALID", cause.Message, cause); }

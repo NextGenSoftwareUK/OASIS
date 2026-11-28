@@ -116,3 +116,10 @@ Public row session Core380b6bf0/Root897371cd passed native12case46165420317, act
 ### 2026-11-28 — public row accepted, selected scalar breadth
 
 Public row897371cd/Core380b6bf0 accepted46165420317(native12) plus46165420285(20compiler/15native), actual WEB4/exactcleanup;32entries inspected in RAM. Native session timing maps retained: representative flushes5–32ms, commit2–8ms (CI observations, not hosted benchmarks). Full O03 remains open. Extended the same held scalar owners to existing full native Min/Max/Sum/Average codecs; Mongo numeric/checked/extremum reducers now pass captured session/deadline into the common aggregate owner. SQLite uses its unchanged enlisted scalar repository and Neo the shared held decoder. Added representative selected asyncSum/syncMin on the private record (public journey11groups/20timings/store, unchanged2IDs/2committed writes). No new SDK installs, owner, implicit commit or browser engine. Qualification pending; main148/168.
+
+
+### 2026-11-28 — projection/group/element read breadth and peer integration
+
+Integrated peer wallet Coreeba66eba without overlap; mergedCoree04d0b45 preserves both wallet and public-session changes. Core2f7b57ee additionally permits reconstruction of an already registered constant root without trying to re-enroll it. The17:00Dev attempt was safely rejected by concurrent Core advancement; no force push or unqualified Root deployment occurred. Last ownDev remains9bde4c34 at16:30UTC.
+
+Mongo and Neo projection/group compilers and decoders now accept the captured native owner, while SQLite uses its existing enlisted repository. Mongo projection/group reducers share the same optional SDK session/deadline; Neo held branches do not commit/rollback the outer transaction. Public native journey adds a private typed projection, grouped count and tracked First terminal after pre-created root reconstruction (14groups/23timings/store,2IDs/2committed writes). CombinedCore/SDK and paired qualification pending; main148/168 and fullO03 still open for set/join/composed read and held write/model families.

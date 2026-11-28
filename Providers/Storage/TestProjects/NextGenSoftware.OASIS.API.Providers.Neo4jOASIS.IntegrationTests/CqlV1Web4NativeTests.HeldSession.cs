@@ -35,7 +35,8 @@ public sealed partial class CqlV1Web4NativeTests
         {Assert.IsFalse(context.IsCommitted);before++;return Task.FromResult(new OASISResult<bool>(true));},context=>
         {Assert.IsTrue(context.IsCommitted);after++;return Task.FromResult(new OASISResult<bool>(true));})).IsError);
         string name="session-first";
-        var precreated=session.Linq<Holon>(CosmicQueryTrackingMode.NoTracking,16).Result.Where(row=>row.Name==name).Take(2);
+        var rootQuery=session.Linq<Holon>(CosmicQueryTrackingMode.NoTracking,16).Result;
+        var precreated=rootQuery.Provider.CreateQuery<Holon>(rootQuery.Expression).Where(row=>row.Name==name).Take(2);
         var future=session.Future(precreated);Assert.IsFalse(future.IsError,future.Message);
         var entity=new Holon{Id=Guid.Empty,Name=name,IsActive=true,IsPublic=false};Assert.IsFalse(session.Add(entity).IsError);
         var began=await Timed("session-begin",()=>session.BeginTransactionAsync(new CosmicNativeTransactionOptions(64,128)));
@@ -60,6 +61,13 @@ public sealed partial class CqlV1Web4NativeTests
         var sum=await Timed("session-held-selected-sum",()=>precreated.Select(row=>row.Version).ToCosmicSumAsync());
         Assert.IsFalse(sum.IsError,sum.Message+sum.Exception);Assert.AreEqual(expectedVersion,sum.Result);
         Assert.AreEqual(expectedVersion,await Timed("session-held-selected-min",()=>Task.FromResult(precreated.Min(row=>row.Version))));
+        var selected=await Timed("session-held-projection",()=>precreated.Select(row=>new{row.Name,row.Version}).ToCosmicListAsync());
+        Assert.IsFalse(selected.IsError,selected.Message+selected.Exception);Assert.AreEqual(name,selected.Result.Single().Name);Assert.AreEqual(expectedVersion,selected.Result.Single().Version);
+        var grouped=await Timed("session-held-group",()=>precreated.GroupBy(row=>row.Name).Select(group=>new{Key=group.Key,Count=group.Count()}).ToCosmicListAsync());
+        Assert.IsFalse(grouped.IsError,grouped.Message+grouped.Exception);Assert.AreEqual(name,grouped.Result.Single().Key);Assert.AreEqual(1,grouped.Result.Single().Count);
+        var firstEntity=await Timed("session-held-first",()=>precreated.AsCosmicTracking().ToCosmicFirstAsync());
+        Assert.IsFalse(firstEntity.IsError,firstEntity.Message+firstEntity.Exception);Assert.AreSame(entity,firstEntity.Result);
+        Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out _));
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -88,7 +96,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(11,2,new Dictionary<string,bool>{["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(14,2,new Dictionary<string,bool>{["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

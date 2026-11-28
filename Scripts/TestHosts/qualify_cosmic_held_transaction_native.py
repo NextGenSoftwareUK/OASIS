@@ -24,20 +24,20 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert old['provider']==store and old['nativeProviderVerified'] and old['exactCleanupVerified']
  assert old['checks']==26 and old['successfulHolonWrites']==4 and all(old['evidence'].values())
  r=json.loads((RESULTS/(store+'-held-owned-preparation-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==11 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
+ assert r['provider']==store and r['checks']==14 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
  assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==11
  assert set(r['evidence'])=={'sharedOwnedPreparation','generatedIdentityDeferred','provisionalPublicationRefused',
   'acknowledgedTrackedPublication','writePermissionEnforced','rollbackLeavesCallerUnpublished','precreatedQueryBoundAtExecution','privateRevisionContinuation','latestCommittedPublicationPreservesLaterEdits','selectiveOriginalCallerPublication','loweredTypedSetRecipeRetained'} and all(r['evidence'].values())
  r=json.loads((RESULTS/(store+'-held-session-native.json')).read_text(encoding='utf-8-sig'))
  assert r['provider']==store and r['checks']==11 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
- assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==20
+ assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==23
  assert set(r['evidence'])=={'publicHeldSession','deferredIdentityAndRevisionAcceptance','precreatedFutureEnlists',
   'trackingResolvesOriginalWithoutAcceptance','multipleFlushesOneNativeCommit','postFlushEditsPreserved','lifecycleWaitsForCommit',
-  'autoFlushAndRollbackPreservePendingEdits','foreignWriteDenied','heldCardinalityEnlisted','heldSelectedScalarEnlisted'} and all(r['evidence'].values())
+  'autoFlushAndRollbackPreservePendingEdits','foreignWriteDenied','heldCardinalityEnlisted','heldSelectedScalarEnlisted','heldProjectionEnlisted','heldGroupingEnlisted','heldEntityElementEnlisted'} and all(r['evidence'].values())
 subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source.json').write_text(json.dumps({'source':source,'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
- 'heldNativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'heldProviderDone':3,'heldProviderTotal':3,'nativePassed':12,'ownedPreparationNativeVerified':True,'privateAuthorityReadsEnlisted':True,'provisionalKernelOnly':False,'publicSessionRowWorkflowVerified':True,'heldCardinalityNativeVerified':True,'heldSelectedScalarNativeVerified':True,
+ 'heldNativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'heldProviderDone':3,'heldProviderTotal':3,'nativePassed':12,'ownedPreparationNativeVerified':True,'privateAuthorityReadsEnlisted':True,'provisionalKernelOnly':False,'publicSessionRowWorkflowVerified':True,'heldCardinalityNativeVerified':True,'heldSelectedScalarNativeVerified':True,'heldProjectionGroupingNativeVerified':True,
  'publicSessionOwnedWriteEnlistmentComplete':False,'fullO03Complete':False,'actualWeb4Compiled':True,
  'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')

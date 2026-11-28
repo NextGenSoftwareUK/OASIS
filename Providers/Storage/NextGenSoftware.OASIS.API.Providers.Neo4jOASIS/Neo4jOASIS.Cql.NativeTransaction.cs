@@ -43,7 +43,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
@@ -87,6 +87,26 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held scalar changed its actor policy."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCqlScalarAsync(plan,cancellation.Token,this).ConfigureAwait(false);
+        }
+        CosmicProjectionCapabilities ICosmicQueryProjectionStorageProvider.ProjectionCapabilities=>CqlProjectionCapabilities;
+        public async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ExecuteCosmicProjectionAsync<T,TResult>(
+            CosmicProjectionPlan<T,TResult> plan,int maximumResults=100,
+            int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access)||maximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held projection changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteProjectionReadAsync(plan,maximumResults,maximumPayloadBytes,cancellation.Token,held:this).ConfigureAwait(false);
+        }
+        CosmicGroupedCapabilities ICosmicQueryGroupedStorageProvider.GroupedCapabilities=>CqlGroupedCapabilities;
+        public async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCosmicGroupedAsync<T,TKey,TResult>(
+            CosmicGroupedPlan<T,TKey,TResult> plan,int maximumGroups=1000,
+            int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.Grouping?.Source?.ReadAccess==null||!plan.Query.Grouping.Source.ReadAccess.SamePolicy(Access)||maximumGroups>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held grouping changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteCqlGroupedAsync(plan,maximumGroups,maximumPayloadBytes,cancellation.Token,this).ConfigureAwait(false);
         }
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {
