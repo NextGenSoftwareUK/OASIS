@@ -797,6 +797,294 @@
       "blockers": [
         "Retained original native CI43035175165 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
       ]
+    },
+    {
+      "provider": "AvalancheOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/avalancheoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "2d968c2a99908ed10d6df6ba4813a11b27b4539c1d961ecc1140cee4ea1c3c8c",
+      "blockers": [
+        "Retained CI43080136029 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BNBChainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/bnbchainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "b8807cc9e43286247895fedd4f69da68dc65a7a541ae20ac89d7c158264b61a5",
+      "blockers": [
+        "Retained CI43084066216 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "CassandraOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cassandraoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "f8f6f3aa8167af572dddcf6b1e0d64fabf1a89c1ac0568fa6d1a948813f807bd",
+      "blockers": [
+        "Retained CI43066716817 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "MemcachedOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/memcachedoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "e7fb0fc8fa93428f9cef68a02d7f404f02a6338af05cc8409978b98b18ef5929",
+      "blockers": [
+        "Retained CI43075704036 verifies26sync+26async with required logical fixture cleanup. Historical scoped baseline only; current shared dependency graph, hosted/full-interface and retained-data acceptance remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SuiOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/suioasis-ci-reconciled-2026-11-28.json",
+      "sha256": "76d12b74ff054af2eac65b4b9e9b9a3fef254a6e88afad96f2729bf3e282e07d",
+      "blockers": [
+        "Retained native CI43058209983 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "CockroachDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cockroachdboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "a4afe3b1dae34b641f21f2008a6c3f0993447ea1ab093c4da7a9819334dc721b",
+      "blockers": [
+        "Retained native CI43060207358 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "TimescaleDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/timescaledboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "185f4e5b346baf761c7d058d728fa0489584b1d3271de209c19c7d2dc1b82bbd",
+      "blockers": [
+        "Retained native CI43061942830 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "RavenDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/ravendboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "cd725c6bdf4d70061673b6dd67ae622923799847e19b9a020b9f74d967049842",
+      "blockers": [
+        "Retained native CI43071621377 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "TONOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/tonoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "464aace97604852cc6df774515dfb6a58a6152eb53523dfb3a38585c352ee57f",
+      "blockers": [
+        "Retained native CI45569556743 verifies26sync+26async and required logical fixture cleanup. Historical scoped proof only; current shared graph/hosted/full-interface/retained-data acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FaunaOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/faunaoasis-native-2026-11-28.json",
+      "sha256": "40491248adc69df7e3248acde06aefe2ceb2c3da9db5dafd15e54bd076c13dab",
+      "blockers": [
+        "Native CI46195023225 passes26sync+26async with independent zero native counts and exact owned runtime cleanup. Hosted/retained-data/full-interface/global-routing acceptance remains separate."
+      ]
+    },
+    {
+      "provider": "OptimismOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/optimismoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "f8a97ce98dbb3317554adc001067604997765641b5cd7b3f500e57a7cc2ff0ac",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; OptimismOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BaseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/baseoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "ae5b888ecdb74c3992cb5b83dd3b2bc8e66418aa49410f3d1ec1c271979009e5",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BaseOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "LineaOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/lineaoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "81df528e0450111963f77c1ac0727d48f3ad0013c4780b030dd131437f8e1e33",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; LineaOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ScrollOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/scrolloasis-ci-reconciled-2026-11-28.json",
+      "sha256": "b9ecc13edb1f45f53def31c307f654e7bbefede3a17586af2d00d5f613e7022c",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; ScrollOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ZkSyncOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/zksyncoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "5b5955b272919e047690b489361ead0cf09a2a4a8151f14daf7260b8ebdcd48f",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; zkSyncOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "AbstractOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/abstractoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "7290d1ddfc54851c4da8d34b374773d29ad7e4f6829feb0ec679b2a557f374e6",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; AbstractOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BerachainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/berachainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "37e92a909c9a5abbf14886ab5c76d97d013b7cacbc700508c96480237ad72966",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BerachainOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FantomOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fantomoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "82f85e36f25fed47a564f2dbea840ce308095baba789ba7ac2607ae4d555e78d",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; FantomOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "MonadOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/monadoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "6f5bcd45b3ddd81fbcd9c6afe167dc9f062993ff1c680b09f186b6421e7c1e84",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; MonadOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "RootstockOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/rootstockoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "753b09182e9c61cf1c30f0a871ca2d6b3e137d4bffbb8668a3ffeb956174b352",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; RootstockOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SeiOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/seioasis-ci-reconciled-2026-11-28.json",
+      "sha256": "0f3fbb2e791b857460b7d0ffd29f9382d87449871b03e80eb84895c770181ec5",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; SeiOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FhenixOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fhenixoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "db8bf02baf0ccb84e3e236f4794259d4d0c23e2747ec70670ff9e6aaa713c41f",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; FhenixOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BasechainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/basechainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "58368a430883055b855946cd60c90ecb2bcbfa5f7212e7386ab0a66699ca50bc",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BasechainOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FlyIOOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/flyiooasis-native-2026-11-28.json",
+      "sha256": "4f22528c1ad8c9d9e60fbee0a0ce6f9362e8e2697abd9bb8f9dccb474352b17e",
+      "blockers": [
+        "CI46196363775 passes26sync+26async plus real delegated provider-key identity/round trips, native empty-table readback and exact owned runtime cleanup. Hosted Fly account/TLS/network/PgBouncer/full-interface/global-routing gates remain separate."
+      ]
     }
   ],
   "providerBlockers": {
@@ -904,7 +1192,7 @@
       "Thin PostgreSqlFamilyProviderBase adapter with existing Npgsql9.0.3;10 controlled cases pass,4 regressions red before fix. Correct pooler hostname/port behavior and verified TLS on known single Neon hosts. Hosted native suite, schema compatibility and full interfaces remain open."
     ],
     "FaunaOASIS": [
-      "Default db.fauna.com DNS host-not-found observed28October; no configured FAUNA env names or cached task runtime. Official self-hosted source exists; releases API0. Native access/runtime, shared-suite run and full interfaces remain open; no clone/install or hosted query attempted."
+      "Official local Fauna6.6.0 native core-storage-v2 accepted52/52 in CI46195023225. Hosted endpoint/credentials/TLS, retained-data migration from old plain JSON, other interfaces and global HyperDrive gates remain open."
     ],
     "DuckDBOASIS": [
       "Native core-storage-v2 52/52 plus6 native control cases; native per-key CAS, independent zero-row checks, original soft-delete default and legacy-file refusal verified. Old failures preserved; no automatic legacy three-table migration. All-interface, version/concurrency stress, MotherDuck/cloud and HyperDrive routing remain separate gates."
@@ -980,6 +1268,9 @@
     ],
     "GarnetOASIS": [
       "CI46122538895 passed26sync+26async with zero skips on official Garnet2.2.5, native DBSIZE0 and owned container/volume/fixture cleanup. Hosted durability/restart and all-interface acceptance remain separate."
+    ],
+    "FlyIOOASIS": [
+      "Local native PostgreSQL adapter accepted52/52plus2provider-key modes in CI46196363775. Actual Fly Managed Postgres account/private network/TLS/PgBouncer/managed-service lifecycle and broader interfaces remain separate."
     ]
   },
   "suites": [

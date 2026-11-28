@@ -2,7 +2,7 @@
   "date": "2026-11-28",
   "status": "in-progress-not-whole-portal-or-hyperdrive-certified",
   "source": {
-    "portalDev": "040f5b24eae017135257618699617ed18ff8f0a4",
+    "portalDev": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
     "portalDocsMain": "1cb2ad01d7ec1a987deeaf9e2497c8a8d1c88b2d",
     "corePinned": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
     "runningCurrentDeploymentsVerified": false,
@@ -14,12 +14,12 @@
       "scope": "One static HTML request; no browser execution/sign-in/backend request"
     },
     "deploymentMetadata": {
-      "oasisRevision": "5d5914c8f0d8f8c6b070eb1d09b722a3a7a403fa",
+      "oasisRevision": "71bd868c76286df9ced693e5f987a7ea9a6840a2",
       "done": 7,
       "total": 7,
       "status": "success",
-      "observedAtUtc": "2026-11-28T16:21:13.781Z",
-      "scope": "GitHub Railway metadata only; no hosted/backend or loaded-setting certification"
+      "observedAtUtc": "2026-11-28T21:52:58.326Z",
+      "scope": "Named-revision GitHub deployment statuses only; no hosted backend/loaded-setting or later-peer revision certification"
     },
     "observationScope": "Shared branch observed immediately before this verified scoped batch; the Git revision containing this report defines merged source. Exact native source receipts remain frozen; current merged graph and hosted acceptance are separate.",
     "qualifiedMapApi": "e60162c2aa1f94298a7cac0d1f8fcedd663df15f",
@@ -52,22 +52,39 @@
     "nonStorageProjectRows": 75,
     "storageAndSpecializedProjectRows": 163,
     "nativeBaselineRows": {
-      "done": 123,
+      "done": 125,
       "total": 163
     },
-    "rowsWithoutNativeBaseline": 40,
-    "limits": "Historical accepted baseline and project inventory include legacy/obsolete/specialized rows. Not123current-hosted/all-interface certifications or40eligible missing backend implementations.",
+    "rowsWithoutNativeBaseline": 38,
+    "limits": "Historical scoped native baselines within238tracked projects:125/163storage/specialized rows,75non-storage. Not125hosted/all-interface certifications; remaining38rows include specialized/obsolete/account-gated cases.",
     "retainedNativeRegistry": {
-      "asOfUtc": "2026-11-28T20:55:01.431Z",
-      "documentedNativeBaseline": 123,
-      "hashBoundNativeReports": 64,
-      "missingNativeRegistryEntries": 59,
-      "reconciledThisBatch": 6,
-      "reconciledTotal": 11,
+      "asOfUtc": "2026-11-28T22:24:40.254Z",
+      "documentedNativeBaseline": 125,
+      "hashBoundNativeReports": 88,
+      "missingNativeRegistryEntries": 37,
+      "reconciledThisBatch": 13,
+      "reconciledTotal": 33,
       "reconciledTarget": 70,
       "backendReruns": 0,
       "newProviderCredit": 0,
       "currentSharedGraphAccepted": false
+    },
+    "faunaNative": {
+      "done": 52,
+      "total": 52,
+      "source": "8c8612da31e154d7a088d0ece80a7557054a246d",
+      "run": 46195023225,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "flyioNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "bc170cb6941995c364d84acf73d40c8bfbf6e3c4",
+      "run": 46196363775,
+      "cleanupVerified": true,
+      "hostedAccepted": false
     }
   },
   "portal": {
@@ -622,6 +639,14 @@
         "nativeTransportAcceptance": false,
         "hostedAcceptance": false
       }
+    },
+    "latestDeploymentReadback": {
+      "source": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
+      "deploymentCheck": "success",
+      "assetUrl": "https://dev.oportal.oasisomniverse.one/assets/js/celestial-map-modal.js?v=b884ac730394",
+      "assetSha256": "b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233",
+      "assetVerifiedPreviously": true,
+      "publicSuiteRerun": false
     }
   },
   "hyperdrive": {
@@ -700,7 +725,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T19:45:18.995Z",
+  "asOfUtc": "2026-11-28T22:24:40.254Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
@@ -744,13 +769,5 @@
       "hostedAcceptance": false
     },
     "scope": "Qualified celestial persistence/controller source and activity/celestial browser controls, plus11retained native registry receipts. This source batch preserves peer CQL. Running deployment and current hosted/native whole-graph acceptance remain separate."
-  },
-  "documentationPublication": {
-    "developmentSource": "71bd868c76286df9ced693e5f987a7ea9a6840a2",
-    "documentationOnly": true,
-    "backendPromoted": false,
-    "portalCodePromoted": false,
-    "productionAcceptance": false,
-    "masterRegistryNativeReports": 64
   }
 }

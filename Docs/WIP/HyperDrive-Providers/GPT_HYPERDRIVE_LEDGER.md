@@ -237,11 +237,14 @@ Selected new accepted cohort12/12; inventory45/45is not screen completion, provi
 
 Documentation publication tool timed out after the earlier Development status push completed; remote refs were verified before resuming only the uncompleted docs-only master publication14ab83ee. No duplicate Development push, forced ref update or local temp index retained.
 
-### 2026-11-28 — populated record browser and stable search handoff accepted
 
-Portaldev040f5b24delivers source50807ab6; native46168017544passed2/2 populated Smart Brick detail/filter and Holon/published OAPP search-to-launcher stable ID/detail/close. A real second metadata publication produces distinct stored/stable identities; first intentionally retains its ID. No synthetic data rewrite, real money or old-suite replay. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd retained, not new current-graph/hosted/CQL acceptance. New accepted cohort14/14; baseline123/163within238unchanged.
+### 2026-11-28 — populated records qualified; next wallet/dashboard slice isolated
 
-Artifact15273065090(3395B/SHA2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78) read in RAM: all5Startup cleanup flags true and API/WEB5exit0. Compiler ignored/publish/browser/cache/TLS outputs removed. Receipts now moved outside disposable source trees before cleanup. First record attempt had no archive after old cleanup order; no false receipt claim. No local install/env/build/database/results, protected queue/shipping DNA/worker changes or owner actions. Root controls/docs13d07f22await next allowed integration batch; portal frontend already delivered.
+Accepted cohort14/14; record CI46168017544passed2/2 with actual native records, second metadata publication/stable identity, independent real API reads, and all5Startup cleanup flags true. Compact artifact15273065090(3395B) inspected in RAM; no laptop output or shared Atlas calls. Record controls integrated as scoped files only; current Core gitlink and Railway manifest preserved. Portal dev040f5b24already carries the qualified UI fix.
+
+Root da6c26a8 has7/7successful Railway GitHub statuses; metadata only, no hosted backend/loaded-DNA acceptance. Portal mobile46169104240 passed Android/iOS compilation2/2 and both owned cleanup steps; no device/store acceptance.
+
+New wallet/dashboard and native read-error source remains on work/gpt-oportal-wallet-dashboard, pending isolated46171578956. No acceptance credit or deployment for this unqualified change. Shared Atlas operations0, protected535/543untouched, no source/deployed DNA or worker setting changes. No new owner actions, local environments/downloads/build outputs or provider reruns.
 
 
 ### 2026-11-28 — wallet/dashboard accepted, frontend delivered
@@ -272,13 +275,6 @@ Egg image46173645391completed successfully: sourceeffff10f/Core6185a531/imageb05
 This scoped batch contains only qualified wallet read-error controller and accepted record/dashboard/API Health controls/evidence. Original seven-Dockerfile manifest validator passed against candidate Git objects; Corec6bf8c48and manifest retained from peer e3f949b3, accepted native-wallet3Corefile blobs unchanged. Runtime/loaded settings not yet accepted for this new combined graph. Representative browser cohort16/16, provider123/163unchanged.
 
 Egg source remains separate/unaccepted: image46173645391passed, first46174649594stopped at fixture compilation of an internal reader. Corrected fixture uses existing public GetAllSettingsAsync; retry46174982431running. Failed artifact15275003995(4195B/SHA483e8221bce3d3945d61e8df700d59fc4465df0a40ddbdd7c3a3b0b73b3f2411) inspected in RAM: all5Startup cleanup flags true/package container absent. No egg implementation or dependency bump included in this Development batch, no local output/shared Atlas/535or543/DNA/worker/new-owner-action change.
-
-
-### 2026-11-28 — source delivery observed
-
-Developmentf6c9571691631c5972237522ffb1fef6e879b03c published/remote ref verified at18:16:43UTC. Scoped qualified wallet read-error controller and combined record/dashboard/API Health controls delivered; peer e3f949b3/Corec6bf8c48and paired manifest preserved. No native egg code/dependency bump included. Source delivery is not current hosted whole-graph/loaded-DNA acceptance. Normal cadence preserved after peer17:45:45UTC integration. Portal devf90c7a47contains updated16/16representative screen/cleanup docs; product frontendd81b1cf7was already qualified.
-
-Egg retry46174982431stopped at owned native setup; no browser acceptance. Native receipt framing is now explicit, distinct from provider diagnostics; sanitized fixed-stage diagnostics only. Retry46175525074dispatched with recent rootqueue16under20cap, same exact effff10f/imageb055efa0and failed new group only. No accepted native/browser suite replay, local install/output, shared Atlas call or new owner action.
 
 
 ### 2026-11-28 — breadth continuation: Eggs and Competition
@@ -333,20 +329,11 @@ Peer Rootedc68d6e/Corea784031carrived before parent rollout. MergedCore2c9547f6p
 Portal dev1ba3b45bdelivered verified signup page/current config/home and durable-tab docs. This parent batch pairs merged Core/manifest and preserves all peer CQL source. No current whole-graph/loaded-DNA acceptance or source/deployed DNA/worker/535/543change, shared backend, owner action, local install/runtime/download/build/environment/database/results. Owned temp indexes0, free34.3GiBlast observed.
 
 
-### 2026-11-28 — merged durable egg/signup delivery observed
-
-RootDevelopment1bfc6888a4ee4232dad4f5b81c6c7f8c80cbd7b2published/remote verified19:46:29UTC; Core2c9547f6is a descendant of current peer a784and accepted17a22e33, retaining exact native egg-manager file. Parent gitlink/manifest and original seven-Dockerfile validation passed, pre-push ancestry guard accepted. Portaldev1ba3b45bpublished19:44:36UTC. Publication waited for peer merge/compiler acceptance, not an unverified cadence-only deployment. Current combined hosted/loaded-state acceptance still separate.
-
-Selected representative native cohort20/20, provider baseline123/163within238projects unchanged. No accepted provider/UI suite replay, new account/payment/owner action, local runtime/install/download/environment/build/database/result, shared Atlas/PIPER,535/543or shipping DNA/worker setting change. Latest retained cleanup/native/compiler receipts and two pre-request signup failures are recorded above.
-
-
 ## 2026-11-28 — retained provider summary reconciliation
 
 Reconciled4stale overview statements in the matrix and its generator: Valkey/Redis-family native status, Ethereum/Arbitrum/Polygon shared-native status, fresh Solana acceptance versus original memo recovery, and superseded LocalFile2/52history. Detailed provider rows and all counts are unchanged (123/163storage/specialized,238tracked/75non-storage); no suite rerun or new acceptance credit. Original Valkey native run43091045329is SUCCESS at23082ea9, confirmed through GitHub run metadata; its artifact list is empty, so this checkpoint does not invent a raw native report or current source-graph acceptance.
 
 Existing hash-bound registry has narrower report coverage than the manually reconciled provider table. This scoped change only aligns family summaries and their generator constants; it does not regenerate/replace accepted per-provider rows from the partial registry. Broader registry reconciliation remains agent-owned evidence work, not an owner secret/account request. Python syntax passed and exact per-provider-row preservation checked. COSMIC0aec884d/Core26599390preserved; no backend, deployment/DNA change, local runtime/build/download/env/database/results or new owner action.
-
-Development documentation/generator integration1fd90cbd; this master commit publishes documentation only and changes no production backend, gitlink, DNA setting or generator code.
 
 
 ## 2026-11-28 — retained native registry reconciliation5/70
@@ -356,13 +343,6 @@ Recovered5existing native receipts into hash-bound CONFORMANCE_RESULTS: ValKey43
 Solana full note already retained successful43027809655; it is now the primary completed citation and cancelled43023043006is separate historical partial/teardown evidence. Holo workflow filename historically says Desktop, but its HoloConformance filter ran canonical new HoloOASIS(...),2/2,0skips; obsolete Desktop gains no acceptance/work. Holo receipt explicitly describes Development70d3fbb4+scopedf68ecc60overlay+pinned hApp rather than pretending its workflow HEAD was the complete tested checkout. Supabase logs confirm both actual storage cases despite the old credentials job name; its original process trap does not assert downloaded-directory removal, which stays explicit. ValKey directory unchanged; four priority provider directories changed, so these are historical native baselines, not current-graph/hosted/full-interface certification.
 
 All new compact JSON report hashes checked against emitted content; provider counts and existing controlled/history reports preserved. This reconciliation reads GitHub metadata/logs in memory only; full log buffers released, no downloaded archive/file/runtime/build/environment/database created and no shared Atlas/535/543/DNA/worker/new owner action. Current selected OPORTAL representative cohort20/20unchanged while new celestial/activity flows run.
-
-
-## 2026-11-28 — retained native registry11/70
-
-Six further original native receipts recovered: NEAR43031215931, Cosmos43028889300, Hedera43056077700, Polkadot43041109458, EOSIO43048799690 and TRON43035175165. Hash-bound native registry64/123documented passes;59entries remain, programme baseline123/163unchanged. Immutable workflow/test/runner source gates and selected original logs verify26sync+26async plus native fixture cleanup; split-mode Hedera/EOSIO receipts record both successful jobs. NEAR also retained its managed avatar-history regression. Exact source/log hashes are recorded, logs read only in RAM and released; no raw report is invented.
-
-All six provider directories differ from original source, so no current shared-graph/hosted/full-interface certification or new provider credit. Protected original fixtures, missing SDK junctions, public ledgers and owner key/custody gates remain untouched. New OPORTAL cohort23/23retained; current STAR compiler46188730840pending before source rollout. No local backend/runtime/install/download/environment/build/database/results, shared Atlas/535/543/DNA/worker change or new owner action.
 
 
 ## 2026-11-28 — accepted populated activity scoped integration
@@ -379,6 +359,13 @@ New representative cohort23/23with celestial46187793831 1/1: actual create/store
 Current graph preserves peer0aec884d/Core26599390, advances only exact qualified ONODE1f6cb6f9/STARd304d67c and paired manifest. Four scalar metadata annotations and14controller sample-data branch removals are the actual source fixes; routes/DTO fields unchanged, official two API guides synchronized. Portal77f49696renders explicit returned parent relationships and accessible nodes with decorative edges excluded from pointer hits; no extra child hydration. Original sync/7Dockerfile checks required; one current-graph actual STAR API compiler follows without backend calls or old native-suite replay. Compiler/deployment/hosted acceptance is not yet claimed. Provider123/163and evidence registry58/123(5/70reconciled)unchanged. No local runtime/download/build/environment/database/results, Atlas/535/543/DNA/worker change or new owner action.
 
 
+## 2026-11-28 — retained native registry11/70
+
+Six further original native receipts recovered: NEAR43031215931, Cosmos43028889300, Hedera43056077700, Polkadot43041109458, EOSIO43048799690 and TRON43035175165. Hash-bound native registry64/123documented passes;59entries remain, programme baseline123/163unchanged. Immutable workflow/test/runner source gates and selected original logs verify26sync+26async plus native fixture cleanup; split-mode Hedera/EOSIO receipts record both successful jobs. NEAR also retained its managed avatar-history regression. Exact source/log hashes are recorded, logs read only in RAM and released; no raw report is invented.
+
+All six provider directories differ from original source, so no current shared-graph/hosted/full-interface certification or new provider credit. Protected original fixtures, missing SDK junctions, public ledgers and owner key/custody gates remain untouched. New OPORTAL cohort23/23retained; current STAR compiler46188730840pending before source rollout. No local backend/runtime/install/download/environment/build/database/results, shared Atlas/535/543/DNA/worker change or new owner action.
+
+
 ## Verified current continuation — 28 November20:59UTC
 
 Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Celestial46187793831passed1/1and populated Activity/Provider Activity46187144962passed2/2with exact owned cleanup. Current-graph actual STAR compiler46188730840passed on sourcea264e9d6/Core26599390/ONODE1f6cb6f9/STARd304d67c; artifact15280967477(384B/SHA00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc) inspected in RAM, outputs/cache removed,0backend calls. Original paired-manifest/sync/7Dockerfile verification passed. This scoped source batch preserves peer0aec884d/CQL and carries only qualified source; deployment/hosted acceptance is separate.
@@ -386,9 +373,31 @@ Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Cele
 Portal verified source77f49696is preserved byte-for-byte in ready merge926dd70a(with accepted activity docs/rows), queued for21:10UTCdev cadence; portal dev301aff7dcurrently contains activity documentation. No premature portal/live claim. Provider baseline123/163within238projects unchanged; hash-bound native registry64/123, reconciliation11/70,59entries remain. No accepted provider/browser flow rerun, local runtime/install/download/environment/build/database/results, Atlas/535/543/DNA/worker change or new owner action. Latest disk33GiBfree, owned temporary index directories0.
 
 
-Documentation-only publication from Development71bd868c76286df9ced693e5f987a7ea9a6840a2; canonical ONODE1f6cb6f9/STARd304d67csource and current compiler are verified on dev graph. This master commit changes no backend code, gitlink, DNA setting or runtime/deployment configuration and is not production functional acceptance. Portal ready merge926dd70aremains queued for its21:10UTCdev cadence.
-
-
 ## 28 November — accepted portal rollout readback
 
 Portal devb2cc2c4c2711a11bee6d17d3f751df69b745c8af has successful Vercel deployment status. Its public celestial-map asset was read back as HTTP200 JavaScript with exact qualified SHA256 b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233. OASIS71bd868c has successful deployment statuses for all7WEB4–WEB10 services. These are named-revision deployment/static-asset facts, not live data, loaded DNA, later peer revision or whole-site functional acceptance. Selected representative journeys remain23/23; full OPORTAL remains open. Accepted public/native/mobile/provider suites were not replayed. No shared Atlas/535/543/worker/DNA change, local install/download/environment/build/database/result or new owner action. Fauna isolated fix89f4c8e4 verification46193944394 remains pending, unaccepted; provider baseline123/163 unchanged.
+
+
+## 28 November — Fauna52/52 accepted; scoped integration prepared
+
+Official Fauna6.6.0 native CI46195023225 passed26sync+26async through actual shipping FQLv10 HTTP provider source8c8612da. Canonical record decoding, acknowledged writes/counts, graph children, metadata/batch/import/owner export, default soft deletes, exact native tombstone cleanup, atomic avatar/detail deletion and absence all passed. Independent backend counts avatars0/details0/holons0. Artifact15283725356(2136B/SHAb7bfaac862ed8c3767b74e19810e4d737b804be0b0b2d176fee433e186157fcd) inspected only in RAM; all5owned container/volume/fixture/cache/build/image cleanup conditions true, laptop runtimefalse.
+
+Native baseline124/163within238tracked projects; non-storage75unchanged. Registry74/124; retained reconciliation20/70,50missing. Nine additional old receipts were reconciled without backend reruns. Current peer Core7e7b82a6changes no public Interfaces/Enums/Holons/Serialization paths from the qualified Core26599390; Fauna source had no concurrent changes. Preserve exact accepted source and current peer graph; do not replay accepted native suites merely to change the parent SHA. Hosted/old retained-data/full-interface/global HyperDrive and whole-OPORTAL gates remain open. Portal selected journeys23/23retained; exact public asset and7/7named backend deployment statuses recorded separately. No Atlas/535/543/DNA/worker change, local runtime/download/environment/build/database/results or new owner action.
+
+
+Pre-integration checks: original Railway manifest validator passed all7Dockerfiles and exact parent gitlinks; original synchronization script confirmed paired pins unchanged. Both changed YAML workflows and Python runner syntax passed. Ten new/reconciled native report hashes match their registry entries; registry74native passes. Shipping Fauna C# blob is byte-identical to accepted source8c8612da. New peer Core changes are limited to HolonManager owned-write planning and COSMIC query/session files; no provider-called interfaces/enums/entities/canonical serialization change. No accepted native rerun. Latest disk31GiBfree; owned temporary index directories0; no task runtime/cache/output remains locally.
+
+
+## 28 November — FlyIO native adapter acceptance started
+
+Existing hosted Fly account action remains blocked and separate. The shipping FlyIOOASIS subclass uses the real PostgreSQLOASIS/Npgsql record store; no provider commits since original hosted-only claim. Added isolated official PostgreSQL17.6 CI, two fresh databases, exact52-check suite and genuine provider-key identity/round-trip checks. Native tables begin empty; after shipping default deletion checks, only five exact owned tombstones are physically removed, then all3tables independently verified empty. Password stays in process/environment memory and is never emitted or written to evidence; exact owned container/volume/image/build/cache cleanup runs on success/failure. No backend acceptance untilCI passes. Baseline124/163 reflects accepted Fauna only; no Fly hosted/other-interface certification. No laptop runtime/download/environment/build/database/results, shared Atlas/DNA/worker or new owner action.
+
+
+## 28 November — two new native provider passes; one verified batch
+
+Fauna46195023225 and FlyIO46196363775 each pass52/52through actual shipping providers on official local backends. Fauna fixes canonical serialization/acknowledgements/graph persistence/deletion; FlyIO reuses real Npgsql and passes two genuine delegated-provider key round trips. Both independent native stores end empty, all5owned runtime/volume/fixture/cache/build/image cleanup conditions pass; no laptop runtime/download/environment/build/database/results. Fly artifact15283328096(2619B/SHAe349e3437cc67c735898297b2b1a68a625b5afe9876d9a028d6f099b06040523) inspected in RAM; Fauna artifact15283725356is retained in its compact receipt.
+
+Native baseline125/163within238tracked projects;75non-storage unchanged. Hash-bound native registry88/125, retained reconciliation33/70,37missing. Thirteen existing shared-EVM adapter passes are now bound to original CI45528939313(32/32cases,0skips) and immutable factory/suite/runner sources; no accepted native backend rerun or product-native EVM claim. Original EVM workflow lacks explicit physical npm/build/report cleanup; this is recorded, not fabricated. Hosted services, retained-data/full-interface/global HyperDrive and whole-OPORTAL gates remain open. Existing hosted Fly account action stays separate; no new owner action. Portal remains23/23selected new flows with retained older/public/device evidence; no broad hosted data probe. Shared Atlas/535/543/DNA/workers untouched; CQL peer source and paired pins preserved.
+
+
+Owned tooling cleanup: the final evidence assembly exceeded the tool time limit after all22scoped index updates. Recovered the exact private hyperdrive-git-index-6bLgKn index from the stopped tool, verified its diff against bc170cb6, completed the commit with David identity, and removed that exact temporary index/directory. Physical working trees, source files, credentials and databases were not touched. Accepted Fauna/Fly CI receipts remain unchanged; no accepted backend rerun.
