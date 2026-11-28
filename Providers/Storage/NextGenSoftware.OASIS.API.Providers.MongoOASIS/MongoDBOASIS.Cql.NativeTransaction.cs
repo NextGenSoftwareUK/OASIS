@@ -32,7 +32,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -112,6 +112,19 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held entity-selected All changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteProjectedAllReadAsync(plan,limits,cancellation.Token,true,this).ConfigureAwait(false);
+        }
+        CosmicProjectionCapabilities ICosmicQuerySetProjectionCompositionStorageProvider.ProjectionCapabilities=>CqlProjectionCapabilities;
+        bool ICosmicQuerySetProjectionCompositionStorageProvider.SupportsSetProjectionComposition=>true;
+        public async Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteCosmicSetProjectionCompositionAsync<T,TResult>(
+            CosmicSetProjectionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Selection?.Query?.Source?.ReadAccess==null||!plan.Selection.Query.Source.ReadAccess.SamePolicy(Access)
+                ||plan.Source?.Anchor?.Query?.ReadAccess==null||!plan.Source.Anchor.Query.ReadAccess.SamePolicy(Access)
+                ||limits==null||limits.MaximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held set-selected composition changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteSetCompositionReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
         }
         CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,

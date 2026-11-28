@@ -103,6 +103,9 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(entitySelectedSum.IsError,entitySelectedSum.Message+entitySelectedSum.Exception);Assert.AreEqual(expectedVersion,entitySelectedSum.Result);
         var entitySelectedAll=await Timed("session-held-entity-selected-all",()=>entitySelectedPipeline.ToCosmicAllAsync(row=>row.Version==expectedVersion));
         Assert.IsFalse(entitySelectedAll.IsError,entitySelectedAll.Message+entitySelectedAll.Exception);Assert.IsTrue(entitySelectedAll.Result);
+        var setSelectedRows=await Timed("session-held-set-selected-pipeline",()=>precreated.Union(precreated)
+            .Select(row=>new{row.Name,row.Version}).Where(row=>row.Version>=expectedVersion).OrderBy(row=>row.Name).Take(2).ToCosmicListAsync());
+        Assert.IsFalse(setSelectedRows.IsError,setSelectedRows.Message+setSelectedRows.Exception);Assert.AreEqual(name,setSelectedRows.Result.Single().Name);
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -131,7 +134,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(29,2,new Dictionary<string,bool>{["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(30,2,new Dictionary<string,bool>{["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

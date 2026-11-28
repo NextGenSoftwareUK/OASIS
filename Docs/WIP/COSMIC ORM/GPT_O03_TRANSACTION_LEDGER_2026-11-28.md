@@ -160,3 +160,8 @@ Extended captured owners to post-page entity stages, entity count, composed enti
 
 ### 2026-11-28 17:46 UTC — verified Development publication
 Root e3f949b3/Corec6bf8c48 published after exactdf6eec93 native46171225889(12) + paired46171049588(20compiler/15native),32artifact entries inspected in RAM. Peer72da6789 portal changes preserved. Railway08ea4dff queued exacte3f949b3; live acceptance pending. New selected433f0821 batch remains feature-only. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — late set-selected composition (qualification pending)
+- Existing held native command owners enroll selected filtering/order/window after identity-set operations. MongoDB/Neo4j use their existing selected continuation with the captured owner; SQLite uses its enlisted repository. Both selection and anchor read policies checked; ordinary admission/proof bounds retained.
+- Same journey adds one representative union/select/filter/order/window result,30proof groups/39timings per store;2cleanup IDs/2committed writes unchanged. Python runner syntax valid; exact native/paired/WEB4 gates pending. Main148/168 extension4/13; O03open. No local runtime/build/download/database setup.
