@@ -289,3 +289,7 @@ Native46184630267 passed9existingcases but3new split journeys failed native admi
 
 ### 2026-11-28 — coordinated Development publication
 Published0aec884d/Core26599390 at20:17:18UTC, exact runtime match to qualifieda4f09f93,0deletions,peer1bfc egg/signup preserved. CoreDevelopment fast-forwarded from2c9547f6 to qualified265. Railwaydd6725a3 QUEUED exactparent; live acceptance pending. Held-splitf5/Core5dc excludedpending. Next normal ownpublication>=20:47:18UTC plus peercoordination. Main148/168 fullO03/M04open.
+
+
+### 2026-11-28 — private generated-parent enrollment (qualification pending)
+Core946421f3 binds captured parent references to allocated private plan nodes before authorization. Earlier-flush parents resolve through the same held caller/native identity map. No caller ID/reference publication before commit; explicit Guid/reference conflicts refused. Private continuations retain navigation intent. Effective remapped mixed reference/ID parent graphs validated under same authority owner before dispatch,256depth, no extra ancestry reads for ordinary non-remapped writes. Representative same native journey adds child-before-parent staging, earlier-flush parent attach, commit, rollback, pure/mixed cycle refusal and explicit conflict refusal:67groups103timings18IDs12acknowledged operations/store total. Independent review fixed mixed-cycle gap; exact native/paired/XML/WEB4 required. Main148/168 fullO03open; no shared database or local build/env/output.
