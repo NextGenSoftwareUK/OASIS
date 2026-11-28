@@ -22,6 +22,10 @@ public sealed partial class CqlV1Web4NativeTests
     {
         var builder=TypeFragmentBuilder();var built=builder.Build();Assert.IsFalse(built.IsError,built.Message+built.Exception);
         var model=built.Result;Assert.IsTrue(model.UsesTypeFragments);
+        var identityKey="11111111111111111111111111111111";
+        Assert.AreEqual(Guid.Parse("12345678-9abc-def0-1234-56789abcdef0"),CosmicTypeFragmentIdentity.Create(Guid.Parse("01234567-89ab-cdef-0123-456789abcdef"),identityKey));
+        Assert.AreEqual(Guid.Parse("11111111-1111-1111-1111-111111111111"),CosmicTypeFragmentIdentity.Create(Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"),identityKey));
+        Assert.ThrowsException<ArgumentException>(()=>CosmicTypeFragmentIdentity.Create(Guid.Empty,identityKey));
         var cat=model.TypeFragments(typeof(FragmentCatRecord)).Single();var dog=model.TypeFragments(typeof(FragmentDogRecord)).Single();
         Assert.AreNotEqual(cat.Name,dog.Name);CollectionAssert.AreEqual(new[]{nameof(FragmentCatRecord.Lives)},cat.Properties.Select(property=>property.Name).ToArray());
         Assert.AreEqual(cat.PartId(Guid.Parse("01234567-0123-0123-0123-0123456789ab")),model.SplitParts(typeof(FragmentCatRecord)).Single().PartId(Guid.Parse("01234567-0123-0123-0123-0123456789ab")));

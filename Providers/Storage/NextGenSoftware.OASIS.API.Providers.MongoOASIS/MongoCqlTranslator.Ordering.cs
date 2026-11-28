@@ -40,7 +40,7 @@ internal sealed partial class MongoCqlTranslator
             var scalar=Choose(valid,type==typeof(Guid)?ComparableGuid(value):value,Literal(BsonNull.Value));
             return new BsonDocument{{"rank",rank},{"value",scalar}};
         }, prefix);
-        return path.IsMetadata?Metadata(path.Segments,Key,prefix):Key(Canonical(path));
+        return path.IsMetadata?Metadata(path,Key,prefix):Key(Canonical(path));
     }
 
     internal MongoCqlCommand CompileExecution<T>(CosmicQuery<T> query,int maximumResults,int? tailIndex = null) where T:IHolon
@@ -59,6 +59,11 @@ internal sealed partial class MongoCqlTranslator
     }
     private List<BsonDocument> CompileSource<T>(CosmicQuery<T> query,out bool traverses) where T:IHolon
     {
+        if(query.Model?.UsesTypeFragments==true)
+        {
+            traverses=true;
+            return CompileTypeFragmentSource(query);
+        }
         if (query.Predicates.Any(NeedsComposedSource))
         {
             // Relationship-containing Boolean expressions cannot enter the scalar

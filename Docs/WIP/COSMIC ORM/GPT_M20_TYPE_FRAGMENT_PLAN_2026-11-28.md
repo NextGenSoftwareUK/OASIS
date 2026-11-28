@@ -31,3 +31,6 @@ Qualification decision: one existing M17 CI cohort (3managed controls including2
 
 ### 2026-11-28 23:44 UTC — model controls qualified; exact identity implemented
 CI46200218454 on Root7f9a14fb/Core5361c983 passed3managed controls and9retained native materialization cases, actualWEB4 and exactcleanup; all12entries inspected in RAM. This qualifies model/admission changes only, native inheritance remains0/3. Corece9c1440 preserves fragment ownership in path comparisons; Core8d8acd78 implements native-translatable TPT identities and typed UTC fragment values without changing classic split storage. Native SDK source enrichment remains in progress, not deployed.
+
+### Native Mongo source implementation draft
+Protected native exact-ID fragment lookup and typed scalar renderers implemented; capabilities remain unenrolled. Required integration before enrollment: snapshot ownership, aggregate whole-source budgets, final carrier decoding, all scalar/group/window consumers and empty-window validation. Explicitly unsupported application/tenant filters, graph/indexed/relationship and shared/inherited access compositions are refused. No M20 native credit, no deployment. CI compile and retained materialization controls qualify this intermediate source only.

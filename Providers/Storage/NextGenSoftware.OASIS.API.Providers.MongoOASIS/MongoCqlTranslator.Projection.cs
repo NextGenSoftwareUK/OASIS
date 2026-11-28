@@ -279,7 +279,7 @@ internal sealed partial class MongoCqlTranslator
                 var pointer = "/" + string.Join("/", path.Segments.Select(segment => segment.Replace("~", "~0").Replace("/", "~1")));
                 var matches = new BsonDocument("$filter", new BsonDocument
                 {
-                    { "input", Op("$ifNull", "$MetaDataExactUtcTicks", Literal(new BsonArray())) },
+                    { "input", Op("$ifNull", MetadataDocumentField(path,"MetaDataExactUtcTicks"), Literal(new BsonArray())) },
                     { "as", "cqlprojectiondates" },
                     { "cond", Op("$eq", "$$cqlprojectiondates.Path", Literal(pointer)) }
                 });
@@ -291,10 +291,10 @@ internal sealed partial class MongoCqlTranslator
                 Choose(Op("$eq", Type(raw), Literal("null")), Literal(1), Choose(valid, Literal(2), Literal(3))));
             return new BsonDocument { { "s", state }, { "v", Choose(valid, value, Literal(BsonNull.Value)) } };
         }, prefix);
-        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix) : Cell(Canonical(path));
+        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix, MetadataDocumentField(path,"MetaData")) : Cell(Canonical(path));
     }
 
-    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix)
+    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix, BsonValue metadata)
     {
         if (segments.Any(segment => segment.IndexOf('\0') >= 0)) throw new NotSupportedException("MongoDB metadata paths cannot contain NUL.");
         var missing = new BsonDocument { { "s", Literal(0) }, { "v", Literal(BsonNull.Value) } };
@@ -335,7 +335,7 @@ internal sealed partial class MongoCqlTranslator
         }
         // Resolve storage shape first. The typed conversion must not inherit the nesting of the metadata walk.
         var resolved = prefix + "resolved";
-        return SingleLet(resolved, Walk("$MetaData", 0), Choose(
+        return SingleLet(resolved, Walk(metadata, 0), Choose(
             Op("$eq", "$$" + resolved + ".s", Literal(2)), cell("$$" + resolved + ".v"), "$$" + resolved));
     }
 }
