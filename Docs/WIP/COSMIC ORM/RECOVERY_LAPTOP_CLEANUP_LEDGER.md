@@ -11613,3 +11613,9 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 2026-11-28 gpt-cosmic: authority-read sources and newnative checks checkpointed inGit; no local build/SDK/install/env/db/worktree/download. RuntimeDev3f23c388 pinsqualifiedCore250 only, excludesCore244 authorityWIP. NativeAPI calls remainisolatedCI;0Atlas/PIPERoperations.
 
 2026-11-28 gpt-cosmic: owned preparation sources/testcheckpoint are source-only locally; Python-B parsedrunner without build. No local env/db/runtime/install/worktree/archive/download. CI reuses boundedportablelease/pinnedisolatedstores and2day artifact retention. Dev3f23c388 excludes thisWIP.
+
+2026-11-28 gpt-cosmic: artifact15269896519 (8,063 bytes), all11 entries, verified entirely in RAM then buffer released. Compact native owned-preparation receipt retained in Git. Private after-image and session-bookkeeping changes are source only; no local build/install/environment/database/worktree/archive output created. Existing needed source checkpoint retained; no disk reclamation claimed.
+
+2026-11-28 gpt-cosmic: paired artifact15270510041 (18,556 bytes) inspected only in RAM; all18 entries and exact Root/Core checked, buffer released. Combined native preparation proof29 entries retained as compact JSON; no archive or generated output left on laptop.
+
+2026-11-28 gpt-cosmic: native15270212054(8,052B) and paired15270690000(18,425B),29 entries, validated in RAM; buffers released, compact receipts retained. Cancelled redundant owned paired46162084005; automatic46162045969 retained. No local build/env/db/install/worktree/archive output. New source checkpoint d8d8b430/Corea2729c03 retained; no local cleanup target created.

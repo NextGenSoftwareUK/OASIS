@@ -24,10 +24,10 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert old['provider']==store and old['nativeProviderVerified'] and old['exactCleanupVerified']
  assert old['checks']==26 and old['successfulHolonWrites']==4 and all(old['evidence'].values())
  r=json.loads((RESULTS/(store+'-held-owned-preparation-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==6 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==1
- assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==10
+ assert r['provider']==store and r['checks']==11 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
+ assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==11
  assert set(r['evidence'])=={'sharedOwnedPreparation','generatedIdentityDeferred','provisionalPublicationRefused',
-  'acknowledgedTrackedPublication','writePermissionEnforced','rollbackLeavesCallerUnpublished'} and all(r['evidence'].values())
+  'acknowledgedTrackedPublication','writePermissionEnforced','rollbackLeavesCallerUnpublished','precreatedQueryBoundAtExecution','privateRevisionContinuation','latestCommittedPublicationPreservesLaterEdits','selectiveOriginalCallerPublication','loweredTypedSetRecipeRetained'} and all(r['evidence'].values())
 subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']

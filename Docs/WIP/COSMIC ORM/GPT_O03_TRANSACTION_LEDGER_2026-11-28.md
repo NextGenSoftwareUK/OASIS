@@ -63,3 +63,38 @@ No local build/runtime/database/install/worktree/archive, sharedAtlas/PIPER call
 - Existing ordinary SaveAndDeleteOwnedHolonsAsync now reuses PrepareOwnedUnitOfWorkAsync and its single private publisher. The extracted preparation keeps current authority/actor/rights/revision/model/unique-key/audit/replication intent checks. An explicit held authority reader feeds the same save/delete checks; delete snapshots are decrypted privately and never accepted into global tracking before commit.
 - Prepared plans own their capture leases until disposed, publish once only from IsSaved committed acknowledgement, preserve planned generated IDs for filtering, and keep later local edits under the existing HolonSavePlan publisher. The public session transaction state/provisional tracking/multiple flush lifecycle still remainOPEN. No managed transaction emulation or parallel legacy preparation.
 - New actual native prepared-write journey perstore: generated identity remains unpublished beforecommit, provisional publication isrefused, committed receipt publishes accepted tracking, foreignwrite preparation isdenied, rollback leaves callerunpublished.6groups/10timings/2IDs/1committed mutation. With kernel/authority and changed ordinaryUOW cohorts,9native cases/actualWEB4/cleanup expected; pairedCQL required. Main148/168 extension4/13 unchanged.
+
+
+### 2026-11-28 — private typed transaction after-images
+
+Added a private typed after-image capture to the shared owned-save preparation. It preserves planned identity and parent, does not publish caller values or accept tracking revisions, and lets later session flushes retain native revisions privately. Representative native fixture now asserts the caller remains unassigned and unaccepted after capture. CI qualification pending; O03 remains open and total remains 148/168. No local build outputs, installs, live database calls or owner actions.
+
+
+### 2026-11-28 — shared owned preparation qualified, session acceptance extracted
+
+CI46160301140 passed nine native cases on exact Root233898eb/Core290d4697: three held-owner cases (11 groups/store), three ordinary owned-UOW cases (26 groups/store), and three owned-preparation cases (6 groups/store). All eleven artifact entries verified in memory; WEB4 compiled, owned fixtures absent, shared database calls zero. Paired CQL46160301161 still running. Extracted existing acknowledged session bookkeeping into one method for ordinary and future held-commit use; no public transaction API added. Full O03 still open; main148/168. SQL and Ask engines remain backend-owned, browser unchanged.
+
+
+### 2026-11-28 — execution-time native read ownership
+
+Centralized held read admission/deadline/operation/result/payload bounds in one internal generic execution owner, reused by the existing public access-bound row query. The trusted session callback receives the held SDK provider at execution. Added a representative native read-your-private-create check without caller publication. No public callback API or query engine in the browser. Full public session integration and O03 remain open, main148/168. This checkpoint awaits native CI.
+
+
+### 2026-11-28 — pre-created native query rebinding
+
+Added one internal bounded registered-root rebuilder: rebuild each Queryable sequence bottom-up through the selected native provider, preserving native intermediate registration and current closure values. Exact registered roots only; no predicate compilation, local enumeration or foreign source admission. A shared execution map retains multi-root identity. Native owned-preparation fixture now creates its query before transaction start and executes it through the held provider, adding one representative proof group (7/store); source qualification pending. Public session routing and full O03 remain open, main148/168.
+
+
+### 2026-11-28 — private repeat-flush candidate
+
+A continuation composes caller business edits over the preceding private native after-image, retaining native ID/revision/audit fields and refusing setters that alter them. It does not accept caller tracking. Representative rollback journey now stages a create, edits the original still-unassigned caller, prepares and stages a second native update using the private revision, and verifies rollback leaves caller edits pending and no stored record. Owned-preparation8groups/store, existing10timings/2IDs/1committed mutation remain bounded. CI pending; no fullO03 credit, main148/168.
+
+
+### 2026-11-28 — final publication across repeated private flushes
+
+Retained the original caller lease/publication owner while advancing its private typed staged values and captured submission baseline from an authorized later stage. Only matching pending actor/authority/type/root plans can advance; no global revision acceptance occurs before commit. Native journey now commits two flushes, publishes the final native revision exactly once, and preserves a caller edit made after the last flush; rollback journey also stages two private revisions. Owned-preparation9groups/store,10timings,2IDs,2committed mutations. Qualification pending; public session integration/fullO03 still open, main148/168. Automatic existing CI triggers reused; no extra manual dispatch.
+
+
+### 2026-11-28 — retained lowered recipes and selected caller publication
+
+Read-only review found typed set selection can lower to a fresh constant. Added explicit registration of its admitted original Queryable recipe, recursively rebuilt through native providers without capturing the old adapter. Representative native typed Union/Select recipe is rebuilt and executed outside the held scope; unsupported held set capabilities remain refused. Existing complete native acknowledgement validation now permits publishing only selected original callers, leaving private shadow tracking unaccepted. Owned-preparation11groups/store,11timings,2IDs,2committed mutations; native qualification pending. No fullO03 credit; main148/168.
