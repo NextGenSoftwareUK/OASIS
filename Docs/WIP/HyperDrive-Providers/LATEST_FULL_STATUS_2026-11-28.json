@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 15,
-      "total": 15,
+      "done": 16,
+      "total": 16,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -81,7 +81,8 @@
         "clanSelfLeave": 46156859773,
         "walletCreation": 46167179266,
         "populatedRecords": 46168017544,
-        "walletDashboard": 46171578956
+        "walletDashboard": 46171578956,
+        "apiHealth": 46173120072
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -346,6 +347,92 @@
       "hosted": false,
       "allWalletProvidersAccepted": false,
       "localOutputCreated": false
+    },
+    "apiHealth": {
+      "date": "2026-11-28",
+      "run": 46173120072,
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "checks": [
+        "Actual owned WEB4 HTTP200 healthy JSON and displayed status/latency",
+        "Seven service cards: one healthy, two network-isolated unavailable, four unsupported endpoints",
+        "One explicit manual refresh, exactly two real WEB4 health responses",
+        "Auto-poll activation then normal close resets poll/check controls"
+      ],
+      "artifact": {
+        "id": 15274676711,
+        "bytes": 6066,
+        "sha256": "e3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "externalApiRequestsDispatched": 0,
+      "hosted": false,
+      "allProvidersHealthAccepted": false,
+      "failedAttempt": {
+        "run": 46172571598,
+        "artifact": 15274437491,
+        "bytes": 4759,
+        "sha256": "680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7",
+        "cleanup": {
+          "Web4FullPackage/cleanup.json": {
+            "ownedContainerAbsent": true,
+            "dataWrites": 0
+          },
+          "Web4CombinedStartup/cleanup.json": {
+            "ownedContainersAbsent": true,
+            "ownedNetworkAbsent": true,
+            "ephemeralDatabaseVolumesRemoved": true,
+            "web5ProcessStopped": true,
+            "web5DnaAbsent": true
+          }
+        }
+      },
+      "localOutputCreated": false
+    },
+    "publicBrowserChecks": {
+      "date": "2026-11-28",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "run": 46172016710,
+      "targets": [
+        {
+          "target": "dev",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 316384.221
+        },
+        {
+          "target": "checkout",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 392412.087
+        }
+      ],
+      "summaries": 2,
+      "ownedCleanupPassed": 2,
+      "defaultArchivesUploaded": 0,
+      "testsRemainRequired": true,
+      "mobile": {
+        "run": 46172016769,
+        "compiled": 2,
+        "total": 2,
+        "ownedCleanup": 2
+      },
+      "newSignedInAcceptance": false,
+      "localOutputsCreated": false
     }
   },
   "hyperdrive": {
@@ -367,11 +454,13 @@
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
     },
     {
-      "item": "OPORTAL API Health actual isolated response/manual refresh/poll close",
-      "branch": "work/gpt-oportal-health-breadth",
-      "source": "e85a48a650579aa66acf47abedfa49d8da23f20b",
-      "run": 46172571598,
-      "status": "New representative journey pending; no external or shared-backend probes"
+      "item": "Populated Eggs and native hatch capability/read-error integrity",
+      "branch": "work/gpt-oportal-eggs-breadth",
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "controls": "9675d342bc3ba822c3b1164a1a86266f47a38ec4",
+      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+      "imageBuild": 46173645391,
+      "status": "Source implemented; full image build/native browser qualification pending. No acceptance credit."
     }
   ],
   "ownerActions": {
@@ -422,12 +511,11 @@
   },
   "completedPendingIntegration": [
     {
-      "item": "Qualified native wallet read-error API and combined record/dashboard controls",
+      "item": "Qualified wallet native read-error controller and combined wallet/record/API Health test controls",
       "branch": "work/gpt-oportal-wallet-dashboard-integration",
-      "source": "dcdeabb7ce7a0f1db7575623fbd8edb621508179",
       "portalDev": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
-      "status": "Frontend shipped; API/control batch held for normal at-least30minute Development cadence after17:38UTC record push"
+      "status": "Pending at-least30minute cadence after peer Development e3f949b3 at17:45:45UTC. Preserve Corec6bf8c48 and paired manifest."
     }
   ],
-  "asOfUtc": "2026-11-28T17:48:17.078Z"
+  "asOfUtc": "2026-11-28T18:05:40.451Z"
 }
