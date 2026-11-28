@@ -179,3 +179,7 @@ Native46171994031 compiled and passed selected pipeline rows on all three stores
 ### 2026-11-28 — staged save-to-delete root fix (qualification pending)
 - Core0ca39a84 fixes Remove on privately staged Add: retain tracking and queue a real native deletion; do not detach and later commit the hidden saved row. Original save publisher advances from the delete plan and publishes final acknowledged deletion audit/IsActive fields only after commit. Explicit update IDs exclude delete inputs; CancelRemoval cannot pretend to restore an already-staged native deletion.
 - Existing native journey adds an isolated session save/remove/flush/commit proof:34groups/47timings,3cleanup IDs/4committed native operations per store. No new database, process or environment. Python runner syntax and exact source manifest checks required; full native/paired/WEB4 CI pending. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 18:08 UTC — selected composition accepted
+Exact614efdcf/Corec6 passed46173138998(native12; session30groups/39timings/store) +46173106730(20compiler/15native), actualWEB4/exactcleanup. All32artifact entries inspected in RAM; compact receipt retained. Selected/entity-selected row/cardinality/numeric/All and late set-selected composition verified3/3. Public projected-set and staged-delete additions are excluded from this acceptance. Next normal Development publication eligible18:16:26UTC; no cadence-breaking deployment. Main148/168 extension4/13; O03open.
