@@ -194,6 +194,22 @@ jobs:
           test ! -L "$owned"
           if test -e "$owned"; then rm -rf -- "$owned"; fi
           test ! -e "$owned"
+          python3 - <<'PY'
+          import os,pathlib,shutil,subprocess
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          repo=workspace/'OASIS'
+          source=repo/'TestResults/Web4CombinedStartup'
+          target=workspace/'oportal-web5-compact-receipt'
+          assert source.resolve()==repo.resolve()/'TestResults/Web4CombinedStartup' and not source.is_symlink()
+          assert not target.exists() and target.resolve().parent==workspace
+          tracked=subprocess.check_output(['git','-C',str(repo),'ls-files','--','TestResults/Web4CombinedStartup'],text=True)
+          assert not tracked,'Tracked evidence must not be moved.'
+          if source.exists():
+              files=list(source.rglob('*'))
+              assert all(not p.is_symlink() for p in files)
+              assert sum(p.stat().st_size for p in files if p.is_file())<262144,'Only compact owned evidence is retained.'
+              shutil.move(str(source),str(target))
+          PY
           for name in OASIS NextGenSoftware-Libraries holochain-client-csharp; do
             repo="$GITHUB_WORKSPACE/$name"
             if test -d "$repo/.git" || test -f "$repo/.git"; then
@@ -206,6 +222,6 @@ jobs:
         if: always()
         with:
           name: oportal-web5-startup
-          path: OASIS/TestResults/Web4CombinedStartup/
+          path: oportal-web5-compact-receipt/
           if-no-files-found: warn
           retention-days: 14
