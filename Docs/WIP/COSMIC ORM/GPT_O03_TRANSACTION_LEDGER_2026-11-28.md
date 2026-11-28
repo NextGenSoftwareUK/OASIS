@@ -325,3 +325,7 @@ Exactd74378ac/Core78b7d0e2 passed held46188167296(native12;71groups109timings18I
 
 ### 2026-11-28 — preserve newer peer deployment graph before release
 PeerDevelopment71bd868c advances ONODECore/STAR and qualified portal fixtures alongside retained provider receipts; Core remains265. Preserved all peer file/gitlink/manifest changes, replacing only own Core pin526. Prior d743/Core78 permission cohort accepted52entries, but newer graph needs exact combined qualification before release; prepared old-graph candidate not deployed. Plain-class family participates in this new combined gate rather than downgrading peer dependencies. Next normal globalslot>=21:29:30UTC, gated on acceptance; current live0aec SUCCESS. Main148/168 fullO03open.
+
+
+### 2026-11-28 — current-graph ordinary-class transaction acceptance
+Exact6833e861/Core5261dd39/ONODE1f6cb6f9/STARd304d67c passed46189791925(native12;79groups133timings21IDs17ackops/store),46189791918(20compiler15native),46189797312(18XMLnative2controls),actualWEB4/exactcleanup. All52entries inspected; receipt O03_PLAIN_CLASS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Plain-class private reads/scalars/fresh tracking,2flush+noop,committed keys/postflush edits,held deletion,rollback->ordinary save and active asyncdisposal verified3/3. Peer71bd dependencies and files preserved. Statelesse141 family excluded pending qualification; main148/168 fullO03open.
