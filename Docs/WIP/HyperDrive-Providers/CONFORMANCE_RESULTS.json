@@ -1085,6 +1085,18 @@
       "blockers": [
         "CI46196363775 passes26sync+26async plus real delegated provider-key identity/round trips, native empty-table readback and exact owned runtime cleanup. Hosted Fly account/TLS/network/PgBouncer/full-interface/global-routing gates remain separate."
       ]
+    },
+    {
+      "provider": "DenoDeployOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/denodeployoasis-native-2026-11-28.json",
+      "sha256": "db865b96e2926d56429e00fb858a3f5f5aa2b0acea6d38ae5d385be05e67a0f6",
+      "blockers": [
+        "CI46198707620 passes26sync+26asyncplus2realprovider-key modes, official protocol3/relative metadata endpoint and zero physical KV rows. Exact owned runtime/volume/build/cache cleanup verified. Hosted/retained-data/other-interface/global-routing gates remain separate."
+      ]
     }
   ],
   "providerBlockers": {
@@ -1271,6 +1283,9 @@
     ],
     "FlyIOOASIS": [
       "Local native PostgreSQL adapter accepted52/52plus2provider-key modes in CI46196363775. Actual Fly Managed Postgres account/private network/TLS/PgBouncer/managed-service lifecycle and broader interfaces remain separate."
+    ],
+    "DenoDeployOASIS": [
+      "Official local denokv0.14.0 native52/52 accepted in46198707620; hosted account/TLS and retained-data acceptance remain separate. Shipping hosted metadata URL corrected to current documented v2 route, but no hosted request or credential reuse occurred."
     ]
   },
   "suites": [

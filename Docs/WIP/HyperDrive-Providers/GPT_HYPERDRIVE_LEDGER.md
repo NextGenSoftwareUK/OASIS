@@ -401,3 +401,28 @@ Native baseline125/163within238tracked projects;75non-storage unchanged. Hash-bo
 
 
 Owned tooling cleanup: the final evidence assembly exceeded the tool time limit after all22scoped index updates. Recovered the exact private hyperdrive-git-index-6bLgKn index from the stopped tool, verified its diff against bc170cb6, completed the commit with David identity, and removed that exact temporary index/directory. Physical working trees, source files, credentials and databases were not touched. Accepted Fauna/Fly CI receipts remain unchanged; no accepted backend rerun.
+
+
+## 28 November — Deno KV native implementation verification
+
+Official Deno KV0.14.0 server/protocol confirms the shipping client missed relative metadata endpoint resolution; current hosted documentation uses api.deno.com/v2/databases/{id}/connect. Fixed canonical hosted URL, added public Uri metadata-endpoint construction through the same protobuf backend, resolves strong data URL against actual final metadata request URL, and validates native strong-read/write acknowledgements. No alternate fake REST service, mock, legacy fallback or hosted request. New CI uses digest-pinned first-party denokv server, RAM-only disposable access token, fresh anonymous owned data volume and actual52-check suite plus two provider-key round trips. On success, stop owned server and read its copied SQLite kv row count independently; all owned runtime/data/snapshot/build/cache outputs are cleaned on either result. Native acceptance pending; programme125/163 and registry88/125 remain unchanged. Existing hosted-account action remains separate; no new owner action, DNA/worker/shared Atlas/535/543 or laptop runtime/download/env/build/database/results change.
+
+
+OPORTAL email evidence reconciliation: H1 already has real controlled-provider44985151774 and enabled-button44990168013 acceptance with temporary-secret404absence. Corrected its contradictory opening summary; no Resend/credential access, new send, new owner action or accepted-flow rerun. Inbox/full Startup/hosted scopes stay separate.
+
+
+Deno46198331420 compiled and reached activation on real official0.14.0;0/52passed. The official v2/v3 metadata schema uses databaseId; shipping parser unconditionally read legacy v1 uuid. Fixed strict negotiated-version field selection(version1uuid, version2/3databaseId), not format guessing or fallback. Relative URL routing fix remains in place. Artifact15284473014 SHA256 99403f63baaf6785a1da5466d02b1b70bd58dde3e6e07add534a87c2b5a7020d inspected only in RAM; all5owned runtime/volume/cache/build/image cleanup conditions true, laptopruntimefalse. No acceptance until failed-provider rerun passes.
+
+
+## 28 November — Deno native52/52 accepted
+
+CI46198707620 passes26sync+26asyncplus2realprovider-key modes through actual shipping DenoDeployOASIS public Uri constructor on official denokv0.14.0. Protocol3, databaseId metadata, actual relative /v2 data endpoint and strong snapshot/write acknowledgements exercised. Independent copied SQLite after owned server stop has0kv rows. Artifact15284801116(2545B/SHA94011861dca61aef632b9cb94be34ce2df786e3d6babc734190bb737787c0b11) inspected only in RAM; all5owned container/volume/image/snapshot/fixture/build/cache cleanup conditions true, laptopruntimefalse. Earlier activation failure46198331420 retained with cleanup; no accepted provider replay.
+
+Baseline126/163within238tracked projects(75non-storage); registry89/126, retained reconciliation33/70 with37missing. Hosted Deno/TLS/retained-data/other-interface/global HyperDrive remain separate. Prepared next verified Development batch; existing Fauna/Fly batch6dfface2has7/7successful deployment statuses, metadata-only scope. OPORTAL selected new flows23/23retained; H1 accepted email/button evidence reconciled without new sends or credentials. No new owner action, shared Atlas/535/543/DNA/worker change or local download/runtime/environment/build/database/result.
+
+
+## 28 November — verified Deno integration with current COSMIC graph
+
+This integration preserves peer ff89f138/Core b85c6c9c and merges accepted Deno source7b55364a(native46198707620 frozen ef5a70ae). Peer changes affect COSMIC XML/materialization, plus a private helper member rename and compiler warning gate; provider-called DTOs/interfaces/canonical record codec/shared KV implementation are unchanged. No accepted native suite replay. Original manifest/7Dockerfile/gitlink and synchronization checks apply to this exact merged revision. Global current-graph/hosted acceptance remains separate. Baseline126/163, registry89/126, retained reconciliation33/70(37missing), OPORTAL23/23selected new flows. Aura remains isolated and unaccepted. No DNA/worker/shared Atlas/535/543 or new owner action.
+
+Exact merged-revision verification completed: original7Dockerfile/manifest/gitlink validator and original pin-synchronization check passed; native receipt hash and frozen Deno shipping-source blob match. No backend/native suite rerun or local artifacts were created for these source checks.
