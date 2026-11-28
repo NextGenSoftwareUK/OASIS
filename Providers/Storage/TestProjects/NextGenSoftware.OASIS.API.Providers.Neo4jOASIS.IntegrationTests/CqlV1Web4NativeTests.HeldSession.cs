@@ -106,6 +106,15 @@ public sealed partial class CqlV1Web4NativeTests
         var setSelectedRows=await Timed("session-held-set-selected-pipeline",()=>precreated.Union(precreated)
             .Select(row=>new{row.Name,row.Version}).Where(row=>row.Version>=expectedVersion).OrderBy(row=>row.Name).Take(2).ToCosmicListAsync());
         Assert.IsFalse(setSelectedRows.IsError,setSelectedRows.Message+setSelectedRows.Exception);Assert.AreEqual(name,setSelectedRows.Result.Single().Name);
+        var projectedNames=precreated.Select(row=>new{row.Name,row.Version});
+        var projectedUnion=projectedNames.Union(projectedNames);
+        var projectedSetRows=await Timed("session-held-projected-set-rows",()=>projectedUnion.ToCosmicListAsync());
+        Assert.IsFalse(projectedSetRows.IsError,projectedSetRows.Message+projectedSetRows.Exception);Assert.AreEqual(name,projectedSetRows.Result.Single().Name);
+        var projectedSetCount=await Timed("session-held-projected-set-count",()=>projectedUnion.ToCosmicCountAsync());
+        Assert.IsFalse(projectedSetCount.IsError,projectedSetCount.Message+projectedSetCount.Exception);Assert.AreEqual(1,projectedSetCount.Result);
+        var projectedVersions=precreated.Select(row=>row.Version);
+        var projectedSetSum=await Timed("session-held-projected-set-sum",()=>projectedVersions.Union(projectedVersions).ToCosmicSumAsync());
+        Assert.IsFalse(projectedSetSum.IsError,projectedSetSum.Message+projectedSetSum.Exception);Assert.AreEqual(expectedVersion,projectedSetSum.Result);
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
@@ -134,7 +143,7 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("session-foreign-refused",()=>foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_WRITE_FORBIDDEN",denied.ErrorCode,denied.Message+denied.Exception);
         Assert.IsFalse((await foreign.RollbackTransactionAsync()).IsError);
-        return new NativeFixtureJourneyProof(30,2,new Dictionary<string,bool>{["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        return new NativeFixtureJourneyProof(33,2,new Dictionary<string,bool>{["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }

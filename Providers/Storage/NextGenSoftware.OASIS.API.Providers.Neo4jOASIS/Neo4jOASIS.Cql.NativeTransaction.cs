@@ -43,7 +43,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
@@ -139,6 +139,27 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held set-selected composition changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteSetCompositionReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
+        }
+        CosmicProjectedSetCapabilities ICosmicQueryProjectedSetStorageProvider.ProjectedSetCapabilities=>provider.ProjectedSetCapabilities;
+        bool ICosmicQueryProjectedSetCountStorageProvider.SupportsProjectedSetCount=>true;
+        bool ICosmicQueryProjectedSetNumericStorageProvider.SupportsProjectedSetNumeric=>true;
+        public Task<OASISResult<CosmicProjectedSetPacket>> ExecuteCosmicProjectedSetCountAsync<T,TResult>(
+            CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,CancellationToken cancellationToken=default) where T:IHolon
+            =>limits?.CountOnly==true?ExecuteCosmicProjectedSetAsync(plan,limits,cancellationToken)
+                :Task.FromResult(new OASISResult<CosmicProjectedSetPacket>{IsError=true,ErrorCode="CQL_PLAN_INVALID",Message="A projected set count requires scalar-only limits."});
+        public Task<OASISResult<CosmicProjectedSetPacket>> ExecuteCosmicProjectedSetNumericAsync<T,TResult>(
+            CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,CancellationToken cancellationToken=default) where T:IHolon
+            =>limits?.CountOnly==true&&limits.NumericReduction!=null?ExecuteCosmicProjectedSetAsync(plan,limits,cancellationToken)
+                :Task.FromResult(new OASISResult<CosmicProjectedSetPacket>{IsError=true,ErrorCode="CQL_PLAN_INVALID",Message="A projected set numeric reduction requires its exact scalar intent."});
+        public async Task<OASISResult<CosmicProjectedSetPacket>> ExecuteCosmicProjectedSetAsync<T,TResult>(
+            CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.LeftInput?.Anchor?.Source?.ReadAccess==null||!plan.Query.LeftInput.Anchor.Source.ReadAccess.SamePolicy(Access)
+                ||plan.Query.RightInput?.Anchor?.Source?.ReadAccess==null||!plan.Query.RightInput.Anchor.Source.ReadAccess.SamePolicy(Access)
+                ||limits==null||!limits.CountOnly&&limits.MaximumResults>options.MaximumRows)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held projected set changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteProjectedSetReadAsync(plan,limits,cancellation.Token,this).ConfigureAwait(false);
         }
         CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>CqlScalarCapabilities;
         public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
