@@ -52,18 +52,18 @@
     "nonStorageProjectRows": 75,
     "storageAndSpecializedProjectRows": 163,
     "nativeBaselineRows": {
-      "done": 124,
+      "done": 125,
       "total": 163
     },
-    "rowsWithoutNativeBaseline": 39,
-    "limits": "Historical scoped native baselines within238tracked projects:124/163storage/specialized rows,75non-storage. Not124hosted/all-interface certifications; obsolete/specialized rows still require eligibility classification.",
+    "rowsWithoutNativeBaseline": 38,
+    "limits": "Historical scoped native baselines within238tracked projects:125/163storage/specialized rows,75non-storage. Not125hosted/all-interface certifications; remaining38rows include specialized/obsolete/account-gated cases.",
     "retainedNativeRegistry": {
-      "asOfUtc": "2026-11-28T22:11:07.395Z",
-      "documentedNativeBaseline": 124,
-      "hashBoundNativeReports": 74,
-      "missingNativeRegistryEntries": 50,
-      "reconciledThisBatch": 5,
-      "reconciledTotal": 20,
+      "asOfUtc": "2026-11-28T22:24:40.254Z",
+      "documentedNativeBaseline": 125,
+      "hashBoundNativeReports": 88,
+      "missingNativeRegistryEntries": 37,
+      "reconciledThisBatch": 13,
+      "reconciledTotal": 33,
       "reconciledTarget": 70,
       "backendReruns": 0,
       "newProviderCredit": 0,
@@ -74,6 +74,15 @@
       "total": 52,
       "source": "8c8612da31e154d7a088d0ece80a7557054a246d",
       "run": 46195023225,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "flyioNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "bc170cb6941995c364d84acf73d40c8bfbf6e3c4",
+      "run": 46196363775,
       "cleanupVerified": true,
       "hostedAccepted": false
     }
@@ -716,7 +725,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T22:11:07.395Z",
+  "asOfUtc": "2026-11-28T22:24:40.254Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",

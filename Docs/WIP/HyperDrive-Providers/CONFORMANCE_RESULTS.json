@@ -917,6 +917,174 @@
       "blockers": [
         "Native CI46195023225 passes26sync+26async with independent zero native counts and exact owned runtime cleanup. Hosted/retained-data/full-interface/global-routing acceptance remains separate."
       ]
+    },
+    {
+      "provider": "OptimismOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/optimismoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "f8a97ce98dbb3317554adc001067604997765641b5cd7b3f500e57a7cc2ff0ac",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; OptimismOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BaseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/baseoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "ae5b888ecdb74c3992cb5b83dd3b2bc8e66418aa49410f3d1ec1c271979009e5",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BaseOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "LineaOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/lineaoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "81df528e0450111963f77c1ac0727d48f3ad0013c4780b030dd131437f8e1e33",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; LineaOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ScrollOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/scrolloasis-ci-reconciled-2026-11-28.json",
+      "sha256": "b9ecc13edb1f45f53def31c307f654e7bbefede3a17586af2d00d5f613e7022c",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; ScrollOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "ZkSyncOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/zksyncoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "5b5955b272919e047690b489361ead0cf09a2a4a8151f14daf7260b8ebdcd48f",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; zkSyncOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "AbstractOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/abstractoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "7290d1ddfc54851c4da8d34b374773d29ad7e4f6829feb0ec679b2a557f374e6",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; AbstractOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BerachainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/berachainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "37e92a909c9a5abbf14886ab5c76d97d013b7cacbc700508c96480237ad72966",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BerachainOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FantomOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fantomoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "82f85e36f25fed47a564f2dbea840ce308095baba789ba7ac2607ae4d555e78d",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; FantomOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "MonadOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/monadoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "6f5bcd45b3ddd81fbcd9c6afe167dc9f062993ff1c680b09f186b6421e7c1e84",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; MonadOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "RootstockOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/rootstockoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "753b09182e9c61cf1c30f0a871ca2d6b3e137d4bffbb8668a3ffeb956174b352",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; RootstockOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SeiOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/seioasis-ci-reconciled-2026-11-28.json",
+      "sha256": "0f3fbb2e791b857460b7d0ffd29f9382d87449871b03e80eb84895c770181ec5",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; SeiOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FhenixOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fhenixoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "db8bf02baf0ccb84e3e236f4794259d4d0c23e2747ec70670ff9e6aaa713c41f",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; FhenixOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "BasechainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/basechainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "58368a430883055b855946cd60c90ecb2bcbfa5f7212e7386ab0a66699ca50bc",
+      "blockers": [
+        "Retained CI45528939313 passed32/32native shared-EVM cases with0skips; BasechainOASIS has both26-check modes. Historical Hardhat adapter scope only; current graph, product-native backend, hosted/full-interface and original physical cleanup limits remain separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "FlyIOOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/flyiooasis-native-2026-11-28.json",
+      "sha256": "4f22528c1ad8c9d9e60fbee0a0ce6f9362e8e2697abd9bb8f9dccb474352b17e",
+      "blockers": [
+        "CI46196363775 passes26sync+26async plus real delegated provider-key identity/round trips, native empty-table readback and exact owned runtime cleanup. Hosted Fly account/TLS/network/PgBouncer/full-interface/global-routing gates remain separate."
+      ]
     }
   ],
   "providerBlockers": {
@@ -1100,6 +1268,9 @@
     ],
     "GarnetOASIS": [
       "CI46122538895 passed26sync+26async with zero skips on official Garnet2.2.5, native DBSIZE0 and owned container/volume/fixture cleanup. Hosted durability/restart and all-interface acceptance remain separate."
+    ],
+    "FlyIOOASIS": [
+      "Local native PostgreSQL adapter accepted52/52plus2provider-key modes in CI46196363775. Actual Fly Managed Postgres account/private network/TLS/PgBouncer/managed-service lifecycle and broader interfaces remain separate."
     ]
   },
   "suites": [
