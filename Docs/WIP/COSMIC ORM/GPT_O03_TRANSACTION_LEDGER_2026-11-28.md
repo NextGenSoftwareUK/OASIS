@@ -196,3 +196,7 @@ Held65614bfe native46173975072 exposed two issues: Mongo/Neo successfully commit
 
 ### 2026-11-28 18:18 UTC — qualified selected/projected batch published
 Root238e10c9/Corec6 published18:18:36 after previous17:46:26 batch (>30minutes). Exact0160219f passed46173446320 native12 +46173446318 compiler20/native15,32artifact entries/WEB4/exactcleanup inspected in RAM. Preserved peerf6c95716 wallet/APIHealth batch and sharedCorepin, no force push. Staged-delete/alternate-key Core403 feature remains excluded. Live deployment pending. Main148/168 extension4/13 O03open.
+
+
+### 2026-11-28 — complete changed key-owner journey and automatic held gate
+Same isolated native journey adds one ordinary committed-key read to verify both sides of shared key reader extraction;37proof groups/50timings per store. Held gate push filters now cover Held partial fixtures, Core gitlink/manifest and native transaction/key readers; earlier pin-only fixes required manual dispatch. No extra test environments. Exact new source includes qualified peer wallet/APIHealth changes; native/paired/WEB4 gates required. Main148/168 O03open.
