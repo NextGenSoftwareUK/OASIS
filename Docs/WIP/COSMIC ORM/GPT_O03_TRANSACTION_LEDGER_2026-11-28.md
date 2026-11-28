@@ -297,3 +297,7 @@ Core946421f3 binds captured parent references to allocated private plan nodes be
 
 ### 2026-11-28 — correct held split fixture read admission
 Run46185675460 still failed at first root read line286, before fragment hydration. Exact call requested defaultmaximumResults100 from a transaction configuredmaximumRows64; native rejection was correct. Previous fragment-only diagnosis did not explain that root call. Fixture now declares rootTake2 and maximumResults2 for both detached/tracked calls. Core fragmentTake remains a valid explicit query bound; no SDK guard, timeout or limit loosened. Superseded known-invalid sourceacda gates cancelled with CI-owned cleanup. New exact67group103timing gates required; main148/168 fullO03open.
+
+
+### 2026-11-28 — exact deployment success and peer reconciliation
+Railwaydd6725a3 SUCCESS exact0aec884d/Core265. Peer1fd90cbd20:22UTC retains identical API runtime/Core and updates provider matrix docs/script; all5files preserved here without replaying accepted tests. Current42181bcd/Core946 native67group103timing gates46186859022/46186859051/46186884846 pending; source remains excluded until qualified. Next normal globalslot>=20:52:49UTC. No shared DB/local environments or new David actions; main148/168.
