@@ -249,3 +249,7 @@ Native46179988176 passed Mongo/Neo public journey but SQLite timed out because t
 
 ### 2026-11-28 — verified deployment and backend search ownership
 Development edc68d6e/Corea784 published19:21:24UTC; Railway959f84ce SUCCESS exact parent. Peer Core Development17a22e33 preserved without overwrite. Current adf12514/Core4e split/temporal qualification46181667872/46181667825/46181672516 remains pending. SQL and AI engines stay exclusively in backend /api/data/query-cql/sql and /ask; no browser engine edits. Main148/168 extension4/13; fullO03/M04open.
+
+
+### 2026-11-28 — synchronous detached split completeness
+Core6abf9745 closes the same incomplete-value path for synchronous no-tracking entity terminals: split entities require the existing async hydration contract regardless of tracking mode. Native scalar projection remains admitted. Representative journey adds2groups, no extra writes or stores:53groups75timings8IDs8operations per store. Independent Core4e detached hydration review found no blockers; new source still requires exact gates. Main148/168 O03open.
