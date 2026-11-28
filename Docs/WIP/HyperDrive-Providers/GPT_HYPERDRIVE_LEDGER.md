@@ -387,3 +387,8 @@ Portal verified source77f49696is preserved byte-for-byte in ready merge926dd70a(
 
 
 Documentation-only publication from Development71bd868c76286df9ced693e5f987a7ea9a6840a2; canonical ONODE1f6cb6f9/STARd304d67csource and current compiler are verified on dev graph. This master commit changes no backend code, gitlink, DNA setting or runtime/deployment configuration and is not production functional acceptance. Portal ready merge926dd70aremains queued for its21:10UTCdev cadence.
+
+
+## 28 November — accepted portal rollout readback
+
+Portal devb2cc2c4c2711a11bee6d17d3f751df69b745c8af has successful Vercel deployment status. Its public celestial-map asset was read back as HTTP200 JavaScript with exact qualified SHA256 b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233. OASIS71bd868c has successful deployment statuses for all7WEB4–WEB10 services. These are named-revision deployment/static-asset facts, not live data, loaded DNA, later peer revision or whole-site functional acceptance. Selected representative journeys remain23/23; full OPORTAL remains open. Accepted public/native/mobile/provider suites were not replayed. No shared Atlas/535/543/worker/DNA change, local install/download/environment/build/database/result or new owner action. Fauna isolated fix89f4c8e4 verification46193944394 remains pending, unaccepted; provider baseline123/163 unchanged.

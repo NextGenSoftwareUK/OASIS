@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — accepted portal rollout readback
+
+Portal devb2cc2c4c2711a11bee6d17d3f751df69b745c8af has successful Vercel deployment status. Its public celestial-map asset was read back as HTTP200 JavaScript with exact qualified SHA256 b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233. OASIS71bd868c has successful deployment statuses for all7WEB4–WEB10 services. These are named-revision deployment/static-asset facts, not live data, loaded DNA, later peer revision or whole-site functional acceptance. Selected representative journeys remain23/23; full OPORTAL remains open. Accepted public/native/mobile/provider suites were not replayed. No shared Atlas/535/543/worker/DNA change, local install/download/environment/build/database/result or new owner action. Fauna isolated fix89f4c8e4 verification46193944394 remains pending, unaccepted; provider baseline123/163 unchanged.
+
 ## Verified current continuation — 28 November20:59UTC
 
 Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Celestial46187793831passed1/1and populated Activity/Provider Activity46187144962passed2/2with exact owned cleanup. Current-graph actual STAR compiler46188730840passed on sourcea264e9d6/Core26599390/ONODE1f6cb6f9/STARd304d67c; artifact15280967477(384B/SHA00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc) inspected in RAM, outputs/cache removed,0backend calls. Original paired-manifest/sync/7Dockerfile verification passed. This scoped source batch preserves peer0aec884d/CQL and carries only qualified source; deployment/hosted acceptance is separate.
