@@ -725,6 +725,78 @@
       "blockers": [
         "Retained original native CI43178174352 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory has changed through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
       ]
+    },
+    {
+      "provider": "NEAROASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nearoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "42c29bb08d891a943be719a80ddc4f926457a031e73ff7e61c9e1833a815fb73",
+      "blockers": [
+        "Retained original native CI43031215931 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "CosmosBlockChainOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cosmosblockchainoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "9b3385d6edde67cc4d7a098806a7a9eb88adb386efc5bd3ce6cff42da7a6a8bd",
+      "blockers": [
+        "Retained original native CI43028889300 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "HashgraphOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/hashgraphoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "47e441dfa6fbc42c2a477f44f2b24ca66ef0fc02115a119397283d46efee5ce8",
+      "blockers": [
+        "Retained original native CI43056077700 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "PolkadotOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/polkadotoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "3256eda1e8a0e39a0ad25a9a9f527d74957c963fb868cd32f88ee67d6acf872d",
+      "blockers": [
+        "Retained original native CI43041109458 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "EOSIOOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/eosiooasis-ci-reconciled-2026-11-28.json",
+      "sha256": "e848ec2e8e917f52564b03e3adf07147113ddadbaee7cc954e35a9a6fd39d1bf",
+      "blockers": [
+        "Retained original native CI43048799690 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "TRONOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/tronoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "0e7fb25cc46d57b47d7e097b8323eb11ca9cd582a02e5c2321ccf148bd75b532",
+      "blockers": [
+        "Retained original native CI43035175165 verifies26sync+26async and exact fixture cleanup. Provider directory differs from original source; historical scoped baseline only, current shared-graph/hosted/full-interface/retained-ledger acceptance remains separate. No rerun/new provider credit."
+      ]
     }
   ],
   "providerBlockers": {
