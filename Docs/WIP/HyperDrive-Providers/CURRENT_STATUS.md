@@ -2,6 +2,10 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
+## Current breadth continuation — Eggs and Competition
+
+Accepted representative cohort16/16and provider baseline123/163unchanged. Eggs imageeffff10f/Core6185a531compiled; native46176276540running after fixture-only visibility/identity corrections. Competition portalacfbbfce/root07ec5dd9fixes summary/filter wiring; real populated native46176489747running on explicitly frozen accepted WEB4/WEB5 entry points. Neither new flow is accepted or deployed. Qualified wallet/API Health source isDevelopmentf6c95716with peer Corec6/manifest preserved. No local runtime/output or shared Atlas call.
+
 ## Latest wallet/dashboard and API Health continuation — 28 November
 
 Accepted new representative browser cohort16/16, not whole-portal completion. Native46171578956passed1/1: actual native wallet creation, one summary refresh, delayed real initial0response cannot overwrite newer1, two total requests, normal close. Missing-avatar native wallet read remains a real error even with the legacy test-data flag enabled. Sourcebf5dd313/image91b7c3c0/portalcf5150e9; portal devd81b1cf7delivers frontend. This Development batch delivers qualified wallet read-error controller and combined controls after the normal cadence, preserving peer e3f949b3/Corec6bf8c48 and paired manifest. Deployment revision and loaded-state acceptance remain pending. The three accepted native-wallet Core files remain byte-identical across eba→c6. No premature live-API claim.
