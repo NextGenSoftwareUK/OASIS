@@ -23,3 +23,8 @@ One base/two-derived three-store journey: physical field separation; base runtim
 
 ### 2026-11-28 22:38 UTC — structural capture implemented, not enrolled
 Core809a154d captures bounded immutable hierarchy segments, assembly-qualified stable names, duplicate-name refusal, per-segment storage keys and immutable part-property lists. Existing split callers retain property-name defaults. No builder/query/native provider enrollment; Root source remains pinned to d96 for accepted XML/diagnostics. This is not M20 functional/native completion and must not be swept into a deployment as such. Native fragment lowering/guard proofs are the next implementation work.
+
+### 2026-11-28 23:08 UTC — per-type model and fragment query intent implemented; native0/3
+Core 5361c9835549047afe207ca397fc4a66e3501634 adds opt-in UseTablePerType, immutable inherited/root/segment aliases, guarded ownership/domain admission, model-owned fragment markers/paths, root metadata exclusion and frozen filter copies. Query/projection capabilities refuse unenrolled fragments before I/O; no shipping provider is enrolled, no managed query fallback, no M20 native credit. Native source enrichment/required-part integrity remains next.
+
+Qualification decision: one existing M17 CI cohort (3managed controls including2newmodel controls +9native existing materialization cases +actualWEB4/exactcleanup) checks changed shared model/metadata paths. Commit skips automatic broad reruns; explicitly dispatch that one cohort under queue20. Preserve accepted CQL/XML cohorts; requalify their changed native paths with the coming actual fragment translations. No local build/env/database/worktree or Atlas/PIPER calls. Model/intent source excluded from deployedff89; main150/168 extension4/13.

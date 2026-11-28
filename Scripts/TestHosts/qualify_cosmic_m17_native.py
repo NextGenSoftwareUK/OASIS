@@ -8,7 +8,9 @@ RESULTS.mkdir(parents=True,exist_ok=True)
 os.environ['OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT']=str(ROOT)
 BOUNDS=['-m:2','-nr:false','-p:UseSharedCompilation=false']
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,
- '--filter','FullyQualifiedName~GetterOnlyStorageSlotAdmissionMatchesReflection','--results-directory',str(RESULTS),'--logger','trx;LogFileName=materialization-admission.trx'],cwd=ROOT,check=True)
+ '--filter','FullyQualifiedName~GetterOnlyStorageSlotAdmissionMatchesReflection|FullyQualifiedName~TypeFragmentModelCapturesAliasesInheritanceAndNativeRefusal|FullyQualifiedName~TypeFragmentModelRejectsDuplicateOwnershipAndDiscriminatorAliases','--results-directory',str(RESULTS),'--logger','trx;LogFileName=materialization-admission.trx'],cwd=ROOT,check=True)
+admission=ET.parse(RESULTS/'materialization-admission.trx').find('.//{*}Counters')
+assert admission is not None and admission.attrib['total']=='3' and admission.attrib['passed']=='3' and admission.attrib['failed']=='0'
 methods=['NativeBackingFieldsUseOneStorageSlotAcrossOrmPaths','NativeExplicitPrivateSettersHydrateTrackAndQuery','NativeOrdinaryClassesPersistQueryAndTrackWithoutHolonInheritance']
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,
  '--filter','|'.join('FullyQualifiedName~'+name for name in methods),'--results-directory',str(RESULTS),'--logger','trx;LogFileName=materialization-native.trx'],cwd=ROOT,check=True)
@@ -28,6 +30,6 @@ subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source.json').write_text(json.dumps({'source':source,'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
- 'nativePassed':9,'backingFieldsVerified':True,'privateSetterVerified':True,'constructorOnlyMaterializationVerified':True,'namedM17BreadthVerified':True,
+ 'nativePassed':9,'admissionControlsPassed':3,'typeFragmentModelControlsPassed':2,'nativeTypeFragmentProviderDone':0,'fullM20Complete':False,'backingFieldsVerified':True,'privateSetterVerified':True,'constructorOnlyMaterializationVerified':True,'namedM17BreadthVerified':True,
  'readonlyFieldMutationSupported':False,'allAccessModeCombinationsVerified':False,'legacyHolonConstructorConstraintRemoved':False,
  'actualWeb4Compiled':True,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
