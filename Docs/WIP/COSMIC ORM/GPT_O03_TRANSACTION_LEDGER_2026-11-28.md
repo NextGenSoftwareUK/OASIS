@@ -218,3 +218,9 @@ Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/
 
 ### 2026-11-28 — peer native egg integration and rollout coordination
 PeerDevelopment63c5137c/Core6185a531 published18:49UTC from accepted native Egg46176813187 and Competition46177145208 cohorts. Preserved every scoped peer Root change and merged its9-line EggsManager capability guard into Corea784031c. No CQL overlap or duplicate provider work. Combined exact held/paired/XML gates required before publication. Previous ownDev238e10c9 SUCCESS. Avoid immediate extra rollout; next normal global batch no earlier19:19UTC. Main148/168 O03/M04open.
+
+
+### 2026-11-28 — detached native temporal reads (qualification pending)
+- Core75c6687a729c8fb7f78c481e81b24a1ebc2fc170 fixes FindAsOf returning local tracked edits as historical data. Current permission is checked on a detached native record under the same session operation; historical results remain detached. Existing current-record grant semantics preserved.
+- Mongo/Neo/SQLite read one bounded logical-version window via their real SDK and existing archive decoders, with captured held owner/deadline and no borrowed-owner finalize. Maximum1000prior versions/16MiB input; missing required history is explicit error, not partial answer. Other ordinary authorities retain their existing native point-version contract; a held owner never escapes to it and failures never switch contracts.
+- Same isolated journey adds committed2-version setup, ordinary pending-edit preservation, held3rd-version history/current reads, foreign current-grant refusal and rollback/accepted-revision preservation:45groups67timings/6owned IDs/6committed native operations per store. Exact native/paired/XML/WEB4 gates pending. Main148/168 extension4/13; fullO03open. No API endpoint/browser/DNA change, local build/env/db/download/worktree or Atlas call.

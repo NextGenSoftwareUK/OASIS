@@ -196,7 +196,45 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphRoot).Result);Assert.AreEqual(CosmicEntityState.Added,graphSession.State(graphChild).Result);
         Assert.AreEqual(0,(await Timed("session-graph-outside-root",()=>Outside(graphRoot.Id))).Count);
         Assert.AreEqual(0,(await Timed("session-graph-outside-child",()=>Outside(graphChild.Id))).Count);
-        return new NativeFixtureJourneyProof(40,4,new Dictionary<string,bool>{["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        var versionedProvider=(IOASISDBStorageProvider)provider;var originalHistory=versionedProvider.IsVersionControlEnabled;
+        versionedProvider.IsVersionControlEnabled=true;
+        try
+        {
+            await using var temporalSession=CosmicSession.Create(manager,adapter,access).Result;
+            var temporal=new Holon{Id=Guid.NewGuid(),Name="held-time-v1",IsActive=true,IsPublic=false};owned.Add(temporal.Id);
+            Assert.IsFalse(temporalSession.Add(temporal).IsError);
+            var timeCreated=await Timed("session-temporal-create",()=>temporalSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+            Assert.IsFalse(timeCreated.IsError,timeCreated.Message+timeCreated.Exception);
+            await Task.Delay(20);var betweenVersions=DateTime.UtcNow;await Task.Delay(20);
+            temporal.Name="held-time-v2";
+            var timeUpdated=await Timed("session-temporal-update",()=>temporalSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+            Assert.IsFalse(timeUpdated.IsError,timeUpdated.Message+timeUpdated.Exception);
+            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(temporal,authority,out var timeRevision));
+            temporal.Name="local-time-pending";
+            var nativeTimeCurrent=await Timed("session-temporal-ordinary-current",()=>temporalSession.FindAsOfAsync<Holon>(temporal.Id,DateTime.UtcNow));
+            Assert.IsFalse(nativeTimeCurrent.IsError,nativeTimeCurrent.Message+nativeTimeCurrent.Exception);Assert.AreEqual("held-time-v2",nativeTimeCurrent.Result.Name);Assert.AreNotSame(temporal,nativeTimeCurrent.Result);
+            var timeBegin=await Timed("session-temporal-begin",()=>temporalSession.BeginTransactionAsync(new CosmicNativeTransactionOptions(32,64)));
+            Assert.IsFalse(timeBegin.IsError,timeBegin.Message+timeBegin.Exception);temporal.Name="held-time-v3";
+            var timeStaged=await Timed("session-temporal-stage",()=>temporalSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+            Assert.IsFalse(timeStaged.IsError,timeStaged.Message+timeStaged.Exception);Assert.IsFalse(timeStaged.IsSaved);
+            temporal.Name="local-time-unflushed";
+            var historical=await Timed("session-temporal-asof-history",()=>temporalSession.FindAsOfAsync<Holon>(temporal.Id,betweenVersions));
+            Assert.IsFalse(historical.IsError,historical.Message+historical.Exception);Assert.AreEqual("held-time-v1",historical.Result.Name);
+            var privateTimeCurrent=await Timed("session-temporal-asof-current",()=>temporalSession.FindAsOfAsync<Holon>(temporal.Id,DateTime.UtcNow));
+            Assert.IsFalse(privateTimeCurrent.IsError,privateTimeCurrent.Message+privateTimeCurrent.Exception);Assert.AreEqual("held-time-v3",privateTimeCurrent.Result.Name);
+            await using var timeForeign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
+            Assert.IsFalse((await timeForeign.BeginTransactionAsync()).IsError);
+            var timeHidden=await Timed("session-temporal-foreign",()=>timeForeign.FindAsOfAsync<Holon>(temporal.Id,betweenVersions));
+            Assert.IsFalse(timeHidden.IsError,timeHidden.Message+timeHidden.Exception);Assert.IsNull(timeHidden.Result);
+            Assert.IsFalse((await timeForeign.RollbackTransactionAsync()).IsError);
+            var timeRollback=await Timed("session-temporal-rollback",()=>temporalSession.RollbackTransactionAsync());
+            Assert.IsFalse(timeRollback.IsError,timeRollback.Message+timeRollback.Exception);
+            Assert.AreEqual("local-time-unflushed",temporal.Name);Assert.AreEqual(CosmicEntityState.Modified,temporalSession.State(temporal).Result);
+            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(temporal,authority,out var timeAccepted));Assert.AreEqual(timeRevision,timeAccepted);
+            Assert.AreEqual("held-time-v2",(await Timed("session-temporal-outside",()=>Outside(temporal.Id))).Single().Name);
+        }
+        finally{versionedProvider.IsVersionControlEnabled=originalHistory;}
+        return new NativeFixtureJourneyProof(45,6,new Dictionary<string,bool>{["heldTemporalNativeArchive"]=true,["ordinaryTemporalIgnoresPendingEdits"]=true,["heldTemporalIgnoresUnflushedEdits"]=true,["heldTemporalCurrentGrantEnforced"]=true,["heldTemporalRollbackPreservesCaller"]=true,["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
             ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
     }
