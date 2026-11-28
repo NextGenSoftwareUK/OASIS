@@ -289,13 +289,13 @@ public partial class HolonRepository
         private string MetadataPredicate(IReadOnlyList<string> segments, Func<string, string> condition, string prefix = "m")
             => "EXISTS (" + MetadataSubquery(segments, _ => "1", condition, prefix) + ")";
         private string MetadataSubquery(IReadOnlyList<string> segments, Func<string,string> projection,
-            Func<string,string> condition, string prefix)
+            Func<string,string> condition, string prefix, string documentRoot=null)
         {
             var sources = new List<string>(); var conditions = new List<string>();
             for (var i = 0; i < segments.Count; i++)
             {
                 var alias = prefix + i;
-                var document = i == 0 ? CanonicalColumn("MetaDataJson") : "CASE WHEN " + prefix + (i - 1) + ".type = 'object' THEN " + prefix + (i - 1) + ".value ELSE json_object() END";
+                var document = i == 0 ? (documentRoot ?? CanonicalColumn("MetaDataJson")) : "CASE WHEN " + prefix + (i - 1) + ".type = 'object' THEN " + prefix + (i - 1) + ".value ELSE json_object() END";
                 sources.Add("json_each(" + document + ") AS " + alias);
                 conditions.Add(alias + ".key COLLATE BINARY = " + Bind(segments[i]));
             }
@@ -309,7 +309,7 @@ public partial class HolonRepository
         private string FieldOperand(CosmicQueryPath path, string prefix, Func<string, string, string> condition)
         {
             if (path.IsMetadata)
-                return MetadataPredicate(path.Segments, alias => {
+                return MetadataPredicate(path, alias => {
                     var guard = MetadataTypeGuard(path.ValueType, alias);
                     if (MetadataNullable(path.ValueType)) guard = "(" + guard + " OR " + alias + ".type = 'null')";
                     return condition(MetadataColumn(alias, path.ValueType), guard);
@@ -384,7 +384,7 @@ public partial class HolonRepository
             if (!SqliteCqlContract.MetadataTypes.TryGetValue(comparison.Path.ValueType, out var capability) || !capability.Comparisons.Contains(comparison.Operator)
                 || comparison.Literal.Kind != CosmicQueryScalarKind.Null && comparison.Literal.Kind != comparison.Path.ScalarKind)
                 throw new NotSupportedException("SQLite CQL metadata type/comparison semantics are unsupported.");
-            return MetadataPredicate(comparison.Path.Segments, alias => {
+            return MetadataPredicate(comparison.Path, alias => {
                 var guard = MetadataTypeGuard(comparison.Path.ValueType, alias);
                 if (comparison.Literal.Kind == CosmicQueryScalarKind.Null)
                 {
@@ -506,7 +506,7 @@ public partial class HolonRepository
                 {
                     if (!SqliteCqlContract.MetadataTypes.TryGetValue(membership.Path.ValueType, out var metadata) || !metadata.SupportsMembership)
                         throw new NotSupportedException("SQLite CQL metadata membership type is unsupported.");
-                    return MetadataPredicate(membership.Path.Segments, alias => {
+                    return MetadataPredicate(membership.Path, alias => {
                         var guard = MetadataTypeGuard(membership.Path.ValueType, alias);
                         if (MetadataNullable(membership.Path.ValueType)) guard = "(" + guard + ") OR " + alias + ".type = 'null'";
                         return "((" + guard + ") AND " + Membership(MetadataColumn(alias, membership.Path.ValueType), membership.Path.ValueType, membership.Values) + ")";
@@ -527,7 +527,7 @@ public partial class HolonRepository
             if (predicate is CosmicQueryStringLength length)
             {
                 if (length.Path.IsMetadata)
-                    return MetadataPredicate(length.Path.Segments, alias => "("
+                    return MetadataPredicate(length.Path, alias => "("
                         + MetadataTypeGuard(typeof(string), alias) + " AND "
                         + StringLength(alias + ".value", length) + ")");
                 if (length.Path.Segments.Count != 1
@@ -544,7 +544,7 @@ public partial class HolonRepository
                 string Applied(string operand) => "(" + CosmicQueryFunction.Substitute(userFunction.Function.SqliteTemplate, operand,
                     index => Bind(userFunction.Arguments[index])) + ")" + ComparisonSymbol(userFunction.Operator) + Bind(userFunction.Value);
                 if (userFunction.Path.IsMetadata)
-                    return MetadataPredicate(userFunction.Path.Segments, alias => "(" + MetadataTypeGuard(userFunction.Path.ValueType, alias) + " AND coalesce(" + Applied(alias + ".value") + ",0))");
+                    return MetadataPredicate(userFunction.Path, alias => "(" + MetadataTypeGuard(userFunction.Path.ValueType, alias) + " AND coalesce(" + Applied(alias + ".value") + ",0))");
                 if (userFunction.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(userFunction.Path.Segments[0], out var functionField))
                     throw new NotSupportedException("SQLite CQL user-defined function path is unsupported.");
                 var functionColumn = CanonicalColumn(functionField.Name);
@@ -555,7 +555,7 @@ public partial class HolonRepository
                 string Words(string operand) => "(" + string.Join(" AND ", fullText.Terms.Select(term =>
                     SqliteCqlReadBudget.FullTextWordFunction + "(" + operand + "," + Bind(term) + ") = 1")) + ")";
                 if (fullText.Path.IsMetadata)
-                    return MetadataPredicate(fullText.Path.Segments, alias => "(" + alias + ".type = 'text' AND " + Words(alias + ".value") + ")");
+                    return MetadataPredicate(fullText.Path, alias => "(" + alias + ".type = 'text' AND " + Words(alias + ".value") + ")");
                 if (fullText.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(fullText.Path.Segments[0], out var fullTextField)
                     || fullTextField.ValueType != typeof(string))
                     throw new NotSupportedException("SQLite CQL full-text path is unsupported.");
@@ -569,7 +569,7 @@ public partial class HolonRepository
                     : "trim(" + operand + "," + Bind(transform.First) + ")";
                 string Test(string operand) => "(" + Transformed(operand) + (transform.Equal ? " = " : " <> ") + Bind(transform.Value) + ")";
                 if (transform.Path.IsMetadata)
-                    return MetadataPredicate(transform.Path.Segments, alias => "(" + alias + ".type = 'text' AND " + Test(alias + ".value") + ")");
+                    return MetadataPredicate(transform.Path, alias => "(" + alias + ".type = 'text' AND " + Test(alias + ".value") + ")");
                 if (transform.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(transform.Path.Segments[0], out var transformField)
                     || transformField.ValueType != typeof(string))
                     throw new NotSupportedException("SQLite CQL string transform path is unsupported.");
@@ -582,7 +582,7 @@ public partial class HolonRepository
                 {
                     if (!SqliteCqlContract.MetadataTypes.TryGetValue(match.Path.ValueType, out var metadata) || !metadata.StringOperations.Contains(match.Operator))
                         throw new NotSupportedException("SQLite CQL metadata string operator is unsupported.");
-                    return MetadataPredicate(match.Path.Segments, alias => "(" + MetadataTypeGuard(match.Path.ValueType, alias) + " AND " + StringMatch(alias + ".value", match) + ")");
+                    return MetadataPredicate(match.Path, alias => "(" + MetadataTypeGuard(match.Path.ValueType, alias) + " AND " + StringMatch(alias + ".value", match) + ")");
                 }
                 if (match.Path.IsMetadata || match.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(match.Path.Segments[0], out var stringField)
                     || stringField.ValueType != typeof(string) || !stringField.StringOperations.Contains(match.Operator))
