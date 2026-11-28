@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated28November2026 23:44UTC; gpt-cosmic; work/gpt-q50. Main **150/168**, extension **4/13**. Nine full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17.
+Updated28November2026 23:59UTC; gpt-cosmic; work/gpt-q50. Main **150/168**, extension **4/13**. Nine full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17.
 
 ## Latest verified Development batch
 
@@ -18,7 +18,7 @@ M04 secondary XML fragments and canonical parent associations accepted3/3, inclu
 
 ## Current M20 continuation
 
-Guarded model/fragment-path source **7f9a14fb/Core5361c983**, feature-only; focused CI **46200218454 SUCCESS**, all12artifact entries independently inspected (3managed controls +9native retained materialization cases). Opt-in per-type ownership/aliases, immutable snapshots/filter copies, dedicated fragment intent and explicit unenrolled-provider refusal implemented. **Native provider enrichment0/3**; no M20 functional/native credit. Core8d8acd78 adds reviewed native-translatable per-type identities, retaining classic split SHA-1 identities and formats; native query source work remains unenrolled. Next: protected native fragment lookup/integrity before predicates/order/projection/windows on shipping MongoDB/SQLite/Neo4j. Rootmetadata substitution, managed joins and postpage filtering are excluded by design.
+Guarded model/fragment-path source **1f630e6a/Core8d8acd78**, feature-only; focused CI **46200218454 SUCCESS**, all12artifact entries independently inspected (3managed controls +9native retained materialization cases). Opt-in per-type ownership/aliases, immutable snapshots/filter copies, dedicated fragment intent and explicit unenrolled-provider refusal implemented. **Native provider enrichment0/3**; no M20 functional/native credit. Core8d8acd78 adds reviewed native-translatable per-type identities, retaining classic split SHA-1 identities and formats; native query source work remains unenrolled. Next: protected native fragment lookup/integrity before predicates/order/projection/windows on shipping MongoDB/SQLite/Neo4j. Rootmetadata substitution, managed joins and postpage filtering are excluded by design. Native Mongo render/source work and snapshot/decoder/budget integration are now implemented but unenrolled; exact-source compile46203424528 is running. Native Neo4j operands/identity added; protected Neo4j/SQLite source integration remains open. Peer eef69613 Deno/Aura changes integrated into feature ae9f30bb without deployment.
 
 One CI cohort uses3managed controls(2newmodel+existingaccessor) and9existingnative materialization cases to check changed shared model/metadata paths; retain accepted other cohorts until their paths change. No repeated scalar matrix.
 

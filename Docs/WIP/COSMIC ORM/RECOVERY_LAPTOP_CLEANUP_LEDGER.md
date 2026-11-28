@@ -11673,3 +11673,6 @@ All70 current-graph artifact entries inspected in RAM and ZIP buffers released; 
 
 ### 2026-11-28 23:44 UTC — inheritance model evidence and retained source patches
 Artifact15285293087(9453bytes/12entries) inspected entirely in RAM, buffer released; compact model-only receipt retained. No local build/database/runtime/env/worktree/download output. Retain LocalState/COSMIC/GptM20MongoRendererPatch.json and GptM20MongoFragmentIdPatch.json as small owned source patches until integrated, then remove those exact files. They are not disposable test outputs. Scoped index removed by snapshot helper. No owned blocked disposable outputs or Atlas/PIPER operations. Last measured free31.38GiB; no reclaimed-space claim.
+
+### 2026-11-28 — native source patch inventory
+Retain small owned source handoffs LocalState/COSMIC/GptM20MongoSourcePatch.json, GptM20MongoSourceBudgetPatch.json, GptM20MongoOwnerPatch.json and GptM20NeoRendererPatch.json alongside earlier renderer/identity patches until fully integrated and recovery pointers updated. Source changes are committed scoped Git objects, not local build outputs. No new environment/runtime/database/worktree or disk CI artifact. Alternate index removed after snapshots; no owned disposable output blocked from cleanup.
