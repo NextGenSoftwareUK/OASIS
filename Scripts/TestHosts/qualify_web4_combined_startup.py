@@ -342,6 +342,11 @@ console.log(JSON.stringify(b));
                 (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
             if browser.returncode:
+                native_egg=re.search(r'PORTAL_STARTUP_EGGS_NATIVE_FAILURE:(\{[^\n]*\})',browser.stderr)
+                if native_egg:
+                    detail=json.loads(native_egg.group(1))
+                    assert set(detail)=={'phase'} and re.fullmatch(r'[A-Z_]{1,80}',detail['phase'])
+                    print('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+json.dumps(detail),flush=True)
                 facts = re.search(r'PORTAL_STARTUP_HTTP_FACTS:(\[[^\n]*\])', browser.stderr)
                 if facts:
                     selected = json.loads(facts.group(1))

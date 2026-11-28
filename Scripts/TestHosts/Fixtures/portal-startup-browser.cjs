@@ -648,7 +648,12 @@ async function main(){
     assert.equal(denied.isError,true);assert.equal(denied.errorCode,'EGG_NOT_HATCHABLE');assert.ok(denied.result==null);
     function native(mode,id){
      const args=['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,mode];if(id)args.push(id);
-     return JSON.parse(execFileSync('docker',args,{encoding:'utf8',timeout:30000}));
+     let output;
+     try{output=execFileSync('docker',args,{encoding:'utf8',timeout:30000});}
+     catch(error){const phase=String(error.stderr||'').match(/EGGS_BOOTSTRAP_FAILURE:([A-Z_]+)/)?.[1];if(phase)console.error('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+JSON.stringify({phase}));throw error;}
+     const receipts=output.split('\n').filter(line=>line.startsWith('OWNED_EGGS_NATIVE_PROOF:'));
+     assert.equal(receipts.length,1,'Exactly one owned native receipt');
+     const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
     }
     stage='Eggs real hatchable record';const hatchedId=native('seed').id;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
     await page.evaluate(()=>window.openEggsModal());

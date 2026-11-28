@@ -20,10 +20,13 @@ try
     provider=new MongoDBOASIS(storage.ConnectionString,storage.DBName,dna);
     stage="NATIVE_ACTIVATION";
     var active=await provider.ActivateProviderAsync();if(active.IsError) throw new InvalidOperationException();
+    stage="OWNED_AVATAR_LOAD";
     var loaded=await provider.LoadAvatarAsync(id);
     if(loaded.IsError || loaded.Result==null || loaded.Result.Id!=id || loaded.Result.Username!=args[1] || loaded.Result.AvatarType?.Value!=AvatarType.User) throw new InvalidOperationException();
+    stage="SCOPED_PROVIDER_REGISTRATION";
     var providers=new ProviderManager(provider,dna);
     if(!providers.RegisterProvider(provider)) throw new InvalidOperationException();
+    stage="SCOPED_PROVIDER_SELECTION";
     var selected=await providers.SetAndActivateCurrentStorageProviderAsync(ProviderType.MongoDBOASIS);
     if(selected.IsError || selected.Result!=provider) throw new InvalidOperationException();
     var holons=new HolonManager(provider,dna,providers);
@@ -56,7 +59,7 @@ try
     }
     stage="NATIVE_DEACTIVATION";
     var closed=await provider.DeActivateProviderAsync();if(closed.IsError) throw new InvalidOperationException();provider=null;
-    Console.WriteLine(JsonConvert.SerializeObject(new { id=eggId, mode=args[3] }));return 0;
+    Console.WriteLine("OWNED_EGGS_NATIVE_PROOF:"+JsonConvert.SerializeObject(new { id=eggId, mode=args[3] }));return 0;
 }
 catch
 {
