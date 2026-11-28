@@ -2,8 +2,8 @@
   "date": "2026-11-28",
   "status": "in-progress-not-whole-portal-or-hyperdrive-certified",
   "source": {
-    "portalDev": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584",
-    "portalDocsMain": "19b5c1fa741772d2b9a08b537df3012f012fddc2",
+    "portalDev": "040f5b24eae017135257618699617ed18ff8f0a4",
+    "portalDocsMain": "1cb2ad01d7ec1a987deeaf9e2497c8a8d1c88b2d",
     "corePinned": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
     "runningCurrentDeploymentsVerified": false,
     "portalStaticAssetsVerified": {
@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 12,
-      "total": 12,
+      "done": 14,
+      "total": 14,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -79,7 +79,8 @@
         "mapVisit": 46152223451,
         "clanOwnerRemoval": 46153889539,
         "clanSelfLeave": 46156859773,
-        "walletCreation": 46167179266
+        "walletCreation": 46167179266,
+        "populatedRecords": 46168017544
       },
       "scope": "Accepted new cohort only; pending places/record journeys remain separate, not whole-portal completion."
     },
@@ -273,6 +274,44 @@
         "backendCalls": 0,
         "ownedCleanup": true
       }
+    },
+    "recordBrowserAndSearch": {
+      "date": "2026-11-28",
+      "run": 46168017544,
+      "done": 2,
+      "total": 2,
+      "portal": "50807ab65b8eae19a29e54f6529d7d33ffffacd2",
+      "web5Source": "f6d4d602706b790aa9f33375253ed3bb29530644",
+      "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+      "star": "bda2d2a8f9a3d2177cadf202771756d9cfb9f333",
+      "web4Source": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
+      "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+      "checks": {
+        "actualTypedRecords": true,
+        "actualSecondOappPublication": true,
+        "storedIdDiffersFromStarnetId": true,
+        "populatedBrowserDetailAndFilter": true,
+        "holonSearch": true,
+        "oappStableIdentityDetailHandoff": true,
+        "normalCloses": true
+      },
+      "artifact": {
+        "id": 15273065090,
+        "bytes": 3395,
+        "sha256": "2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "web5GracefulExit": 0,
+      "cqlOrCurrentMergedGraphAccepted": false,
+      "hosted": false,
+      "localOutputCreated": false
     }
   },
   "hyperdrive": {
@@ -292,15 +331,6 @@
       "core": "18dad5ae096288129097a29352de4e010e335c4e",
       "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
-    },
-    {
-      "item": "Populated Smart Brick browser and published OAPP search handoff",
-      "branch": "work/gpt-oportal-record-breadth",
-      "portal": "50807ab65b8eae19a29e54f6529d7d33ffffacd2",
-      "run": 46168017544,
-      "done": 0,
-      "total": 2,
-      "status": "Source fix staged; real second metadata version now exercises distinct stored/STARNET IDs. No new record acceptance yet."
     }
   ],
   "ownerActions": {
@@ -349,6 +379,14 @@
       }
     }
   },
-  "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T17:01:58.800Z"
+  "completedPendingIntegration": [
+    {
+      "item": "Verified populated-record test controls and central docs",
+      "branch": "work/gpt-oportal-record-breadth",
+      "source": "13d07f22140c1518bb9b8475da733328de2f8cfb",
+      "portalDev": "040f5b24eae017135257618699617ed18ff8f0a4",
+      "status": "Frontend shipped; Root next batch at least30minutes after17:04UTC wallet push"
+    }
+  ],
+  "asOfUtc": "2026-11-28T17:17:49.520Z"
 }

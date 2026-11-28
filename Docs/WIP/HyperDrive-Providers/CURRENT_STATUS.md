@@ -2,7 +2,13 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
-## Latest accepted wallet continuation — 28 November
+## Latest accepted populated-record continuation — 28 November
+
+Portal dev040f5b24integrates the verified OAPP stable-identity handoff. Native46168017544passed2/2: populated Smart Brick browser/detail/local name filter/close; real Holon search and a real later metadata OAPP version whose stored ID differs from STARNET identity, then correct search-to-launcher detail/close. Accepted new cohort14/14; inventory45/45is not whole-portal completion. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd reused; current whole-graph/hosted acceptance separate.
+
+Artifact15273065090(3395B/SHA2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78) inspected in RAM: all5Startup cleanup flags true, API/WEB5exit0. Compiler/publish/browser/cache/TLS outputs removed. Qualified Root controls/docs are included in this scoped Development batch; verified frontend code is already on portal dev. No provider baseline increment, accepted suite replay, new owner action, shared Atlas call or shipping DNA/worker change.
+
+## Accepted wallet continuation — 28 November
 
 New accepted browser cohort12/12including native wallet creation46167179266. Unsupported requested-provider key generation creates no wallet; one real Solnet-generated Solana wallet is created through the actual UI/SDK and independently read back from owned native Mongo. Coree1e8e90a/source6ad19889/image8b34f2bb/portal9dcdeefc. Unit contracts2/2, zero skips, no provider mocks. Registered-provider creation only; chain RPC/transfers, every wallet interface/provider and hosted acceptance remain separate.
 

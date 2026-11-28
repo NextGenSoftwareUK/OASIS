@@ -9,10 +9,12 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0;
+ let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
+ const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
  let walletCreates=0;
- const selectedPopups=popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -112,7 +114,7 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(selectedPopups.length&&popupGroup!=='account-recovery'){
-   stage='explicit backend selection';assert.equal(!!api5,['web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
+   stage='explicit backend selection';assert.equal(!!api5,['web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
@@ -392,6 +394,34 @@ async function main(){
    httpFacts.push({path:'/api/data/save-holon',status:created.status(),isError:saved?.isError===true,...(typeof saved?.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(saved.errorCode)?{errorCode:saved.errorCode}:{})});
    assert.equal(created.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);assert.equal(saved.result.id,migrationRootId);assert.ok(saved.result.children.some(row=>row.id===migrationChildId));
   }
+  if(popupGroup==='web5-records'){
+   ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const headers={Authorization:'Bearer '+ownedToken};
+   function operationHeaders(){const op=require('node:crypto').randomUUID();return {...headers,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};}
+   stage='Record browser actual typed create';
+   const made=await context.request.post(proxy5Origin+'/api/holons',{headers:operationHeaders(),data:{id:require('node:crypto').randomUUID(),name:recordName,description:'Actual populated Smart Brick browser'}});
+   const brick=await made.json();assert.equal(made.status(),200);assert.equal(brick.isError,false);recordStoredId=brick.result.id;recordIdentity=brick.result.starnetdna.id;
+   const marker='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   const hex=require('node:crypto').createHash('sha256').update(marker+'_records_oapp').digest('hex').slice(0,32);
+   recordOappIdentity=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+   stage='Search actual OAPP create';
+   const app=await context.request.post(proxy5Origin+'/api/oapps',{headers:operationHeaders(),data:{id:recordOappIdentity,name:recordOappName,description:'Actual stable search identity',holonType:'OAPP',oappType:'GeneratedCodeOnly'}});
+   const created=await app.json();assert.equal(app.status(),200);assert.equal(created.isError,false);assert.equal(created.result.starnetdna.id,recordOappIdentity);
+   stage='Search actual metadata publication';
+   const published=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+   const publication=await published.json();assert.equal(published.status(),200);assert.equal(publication.isError,false);assert.equal(publication.isSaved,true);
+   assert.equal(publication.result.starnetdna.id,recordOappIdentity);
+   stage='Search actual second metadata publication';
+   const recordSourceFolder=path.join(owned,'record-oapp-source');await fs.mkdir(recordSourceFolder);
+   await fs.writeFile(path.join(recordSourceFolder,'OAPPDNA.json'),JSON.stringify({...publication.result.starnetdna,version:'2.0.0',description:'Actual second search version'}));
+   const second=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:recordSourceFolder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+   const secondPublication=await second.json();
+   httpFacts.push({path:'/api/oapps/{id}/publish',status:second.status(),isError:secondPublication.isError===true,routingMessage:'Saved='+String(secondPublication.isSaved===true)+'; distinctStoredIdentity='+String(secondPublication.result?.id!==recordOappIdentity)});
+   assert.equal(second.status(),200);assert.equal(secondPublication.isError,false);assert.equal(secondPublication.isSaved,true);
+   recordOappStoredId=secondPublication.result.id;assert.equal(secondPublication.result.starnetdna.id,recordOappIdentity);
+   assert.notEqual(recordOappStoredId,recordOappIdentity,'A later published version has its own stored identity');
+
+  }
   if(popupGroup==='web5-diff'){
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
    const hex=require('node:crypto').createHash('sha256').update(owner+'_diff').digest('hex').slice(0,32);
@@ -591,27 +621,59 @@ async function main(){
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
    }
+   await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
+    stage='Record populated browser';
+    await page.evaluate(()=>window.openHolonBrowserModal());
+    const row=page.locator('#hbrow-list .hbrow-row').filter({hasText:recordName});await row.waitFor({state:'visible'});
+    await row.click();assert.equal(await page.locator('#hbrow-detail-name').textContent(),recordName);
+    const detail=await page.locator('#hbrow-detail-fields').textContent();assert.ok(detail.includes(recordStoredId));assert.ok(detail.includes(recordIdentity));
+    stage='Record browser local name filter';
+    await page.locator('#hbrow-search').fill(recordName);assert.equal(await page.locator('#hbrow-list .hbrow-row').count(),1);
+   });
+   await checkPopup('RecordSearch','#global-search-modal-close-btn',async()=>{
+    stage='Record global Holon search';
+    await page.evaluate(()=>window.openGlobalSearchModal());
+    await page.locator('.gs-chip[data-type="Holon"]').click();
+    const holonReply=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/holons/search');
+    await page.locator('#gs-input').fill(recordName);const holonResponse=await holonReply,holons=await holonResponse.json();
+    assert.equal(holonResponse.status(),200);assert.equal(holons.isError,false);assert.ok(holons.result.some(r=>r.id===recordStoredId));
+    await page.waitForFunction(name=>document.getElementById('gs-results').textContent.includes(name),recordName);
+    stage='Record global OAPP stable identity';
+    await page.locator('#gs-input').fill('');await page.locator('.gs-chip[data-type="OAPP"]').click();
+    const appReply=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/search');
+    await page.locator('#gs-input').fill(recordOappName);const appResponse=await appReply,apps=await appResponse.json();
+    assert.equal(appResponse.status(),200);assert.equal(apps.isError,false);
+    const published=apps.result.find(r=>r.id===recordOappStoredId);assert.ok(published);assert.equal(published.starnetdna.id,recordOappIdentity);
+    const result=page.locator('#gs-results .gs-result-row').filter({hasText:recordOappName});await result.waitFor({state:'visible'});
+    const detailReply=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/'+recordOappIdentity.toLowerCase());
+    await result.getByRole('button',{name:'View OAPP',exact:true}).click();
+    const detailsResponse=await detailReply,details=await detailsResponse.json();
+    assert.equal(detailsResponse.status(),200);assert.equal(details.isError,false);assert.equal(details.result.starnetdna.id,recordOappIdentity);
+    await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');
+    assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(recordOappName));
+    assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(recordOappIdentity));
+    stage='Record search detail normal close';
+    await page.locator('#oapp-launcher-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
+   });
    await checkPopup('WalletCreate','#wallet-modal-close-btn',async()=>{
     stage='Wallet rejected unsupported native keys';
     ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     const headers={Authorization:'Bearer '+ownedToken};
-    const requestHeaders=()=>({...headers,'Idempotency-Key':require('node:crypto').randomUUID()});
     const walletsPath='/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false';
     async function readWallets(){
-     const r=await page.request.get(new URL(walletsPath,api).href,{headers:requestHeaders(),timeout:15000});
-     const b=await r.json();httpFacts.push({path:'/api/wallet/avatar/{id}/wallets/false/false',status:r.status(),isError:b.isError===true,resultShape:b.result===null?'null':Array.isArray(b.result)?'array':typeof b.result,...(typeof b.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(b.errorCode)?{errorCode:b.errorCode}:{})});assert.equal(r.status(),200);assert.equal(b.isError,false);
+     const r=await page.request.get(new URL(walletsPath,api).href,{headers,timeout:15000});
+     assert.equal(r.status(),200);const b=await r.json();assert.equal(b.isError,false);
      assert.ok(b.result&&typeof b.result==='object'&&!Array.isArray(b.result));return Object.values(b.result).flat();
     }
-    stage='Wallet initial native list';const before=await readWallets();
-    stage='Wallet unsupported native key rejection';
+    const before=await readWallets();
     const rejected=await page.request.post(new URL('/api/wallet/avatar/'+account.avatar.id+'/create-wallet',api).href,
-     {headers:requestHeaders(),data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
-    const rejection=await rejected.json();httpFacts.push({path:'/api/wallet/avatar/{id}/create-wallet',status:rejected.status(),isError:rejection.isError===true,resultShape:rejection.result===null?'null':typeof rejection.result,...(typeof rejection.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(rejection.errorCode)?{errorCode:rejection.errorCode}:{})});assert.equal(rejection.isError,true);assert.ok(rejection.result==null,'An error response must not contain a wallet candidate');
-    stage='Wallet unchanged native list';assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
+     {headers,data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
+    const rejection=await rejected.json();assert.equal(rejection.isError,true);assert.equal(rejection.result,null);
+    assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
     stage='Wallet configured native SDK registration';
-    const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers:requestHeaders(),timeout:15000});
+    const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers,timeout:15000});
     assert.equal(registered.status(),200);
-    const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers:requestHeaders(),timeout:15000});
+    const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers,timeout:15000});
     assert.equal((await registration.json()).result,true,'Actual configured provider is registered without activating chain storage');
     stage='Wallet create through actual UI';
     await page.locator('#dash-card-wallets').click();

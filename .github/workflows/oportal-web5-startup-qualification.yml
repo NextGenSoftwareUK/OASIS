@@ -37,6 +37,7 @@ jobs:
             /Docs/WIP/HyperDrive-Providers/OPORTAL_WEB5_ERRORS_2026-11-28.json
             /Docs/WIP/HyperDrive-Providers/OPORTAL_WEB5_DIFF_2026-11-28.json
             /Docs/WIP/HyperDrive-Providers/OPORTAL_WEB5_GEO_2026-11-28.json
+            /Docs/WIP/HyperDrive-Providers/OPORTAL_WEB5_RECORDS_2026-11-28.json
       - name: Read accepted source and image receipts
         id: source
         env:
@@ -46,7 +47,7 @@ jobs:
           python3 -B - <<'PY'
           import json, os, re
           from pathlib import Path
-          names={'map-geo':'OPORTAL_WEB5_GEO_2026-11-28.json','web5-diff':'OPORTAL_WEB5_DIFF_2026-11-28.json','web5-depth':'OPORTAL_WEB5_DEPTH_2026-11-28.json','web5-errors':'OPORTAL_WEB5_ERRORS_2026-11-28.json'}
+          names={'web5-records':'OPORTAL_WEB5_RECORDS_2026-11-28.json','map-geo':'OPORTAL_WEB5_GEO_2026-11-28.json','web5-diff':'OPORTAL_WEB5_DIFF_2026-11-28.json','web5-depth':'OPORTAL_WEB5_DEPTH_2026-11-28.json','web5-errors':'OPORTAL_WEB5_ERRORS_2026-11-28.json'}
           assert os.environ['POPUP_GROUP'] in names
           p=json.loads((Path('control/Docs/WIP/HyperDrive-Providers')/names[os.environ['POPUP_GROUP']]).read_text())
           assert re.fullmatch('[0-9a-f]{40}', os.environ['PORTAL'])
@@ -106,6 +107,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Own disposable WEB5 compiler caches
+        shell: bash
+        run: |
+          owned="$GITHUB_WORKSPACE/portal-web5-owned"
+          echo "DOTNET_CLI_HOME=$owned/dotnet-home" >> "$GITHUB_ENV"
+          echo "NUGET_PACKAGES=$owned/nuget" >> "$GITHUB_ENV"
+          echo "NUGET_HTTP_CACHE_PATH=$owned/nuget-http" >> "$GITHUB_ENV"
+          echo "DOTNET_CLI_TELEMETRY_OPTOUT=1" >> "$GITHUB_ENV"
+          echo "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1" >> "$GITHUB_ENV"
+          echo "DOTNET_GENERATE_ASPNET_CERTIFICATE=false" >> "$GITHUB_ENV"
       - name: Publish actual WEB5 once under provider build lease
         shell: pwsh
         run: |
@@ -183,11 +194,34 @@ jobs:
           test ! -L "$owned"
           if test -e "$owned"; then rm -rf -- "$owned"; fi
           test ! -e "$owned"
-          echo 'Owned WEB5 publish/browser/cache/TLS outputs absent.'
+          python3 - <<'PY'
+          import os,pathlib,shutil,subprocess
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          repo=workspace/'OASIS'
+          source=repo/'TestResults/Web4CombinedStartup'
+          target=workspace/'oportal-web5-compact-receipt'
+          assert source.resolve()==repo.resolve()/'TestResults/Web4CombinedStartup' and not source.is_symlink()
+          assert not target.exists() and target.resolve().parent==workspace
+          tracked=subprocess.check_output(['git','-C',str(repo),'ls-files','--','TestResults/Web4CombinedStartup'],text=True)
+          assert not tracked,'Tracked evidence must not be moved.'
+          if source.exists():
+              files=list(source.rglob('*'))
+              assert all(not p.is_symlink() for p in files)
+              assert sum(p.stat().st_size for p in files if p.is_file())<262144,'Only compact owned evidence is retained.'
+              shutil.move(str(source),str(target))
+          PY
+          for name in OASIS NextGenSoftware-Libraries holochain-client-csharp; do
+            repo="$GITHUB_WORKSPACE/$name"
+            if test -d "$repo/.git" || test -f "$repo/.git"; then
+              git -C "$repo" submodule foreach --recursive 'git clean -qfdX'
+              git -C "$repo" clean -qfdX -- ':(glob)**/bin' ':(glob)**/obj'
+            fi
+          done
+          echo 'Owned WEB5 publish/browser/cache/TLS and ignored compiler outputs absent.'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: oportal-web5-startup
-          path: OASIS/TestResults/Web4CombinedStartup/
+          path: oportal-web5-compact-receipt/
           if-no-files-found: warn
           retention-days: 14
