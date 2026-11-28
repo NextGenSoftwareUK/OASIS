@@ -214,3 +214,7 @@ Exact2fc232e2/Core403b144c passed46175317831(native12; session36groups49timings/
 - Coredc5bc322bf0040e51e5a163ca7bc3024167b5810 permits actor-bound held graph reads and charges every returned node plus its canonical non-navigation payload against transaction-wide budgets. Traversal storage is reused within each query, avoiding per-row traversal allocations. Existing native graph admission and child visibility remain unchanged.
 - Mongo graph expansion now borrows the captured SDK session and remaining deadline through the existing graph helper; Neo/SQLite already use the held transaction/repository. No ordinary-owner escape or commit.
 - Same native session journey adds private parent+child read-your-writes, cumulative node-budget refusal with no partial publication, rollback and outside absence;40groups57timings/5cleanup IDs/4committed operations per store. Exact held/paired/XML/WEB4 gates pending because Core also includes XML component bags. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — peer native egg integration and rollout coordination
+PeerDevelopment63c5137c/Core6185a531 published18:49UTC from accepted native Egg46176813187 and Competition46177145208 cohorts. Preserved every scoped peer Root change and merged its9-line EggsManager capability guard into Corea784031c. No CQL overlap or duplicate provider work. Combined exact held/paired/XML gates required before publication. Previous ownDev238e10c9 SUCCESS. Avoid immediate extra rollout; next normal global batch no earlier19:19UTC. Main148/168 O03/M04open.

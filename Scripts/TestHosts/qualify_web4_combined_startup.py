@@ -87,7 +87,7 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
-    if popup_group not in ('none', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -176,9 +176,23 @@ def main():
                         for operation in ('LoadAvatar','LoadHolon','LoadAllHolons','LoadHolonsForParent','LoadHolonsForParentByProviderKey','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                     write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
                     admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/data/save-holon','/api/map/visit/6bf56398-6aa1-4f22-b01b-42cf941b8d38')]
+                if popup_group == 'web5-competition':
+                    import hashlib
+                    value=hashlib.sha256((marker+'_competition_tournament').encode()).hexdigest()[:32]
+                    tournament_id='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
+                    catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadAvatar','LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
+                    policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
+                    admission['routes'] += [{'method':method,'path':path,'policy':dict(policy)} for method,path in
+                        (('POST','/api/eggs/discover'),('PUT','/api/competition/tournaments'),('POST','/api/competition/tournaments/'+tournament_id+'/join'))]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',', ':'))
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
+            if popup_group == 'eggs-populated':
+                eggs_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                eggs_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
+                fixture_env['OASIS_DNA_JSON']=json.dumps(eggs_dna,separators=(',',':'))
             if popup_group == 'provider-migration':
                 # Only this disposable fixture admits the two already-qualified real stores.
                 migration_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
@@ -263,9 +277,9 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'map-search'):
+        if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated'):
             from owned_migration_bootstrap import prepare
-            prepare(root,api,marker)
+            prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group == "eggs-populated" else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
         if portal_root:
@@ -330,7 +344,7 @@ console.log(JSON.stringify(b));
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','FilesWrite','MapRoute','Messaging','MessagingRead','Chat','DirectoryMessage','Clan','HyperDrive','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','FilesWrite','MapRoute','Messaging','MessagingRead','Chat','DirectoryMessage','Clan','HyperDrive','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()
@@ -338,6 +352,11 @@ console.log(JSON.stringify(b));
                 (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
             if browser.returncode:
+                native_egg=re.search(r'PORTAL_STARTUP_EGGS_NATIVE_FAILURE:(\{[^\n]*\})',browser.stderr)
+                if native_egg:
+                    detail=json.loads(native_egg.group(1))
+                    assert set(detail)=={'phase'} and re.fullmatch(r'[A-Z_]{1,80}',detail['phase'])
+                    print('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+json.dumps(detail),flush=True)
                 facts = re.search(r'PORTAL_STARTUP_HTTP_FACTS:(\[[^\n]*\])', browser.stderr)
                 if facts:
                     selected = json.loads(facts.group(1))

@@ -9,15 +9,15 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
- let visitWrites=0;
+ assert.ok(['none','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
  let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -59,9 +59,16 @@ async function main(){
   const ordinary=await account.call('ordinary migration sign-in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
   const refused=await fetch(api.origin+privilegedPath,{headers:{Authorization:'Bearer '+ordinary.jwtToken},signal:AbortSignal.timeout(20000)});
   assert.equal(refused.status,403,'Ordinary role cannot enumerate admin copy providers');await refused.arrayBuffer();
+  let expectedMongoUri='mongodb://mongo:27017/?replicaSet=rs0';
+  if(api5){
+   const networks=JSON.parse(execFileSync('docker',['inspect','--format','{{json .NetworkSettings.Networks}}',mongo],{encoding:'utf8',timeout:15000}));
+   const attached=Object.values(networks);assert.equal(attached.length,1);const ip=attached[0].IPAddress;
+   assert.equal(require('node:net').isIP(ip),4);assert.match(ip,/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/);
+   expectedMongoUri='mongodb://'+ip+':27017/?replicaSet=rs0&directConnection=true';
+  }
   stage='Owned Wizard native provider bootstrap';
   try{
-   const seeded=execFileSync('docker',['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id],{encoding:'utf8',timeout:30000});
+   const seeded=execFileSync('docker',['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,expectedMongoUri],{encoding:'utf8',timeout:30000});
    assert.ok(seeded.split(/\r?\n/).includes('OWNED_WIZARD_NATIVE_PROVIDER_SEED'));
   }catch(error){
    const code=String(error.stderr||'').match(/MIGRATION_BOOTSTRAP_FAILURE:[A-Z_]+/);
@@ -107,7 +114,7 @@ async function main(){
   const origin='http://127.0.0.1:'+server.address().port,proxyOrigin='https://127.0.0.1:'+proxy.address().port;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=await createOwnedAvatar(api.href,readOwnedVerificationToken);
-  if(['provider-migration','onet','map-search'].includes(popupGroup))await prepareOwnedWizard(account,popupGroup==='onet'?'/api/v1/onet/network/status':'/api/data/copy-holon/providers');
+  if(['provider-migration','onet','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account,popupGroup==='onet'?'/api/v1/onet/network/status':'/api/data/copy-holon/providers');
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
    await owned.call('free subscription','POST','/api/subscription/checkout/session',{planId:'free',successUrl:origin+'/subscription?tab=mysubs',cancelUrl:origin+'/'},signed.jwtToken);
@@ -117,7 +124,7 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(selectedPopups.length&&popupGroup!=='account-recovery'){
-   stage='explicit backend selection';assert.equal(!!api5,['web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
+   stage='explicit backend selection';assert.equal(!!api5,['web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
@@ -226,6 +233,9 @@ async function main(){
       assert.match(body.expectedRevisions[savedHolonId],/^[0-9a-f-]{36}$/i);ownedOperation=true;
      }
     }
+    if(popupGroup==='eggs-populated'&&request.method()==='POST'&&eggHatchId&&url.pathname==='/api/eggs/hatch/'+eggHatchId){
+     assert.equal(++eggHatches,1,'One explicit owned UI hatch');assert.equal(request.postData(),null);ownedOperation=true;
+    }
     if(['wallet-create','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
      assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false});ownedOperation=true;
@@ -294,6 +304,10 @@ async function main(){
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
+    if(popupGroup==='web5-competition'&&request.method()==='POST'&&competitionTournamentId&&url.pathname==='/api/competition/tournaments/'+competitionTournamentId+'/join'){
+     assert.equal(++competitionJoins,1,'One explicit owned tournament registration');assert.equal(url.searchParams.get('competitionType'),'EggCollection');
+     return route.continue({url:proxy5Origin+url.pathname+url.search});
+    }
     if(request.method()!=='GET'&&request.method()!=='OPTIONS'){otherServices.push('unadmitted WEB5 mutation');return route.abort();}
     return route.continue({url:proxy5Origin+url.pathname+url.search});
    }
@@ -635,6 +649,80 @@ async function main(){
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
    }
+   await checkPopup('EggsPopulated','#eggs-modal-close-btn',async()=>{
+    stage='Eggs real discovery';
+    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID(),'Content-Type':'application/json'});
+    const location=require('node:crypto').randomUUID();
+    const discovered=await context.request.post(proxyOrigin+'/api/eggs/discover?'+new URLSearchParams({name:'Owned collectible egg',locationId:location,locationName:'Owned isolated nature area',discoveryMethod:'Exploration'}),{headers:headers(),data:JSON.stringify('Dragon')});
+    const discovery=await discovered.json();assert.equal(discovered.status(),200);assert.equal(discovery.isError,false);assert.equal(discovery.isSaved,true);
+    const collectible=discovery.result;assert.equal(collectible.avatarId,account.avatar.id);assert.equal(collectible.isHatchable,false);assert.equal(collectible.isHatched,false);
+    stage='Eggs collectible native refusal';
+    const refused=await context.request.post(proxyOrigin+'/api/eggs/hatch/'+collectible.id,{headers:headers()});const denied=await refused.json();
+    assert.equal(denied.isError,true);assert.equal(denied.errorCode,'EGG_NOT_HATCHABLE');assert.ok(denied.result==null);
+    function native(mode,id){
+     const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT,apiName=owner+'_api';
+     assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+     assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',apiName],{encoding:'utf8',timeout:15000}).trim(),owner);
+     const args=['exec',apiName,'dotnet','exec','--depsfile','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json','--runtimeconfig','/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json','/app/OwnedMigrationBootstrap.dll',owner,account.username,account.avatar.id,mode];if(id)args.push(id);
+     let output;
+     try{output=execFileSync('docker',args,{encoding:'utf8',timeout:30000});}
+     catch(error){const phase=String(error.stderr||'').match(/EGGS_BOOTSTRAP_FAILURE:([A-Z_]+)/)?.[1];if(phase)console.error('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+JSON.stringify({phase}));throw error;}
+     const receipts=output.split('\n').filter(line=>line.startsWith('OWNED_EGGS_NATIVE_PROOF:'));
+     assert.equal(receipts.length,1,'Exactly one owned native receipt');
+     const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
+    }
+    stage='Eggs real hatchable record';const hatchedId=native('seed').id;eggHatchId=hatchedId;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
+    await page.evaluate(()=>window.openEggsModal());
+    const button=page.locator('[data-egg-id="'+hatchedId+'"]');await button.waitFor({state:'visible'});
+    assert.equal(await page.locator('#eggs-my-grid .egg-card').count(),2);assert.equal(await page.locator('[data-egg-id="'+collectible.id+'"]').count(),0);
+    stage='Eggs acknowledged UI hatch';const hatch=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/hatch/'+hatchedId&&r.request().method()==='POST');
+    await button.click();const reply=await hatch,body=await reply.json();assert.equal(reply.status(),200);assert.equal(body.isError,false);assert.equal(body.isSaved,true);assert.equal(body.result.isHatched,true);
+    await page.waitForFunction(()=>document.getElementById('eggs-status').textContent==='Egg hatch saved.'&&document.querySelectorAll('#eggs-my-grid .egg-card--hatched').length===1);
+    assert.equal(native('verify',hatchedId).id,hatchedId);assert.equal(eggHatches,1);
+    stage='Eggs all populated tab';await page.locator('#eggs-modal-block .eggs-tab[data-tab="all"]').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#eggs-all-grid .egg-card').length===2);
+    stage='Eggs real corrupt-read error';assert.equal(native('corrupt',hatchedId).id,hatchedId);
+    const failed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/get-all-eggs');await page.locator('#eggs-refresh-btn').click();
+    const raw=await(await failed).json();assert.equal(raw.isError,true);assert.ok(raw.result==null,'Invalid persisted native collection cannot become a successful empty list');
+    await page.waitForFunction(()=>document.getElementById('eggs-status').classList.contains('eggs-status--error')&&!document.getElementById('eggs-status').hidden);
+    assert.equal(await page.locator('#eggs-all-grid .egg-card').count(),0);
+   });
+   await checkPopup('CompetitionPopulated','#competition-close-btn',async()=>{
+    stage='Competition real earned score';
+    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const headers=()=>({Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID(),'Content-Type':'application/json'});
+    const earned=await context.request.post(proxyOrigin+'/api/eggs/discover?'+new URLSearchParams({name:'Owned competition egg',locationId:require('node:crypto').randomUUID(),locationName:'Owned isolated trail',discoveryMethod:'Exploration'}),{headers:headers(),data:JSON.stringify('Dragon')});
+    const discovery=await earned.json();assert.equal(earned.status(),200);assert.equal(discovery.isError,false);assert.equal(discovery.isSaved,true);
+    stage='Competition real Wizard publication';
+    const compOwner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;assert.match(compOwner,/^oasis_startup_[0-9]+_[0-9]+$/);const digest=require('node:crypto').createHash('sha256').update(compOwner+'_competition_tournament').digest('hex').slice(0,32);competitionTournamentId=[digest.slice(0,8),digest.slice(8,12),digest.slice(12,16),digest.slice(16,20),digest.slice(20)].join('-');const now=Date.now(),iso=delta=>new Date(now+delta).toISOString();
+    const tournament={id:competitionTournamentId,name:'Owned Egg Tournament',description:'Owned registration journey',competitionType:'EggCollection',status:'Registration',startDate:iso(3600000),endDate:iso(7200000),registrationStart:iso(-3600000),registrationEnd:iso(1800000),maxParticipants:2,participants:[]};
+    const published=await context.request.put(proxy5Origin+'/api/competition/tournaments',{headers:headers(),data:tournament});const saved=await published.json();
+    assert.equal(published.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);assert.equal(saved.result.id,competitionTournamentId);
+    stage='Competition populated selected filter';await page.evaluate(()=>window.openCompetitionModal());
+    await page.locator('#comp-type-sel').selectOption('EggCollection');
+    await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1');
+    await page.waitForFunction(()=>document.getElementById('comp-leaderboard-list').textContent.includes(' pts'));
+    assert.ok((await page.locator('#comp-leaderboard-list').textContent()).includes('You ('));
+    stage='Competition stored rank detail';await page.locator('#competition-modal-block .map-tab[data-tab="myrank"]').click();
+    await page.waitForFunction(()=>document.getElementById('comp-myrank-panel').textContent.includes('Points')&&!document.getElementById('comp-myrank-panel').textContent.includes('Loading'));
+    stage='Competition actual join';await page.locator('#competition-modal-block .map-tab[data-tab="tournaments"]').click();
+    const join=page.locator('[data-join-tournament="'+competitionTournamentId+'"]');await join.waitFor({state:'visible'});
+    const registered=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/competition/tournaments/'+competitionTournamentId+'/join');await join.click();const registeredReply=await registered,joined=await registeredReply.json();
+    assert.equal(registeredReply.status(),200);assert.equal(joined.isError,false);assert.equal(joined.result,true);
+    await page.waitForFunction(()=>document.getElementById('comp-tournaments-list').textContent.includes('Registered'));
+    const read=await context.request.get(proxy5Origin+'/api/competition/tournaments?competitionType=EggCollection',{headers:headers()}),readback=await read.json();assert.equal(read.status(),200);assert.equal(readback.isError,false);
+    const stored=readback.result.find(row=>row.id===competitionTournamentId);assert.equal(stored.currentParticipants,1);assert.equal(stored.participants.filter(row=>row.avatarId===account.avatar.id).length,1);assert.equal(competitionJoins,1);
+    stage='Competition filtered headers refresh';await page.locator('#comp-type-sel').selectOption('Karma');
+    await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='—'&&document.getElementById('comp-stat-tournaments').textContent==='0');
+    await page.locator('#comp-type-sel').selectOption('EggCollection');
+    await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1'&&document.getElementById('comp-tournaments-list').textContent.includes('Registered'));
+    stage='Competition bounded manual summary';const before=reads.filter(r=>r.path==='/api/competition/tournaments').length;
+    const tournaments=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/competition/tournaments');const stats=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/competition/stats/EggCollection/Yearly');
+    await page.locator('#comp-load-btn').click();assert.equal((await tournaments).status(),200);assert.equal((await stats).status(),200);
+    await page.waitForFunction(()=>document.getElementById('comp-tournaments-list').textContent.includes('Registered'));
+    assert.equal(reads.filter(r=>r.path==='/api/competition/tournaments').length-before,1,'Selected tournament refresh has no duplicate summary query');
+   });
    await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
     stage='Health actual endpoint rendering';
     const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
