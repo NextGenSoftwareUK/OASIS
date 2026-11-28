@@ -9,9 +9,10 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0;
- const selectedPopups=popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ let walletCreates=0;
+ const selectedPopups=popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -208,6 +209,10 @@ async function main(){
       assert.equal(body.providerType,'MongoDBOASIS');assert.deepEqual(Object.keys(body.expectedRevisions),[savedHolonId]);
       assert.match(body.expectedRevisions[savedHolonId],/^[0-9a-f-]{36}$/i);ownedOperation=true;
      }
+    }
+    if(popupGroup==='wallet-create'&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
+     assert.equal(++walletCreates,1,'One explicit owned wallet creation');
+     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false});ownedOperation=true;
     }
     if(popupGroup==='clan-leave'&&request.method()==='DELETE'&&clanId&&url.pathname==='/api/clan/'+clanId+'/members/'+account.avatar.id){
      assert.equal(++clanMemberRemovals,1,'One explicit authenticated self leave');ownedOperation=true;
@@ -586,6 +591,46 @@ async function main(){
     }catch(error){console.error('PORTAL_STARTUP_POPUP_CLOSE_FAILURE:'+JSON.stringify({name,errorType:error.name,path:new URL(page.url()).pathname}));closePassed=false;passed=false;if(observedStage===name)observedStage=name+' close';}
     outcomes.push({name,passed,stage:observedStage,closePassed});
    }
+   await checkPopup('WalletCreate','#wallet-modal-close-btn',async()=>{
+    stage='Wallet rejected unsupported native keys';
+    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const headers={Authorization:'Bearer '+ownedToken};
+    const walletsPath='/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false';
+    async function readWallets(){
+     const r=await page.request.get(new URL(walletsPath,api).href,{headers,timeout:15000});
+     assert.equal(r.status(),200);const b=await r.json();assert.equal(b.isError,false);
+     assert.ok(b.result&&typeof b.result==='object'&&!Array.isArray(b.result));return Object.values(b.result).flat();
+    }
+    const before=await readWallets();
+    const rejected=await page.request.post(new URL('/api/wallet/avatar/'+account.avatar.id+'/create-wallet',api).href,
+     {headers,data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
+    const rejection=await rejected.json();assert.equal(rejection.isError,true);assert.equal(rejection.result,null);
+    assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
+    stage='Wallet configured native SDK registration';
+    const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers,timeout:15000});
+    assert.equal(registered.status(),200);
+    const registration=await page.request.get(new URL('/api/provider/is-provider-registered/SolanaOASIS',api).href,{headers,timeout:15000});
+    assert.equal((await registration.json()).result,true,'Actual configured provider is registered without activating chain storage');
+    stage='Wallet create through actual UI';
+    await page.goto(origin+'/portal.html?view=wallet',{waitUntil:'domcontentloaded'});
+    await page.locator('#wallet-modal-block.is-selected').waitFor({state:'visible'});
+    await page.locator('#wallet-create-btn').waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
+    await page.locator('#wallet-create-default').uncheck();
+    const created=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'&&r.request().method()==='POST');
+    await page.locator('#wallet-create-btn').click();
+    const response=await created;assert.equal(response.status(),200);const body=await response.json();
+    assert.equal(body.isError,false);assert.ok(body.result?.walletId||body.result?.id);
+    const address=body.result.walletAddress;assert.match(address,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    assert.equal(body.result.publicKey,address);assert.ok(!body.result.secretRecoveryPhrase,'No unrelated recovery phrase is invented');
+    await page.waitForFunction(()=>document.getElementById('wallet-modal-status').textContent==='Solana wallet created.');
+    assert.equal(walletCreates,1);
+    stage='Wallet independent persisted readback';
+    const after=await readWallets();assert.equal(after.length,before.length+1);
+    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,false);
+    assert.equal(await page.locator('#wallet-grid .wallet-card-address').evaluateAll((nodes,address)=>nodes.some(n=>n.title===address),address),true);
+    assert.equal(await page.locator('#wallet-stat-wallets').textContent(),String(after.length));
+   });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{
     stage='Map real stored location';
     await page.locator('#dashboard button.dash-panel-link').filter({hasText:'View Map'}).click();
