@@ -3373,3 +3373,8 @@ Native baseline124/163within238tracked projects; non-storage75unchanged. Registr
 
 
 Pre-integration checks: original Railway manifest validator passed all7Dockerfiles and exact parent gitlinks; original synchronization script confirmed paired pins unchanged. Both changed YAML workflows and Python runner syntax passed. Ten new/reconciled native report hashes match their registry entries; registry74native passes. Shipping Fauna C# blob is byte-identical to accepted source8c8612da. New peer Core changes are limited to HolonManager owned-write planning and COSMIC query/session files; no provider-called interfaces/enums/entities/canonical serialization change. No accepted native rerun. Latest disk31GiBfree; owned temporary index directories0; no task runtime/cache/output remains locally.
+
+
+## 28 November — FlyIO native adapter acceptance started
+
+Existing hosted Fly account action remains blocked and separate. The shipping FlyIOOASIS subclass uses the real PostgreSQLOASIS/Npgsql record store; no provider commits since original hosted-only claim. Added isolated official PostgreSQL17.6 CI, two fresh databases, exact52-check suite and genuine provider-key identity/round-trip checks. Native tables begin empty; after shipping default deletion checks, only five exact owned tombstones are physically removed, then all3tables independently verified empty. Password stays in process/environment memory and is never emitted or written to evidence; exact owned container/volume/image/build/cache cleanup runs on success/failure. No backend acceptance untilCI passes. Baseline124/163 reflects accepted Fauna only; no Fly hosted/other-interface certification. No laptop runtime/download/environment/build/database/results, shared Atlas/DNA/worker or new owner action.

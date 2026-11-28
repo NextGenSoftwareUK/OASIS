@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — FlyIO native adapter acceptance started
+
+Existing hosted Fly account action remains blocked and separate. The shipping FlyIOOASIS subclass uses the real PostgreSQLOASIS/Npgsql record store; no provider commits since original hosted-only claim. Added isolated official PostgreSQL17.6 CI, two fresh databases, exact52-check suite and genuine provider-key identity/round-trip checks. Native tables begin empty; after shipping default deletion checks, only five exact owned tombstones are physically removed, then all3tables independently verified empty. Password stays in process/environment memory and is never emitted or written to evidence; exact owned container/volume/image/build/cache cleanup runs on success/failure. No backend acceptance untilCI passes. Baseline124/163 reflects accepted Fauna only; no Fly hosted/other-interface certification. No laptop runtime/download/environment/build/database/results, shared Atlas/DNA/worker or new owner action.
+
 ## 28 November — Fauna52/52 accepted; scoped integration prepared
 
 Official Fauna6.6.0 native CI46195023225 passed26sync+26async through actual shipping FQLv10 HTTP provider source8c8612da. Canonical record decoding, acknowledged writes/counts, graph children, metadata/batch/import/owner export, default soft deletes, exact native tombstone cleanup, atomic avatar/detail deletion and absence all passed. Independent backend counts avatars0/details0/holons0. Artifact15283725356(2136B/SHAb7bfaac862ed8c3767b74e19810e4d737b804be0b0b2d176fee433e186157fcd) inspected only in RAM; all5owned container/volume/fixture/cache/build/image cleanup conditions true, laptop runtimefalse.
