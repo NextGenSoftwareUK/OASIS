@@ -606,7 +606,7 @@ async function main(){
     stage='Wallet unsupported native key rejection';
     const rejected=await page.request.post(new URL('/api/wallet/avatar/'+account.avatar.id+'/create-wallet',api).href,
      {headers:requestHeaders(),data:{name:'Must not persist',walletProviderType:'MongoDBOASIS',generateKeyPair:true,isDefaultWallet:false},timeout:15000});
-    const rejection=await rejected.json();httpFacts.push({path:'/api/wallet/avatar/{id}/create-wallet',status:rejected.status(),isError:rejection.isError===true,resultShape:rejection.result===null?'null':typeof rejection.result,...(typeof rejection.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(rejection.errorCode)?{errorCode:rejection.errorCode}:{})});assert.equal(rejection.isError,true);assert.equal(rejection.result,null);
+    const rejection=await rejected.json();httpFacts.push({path:'/api/wallet/avatar/{id}/create-wallet',status:rejected.status(),isError:rejection.isError===true,resultShape:rejection.result===null?'null':typeof rejection.result,...(typeof rejection.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(rejection.errorCode)?{errorCode:rejection.errorCode}:{})});assert.equal(rejection.isError,true);assert.ok(rejection.result==null,'An error response must not contain a wallet candidate');
     stage='Wallet unchanged native list';assert.equal((await readWallets()).length,before.length,'Failed native generation cannot persist a wallet');
     stage='Wallet configured native SDK registration';
     const registered=await page.request.post(new URL('/api/provider/register-provider-type/SolanaOASIS',api).href,{headers:requestHeaders(),timeout:15000});
