@@ -250,7 +250,17 @@
       "imageBuildRun": 46164883811,
       "changedContractRun": 46164766014,
       "firstAttempt": 46164503683,
-      "status": "First package check stopped before Startup because dispatch built standard image while full qualifier requires teaching flavor; owned browser install/cache removed. Correct full flavor rebuild and changed-contract checks running. No wallet journey credit yet."
+      "status": "Real-manager contracts46164766014passed2/2, zero skips and owned cleanup. Required full teaching image46164883811still building; no wallet browser acceptance yet.",
+      "keyContracts": {
+        "done": 2,
+        "total": 2,
+        "run": 46164766014,
+        "skipped": 0,
+        "realManagers": true,
+        "providerMocks": false,
+        "backendCalls": 0,
+        "ownedCleanup": true
+      }
     }
   ],
   "ownerActions": {
@@ -288,5 +298,5 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T16:21:13.781Z"
+  "asOfUtc": "2026-11-28T16:23:52.253Z"
 }
