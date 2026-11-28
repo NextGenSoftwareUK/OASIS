@@ -2,9 +2,9 @@
   "date": "2026-11-28",
   "status": "in-progress-not-whole-portal-or-hyperdrive-certified",
   "source": {
-    "portalDev": "f3eaca68d18100d4f17af47bf8d66f63b51cceb0",
-    "portalDocsMain": "4603fd9242d7fa6515c3a2fad5a849852b884220",
-    "corePinned": "4b4ee0aa2c154630d1f14247fbf8df10ded2622e",
+    "portalDev": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584",
+    "portalDocsMain": "19b5c1fa741772d2b9a08b537df3012f012fddc2",
+    "corePinned": "290d46972dff96e2059b665c7aa797211f54ee55",
     "runningCurrentDeploymentsVerified": false,
     "portalStaticAssetsVerified": {
       "url": "https://dev.oportal.oasisomniverse.one/portal.html",
@@ -14,12 +14,12 @@
       "scope": "One static HTML request; no browser execution/sign-in/backend request"
     },
     "deploymentMetadata": {
-      "oasisRevision": "33142f96b55cf98cadd8d5626c8e52c790803d5b",
+      "oasisRevision": "5d5914c8f0d8f8c6b070eb1d09b722a3a7a403fa",
       "done": 7,
       "total": 7,
       "status": "success",
-      "observedAtUtc": "2026-11-28T15:49:12.809Z",
-      "scope": "GitHub Railway status metadata only; newer peer source exists, no hosted/backend or loaded-setting certification"
+      "observedAtUtc": "2026-11-28T16:21:13.781Z",
+      "scope": "GitHub Railway metadata only; no hosted/backend or loaded-setting certification"
     },
     "observationScope": "Shared branch observed immediately before this verified scoped batch; the Git revision containing this report defines merged source. Exact native source receipts remain frozen; current merged graph and hosted acceptance are separate.",
     "qualifiedMapApi": "e60162c2aa1f94298a7cac0d1f8fcedd663df15f",
@@ -30,15 +30,15 @@
     "qualifiedClanActorSource": "e6b5dfdf2c3bfab2fff3bb090506388253a936b0",
     "qualifiedClanActorCore": "43a70495e4b5722b0f5c0fc148b590e119132013",
     "previousCompletedDeploymentMetadata": {
-      "oasisRevision": "8143052a4f9e7b729af3106b7ae48d05799ce784",
+      "oasisRevision": "33142f96b55cf98cadd8d5626c8e52c790803d5b",
       "done": 7,
       "total": 7,
       "status": "success",
-      "lastUpdated": "2026-11-28T14:45:33Z",
-      "scope": "GitHub Railway status metadata observed before the actor batch; no hosted/backend or loaded-setting certification"
+      "observedAtUtc": "2026-11-28T15:49:12.809Z",
+      "scope": "GitHub Railway status metadata only; newer peer source exists, no hosted/backend or loaded-setting certification"
     },
     "newActorRolloutVerification": "7/7successful GitHub deployment statuses; hosted/runtime acceptance separate",
-    "oasisDevelopmentObservedBeforeStatusBatch": "3f23c388bee8ca2416472ed97cc51579697d2b2a"
+    "oasisDevelopmentObservedBeforeStatusBatch": "5d5914c8f0d8f8c6b070eb1d09b722a3a7a403fa"
   },
   "providers": {
     "trackedProjects": {
@@ -176,6 +176,52 @@
       "total": 1,
       "run": 46156654176,
       "scope": "Actual shipping MCP tools against exact paired Core; compiler-only, no native MCP/GraphQL/gRPC or hosted actor certification"
+    },
+    "buildDependencies": {
+      "date": "2026-11-28",
+      "nativeBuilds": {
+        "done": 2,
+        "total": 2,
+        "run": 46162661048,
+        "androidCompile": true,
+        "iosCompile": true,
+        "overallRunSucceeded": false,
+        "archiveUpload": "blocked by GitHub artifact quota",
+        "androidOwnedCleanup": true,
+        "iosOwnedCleanupObserved": false,
+        "iosCleanupWiringCorrected": true
+      },
+      "migration": {
+        "run": 46162309165,
+        "passed": true,
+        "auditVulnerabilities": 0,
+        "ownedCleanup": true
+      },
+      "sdkTooling": {
+        "run": 46163753395,
+        "done": 3,
+        "total": 3,
+        "esbuild": "0.25.12",
+        "ownedCleanup": true,
+        "sdkAssetsUnchanged": true
+      },
+      "mobileLocked": {
+        "tar": "7.5.24",
+        "glob": "14.0.6",
+        "minimatch": "11.0.9"
+      },
+      "deviceAccepted": false,
+      "storeSigned": false,
+      "hostedAccepted": false,
+      "localInstallOrOutputCreated": false,
+      "portalDev": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584"
+    },
+    "selectedLiteralSdkCalls": {
+      "done": 47,
+      "total": 47,
+      "web4": 40,
+      "web5": 7,
+      "scope": "Source-call name inventory against actual pinned SDK modules; not endpoint DTO/backend or whole-screen acceptance"
     }
   },
   "hyperdrive": {
@@ -197,10 +243,14 @@
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
     },
     {
-      "item": "Maintained OPORTAL mobile dependency migration",
-      "branch": "work/gpt-oportal-build-dependencies",
-      "run": 46161990992,
-      "status": "Running6→7→8 maintained migrators in owned CI; no local installation or native build acceptance yet"
+      "item": "Real owned Solana wallet creation and native key error propagation",
+      "branch": "work/gpt-oportal-wallet-create",
+      "core": "e1e8e90a63bdf35442ec0f8210aab3f84c73d30a",
+      "source": "6ad1988966ee1b08d4b09ef1b3e1d49c5265bc34",
+      "imageBuildRun": 46164883811,
+      "changedContractRun": 46164766014,
+      "firstAttempt": 46164503683,
+      "status": "First package check stopped before Startup because dispatch built standard image while full qualifier requires teaching flavor; owned browser install/cache removed. Correct full flavor rebuild and changed-contract checks running. No wallet journey credit yet."
     }
   ],
   "ownerActions": {
@@ -215,11 +265,11 @@
   "cleanup": {
     "localRuntimeDownloadEnvironmentBuildDatabaseOutputsCreated": false,
     "ownedTemporaryIndexesObserved": 0,
-    "lastObservedFreeGiB": 31.9,
+    "lastObservedFreeGiB": 34.7,
     "freeSpaceReclamationClaimed": false,
     "cloudOwnedContainersDatabasesVolumesBrowserCachesAndBootstrapOutputsRemoved": true,
     "compactEvidenceInspectedInMemory": true,
-    "scope": "Completed native/browser through46156859773 and compiler46156654176 cleaned; SDK bundle46159783238 owned install/cache cleanup step passed. Mobile migration46161990992 still running with always cleanup, not yet credited. No local runtime/env/build/database/results."
+    "scope": "Owned native fixtures through46156859773 and compiler46156654176 removed; migration46162309165 and SDK delivery46163753395 cleanup passed. Android46162661048 cleanup passed; iOS first run lacked cleanup wiring, now corrected, not falsely credited. Failed initial migration cache cleanup retained as failure. Wallet46164503683 stopped before Startup and browser install/cache cleanup passed. No local install/download/environment/build/database/results; owned temp indexes0."
   },
   "documents": {
     "status": "Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md",
@@ -238,5 +288,5 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T15:49:12.809Z"
+  "asOfUtc": "2026-11-28T16:21:13.781Z"
 }
