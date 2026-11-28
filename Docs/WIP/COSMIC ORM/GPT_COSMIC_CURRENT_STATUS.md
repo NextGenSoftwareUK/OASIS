@@ -8,7 +8,7 @@ Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15
 
 ## Development and peer integration
 
-Latest own qualified Development e3f949b3/Corec6bf8c48 published17:46:26UTC, Railway08ea4dff QUEUED; prior9bde4c34 was SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 SUCCESS;32artifact entries inspected in RAM. No unverified Development push.
+Latest own qualified Development e3f949b3/Corec6bf8c48 published17:46:26UTC, Railway08ea4dff SUCCESS exact revision verified; hosted data acceptance not run; prior9bde4c34 was SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 SUCCESS;32artifact entries inspected in RAM. No unverified Development push.
 
 ## Current native breadth
 
@@ -21,3 +21,7 @@ Entity-selected and late set/tuple composition, keyed/history and specialized gr
 ## Isolation and cleanup
 
 No Atlas/PIPER calls, queue535/543 changes or staging/production rollout. No local builds, environments, databases, installs, worktrees or downloaded artifacts. New work exists as source Git objects and compact evidence; no archive output. CI owns fixture cleanup. No new ACTIONS-FOR-DAVID entry. Canonical status is this feature-ref file; shared physical Root checkout remains untouched.
+
+## Latest pending source
+
+Feature0160219f/Corec6bf8c48 includes selected, entity-selected, late set-selected and projected-set rows/count/numeric reader enrollment. Native46173446320 + paired46173446318 pending; session33groups/42timings per store. Intermediate3b selected rows passed3/3 but scalar Count was refused by an incorrect proof-vs-output bound comparison; corrected614efdcf retains all input/proof admission and scalar output kernel limits (held46173138998 pending). No full parity credit from pending source. Known-invalid successors cancelled. Development e3f949b3 excludes all these pending changes.

@@ -11628,3 +11628,6 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 
 
 - 2026-11-28 gpt-cosmic: selected-composition source batch3b9fc32e prepared using in-memory source and scoped Git index (index removed by snapshot helper). No downloads/build outputs/databases/environments/worktrees created. Retain compact source/evidence ledgers. Native46171994031 and paired46171993995 own disposable CI fixtures; cleanup acceptance pending. No local removal claimed.
+
+
+- 2026-11-28 gpt-cosmic: qualified composed-held archives15274695067(11201bytes/14entries) and15274340722(18446bytes/18entries) fetched/inspected wholly in RAM, buffers released;32entries validated, compact receipt committed. No ZIP/TRX downloaded to disk. Source snapshots use disposable scoped index removed by helper. No environments/builds/worktrees created. Cancelled known-invalid46172293114,46172956722,46172956709. Retain compact LocalState last-Dev JSON recordinge3f949b3/Corec6, Railway08ea4dff SUCCESS. No local space reclamation claimed.
