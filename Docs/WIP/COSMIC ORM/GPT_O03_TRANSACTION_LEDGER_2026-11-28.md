@@ -261,3 +261,7 @@ Sourceffc0a261/Core7b00e01a passed held46181328104 (12native;47groups69timings/s
 
 ### 2026-11-28 — peer durable egg/signup synchronization
 Peer Development1bfc6888 published19:45UTC with qualified egg/signup and Core2c9547f6 preserving our grapha784. Merged its sole Core delta EggsManager into task Coredb2a726a and preserved every peer Root doc/control file. Next normal global batch no earlier20:15UTC, pending exact combined qualification. No duplicate portal/provider work, force push or immediate extra deployment. Temporal/split/nested native gates continue isolated.
+
+
+### 2026-11-28 — complete detached split acceptance
+Exactadf12514/Core4e passed46181667872/46181667825/46181672516:12native,20compiler15native,18XMLnative2controls,WEB4/exactcleanup;52artifact entries inspected. Shared detached split hydration and preserving tracked pending fields verified3/3,51groups75timings/store. Source not deployed. Synchronous split guard and nested component/peercombined b7700bf4 require their own gates; no acceptance substitution. Main148/168 fullO03open.

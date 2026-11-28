@@ -1,19 +1,19 @@
 # COSMIC current status
 
-Updated 28 November 2026; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03/M04 remain open.
+Updated28November2026; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
 
-## Verified Development release
+## Verified
 
-Development edc68d6e155f52faf6704cb04fd93a148d9632cc pins qualified Core a784031cd8913bf6194727dc7f9fb49145967b63. Published 19:21:24 UTC; Railway 959f84ce-8bb9-49b5-909c-c5c6ef79555a is SUCCESS at that exact parent revision. Native source 3a22c244 passed held46178660548 (12 tests), paired46178660569 (20 compiler/15 native), XML46178662761 (18 native/2 controls), WEB4 builds and exact cleanup. All 52 artifact entries independently inspected in memory. Graph, key and final-delete transaction slices plus XML component bags verified on MongoDB/SQLite/Neo4j. This confirms deployment revision, not additional hosted data acceptance. Peer Core Development17a22e33 remains untouched; parent pins the separately qualified feature Core. No staging/production deployment.
+Own Developmentedc68d6e/Corea784 deployed SUCCESS (Railway959f84ce) after exact source3a22c244 passed all3gates,52artifact entries/WEB4/cleanup. Graph/key/final-delete and XML component bags verified3/3. Temporal sourceffc0a261/Core7b passed46181328104/46181328145/46181331431. Detached split/pending-value sourceadf12514/Core4e passed46181667872/46181667825/46181672516. All52entries inspected for each source, no downloaded archives. Latest accepted session51groups75timings8IDs8operations/store. Temporal and detached split batches not yet deployed.
 
-## Current qualification
+## Current combined source
 
-Root adf125145062f2a94fc3f2a561f917c7185d7b37 / Core4e3b5a2b adds detached native temporal reads and ordinary detached split hydration while preserving tracked pending values. Held46181667872, paired46181667825 and XML46181672516 are running. Same native session journey:51 proof groups/75 timings/8 cleanup IDs/8 acknowledged operations per store. No acceptance until exact gates and reports pass. Earlier SQLite fixture incorrectly started a second writer before owner rollback; fixture ordering fixed without changing SDK timeout or isolation. Held split and temporal split remain explicitly refused pending complete ownership/version semantics.
+Rootb7700bf4/Coredb2a726a preserves peer Development1bfc6888/Core2c9547f6 egg/signup work and adds synchronous split completeness plus nested XML components. Held46183573837,paired46183573844,XML46183589003 pending. Session53groups75timings/store; component9groups9timings/store. Independent review found no blockers. Full held/temporal split remains refused. No new full-row credit until its complete contract qualifies. Next normal combined publication no earlier20:15UTC after peer19:45batch and exact acceptance.
 
-## Remaining and backend ownership
+## Backend search and remaining scope
 
-20 main rows remain open, including full O03 transaction combinations and full M04 XML relationships/schema/type/generator support. SQL/AI query engines are backend-owned at POST /api/data/query-cql/sql and /ask. Browser cql-text.js/cql-ask.js remain unchanged. Preserve accepted cohorts and the full provider/import/virtual/hybrid roadmap.
+SQL/AI engines live exclusively at POST /api/data/query-cql/sql and /ask. Browsercql-text.js/cql-ask.js untouched.20mainrows remain, including full transaction and XML mapping families; later provider/import/virtual/hybrid and host-profile phases preserved.
 
-## Isolation and cleanup
+## Isolation/cleanup
 
-No shared Atlas/PIPER operations, protected535/543 changes, local builds, runtime installs, database copies, worktrees or downloaded archives. CI uses disposable isolated stores. Compact receipts retained; artifact buffers released. Last measured free disk34.26GiB. No new owner actions. Physical shared dirty Root checkout untouched; canonical task source is the feature ref.
+No local builds/runtime/env/database/worktree/downloaded artifacts or shared Atlas/PIPER/535/543 operations. Compact receipts retained, RAM buffers released. Last free34.22GiB. No new owner actions, staging/production deployment or hosted data acceptance. Shared physical Root dirty changes untouched.
