@@ -2,6 +2,7 @@
 import argparse,json,os,platform,re,shutil,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 IMAGE='docker.io/fauna/faunadb@sha256:9de237ee088382be20fe9a740f447ddae4632fb5c5b031035d923b14b11a31c3'
+PHASE='scope'
 ROOT=Path(__file__).resolve().parents[2]
 def cmd(args,**kw):
     return subprocess.run(args,capture_output=True,text=True,timeout=kw.pop('timeout',30),**kw)
@@ -27,9 +28,11 @@ def query(endpoint,key,text,timeout=5):
     return body['data']
 
 def run():
+    global PHASE
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Owned fixture and report paths must be new.')
     owned.mkdir();state={'owner':owner,'imageOwned':False};(owned/'owner.json').write_text(json.dumps(state))
+    PHASE='image'
     existed=cmd(['docker','image','inspect',IMAGE]).returncode==0
     check(['docker','pull',IMAGE],timeout=180)
     state['imageOwned']=not existed;(owned/'owner.json').write_text(json.dumps(state))
@@ -38,6 +41,7 @@ def run():
     port=check(['docker','inspect','--format','{{(index (index .NetworkSettings.Ports "8443/tcp") 0).HostPort}}',owner])
     if not re.fullmatch('[0-9]+',port):raise ValueError('Invalid owned port.')
     endpoint='http://127.0.0.1:'+port
+    PHASE='readiness'
     ready=False
     for attempt in range(30):
         try:
@@ -45,9 +49,10 @@ def run():
             ready=True;break
         except urllib.error.HTTPError as error:
             if error.code!=503:raise RuntimeError('Fauna bootstrap HTTP '+str(error.code)) from None
-        except (urllib.error.URLError,TimeoutError):pass
+        except (urllib.error.URLError,TimeoutError,ConnectionResetError,ConnectionAbortedError):pass
         time.sleep(1)
     if not ready:raise RuntimeError('Owned Fauna readiness deadline.')
+    PHASE='owned-database'
     database=query(endpoint,'secret','Database.create({name:'+json.dumps(owner)+'})')
     if database.get('name')!=owner:raise ValueError('Wrong owned database.')
     key=query(endpoint,'secret','Key.create({role:"admin",database:'+json.dumps(owner)+'}).secret')
@@ -55,11 +60,13 @@ def run():
     env=dict(os.environ,OASIS_FAUNA_CI_FIXTURE=str(owned),OASIS_FAUNA_NATIVE_ENDPOINT=endpoint,OASIS_FAUNA_NATIVE_SECRET=key,
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FaunaOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.FaunaOASIS.IntegrationTests.csproj'
+    PHASE='native-tests'
     result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~FaunaNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
         if re.search(r'FAUNA_NATIVE_OUTCOME:|FaunaOASIS:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(key,'[REDACTED]')[:1200],flush=True)
     if result.returncode:return result.returncode
+    PHASE='native-receipts'
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
         if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
@@ -100,4 +107,4 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
     try:sys.exit(cleanup() if args.cleanup else run())
     except Exception as error:
-        print('FAUNA_NATIVE_RUNNER_FAILURE:'+type(error).__name__,file=sys.stderr);sys.exit(1)
+        print('FAUNA_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__}),file=sys.stderr);sys.exit(1)

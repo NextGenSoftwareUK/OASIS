@@ -216,3 +216,6 @@ Primary setup: https://github.com/fauna/dotnet-sample-app and setup-local.sh; se
 
 
 Fauna initial direct dispatch rejected404because a newly named workflow is not registered on the default branch. No CI job/runtime/image/env/data existed and no suite ran. Native workflow is now a reusable job called by the already registered qualifier, with exact source input and existing scoped repository secret inheritance. No workflow/app code is promoted to master to make dispatch work; no owner action needed. Provider baseline remains123/163until actual52/52.
+
+
+Fauna first actual CI46192604742stopped at pre-test local-server readiness with ConnectionResetError; no native suite credit. Readiness now classifies connection-reset/aborted alongside refused/timeouts within its existing30probe bound; actual FQL/storage operations still have no retries or alternate path. Added phase/type-only diagnostics. Artifact15282556699(269B/SHAca3715957c91fa03e393fd3373856ed84150922e0f35deb6d41654f55fea6d71) inspected in RAM: all recorded owned container/volume/image-reference/fixture/cache/build cleanup fields true. No laptop runtime/download/environment/output or shared Atlas activity. Next run is the failed startup path only;123/163unchanged.
