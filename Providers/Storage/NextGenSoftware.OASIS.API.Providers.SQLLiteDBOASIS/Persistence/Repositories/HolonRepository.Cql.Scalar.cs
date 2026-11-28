@@ -18,12 +18,12 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
 public partial class HolonRepository
 {
     public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T, TResult>(CosmicScalarPlan<T, TResult> plan,
-        CancellationToken cancellationToken = default) where T : IHolon
+        CancellationToken cancellationToken = default,CosmicScalarCapabilities capabilities=null) where T : IHolon
     {
         try
         {
             var admission = CosmicScalarPlanner.Admit(plan, ProviderType.SQLLiteDBOASIS,
-                SqliteCqlContract.Capabilities, SQLLiteDBOASIS.CqlScalarCapabilities);
+                SqliteCqlContract.Capabilities, capabilities??SQLLiteDBOASIS.CqlScalarCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             var source = plan.Query.Source;
             var translator = new CqlSqlTranslator(source.ReadAccess);

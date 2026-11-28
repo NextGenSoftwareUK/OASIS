@@ -12,6 +12,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
 {
+    private static readonly CosmicScalarCapabilities HeldCardinalityCapabilities=new(
+        new[]{CosmicScalarOperation.Count,CosmicScalarOperation.LongCount,CosmicScalarOperation.Any,CosmicScalarOperation.All},
+        Array.Empty<CosmicScalarSelectionCapability>(),supportsAllChildren:true,supportsAllDescendants:true,
+        supportsAllChildDescendants:true,supportsAllDescendantPredicates:true,supportsPostWindowCardinality:true);
+
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
     {
@@ -31,7 +36,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -63,6 +68,15 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
                 return CqlFailure("COSMIC_TRANSACTION_SCOPE_INVALID","The held MongoDB read changed its actor policy or bounds.");
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCqlRowsAsync(plan,maximumResults,cancellation.Token,held:this).ConfigureAwait(false);
+        }
+        CosmicScalarCapabilities ICosmicQueryScalarStorageProvider.ScalarCapabilities=>HeldCardinalityCapabilities;
+        public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
+            CancellationToken cancellationToken=default) where T:IHolon
+        {
+            if(plan?.Query?.Source?.ReadAccess==null||!plan.Query.Source.ReadAccess.SamePolicy(Access))
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held scalar changed its actor policy."};
+            using var cancellation=Bounded(cancellationToken);
+            return await provider.ExecuteCqlScalarAsync(plan,cancellation.Token,this).ConfigureAwait(false);
         }
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {

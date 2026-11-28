@@ -106,3 +106,8 @@ Core380b6bf0 adds session Begin/Commit/Rollback/asyncDispose, private multi-flus
 
 
 2026-11-28 16:30UTC: published verified4ce67472/Core7a688c64 asDevelopment9bde4c34;29artifact entries inspected from46163529945/46163529944, WEB4/cleanup passed. Preserved peer54b4f0c0 docs. Public Core380b6bf0/Root897371cd remains excluded pending12case46165420317/paired46165420285. Main148/168; next normal ownDevbatch>=17:00:53UTC.
+
+
+### 2026-11-28 — native held cardinality breadth
+
+Public row session Core380b6bf0/Root897371cd passed native12case46165420317, actual WEB4 build and exact cleanup;14artifact entries inspected, receipt retained. Paired46165420285 still running, no fullO03 credit. Extended Mongo/SQLite/Neo held commands with explicit cardinality-only scalar capabilities. Mongo shares its scalar reducer with an optional captured SDK session and remaining server deadline; SQLite reuses its already enlisted repository/connection; Neo shares one decoder on either the held transaction or ordinary read owner. No selected-numeric capability is advertised, no new owner is opened and no commit occurs while held. Public journey now verifies async Count/Any/All and sync Count see the private create (10groups/18timings/store, same2IDs/2committed writes). Qualification pending; main148/168.
