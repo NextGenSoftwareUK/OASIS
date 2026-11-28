@@ -99,8 +99,12 @@ public sealed partial class CqlV1Web4NativeTests
         loaded.ParentHolon=null;loaded.ParentHolonId=Guid.Empty;
         var cleared=await Timed("xml-parent-clear",()=>reader.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(cleared.IsError,cleared.Message+cleared.Exception);Assert.IsTrue(cleared.IsSaved);
+        Assert.AreEqual(actor,loaded.ParentHolonId,"Clearing retains the canonical avatar-parent default.");
+        using var clearReader=CosmicSession.Create(manager,adapter,access,model.Result).Result;
+        var clearStored=await Timed("xml-parent-clear-native",()=>clearReader.Linq<Holon>().Result.Where(value=>value.Id==child.Id).ToCosmicSingleAsync());
+        Assert.IsFalse(clearStored.IsError,clearStored.Message+clearStored.Exception);Assert.AreEqual(actor,clearStored.Result.ParentHolonId);
         var absent=await Timed("xml-parent-cleared-reference",()=>reader.LoadParentAsync<Holon>(loaded));
         Assert.IsFalse(absent.IsError,absent.Message+absent.Exception);Assert.IsFalse(absent.IsLoaded);Assert.IsNull(absent.Result);
-        return new NativeFixtureJourneyProof(7,2,new Dictionary<string,bool>{["canonicalXmlManyToOne"]=true,["atomicReferenceAdmission"]=true,["nativeParentBinding"]=true,["authorizedReferenceLoad"]=true,["inverseIdentityResolution"]=true,["foreignParentGrantPreserved"]=true,["nullableReferenceUpdate"]=true});
+        return new NativeFixtureJourneyProof(7,2,new Dictionary<string,bool>{["canonicalXmlManyToOne"]=true,["atomicReferenceAdmission"]=true,["nativeParentBinding"]=true,["authorizedReferenceLoad"]=true,["inverseIdentityResolution"]=true,["foreignParentGrantPreserved"]=true,["canonicalParentClearDefaultsToActor"]=true});
     }
 }

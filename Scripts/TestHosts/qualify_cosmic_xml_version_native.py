@@ -51,8 +51,8 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
 for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  r=json.loads((RESULTS/(store+'-xml-parent-native.json')).read_text(encoding='utf-8-sig'))
  assert r['provider']==store and r['checks']==7 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
- assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==8
- assert set(r['evidence'])=={'canonicalXmlManyToOne','atomicReferenceAdmission','nativeParentBinding','authorizedReferenceLoad','inverseIdentityResolution','foreignParentGrantPreserved','nullableReferenceUpdate'} and all(r['evidence'].values())
+ assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==9
+ assert set(r['evidence'])=={'canonicalXmlManyToOne','atomicReferenceAdmission','nativeParentBinding','authorizedReferenceLoad','inverseIdentityResolution','foreignParentGrantPreserved','canonicalParentClearDefaultsToActor'} and all(r['evidence'].values())
 subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
