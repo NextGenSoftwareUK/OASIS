@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 28 November — verified Deno integration with current COSMIC graph
+
+This integration preserves peer ff89f138/Cored b85c6c9c and merges accepted Deno source7b55364a(native46198707620 frozen ef5a70ae). Peer changes affect COSMIC XML/materialization, plus a private helper member rename and compiler warning gate; provider-called DTOs/interfaces/canonical record codec/shared KV implementation are unchanged. No accepted native suite replay. Original manifest/7Dockerfile/gitlink and synchronization checks apply to this exact merged revision. Global current-graph/hosted acceptance remains separate. Baseline126/163, registry89/126, retained reconciliation33/70(37missing), OPORTAL23/23selected new flows. Aura remains isolated and unaccepted. No DNA/worker/shared Atlas/535/543 or new owner action.
+
 ## 28 November — Deno native52/52 accepted
 
 CI46198707620 passes26sync+26asyncplus2realprovider-key modes through actual shipping DenoDeployOASIS public Uri constructor on official denokv0.14.0. Protocol3, databaseId metadata, actual relative /v2 data endpoint and strong snapshot/write acknowledgements exercised. Independent copied SQLite after owned server stop has0kv rows. Artifact15284801116(2545B/SHA94011861dca61aef632b9cb94be34ce2df786e3d6babc734190bb737787c0b11) inspected only in RAM; all5owned container/volume/image/snapshot/fixture/build/cache cleanup conditions true, laptopruntimefalse. Earlier activation failure46198331420 retained with cleanup; no accepted provider replay.
