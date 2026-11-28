@@ -3248,3 +3248,10 @@ Native API Health46173120072passed1/1, actual isolated WEB4 health status/card/l
 Artifact15274676711(6066B/SHAe3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351) and failed observer attempt15274437491(4759B/SHA680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7) inspected only in RAM; both all5Startup cleanup flags true, accepted APIexit0/package container absent. Required portal public46172016710passed203/203each target,80signed-in skips each,0failed/0flaky, compact summaries/owned cleanup2/2; no default archives. Mobile46172016769compiled/cleaned2/2.
 
 Peer Developmente3f949b3/Corec6bf8c48observed and preserved, accepted wallet3files unchanged. Wallet API/control batch remains staged until normal cadence after17:45:45UTC peer integration. Populated Eggs claim now owns Core6185a531(native hatch capability) and Rooteffff10f(controller read errors); full image46173645391and new native journey pending, no acceptance credit. No shipping DNA/worker/protected-queue change, shared Atlas call, owner action, local install/runtime/download/environment/build/database/result, or accepted native suite replay. Laptop34GiBfree, owned temp index directories0observed at17:53UTC.
+
+
+### 2026-11-28 — integration branch histories and source verification
+
+Initial scoped reconstruction push was correctly rejected as non-fast-forward; no force push or shared checkout change. Resolved by merge35bbc481with both prior task99176cfb and peer Developmente3f949b3 as ancestors, keeping peer Corec6bf8c48/manifest intact. Original seven-Dockerfile manifest validator with --require-gitlinks passed against the exact candidate Git objects; combined JS/Python/YAML controls parsed. No accepted native/browser replay for this merge.
+
+Egg image46173645391completed successfully: sourceeffff10f/Core6185a531/imageb055efa0, exact source/digest checked. New representative46174649594is running; native eggs remain unaccepted pending its result. Retained controls9675d342use an owned private fixture compiler against frozen image assemblies, no shared producer output mutation or local installation. Runtime/caches/fixture DBs remain cloud-owned.
