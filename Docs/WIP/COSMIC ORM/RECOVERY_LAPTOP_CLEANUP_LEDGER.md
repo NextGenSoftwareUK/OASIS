@@ -11664,3 +11664,6 @@ No local build/test/database/runtime/environment/worktree or artifact download. 
 
 ### 2026-11-28 22:03 UTC — O03 final native evidence and rollout
 All52 final d6ea1606 artifact entries inspected in RAM, archive buffers released; compact O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json retained. No local builds/databases/downloads/envs/worktrees or Atlas/PIPER calls. Scoped alternate index removed. Last measured free32.00GiB; no owned disposable output blocked from cleanup. Shared master cleanup history preserved by ff80d030 after evidence mirror; no source/credential/user data removed.
+
+### 2026-11-28 22:18 UTC — XML acceptance and cancelled duplicate cleanup
+All55 entries for697f03da joins inspected in RAM and archive buffers released; compact M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json retained. Superseded54471131 runs46195442850/46195442840/46195442852 cancelled; all6CI ownedMongo stop/absence steps succeeded. No local build/download/env/database/worktree or Atlas/PIPER operations; scoped index removed; free32.00GiB last measured. No blocked owned disposable path.

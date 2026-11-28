@@ -1,25 +1,23 @@
 # COSMIC current status
 
-Updated 28 November 2026 22:09 UTC; gpt-cosmic; feature work/gpt-q50. Main **149/168**, extension **4/13**. O03 spanning-call transactions complete natively3/3; M04 remains open.
+Updated 28 November 2026 22:18 UTC; gpt-cosmic; work/gpt-q50. Main **149/168**, extension **4/13**. Eight full rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03. M04 and M17 remain open.
 
-## Deployment
+## Development
 
-Development **93bed6e6**, Core **5261dd39**, published 21:31:08 UTC; Railway **2740443d-6f60-40ba-a20d-43924e7aa154 SUCCESS**, exact revision. Source6833e861 passed46189791925 (native12;79 groups/133 timings/21 IDs/17 acknowledged operations per store),46189791918 (20 compiler/15 native),46189797312 (18 XML native/2 controls); all52 artifact entries/actual WEB4/exact cleanup inspected. Qualified held split, generated parent references, current fragment permissions, staged refresh and plain-class transaction workflows. Peer ONODE1f6cb6f9/STARd304d67c preserved. Deployment success confirms revision, not a new hosted data test. No staging/production deployment.
+**790cce15/Core7e7b82a6**, published22:02:08UTC. Railway **d5fac40c-fac7-4923-aa3b-4ca9b76d13a2 SUCCESS**, exact revision. Runtime matches qualified d6ea1606 exactly. O03 spanning-call transactions use shipping MongoDB/SQLite/Neo4j owners across CosmicSession, plain-class context and stateless session; commit/rollback/read-your-writes/deferred publication/known-commit error truth verified. Gates46193439931(native12;91groups167timings27IDs23ackops/store),46193440019(20compiler15native),46193477818(18XMLnative2controls),52entries/actualWEB4/exactcleanup inspected. Receipt O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json. Peer ONODE1f6/STARd304 preserved. Exact deployment verification is separate from hosted data acceptance. No staging/production rollout.
 
-## Current continuation
+## Current feature continuation
 
-Stateless source97608349/Core332e25db passed46192152732,46192152733,46192153360:90 groups/163 timings/26 owned IDs/22 acknowledged operations per store; all52 entries independently inspected. Explicit fresh reads, precreated LINQ/scalars, conditional writes, set statements, independent publication, rollback, permissions and async disposal use the same shipping native owner. Receipt O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Included in qualified Development790cce15 batch; exact running revision pending.
+M04 standalone required owned XML secondary fragments accepted697f03da/Core94ae9d34 in46194248915/46194248926/46194248891:21XMLnative2controls,55entries/WEB4/cleanup inspected. Fragment journey7groups8timings2IDs3ackops/store. Receipt M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json; feature-only.
 
-Source d6ea1606/Core7e7b82a6 qualifies acknowledgement after caller publication refusal:91 groups/167 timings/27 IDs/23 acknowledged operations per store. Held46193439931, paired46193440019 and XML46193477818 all succeeded;52entries inspected. O03 named row complete natively3/3. Receipt O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json. Known native commit must remain acknowledged even if local publication fails; explicit reconciliation error retained. Temporal split-version alignment and further cross-feature lifecycle combinations remain open separately; no full EF/NHibernate parity or hosted acceptance claim. M04 nested component bags accepted3/3; remaining full XML contract open. New697f03da/Core94ae9d34 adds strict standalone XML secondary-fragment joins through the existing atomic split owner. Exact gates46194248915,46194248926,46194248891 SUCCESS; XML23cases=21native+2controls;55entries inspected. Receipt M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json. Canonical parent XML association now implemented for qualification on Core554f559d; arbitrary typed associations remain open.
+Canonical XML parent association source9ca4c1a1/Cored96a9eeb qualifies46195521848/46195521794/46195521791. Reuses existing authorized parent/inverse loaders and native parent binding. Corrected fixture verifies clearing follows canonical avatar-parent default; it does not imply empty-FK persistence.7groups9timings2IDs2ackops/store; XML26cases=24native2controls. Superseded54471131 gates46195442850/46195442840/46195442852 cancelled; all6ownedMongo stop/absence checks succeeded. Arbitrary typed XML associations and remaining full XML contract remain open.
 
-## Backend ownership and rollout
+M17 current-graph cohort b8addbdf/Cored96a9eeb qualifies46195901265. Reuses existing backing-field/private-setter/constructor-only fixtures unchanged:9native cases, actualWEB4 and exactcleanup. Retain earlier accepted constructors/components; no new scalar matrix. Readonly-field mutation/all access-mode combinations and legacy Holon new() constraints remain explicit limitations. No full M17 credit pending inspection.
 
-SQL/AI engines exclusively backend POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched.19 main rows remain; provider/import/virtual/hybrid/hosting phases intact. Review shared Development and peers every30minutes. Next normal own Development batch no earlier than22:32:09UTC, exact qualified source only; re-evaluate peer advances first.
+## Remaining scope and cadence
+
+19main rows remain. Temporal split-version alignment, O04savepoints/O05isolation/O06distributed and other open roadmap families remain separate from O03. SQL/AI engines stay exclusively in backend POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched. Provider/import/virtual/hybrid/hosting roadmap intact. Next normal own Development batch>=22:32:09UTC, after peer review and exact qualification; no unverified or empty deployment.
 
 ## Isolation and cleanup
 
-No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/downloaded artifacts or new owner actions. CI uses disposable stores. Compact receipts retained; inspected ZIP buffers released in RAM; owned alternate index removed. Last measured free32.07GiB; no reclaimed-space claim. Unrelated physical Root edits preserved.
-
-## Latest verified-source publication
-
-Development790cce15/Core7e7b82a6 published22:02:08UTC from exact qualified d6ea1606 (runtime delta empty; peer3d06 docs preserved). Railwayd5fac40c QUEUED; running acceptance not yet recorded. New XML join Core94ae remains feature-only. No staging/production deployment.
+No Atlas/PIPER/535/543 operations, local build/runtime/env/database/worktree/downloaded artifacts or new owner actions. CI disposable stores; all inspected archives in RAM and buffers released. Compact receipts and active handoff retained; owned alternate index removed. Last measured free32.00GiB; no reclaimed-space claim. Unrelated physical Root changes preserved.
