@@ -143,3 +143,6 @@ Public journey adds private entity Union and self-Join before commit (16groups/2
 ### 2026-11-28 — composed entity/set read breadth
 
 Extended captured owners to post-page entity stages, entity count, composed entity selection, entity-set count and set selection. Mongo count helpers propagate the explicit session and remaining deadline; SQLite uses its enlisted repository; Neo count-only row execution retains complete outcome flags. Both selection and source policies remain bound to the actor. Public native journey now21groups/30timings/store on the same2owned IDs and2committed mutations. Report expectations were edited only inside the session section (kernel11/preparation11/session21); no broad numeric replacement. Exact native/paired gates pending. Main148/168, fullO03 open.
+
+
+2026-11-28: fba5c253 native46169824447 found a real shared join rebinding failure on all3 stores: native eager admission rewrites Join to SelectMany, but the binding registry retained rewritten constants only. Source binding now records every non-identical lowered expression, preserving original Join recipe and rebuilding both inputs through the held owner. Corec6bf8c48 fixes the binding layer; no provider fallback or changed native access policy. New exact21group/30timing cohort must qualify. Previous failures remain recorded; no fullO03 or live acceptance claimed.
