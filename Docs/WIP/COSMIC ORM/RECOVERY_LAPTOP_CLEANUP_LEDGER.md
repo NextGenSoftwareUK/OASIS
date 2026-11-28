@@ -11623,3 +11623,5 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 2026-11-28 gpt-cosmic: held15271385628(8,356B)/paired15271185579(18,394B),29 entries, inspected in RAM and released. Compact final-private-publication receipt retained. Source-only publicSession checkpoint Core380b6bf0/Root897371cd creates no local builds/envs/db/install/worktrees/archives. Free34.67GiB observed; no reclamation claimed.
 
 2026-11-28 gpt-cosmic: public session15271716862(10,532B)/paired15272026905(18,499B),32 entries verified in RAM; buffers released. Retained compact proof and3x14session timings, not archives/TRX/build outputs. Active source is feature401f0d5d/Core380b6bf0. No local install/env/database/build/worktree artifacts created.
+
+2026-11-28 gpt-cosmic: scalar15272094819(10,781B)/paired15273240275(18,488B),32 entries, verified in RAM then buffers released; compact proof/session metrics retained. No local env/db/build/install/worktree/archive generated. Source checkpoint3e2ba0b4/Core2f7b57ee retained; no unrelated cleanup.
