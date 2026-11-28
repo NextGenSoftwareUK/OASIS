@@ -98,3 +98,8 @@ Retained the original caller lease/publication owner while advancing its private
 ### 2026-11-28 — retained lowered recipes and selected caller publication
 
 Read-only review found typed set selection can lower to a fresh constant. Added explicit registration of its admitted original Queryable recipe, recursively rebuilt through native providers without capturing the old adapter. Representative native typed Union/Select recipe is rebuilt and executed outside the held scope; unsupported held set capabilities remain refused. Existing complete native acknowledgement validation now permits publishing only selected original callers, leaving private shadow tracking unaccepted. Owned-preparation11groups/store,11timings,2IDs,2committed mutations; native qualification pending. No fullO03 credit; main148/168.
+
+
+### 2026-11-28 — public session row-workflow integration
+
+Core380b6bf0 adds session Begin/Commit/Rollback/asyncDispose, private multi-flush preparation/revisions/publication, execution-time LINQ/future/terminal binding, and actor-bound navigation. Unsupported held SPIs fail explicitly; no ordinary-provider escape. Shared notification acknowledgement now retains postflush dirty notifications; non-generic query construction shares typed native dispatch. New native journey per store covers two flushes, pre-created future, tracking identity without acceptance, postflush edit, commit callbacks, auto-flush existing+new rollback and foreign refusal (9groups/14timings/2IDs/2committed writes). Full12case cohort and paired CQL pending. Main148/168; no fullO03 credit. No endpoint/browser engine or DNA change, no local build/database/install/worktree/archives or shared Atlas/PIPER calls.

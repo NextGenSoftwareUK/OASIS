@@ -30,3 +30,6 @@ No shared Atlas/PIPER calls, queue535/543 changes, local builds/databases/runtim
 ## Latest feature checkpoint
 
 Shared private after-images and acknowledged session acceptance0ea646ff/Core781a9de4 passed held46161825995(native9) and paired46161831252(20compiler/15native),29artifact entries RAMverified, actualWEB4 and exactcleanup. Feature d8d8b430/Corea2729c03 additionally contains bounded execution-time read ownership, registered-root LINQ rebinding and private repeat-flush candidates; native46162565414/paired46162565421 queued. Public CosmicSession integration is still open and no extra row credited. These later sources are excluded from deployed5d5914c8. SQL/AI browser engines unchanged.
+
+
+Latest source: Core380b6bf0 public-session row workflow is awaiting native12case/paired CQL qualification. Pre-created future, tracking without acceptance, two-flush commit and auto-flush rollback use real SDK owners. Notification acceptance and untyped recipe dispatch fixed at shared owner. Full O03 remains open for advanced held query/write families listed in Docs/Devs/COSMIC_SESSION_TRANSACTIONS.md. Dev5d5914c8/Core290 deployment b5a0fcb9 SUCCESS; no newer unqualified source deployed.
