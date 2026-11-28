@@ -1,19 +1,21 @@
 # COSMIC current status
 
-Updated28November2026; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
+Updated28November2026 20:18UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03/M04open.
 
-## Verified
+## Published verified batch
 
-Own Developmentedc68d6e/Corea784 deployed SUCCESS (Railway959f84ce) after exact source3a22c244 passed all3gates,52artifact entries/WEB4/cleanup. Graph/key/final-delete and XML component bags verified3/3. Temporal sourceffc0a261/Core7b passed46181328104/46181328145/46181331431. Detached split/pending-value sourceadf12514/Core4e passed46181667872/46181667825/46181672516. All52entries inspected for each source, no downloaded archives. Latest accepted session51groups75timings8IDs8operations/store. Temporal and detached split batches not yet deployed.
+Development0aec884d7f6e7c5d8826562fda0eadc4cec8dc59 / Core26599390a1214504e97f3af4c2ff746c42509531 published20:17:18UTC after peer1bfc6888. Exact qualified sourcea4f09f93 passed held46184071096(native12;54groups76timings/store),paired46184071198(20compiler15native),XML46184075723(18native2controls; component9groups9timings/store),WEB4/exactcleanup.52artifact entries inspected; receipt O03_STAGED_VALUES_NATIVE_ACCEPTANCE_2026-11-28.json. Peer egg/signup source preserved. Railwaydd6725a3 QUEUED exact0aec revision; loaded deployment and hosted data acceptance not yet recorded. No staging/production rollout.
 
-## Current combined source
+This batch delivers detached historical/current values, current-grant checks, ordinary split hydration preserving pending fields, synchronous split completeness, nested XML component bags and detached staged generated-ID database values. Full rows remain open.
 
-Rootb7700bf4/Coredb2a726a preserves peer Development1bfc6888/Core2c9547f6 egg/signup work and adds synchronous split completeness plus nested XML components. Held46183573844,paired46183573837,XML46183589003 pending. Session53groups75timings/store; component9groups9timings/store. Independent review found no blockers. Full held/temporal split remains refused. No new full-row credit until its complete contract qualifies. Next normal combined publication no earlier20:15UTC after peer19:45batch and exact acceptance.
+## Current implementation
 
-## Backend search and remaining scope
+Held split source753756b1 failed3new cases because fragment native proof lacked explicit query Take. Core5dc18a36 fixes canonical query limit without loosening guards; current Rootf5c064ec qualifies held46185675460,paired46185675485,XML46185717260.60groups88timings12IDs10acknowledged operations/store pending. Captured fragment reads charge transaction row/byte budgets, preserve cancellation/provisional state, and staged added fragment deletions stay in the native unit of work. No ordinary read escape. Source excluded from Development until exact acceptance. Temporal split fragments and unassigned parent/lifecycle/model combinations remain open.
 
-SQL/AI engines live exclusively at POST /api/data/query-cql/sql and /ask. Browsercql-text.js/cql-ask.js untouched.20mainrows remain, including full transaction and XML mapping families; later provider/import/virtual/hybrid and host-profile phases preserved.
+## Backend search and roadmap
 
-## Isolation/cleanup
+SQL/AI engines are backend-owned at POST /api/data/query-cql/sql and /ask; browsercql-text.js/cql-ask.js untouched.20mainrows remain; full provider/import/virtual/hybrid and host-profile phases preserved. Next normal ownDev no earlier20:47:18UTC, also coordinate newer peer publication.
 
-No local builds/runtime/env/database/worktree/downloaded artifacts or shared Atlas/PIPER/535/543 operations. Compact receipts retained, RAM buffers released. Last free34.22GiB. No new owner actions, staging/production deployment or hosted data acceptance. Shared physical Root dirty changes untouched.
+## Isolation and cleanup
+
+No Atlas/PIPER/535/543 calls or local build/runtime/env/database/worktree/downloaded artifacts. CI disposable stores only. Compact receipts retained, buffers released. Last free34.07GiB. Scoped indexes removed; unrelated physical Root changes untouched. Tool timeout recovered using existing Python/Git/CLI, no installs or credentials saved. No new David actions.

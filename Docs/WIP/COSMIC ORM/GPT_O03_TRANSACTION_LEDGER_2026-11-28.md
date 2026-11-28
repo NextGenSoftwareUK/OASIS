@@ -285,3 +285,7 @@ Exacta4f09f93/Core26599390 passed held46184071096(native12;54groups76timings/sto
 
 ### 2026-11-28 — held split native proof-bound correction
 Native46184630267 passed9existingcases but3new split journeys failed native admission: fragment input had a membership constraint and output cap but no explicit Take, so compiler proof capacity retained a wider limit than held transaction admission. Core5dc18a36 adds Take(batch.Length) to the canonical query; no actor/transaction bounds loosened or alternate read owner. Exact changed held/paired/XML gates required; prior unqualified753excluded from release. Main148/168 fullO03open.
+
+
+### 2026-11-28 — coordinated Development publication
+Published0aec884d/Core26599390 at20:17:18UTC, exact runtime match to qualifieda4f09f93,0deletions,peer1bfc egg/signup preserved. CoreDevelopment fast-forwarded from2c9547f6 to qualified265. Railwaydd6725a3 QUEUED exactparent; live acceptance pending. Held-splitf5/Core5dc excludedpending. Next normal ownpublication>=20:47:18UTC plus peercoordination. Main148/168 fullO03/M04open.
