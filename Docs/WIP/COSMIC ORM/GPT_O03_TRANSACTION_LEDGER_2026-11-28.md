@@ -73,3 +73,46 @@ Added a private typed after-image capture to the shared owned-save preparation. 
 ### 2026-11-28 — shared owned preparation qualified, session acceptance extracted
 
 CI46160301140 passed nine native cases on exact Root233898eb/Core290d4697: three held-owner cases (11 groups/store), three ordinary owned-UOW cases (26 groups/store), and three owned-preparation cases (6 groups/store). All eleven artifact entries verified in memory; WEB4 compiled, owned fixtures absent, shared database calls zero. Paired CQL46160301161 still running. Extracted existing acknowledged session bookkeeping into one method for ordinary and future held-commit use; no public transaction API added. Full O03 still open; main148/168. SQL and Ask engines remain backend-owned, browser unchanged.
+
+
+### 2026-11-28 — execution-time native read ownership
+
+Centralized held read admission/deadline/operation/result/payload bounds in one internal generic execution owner, reused by the existing public access-bound row query. The trusted session callback receives the held SDK provider at execution. Added a representative native read-your-private-create check without caller publication. No public callback API or query engine in the browser. Full public session integration and O03 remain open, main148/168. This checkpoint awaits native CI.
+
+
+### 2026-11-28 — pre-created native query rebinding
+
+Added one internal bounded registered-root rebuilder: rebuild each Queryable sequence bottom-up through the selected native provider, preserving native intermediate registration and current closure values. Exact registered roots only; no predicate compilation, local enumeration or foreign source admission. A shared execution map retains multi-root identity. Native owned-preparation fixture now creates its query before transaction start and executes it through the held provider, adding one representative proof group (7/store); source qualification pending. Public session routing and full O03 remain open, main148/168.
+
+
+### 2026-11-28 — private repeat-flush candidate
+
+A continuation composes caller business edits over the preceding private native after-image, retaining native ID/revision/audit fields and refusing setters that alter them. It does not accept caller tracking. Representative rollback journey now stages a create, edits the original still-unassigned caller, prepares and stages a second native update using the private revision, and verifies rollback leaves caller edits pending and no stored record. Owned-preparation8groups/store, existing10timings/2IDs/1committed mutation remain bounded. CI pending; no fullO03 credit, main148/168.
+
+
+### 2026-11-28 — final publication across repeated private flushes
+
+Retained the original caller lease/publication owner while advancing its private typed staged values and captured submission baseline from an authorized later stage. Only matching pending actor/authority/type/root plans can advance; no global revision acceptance occurs before commit. Native journey now commits two flushes, publishes the final native revision exactly once, and preserves a caller edit made after the last flush; rollback journey also stages two private revisions. Owned-preparation9groups/store,10timings,2IDs,2committed mutations. Qualification pending; public session integration/fullO03 still open, main148/168. Automatic existing CI triggers reused; no extra manual dispatch.
+
+
+### 2026-11-28 — retained lowered recipes and selected caller publication
+
+Read-only review found typed set selection can lower to a fresh constant. Added explicit registration of its admitted original Queryable recipe, recursively rebuilt through native providers without capturing the old adapter. Representative native typed Union/Select recipe is rebuilt and executed outside the held scope; unsupported held set capabilities remain refused. Existing complete native acknowledgement validation now permits publishing only selected original callers, leaving private shadow tracking unaccepted. Owned-preparation11groups/store,11timings,2IDs,2committed mutations; native qualification pending. No fullO03 credit; main148/168.
+
+
+### 2026-11-28 — public session row-workflow integration
+
+Core380b6bf0 adds session Begin/Commit/Rollback/asyncDispose, private multi-flush preparation/revisions/publication, execution-time LINQ/future/terminal binding, and actor-bound navigation. Unsupported held SPIs fail explicitly; no ordinary-provider escape. Shared notification acknowledgement now retains postflush dirty notifications; non-generic query construction shares typed native dispatch. New native journey per store covers two flushes, pre-created future, tracking identity without acceptance, postflush edit, commit callbacks, auto-flush existing+new rollback and foreign refusal (9groups/14timings/2IDs/2committed writes). Full12case cohort and paired CQL pending. Main148/168; no fullO03 credit. No endpoint/browser engine or DNA change, no local build/database/install/worktree/archives or shared Atlas/PIPER calls.
+
+
+2026-11-28 16:30UTC: published verified4ce67472/Core7a688c64 asDevelopment9bde4c34;29artifact entries inspected from46163529945/46163529944, WEB4/cleanup passed. Preserved peer54b4f0c0 docs. Public Core380b6bf0/Root897371cd remains excluded pending12case46165420317/paired46165420285. Main148/168; next normal ownDevbatch>=17:00:53UTC.
+
+
+### 2026-11-28 — native held cardinality breadth
+
+Public row session Core380b6bf0/Root897371cd passed native12case46165420317, actual WEB4 build and exact cleanup;14artifact entries inspected, receipt retained. Paired46165420285 still running, no fullO03 credit. Extended Mongo/SQLite/Neo held commands with explicit cardinality-only scalar capabilities. Mongo shares its scalar reducer with an optional captured SDK session and remaining server deadline; SQLite reuses its already enlisted repository/connection; Neo shares one decoder on either the held transaction or ordinary read owner. No selected-numeric capability is advertised, no new owner is opened and no commit occurs while held. Public journey now verifies async Count/Any/All and sync Count see the private create (10groups/18timings/store, same2IDs/2committed writes). Qualification pending; main148/168.
+
+
+### 2026-11-28 — public row accepted, selected scalar breadth
+
+Public row897371cd/Core380b6bf0 accepted46165420317(native12) plus46165420285(20compiler/15native), actual WEB4/exactcleanup;32entries inspected in RAM. Native session timing maps retained: representative flushes5–32ms, commit2–8ms (CI observations, not hosted benchmarks). Full O03 remains open. Extended the same held scalar owners to existing full native Min/Max/Sum/Average codecs; Mongo numeric/checked/extremum reducers now pass captured session/deadline into the common aggregate owner. SQLite uses its unchanged enlisted scalar repository and Neo the shared held decoder. Added representative selected asyncSum/syncMin on the private record (public journey11groups/20timings/store, unchanged2IDs/2committed writes). No new SDK installs, owner, implicit commit or browser engine. Qualification pending; main148/168.
