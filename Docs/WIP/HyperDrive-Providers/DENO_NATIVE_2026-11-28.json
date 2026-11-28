@@ -1,14 +1,15 @@
 {
   "provider": "DenoDeployOASIS",
-  "accepted": false,
-  "run": 46198331420,
-  "source": "239f768e47e87e89aabe4d88068f9cac68dc74d7",
-  "passed": 0,
+  "acceptedNativeBaseline": true,
+  "passed": 52,
   "total": 52,
-  "failure": "metadata field must match negotiated protocol version",
+  "providerKeyModes": 2,
+  "run": 46198707620,
+  "source": "ef5a70ae48ed9155afe65cb5d22e59cfbd491416",
   "artifact": {
-    "id": 15284473014,
-    "sha256": "99403f63baaf6785a1da5466d02b1b70bd58dde3e6e07add534a87c2b5a7020d"
+    "id": 15284801116,
+    "bytes": 2545,
+    "sha256": "94011861dca61aef632b9cb94be34ce2df786e3d6babc734190bb737787c0b11"
   },
   "cleanup": {
     "ownedContainerAbsent": true,
@@ -18,5 +19,5 @@
     "imageRemovedIfOwned": true,
     "localLaptopRuntimeCreated": false
   },
-  "fixPendingVerification": true
+  "hostedAccepted": false
 }
