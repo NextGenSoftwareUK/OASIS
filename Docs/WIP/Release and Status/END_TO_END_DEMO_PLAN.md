@@ -14,9 +14,9 @@ The goal David set on 2026-11-26: one full end-to-end demo of everything OASIS h
 
 ## Verification checkpoint (28 Nov 2026)
 
-HyperDrive matrix:126/163 storage-role rows have recorded26sync+26async native baselines;238tracked provider projects include75non-storage and legacy variants. This is not all-provider hosted/current-graph certification. Global v2 gates remain open. See `../HyperDrive-Providers/CURRENT_STATUS.md`.
+HyperDrive matrix:127/163 storage-role rows have recorded26sync+26async native baselines;238tracked provider projects include75non-storage and legacy variants. This is not all-provider hosted/current-graph certification. Global v2 gates remain open. See `../HyperDrive-Providers/CURRENT_STATUS.md`.
 
-OPORTAL: existing dev/checkout browser runs passed203/203 executed checks per target;80signed-in checks were skipped without CI account credentials. Selected new isolated real-backend continuation is23/23 representative journeys, including signup, populated records/maps/celestial/activity, durable eggs, competition and wallet/dashboard; separate OAPP SDK/API error contract1/1 and SDK delivery/wire receipts retain their exact scopes. Fauna46195023225 and FlyIO46196363775 each add native52/52; current hash-bound registry89/126, reconciliation33/70 with37missing. Social/Activity prior acceptance is retained without new-screen credit. Whole-portal and paid subscription acceptance remain open.
+OPORTAL: existing dev/checkout browser runs passed203/203 executed checks per target;80signed-in checks were skipped without CI account credentials. Selected new isolated real-backend continuation is23/23 representative journeys, including signup, populated records/maps/celestial/activity, durable eggs, competition and wallet/dashboard; separate OAPP SDK/API error contract1/1 and SDK delivery/wire receipts retain their exact scopes. Fauna46195023225 and FlyIO46196363775 each add native52/52; current hash-bound registry95/127, reconciliation38/70 with32missing. Social/Activity prior acceptance is retained without new-screen credit. Whole-portal and paid subscription acceptance remain open.
 
 ## Historical workstream checkpoint (26 Nov 2026)
 
@@ -76,3 +76,5 @@ Selected new journeys11/11; separate OAPP API1/1, map search transports3/3, nati
 Native artifact15267384514(4352B/SHAeecb6d9f700da86ef41e5b719c2ac8724c5476958ad5fa3f10bf0e3d69a811da) and compiler artifact15267858143(353B/SHAac20849f349f68518aabd60f828ab91b2b2aa7c4da0df95c4d2295478c7d1b39) read in RAM. Native owned containers/network/database volumes removed(all5Startupflags true); compiler ignored outputs cleaned/owned cache absent. Initial writer failure46154472548cleanup3857Breceipt15266803696also true. No historical audit record rewritten, no protected535/543replay, no shipping DNA change or local runtime/download/database/results. Current combined-graph/deployed settings acceptance and legacy treasury atomicity remain separate.
 
 Deno46198707620adds52/52native official-KV checks plus2provider-key modes, zero physical KV rows and owned cleanup; hosted remains separate.
+
+Aura entry46202018213adds52/52plus2provider-key modes, zero application data/relationships, one required marker and owned cleanup; canonical identity unchanged. Hosted/migration/interfaces separate.

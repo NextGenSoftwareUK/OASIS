@@ -16,6 +16,6 @@ Existing Aura data, old incomplete graph shapes and external consumers of the re
 
 ## Acceptance scope
 
-The new native suite targets this actual compatibility constructor on an official isolated Neo4j server, with26sync+26async checks, provider-key round trips and independent owned graph cleanup. Acceptance remains pending until its CI receipt passes. Hosted Aura routing, TLS/IAM, retained data and broader interface acceptance are separate.
+The new native suite targets this actual compatibility constructor on an official isolated Neo4j server, with26sync+26async checks, provider-key round trips and independent owned graph cleanup. Actual native acceptance passed in [CI46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213):26sync+26asyncplus2provider-key modes, independent zero application data/relationships and exactly one validated required schema marker, followed by owned runtime/volume/build/cache cleanup. Hosted Aura routing, TLS/IAM, retained data and broader interface acceptance are separate.
 
 The canonical provider requires one validated migration admission schema marker. Native cleanup acceptance excludes no unknown state: only that exact marker may remain; application/version nodes and relationships must be absent. The owned CI volume, including the marker, is removed on teardown.
