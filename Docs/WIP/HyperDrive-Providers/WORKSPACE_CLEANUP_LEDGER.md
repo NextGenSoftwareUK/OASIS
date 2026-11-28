@@ -3245,3 +3245,24 @@ Native API Health46173120072passed1/1, actual isolated WEB4 health status/card/l
 Artifact15274676711(6066B/SHAe3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351) and failed observer attempt15274437491(4759B/SHA680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7) inspected only in RAM; both all5Startup cleanup flags true, accepted APIexit0/package container absent. Required portal public46172016710passed203/203each target,80signed-in skips each,0failed/0flaky, compact summaries/owned cleanup2/2; no default archives. Mobile46172016769compiled/cleaned2/2.
 
 Peer Developmente3f949b3/Corec6bf8c48observed and preserved, accepted wallet3files unchanged. Wallet API/control batch remains staged until normal cadence after17:45:45UTC peer integration. Populated Eggs claim now owns Core6185a531(native hatch capability) and Rooteffff10f(controller read errors); full image46173645391and new native journey pending, no acceptance credit. No shipping DNA/worker/protected-queue change, shared Atlas call, owner action, local install/runtime/download/environment/build/database/result, or accepted native suite replay. Laptop34GiBfree, owned temp index directories0observed at17:53UTC.
+
+
+### 2026-11-28 — integration branch histories and source verification
+
+Initial scoped reconstruction push was correctly rejected as non-fast-forward; no force push or shared checkout change. Resolved by merge35bbc481with both prior task99176cfb and peer Developmente3f949b3 as ancestors, keeping peer Corec6bf8c48/manifest intact. Original seven-Dockerfile manifest validator with --require-gitlinks passed against the exact candidate Git objects; combined JS/Python/YAML controls parsed. No accepted native/browser replay for this merge.
+
+Egg image46173645391completed successfully: sourceeffff10f/Core6185a531/imageb055efa0, exact source/digest checked. New representative46174649594is running; native eggs remain unaccepted pending its result. Retained controls9675d342use an owned private fixture compiler against frozen image assemblies, no shared producer output mutation or local installation. Runtime/caches/fixture DBs remain cloud-owned.
+
+
+### 2026-11-28 — qualified wallet/API Health Development batch
+
+This scoped batch contains only qualified wallet read-error controller and accepted record/dashboard/API Health controls/evidence. Original seven-Dockerfile manifest validator passed against candidate Git objects; Corec6bf8c48and manifest retained from peer e3f949b3, accepted native-wallet3Corefile blobs unchanged. Runtime/loaded settings not yet accepted for this new combined graph. Representative browser cohort16/16, provider123/163unchanged.
+
+Egg source remains separate/unaccepted: image46173645391passed, first46174649594stopped at fixture compilation of an internal reader. Corrected fixture uses existing public GetAllSettingsAsync; retry46174982431running. Failed artifact15275003995(4195B/SHA483e8221bce3d3945d61e8df700d59fc4465df0a40ddbdd7c3a3b0b73b3f2411) inspected in RAM: all5Startup cleanup flags true/package container absent. No egg implementation or dependency bump included in this Development batch, no local output/shared Atlas/535or543/DNA/worker/new-owner-action change.
+
+
+### 2026-11-28 — source delivery observed
+
+Developmentf6c9571691631c5972237522ffb1fef6e879b03c published/remote ref verified at18:16:43UTC. Scoped qualified wallet read-error controller and combined record/dashboard/API Health controls delivered; peer e3f949b3/Corec6bf8c48and paired manifest preserved. No native egg code/dependency bump included. Source delivery is not current hosted whole-graph/loaded-DNA acceptance. Normal cadence preserved after peer17:45:45UTC integration. Portal devf90c7a47contains updated16/16representative screen/cleanup docs; product frontendd81b1cf7was already qualified.
+
+Egg retry46174982431stopped at owned native setup; no browser acceptance. Native receipt framing is now explicit, distinct from provider diagnostics; sanitized fixed-stage diagnostics only. Retry46175525074dispatched with recent rootqueue16under20cap, same exact effff10f/imageb055efa0and failed new group only. No accepted native/browser suite replay, local install/output, shared Atlas call or new owner action.
