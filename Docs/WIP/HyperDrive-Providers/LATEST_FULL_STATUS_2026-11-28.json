@@ -77,8 +77,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 20,
-      "total": 20,
+      "done": 22,
+      "total": 22,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -97,7 +97,8 @@
         "populatedEggs": 46176813187,
         "competition": 46177145208,
         "durableEggTabs": 46180224492,
-        "signup": 46181100074
+        "signup": 46181100074,
+        "populatedActivity": 46187144962
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -590,6 +591,14 @@
       "hosted": false,
       "precreatedSignupAvatar": false,
       "localOutputCreated": false
+    },
+    "populatedActivity": {
+      "done": 2,
+      "total": 2,
+      "run": 46187144962,
+      "report": "OPORTAL_POPULATED_ACTIVITY_2026-11-28.json",
+      "hosted": false,
+      "allChainTransactionsAccepted": false
     }
   },
   "hyperdrive": {
@@ -609,6 +618,15 @@
       "core": "18dad5ae096288129097a29352de4e010e335c4e",
       "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
+    },
+    {
+      "item": "Populated celestial map",
+      "source": "1b4a1ffad3bb197b74609c1f045b242c300c2301",
+      "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+      "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+      "portal": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
+      "run": 46187793831,
+      "status": "Changed source under qualification only; not Development/hosted accepted. Earlier failed attempts have verified owned cleanup."
     }
   ],
   "ownerActions": {
@@ -677,5 +695,13 @@
     },
     "portalDev": "1ba3b45b4a31b03baa9152ede0a7b4a5f620019e",
     "status": "This batch delivers the verified Core merge and accepted signup/durable-tab controls/docs; frozen/native/hosted boundaries remain explicit."
+  },
+  "latestScopedContinuation": {
+    "sourceBase": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+    "currentCore": "26599390a1214504e97f3af4c2ff746c42509531",
+    "providerEvidenceCommit": "db5fa35d024b5048b9211b92679db895f5c1606c",
+    "portalDev": "301aff7de424abdd34f0d4dfc28ce67a696f0211",
+    "portalDocumentationMain": "d46ec5de546a95b4f76315d869adba6268875495",
+    "scope": "Retained provider evidence and qualified activity-only controls/docs. Preserves peer CQL; excludes pending celestial controllers/models/UI from Development. No current combined-graph or hosted/DNA-loaded acceptance."
   }
 }
