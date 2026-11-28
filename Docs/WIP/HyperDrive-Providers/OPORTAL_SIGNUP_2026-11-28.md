@@ -5,3 +5,5 @@ The standard verification page now requires the API’s explicit successful bool
 One real UI signup/standard verification/login through the existing email-disabled isolated Startup is being prepared; no email delivery or Founder activation/key acceptance. Public form-validation proof is retained, not replayed as a fresh native gate. No local install/output/shared backend or owner action.
 
 Native fixture serves actual tracked directory index files and uses the backend-generated /avatar/verify-email path, preserving response bodies and real filesystem bounds. No Founder activation path or synthetic registration/token.
+
+First46180044811stopped before any API request while looking for a visible initial signup link. The actual guest path is Beam In then Sign Up inside that dialog, matching the already accepted public navigation. New native fixture now follows that path; no product navigation rewrite or old public-suite replay.

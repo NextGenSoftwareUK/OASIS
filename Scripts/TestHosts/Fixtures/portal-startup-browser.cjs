@@ -375,7 +375,9 @@ async function main(){
   if(popupGroup==='signup'){
    stage='Signup real form';signupName='startup_'+require('node:crypto').randomBytes(10).toString('hex');signupPassword='OwnedSignup!'+require('node:crypto').randomBytes(24).toString('hex');
    await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
-   await page.locator('.js-modal-trigger[data-signin="signup"]:visible').first().click();
+   stage='Signup opens guest dialog';await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+   await page.locator('[data-type="login"] a[data-signin="signup"]').click();
+   stage='Signup owned form fields';
    await page.locator('#signup-first-name').fill('Owned');await page.locator('#signup-last-name').fill('Signup');
    await page.locator('#signup-username').fill(signupName);await page.locator('#signup-email').fill(signupName+'@startup.invalid');
    await page.locator('#signup-password').fill(signupPassword);await page.locator('#confirm-signup-password').fill(signupPassword);await page.locator('#acceptTerms').check();
