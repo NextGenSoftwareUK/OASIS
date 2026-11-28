@@ -12,7 +12,7 @@ Last own verified batch **3f23c388/Core250c5936**, published 2026-11-28T15:22:04
 
 ## Current O03 work
 
-Native transaction kernels **3/3** (MongoDB, SQLite, Neo4j) accepted and deployed. Private authority reads and shared owned-write preparation additionally passed **46160301140**, Root233898eb/Core290d4697: nine native cases, held11groups/store, ordinaryUOW26groups/store, ownedpreparation6groups/store. Eleven artifact entries inspected; WEB4 compiled, fixtures absent, shared database calls zero. Paired CQL46160301161 job passed, final run pending. Receipt: O03_OWNED_PREPARATION_NATIVE_ACCEPTANCE_2026-11-28.json.
+Native transaction kernels **3/3** (MongoDB, SQLite, Neo4j) accepted and deployed. Private authority reads and shared owned-write preparation additionally passed **46160301140**, Root233898eb/Core290d4697: nine native cases, held11groups/store, ordinaryUOW26groups/store, ownedpreparation6groups/store. Eleven artifact entries inspected; WEB4 compiled, fixtures absent, shared database calls zero. Paired CQL46160301161 passed20compiler/15native, actual WEB4 build and cleanup. All29 combined artifact entries verified in RAM. Receipt: O03_OWNED_PREPARATION_NATIVE_ACCEPTANCE_2026-11-28.json.
 
 Next feature checkpoint **7a15ef26/Core781a9de4** adds private typed after-images without global tracking acceptance and extracts existing acknowledged session bookkeeping. Exact prior checkpoint b0dda61c/Core03331460 qualification46161367865 and paired46161371291 running. These changes are not yet deployed.
 
