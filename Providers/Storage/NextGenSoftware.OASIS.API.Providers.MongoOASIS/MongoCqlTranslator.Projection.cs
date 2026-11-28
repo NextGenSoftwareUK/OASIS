@@ -18,7 +18,7 @@ internal sealed class MongoCqlProjectionCommand
     internal int EntityOrderingKeyCount { get; }
     internal MongoCqlProjectionCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool traverses, bool empty,
         MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount; }
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount; }
 }
 
 internal sealed partial class MongoCqlTranslator

@@ -34,3 +34,6 @@ CI46200218454 on Root7f9a14fb/Core5361c983 passed3managed controls and9retained 
 
 ### Native Mongo source implementation draft
 Protected native exact-ID fragment lookup and typed scalar renderers implemented; capabilities remain unenrolled. Required integration before enrollment: snapshot ownership, aggregate whole-source budgets, final carrier decoding, all scalar/group/window consumers and empty-window validation. Explicitly unsupported application/tenant filters, graph/indexed/relationship and shared/inherited access compositions are refused. No M20 native credit, no deployment. CI compile and retained materialization controls qualify this intermediate source only.
+
+### Native source ownership and whole-source proof
+Mongo source bounds10,000 root-segment work units and64MiB root+fragment payload before businessfilters/windows; protected sentinel survives empty/page/scalar execution. All applicable runtime subtype segments are validated even for basequeries. Commands require actual SDK snapshots for protected sources without requesting unrelated membership checks; held sessions remain borrowed. Final entity decoding strips carriers only after payload accounting. This source is unenrolled and awaits compile/native provider tests; no M20 credit.

@@ -16,7 +16,7 @@ internal sealed class MongoCqlScalarCommand
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
     internal MongoCqlScalarCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool empty, bool traverses = false,
         MongoCqlEntityCompositionCommand entityComposition=null)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot; IsEmpty = empty; HasTraversalEnvelope = traverses; EntityComposition=entityComposition; }
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null; IsEmpty = empty; HasTraversalEnvelope = traverses; EntityComposition=entityComposition; }
 }
 
 internal sealed partial class MongoCqlTranslator

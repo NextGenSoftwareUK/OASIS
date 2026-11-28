@@ -13,6 +13,7 @@ internal sealed class MongoCqlCommand
     internal int FetchCount { get; }
     internal bool RequiresMembership { get; }
     internal bool HasTraversalEnvelope { get; }
+    internal bool RequiresSnapshot => RequiresMembership || HasTraversalEnvelope || EntityComposition != null;
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
     internal MongoCqlCommand(BsonDocument[] pipeline,int fetchCount,bool requiresMembership=false,bool hasTraversalEnvelope=false,
         MongoCqlEntityCompositionCommand entityComposition=null)
