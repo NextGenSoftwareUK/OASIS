@@ -20,11 +20,16 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
     public bool SupportsEntityProjectionNumeric => true;
     public bool SupportsEntityProjectionCardinality=>true;
     public bool SupportsEntityProjectionComposition=>true;
-    public async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
+    public Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicEntityProjectionCompositionAsync<T,TResult>(
         CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken cancellationToken=default) where T:IHolon
+        => ExecuteEntityCompositionReadAsync(plan,limits,cancellationToken);
+
+    private async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteEntityCompositionReadAsync<T,TResult>(
+        CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken cancellationToken,NeoHeldTransactionCommands held=null) where T:IHolon
     {
-        var result=await ExecuteSelectedSnapshotAsync(plan,null,limits,cancellationToken,entity:true).ConfigureAwait(false);
+        var result=await ExecuteSelectedSnapshotAsync(plan,null,limits,cancellationToken,entity:true,held:held).ConfigureAwait(false);
         return result.IsError
             ? OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<NeoSelectedResult,CosmicProjectionCompositionPacket>(result)
             : new OASISResult<CosmicProjectionCompositionPacket>(result.Result.Proof){IsLoaded=true};
@@ -50,11 +55,16 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
     public static CosmicProjectionCompositionCapabilities CqlCompositionCapabilities => CompositionContract.Value;
     public CosmicProjectionCompositionCapabilities CompositionCapabilities => CqlCompositionCapabilities;
 
-    public async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicProjectionCompositionAsync<T,TResult>(
+    public Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCosmicProjectionCompositionAsync<T,TResult>(
         CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken cancellationToken=default) where T:IHolon
+        => ExecuteCompositionReadAsync(plan,limits,cancellationToken);
+
+    private async Task<OASISResult<CosmicProjectionCompositionPacket>> ExecuteCompositionReadAsync<T,TResult>(
+        CosmicProjectionCompositionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken cancellationToken,NeoHeldTransactionCommands held=null) where T:IHolon
     {
-        var result = await ExecuteSelectedSnapshotAsync(plan, null, limits, cancellationToken).ConfigureAwait(false);
+        var result = await ExecuteSelectedSnapshotAsync(plan, null, limits, cancellationToken,held:held).ConfigureAwait(false);
         return result.IsError
             ? OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<NeoSelectedResult, CosmicProjectionCompositionPacket>(result)
             : new OASISResult<CosmicProjectionCompositionPacket>(result.Result.Proof) { IsLoaded = true };
@@ -64,9 +74,9 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
         CosmicProjectedAllPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken=default) where T:IHolon
         => ExecuteProjectedAllReadAsync(plan,limits,cancellationToken,false);
     private async Task<OASISResult<CosmicProjectedAllPacket>> ExecuteProjectedAllReadAsync<T,TResult>(
-        CosmicProjectedAllPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken,bool entity) where T:IHolon
+        CosmicProjectedAllPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken,bool entity,NeoHeldTransactionCommands held=null) where T:IHolon
     {
-        var result = await ExecuteSelectedSnapshotAsync<T,TResult>(null, plan, limits, cancellationToken,entity).ConfigureAwait(false);
+        var result = await ExecuteSelectedSnapshotAsync<T,TResult>(null, plan, limits, cancellationToken,entity,held:held).ConfigureAwait(false);
         if (result.IsError)
             return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<NeoSelectedResult, CosmicProjectedAllPacket>(result);
         if (!result.Result.Counterexamples.HasValue)
@@ -86,7 +96,8 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
     private async Task<OASISResult<NeoSelectedResult>> ExecuteSelectedSnapshotAsync<T,TResult>(
         CosmicProjectionCompositionPlan<T,TResult> plan, CosmicProjectedAllPlan<T,TResult> all,
         CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken, bool entity=false,
-        CosmicProjectedSetPlan<T,TResult> selectedSet=null,CosmicProjectedSetExecutionLimits setLimits=null) where T:IHolon
+        CosmicProjectedSetPlan<T,TResult> selectedSet=null,CosmicProjectedSetExecutionLimits setLimits=null,
+        NeoHeldTransactionCommands held=null) where T:IHolon
     {
         NeoCqlReadBudget readBudget=null;
         try
@@ -113,11 +124,9 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
                 : all == null ? CompileCqlComposition(plan,limits) : CompileCqlProjectedAll(all,limits);
             using var budget=readBudget=new NeoCqlReadBudget(setLimits?.MaximumPayloadBytes??limits.MaximumPayloadBytes,cancellationToken);
             budget.Check();
-            await using var readOwner=await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
-            using var session=readOwner.Driver.AsyncSession(config=>config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
-            using var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
-            budget.Check();
-            var cursor=await transaction.RunAsync(command.Text,command.Parameters).ConfigureAwait(false);
+            async Task<OASISResult<NeoSelectedResult>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            {
+            var cursor=await readTransaction.RunAsync(command.Text,command.Parameters).ConfigureAwait(false);
             if(selectedSet!=null)
             {
                 var setDecoder=new NeoCqlProjectedSetDecoder<T,TResult>(selectedSet,setLimits,budget.Check);
@@ -128,7 +137,7 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
                     budget.Check();setDecoder.Add(cursor.Current.Values);
                 }
                 var setPacket=setDecoder.Complete();budget.Check();
-                await transaction.CommitAsync().ConfigureAwait(false);budget.Check();
+                budget.Check();
                 return new OASISResult<NeoSelectedResult>(new NeoSelectedResult{SetProof=setPacket}){IsLoaded=true};
             }
             var decoder=new NeoCqlCompositionDecoder<T,TResult>(query,limits,budget.Check,terminal:all != null, cardinality:plan?.RequestsCardinality == true, numeric:plan?.NumericReduction);
@@ -143,8 +152,21 @@ public partial class Neo4jOASIS : ICosmicQueryProjectedAllStorageProvider, ICosm
             }
             entityProof?.Complete();
             budget.Check();var packet=decoder.Complete();
-            await transaction.CommitAsync().ConfigureAwait(false);budget.Check();
+            budget.Check();
             return new OASISResult<NeoSelectedResult>(new NeoSelectedResult { Proof=packet,Counterexamples=decoder.Counterexamples }){IsLoaded=true};
+            }
+            if(held!=null)
+            {
+                if(!IsQuerySourceActivated||!ReferenceEquals(_driver,held.Driver))
+                    return CompositionCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
+                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+            }
+            await using var readOwner=await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
+            using var session=readOwner.Driver.AsyncSession(config=>config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
+            using var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
+            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            budget.Check();await transaction.CommitAsync().ConfigureAwait(false);budget.Check();
+            return result;
         }
         catch(Exception cause) when(cancellationToken.IsCancellationRequested)
         { return CompositionCqlFailure("CQL_QUERY_CANCELLED","Neo4j composition was cancelled.",cause); }

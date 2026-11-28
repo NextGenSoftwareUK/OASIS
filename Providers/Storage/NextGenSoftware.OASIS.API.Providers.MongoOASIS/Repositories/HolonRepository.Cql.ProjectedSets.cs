@@ -13,7 +13,7 @@ public partial class HolonRepository
 {
     internal Task<CosmicProjectedSetPacket> ExecuteNativeProjectedSetAsync<T,TResult>(
         CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,
-        CancellationToken cancellationToken) where T:IHolon
+        CancellationToken cancellationToken,IClientSessionHandle heldSession=null,TimeSpan? duration=null) where T:IHolon
         =>ExecuteSelectedSnapshotOwnerAsync(async(session,Options,token)=>
         {
             var command=new MongoCqlTranslator().CompileProjectedSet(plan,
@@ -136,5 +136,5 @@ public partial class HolonRepository
             return CosmicProjectedSetPacket.FromTree(left.Proof,right.Proof,new(members),stages,rows,work);
             }
             return await ReadNode(plan,command,limits).ConfigureAwait(false);
-        },cancellationToken);
+        },cancellationToken,heldSession,duration);
 }

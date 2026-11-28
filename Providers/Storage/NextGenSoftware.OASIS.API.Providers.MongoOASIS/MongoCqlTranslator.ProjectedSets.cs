@@ -62,9 +62,16 @@ internal sealed partial class MongoCqlTranslator
             }
             rows.Add(new("$project",fields));return rows;
         }
-        var current=Input(leftSet?.Rows??leftIdentity?.Rows??left.Rows,plan.Query.LeftInput.Anchor,0,leftSet!=null);
-        current.Add(new("$unionWith",new BsonDocument{{"coll",collection},
-            {"pipeline",new BsonArray(Input(rightSet?.Rows??rightIdentity?.Rows??right.Rows,plan.Query.RightInput.Anchor,1,rightSet!=null))}}));
+        // Keep both complete selected operands inside the same native transaction owner.
+        // An empty physical collection implies both operands are empty.
+        var current=new List<BsonDocument>{
+            new("$limit",1),
+            new("$project",new BsonDocument{{"_id",0},{"__cosmicSelectedSeed",Literal(1)}}),
+            new("$lookup",new BsonDocument{{"from",collection},{"pipeline",new BsonArray(Input(leftSet?.Rows??leftIdentity?.Rows??left.Rows,plan.Query.LeftInput.Anchor,0,leftSet!=null))},{"as","__cosmicSelectedLeft"}}),
+            new("$lookup",new BsonDocument{{"from",collection},{"pipeline",new BsonArray(Input(rightSet?.Rows??rightIdentity?.Rows??right.Rows,plan.Query.RightInput.Anchor,1,rightSet!=null))},{"as","__cosmicSelectedRight"}}),
+            new("$project",new BsonDocument{{"_id",0},{"occurrence",new BsonDocument("$concatArrays",new BsonArray{"$__cosmicSelectedLeft","$__cosmicSelectedRight"})}}),
+            new("$unwind","$occurrence"),
+            new("$replaceRoot",new BsonDocument("newRoot","$occurrence"))};
         if(plan.Query.Kind!=CosmicSetQueryKind.Concat)
         {
             var tuple=new BsonDocument();

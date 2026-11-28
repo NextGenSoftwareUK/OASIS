@@ -17,6 +17,11 @@ public partial class MongoDBOASIS : ICosmicQueryProjectedSetStorageProvider
     public Task<OASISResult<CosmicProjectedSetPacket>> ExecuteCosmicProjectedSetAsync<T,TResult>(
         CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,
         CancellationToken cancellationToken=default) where T:IHolon
+        =>ExecuteProjectedSetReadAsync(plan,limits,cancellationToken);
+
+    private Task<OASISResult<CosmicProjectedSetPacket>> ExecuteProjectedSetReadAsync<T,TResult>(
+        CosmicProjectedSetPlan<T,TResult> plan,CosmicProjectedSetExecutionLimits limits,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
         =>ExecuteSelectedCqlAsync(async()=>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -28,7 +33,9 @@ public partial class MongoDBOASIS : ICosmicQueryProjectedSetStorageProvider
             if(actual.IsError)return SelectedCqlFailure<CosmicProjectedSetPacket>(actual.ErrorCode,actual.Message,actual.Exception);
             if(!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return SelectedCqlFailure<CosmicProjectedSetPacket>("CQL_PROVIDER_NOT_READY","Activate MongoDB before native selected-value sets.");
-            var packet=await repository.ExecuteNativeProjectedSetAsync(actual.Result,limits,cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))
+                return SelectedCqlFailure<CosmicProjectedSetPacket>("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB repository changed.");
+            var packet=await repository.ExecuteNativeProjectedSetAsync(actual.Result,limits,cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<CosmicProjectedSetPacket>(packet){IsLoaded=true};
         });
 }

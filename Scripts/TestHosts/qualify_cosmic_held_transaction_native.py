@@ -29,15 +29,15 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert set(r['evidence'])=={'sharedOwnedPreparation','generatedIdentityDeferred','provisionalPublicationRefused',
   'acknowledgedTrackedPublication','writePermissionEnforced','rollbackLeavesCallerUnpublished','precreatedQueryBoundAtExecution','privateRevisionContinuation','latestCommittedPublicationPreservesLaterEdits','selectiveOriginalCallerPublication','loweredTypedSetRecipeRetained'} and all(r['evidence'].values())
  r=json.loads((RESULTS/(store+'-held-session-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==21 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
- assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==30
- assert set(r['evidence'])=={'publicHeldSession','deferredIdentityAndRevisionAcceptance','precreatedFutureEnlists',
+ assert r['provider']==store and r['checks']==33 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==2
+ assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==42
+ assert set(r['evidence'])=={'heldProjectedSetRowsEnlisted','heldProjectedSetCountEnlisted','heldProjectedSetNumericEnlisted','heldSetSelectedCompositionEnlisted','heldEntitySelectedCompositionEnlisted','heldEntitySelectedCardinalityEnlisted','heldEntitySelectedNumericEnlisted','heldEntitySelectedAllEnlisted','heldSelectedCompositionEnlisted','heldSelectedCardinalityEnlisted','heldSelectedNumericEnlisted','heldSelectedAllEnlisted','publicHeldSession','deferredIdentityAndRevisionAcceptance','precreatedFutureEnlists',
   'trackingResolvesOriginalWithoutAcceptance','multipleFlushesOneNativeCommit','postFlushEditsPreserved','lifecycleWaitsForCommit',
   'autoFlushAndRollbackPreservePendingEdits','foreignWriteDenied','heldCardinalityEnlisted','heldSelectedScalarEnlisted','heldProjectionEnlisted','heldGroupingEnlisted','heldEntityElementEnlisted','heldEntitySetsEnlisted','heldJoinEnlisted','heldEntityCompositionEnlisted','heldEntityProjectionEnlisted','heldEntityCountEnlisted','heldSetCountEnlisted','heldSetProjectionEnlisted'} and all(r['evidence'].values())
 subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source.json').write_text(json.dumps({'source':source,'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
- 'heldNativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'heldProviderDone':3,'heldProviderTotal':3,'nativePassed':12,'ownedPreparationNativeVerified':True,'privateAuthorityReadsEnlisted':True,'provisionalKernelOnly':False,'publicSessionRowWorkflowVerified':True,'heldCardinalityNativeVerified':True,'heldSelectedScalarNativeVerified':True,'heldProjectionGroupingNativeVerified':True,'heldSetJoinNativeVerified':True,'heldComposedReadNativeVerified':True,
+ 'heldNativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'heldProviderDone':3,'heldProviderTotal':3,'nativePassed':12,'ownedPreparationNativeVerified':True,'privateAuthorityReadsEnlisted':True,'provisionalKernelOnly':False,'publicSessionRowWorkflowVerified':True,'heldCardinalityNativeVerified':True,'heldSelectedScalarNativeVerified':True,'heldProjectionGroupingNativeVerified':True,'heldSetJoinNativeVerified':True,'heldComposedReadNativeVerified':True,'heldSelectedCompositionNativeVerified':True,'heldEntitySelectedCompositionNativeVerified':True,'heldSetSelectedCompositionNativeVerified':True,'heldProjectedSetsNativeVerified':True,
  'publicSessionOwnedWriteEnlistmentComplete':False,'fullO03Complete':False,'actualWeb4Compiled':True,
  'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')

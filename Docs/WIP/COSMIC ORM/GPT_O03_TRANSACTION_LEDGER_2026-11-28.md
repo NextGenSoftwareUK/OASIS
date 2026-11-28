@@ -148,5 +148,33 @@ Extended captured owners to post-page entity stages, entity count, composed enti
 2026-11-28: fba5c253 native46169824447 found a real shared join rebinding failure on all3 stores: native eager admission rewrites Join to SelectMany, but the binding registry retained rewritten constants only. Source binding now records every non-identical lowered expression, preserving original Join recipe and rebuilding both inputs through the held owner. Corec6bf8c48 fixes the binding layer; no provider fallback or changed native access policy. New exact21group/30timing cohort must qualify. Previous failures remain recorded; no fullO03 or live acceptance claimed.
 
 
-### 2026-11-28 — composed held reads accepted
-ExactRootdf6eec93/Corec6bf8c48 passed native46171225889(12cases; session21groups/30timings per store) and paired46171049588(20compiler/15native), both WEB4 builds/exactcleanup. All32artifact entries inspected in RAM; compact receipt retained. Public scalar/projection/group/set/join/composed entity read paths accepted3/3 native stores; O03 stillopen148/168. Peer72da6789 contains separate portal fixture/workflow/evidence changes preserved unchanged. Selected25/29group feature batches excluded from this verified Development publication.
+### 2026-11-28 — held selected composition breadth (qualification pending)
+- Enrolled selected filtering/order/window rows, cardinality, numeric reductions and projected All on existing MongoDB, SQLite and Neo4j held owners. Shared decoders retain actor policy and work/proof limits; borrowed transactions are never finalized by reads.
+- Same isolated public-session journey:25 proof groups/34 timed calls per store. Python runner syntax passed; exact native, paired regression and WEB4 CI required. No local builds, downloads, databases or browser engine edits. Main148/168 extension4/13; O03 remains open.
+
+
+### 2026-11-28 — entity-selected composition breadth (qualification pending)
+- Existing native held owners now explicitly enroll entity-selected row/cardinality/numeric/All contracts, checking both immutable entity and selection actor policies. The same Mongo/Neo selected decoder handles its captured held owner; SQLite reuses its enlisted repository.
+- Same isolated session journey29proof groups/38timings per store; two cleanup IDs and two committed writes unchanged. Runner syntax valid. Native and paired CI/WEB4 gates pending; main148/168 extension4/13; full O03 open. No browser engine, endpoint, environment or shared database change.
+
+
+### 2026-11-28 17:46 UTC — verified Development publication
+Root e3f949b3/Corec6bf8c48 published after exactdf6eec93 native46171225889(12) + paired46171049588(20compiler/15native),32artifact entries inspected in RAM. Peer72da6789 portal changes preserved. Railway08ea4dff queued exacte3f949b3; live acceptance pending. New selected433f0821 batch remains feature-only. Main148/168 extension4/13; O03open.
+
+
+### 2026-11-28 — late set-selected composition (qualification pending)
+- Existing held native command owners enroll selected filtering/order/window after identity-set operations. MongoDB/Neo4j use their existing selected continuation with the captured owner; SQLite uses its enlisted repository. Both selection and anchor read policies checked; ordinary admission/proof bounds retained.
+- Same journey adds one representative union/select/filter/order/window result,30proof groups/39timings per store;2cleanup IDs/2committed writes unchanged. Python runner syntax valid; exact native/paired/WEB4 gates pending. Main148/168 extension4/13; O03open. No local runtime/build/download/database setup.
+
+
+### 2026-11-28 — selected scalar proof/result bounds correction
+Native46171994031 compiled and passed selected pipeline rows on all three stores, then rejected selected Count because the new held guard compared the scalar executor proof reservation with the transaction returned-row budget. Corrected the capability boundary: scalar terminals retain planner input/stage/proof admission; their single published value is bounded by the existing common transaction kernel. Row-producing composition still checks transaction result capacity. Projected All likewise preserves proof limits independently of one Boolean result. No input/proof limit raised. Known-invalid successor held runs cancelled to avoid wasted CI; paired46171993995 passed. FullO03 remains open148/168.
+
+
+### 2026-11-28 — projected value-set breadth (qualification pending)
+- Existing held native command owners enroll projected-set rows/count/numeric scalar contracts. Both immutable operand anchor policies checked, proof and input budgets retained; scalar proof reservations remain separate from final transaction result counts. Mongo projected-set universal compiler uses same-collection lookup operands rather than transaction-forbidden unionWith; ordinary and held readers share this compiler.
+- Existing Mongo selected owner now accepts captured SDK session/deadline; Neo selected snapshot helper accepts held owner; SQLite already-enlisted repository reused. Same public-session journey33proof groups/42timings per store,2cleanup IDs/2writes. Runner syntax valid. Exact native/paired/WEB4 gates pending. Main148/168 extension4/13; fullO03open.
+
+
+### 2026-11-28 — projected-value held sets accepted
+Exact0160219f/Corec6 passed46173446320(native12; session33groups42timings) and46173446318(20compiler15native),WEB4/exactcleanup; all32artifact entries verified in RAM. Includes selected/entity-selected/late-set plus projected value sets. Staged deletion and alternate keys explicitly excluded. Main148/168 extension4/13 O03open.
