@@ -11634,3 +11634,6 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 
 
 - 2026-11-28 18:08UTC gpt-cosmic: selected-composition evidence archives15274489850(11501bytes/14entries) +15274888328(18476bytes/18entries) verified in RAM; buffers released, compact receipt retained. No archive/TRX file saved. No new local build/database/environment/worktree.
+
+
+- 2026-11-28 18:18UTC gpt-cosmic: projected-set archives15274869155(11654bytes/14entries) +15275540069(18454bytes/18entries) validated in RAM and buffers released;32entries. Compact acceptance receipt retained. No disk archive/TRX/build/database/env/worktree. Known-invalid held46174852170 cancelled; corrected exact held46175317831 running. LastDev LocalState updated238e10c9; no local removals claimed.

@@ -2,8 +2,8 @@
   "date": "2026-11-28",
   "status": "in-progress-not-whole-portal-or-hyperdrive-certified",
   "source": {
-    "portalDev": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584",
-    "portalDocsMain": "19b5c1fa741772d2b9a08b537df3012f012fddc2",
+    "portalDev": "040f5b24eae017135257618699617ed18ff8f0a4",
+    "portalDocsMain": "1cb2ad01d7ec1a987deeaf9e2497c8a8d1c88b2d",
     "corePinned": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
     "runningCurrentDeploymentsVerified": false,
     "portalStaticAssetsVerified": {
@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 12,
-      "total": 12,
+      "done": 16,
+      "total": 16,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -79,9 +79,12 @@
         "mapVisit": 46152223451,
         "clanOwnerRemoval": 46153889539,
         "clanSelfLeave": 46156859773,
-        "walletCreation": 46167179266
+        "walletCreation": 46167179266,
+        "populatedRecords": 46168017544,
+        "walletDashboard": 46171578956,
+        "apiHealth": 46173120072
       },
-      "scope": "Accepted new cohort only; pending places/record journeys remain separate, not whole-portal completion."
+      "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
     "sdkDelivery": {
       "done": 3,
@@ -273,6 +276,163 @@
         "backendCalls": 0,
         "ownedCleanup": true
       }
+    },
+    "recordBrowserAndSearch": {
+      "date": "2026-11-28",
+      "run": 46168017544,
+      "done": 2,
+      "total": 2,
+      "portal": "50807ab65b8eae19a29e54f6529d7d33ffffacd2",
+      "web5Source": "f6d4d602706b790aa9f33375253ed3bb29530644",
+      "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+      "star": "bda2d2a8f9a3d2177cadf202771756d9cfb9f333",
+      "web4Source": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
+      "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+      "checks": {
+        "actualTypedRecords": true,
+        "actualSecondOappPublication": true,
+        "storedIdDiffersFromStarnetId": true,
+        "populatedBrowserDetailAndFilter": true,
+        "holonSearch": true,
+        "oappStableIdentityDetailHandoff": true,
+        "normalCloses": true
+      },
+      "artifact": {
+        "id": 15273065090,
+        "bytes": 3395,
+        "sha256": "2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "web5GracefulExit": 0,
+      "cqlOrCurrentMergedGraphAccepted": false,
+      "hosted": false,
+      "localOutputCreated": false
+    },
+    "walletDashboard": {
+      "date": "2026-11-28",
+      "run": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46171578956",
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "cf5150e9807cf39d03a6119db5cf6f2ebde2f6bf",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "artifact": {
+        "id": 15274360401,
+        "bytes": 6177,
+        "sha256": "dfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c"
+      },
+      "checks": [
+        "Real missing-avatar wallet read remains an error with legacy test-data flag enabled",
+        "Actual UI native Solana wallet creation and persisted readback",
+        "One post-create wallet summary refresh; exactly two total including initial",
+        "Delayed actual initial zero-count response cannot overwrite new count one",
+        "Normal popup close"
+      ],
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "sharedAtlasOperations": 0,
+      "hosted": false,
+      "allWalletProvidersAccepted": false,
+      "localOutputCreated": false
+    },
+    "apiHealth": {
+      "date": "2026-11-28",
+      "run": 46173120072,
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "checks": [
+        "Actual owned WEB4 HTTP200 healthy JSON and displayed status/latency",
+        "Seven service cards: one healthy, two network-isolated unavailable, four unsupported endpoints",
+        "One explicit manual refresh, exactly two real WEB4 health responses",
+        "Auto-poll activation then normal close resets poll/check controls"
+      ],
+      "artifact": {
+        "id": 15274676711,
+        "bytes": 6066,
+        "sha256": "e3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "externalApiRequestsDispatched": 0,
+      "hosted": false,
+      "allProvidersHealthAccepted": false,
+      "failedAttempt": {
+        "run": 46172571598,
+        "artifact": 15274437491,
+        "bytes": 4759,
+        "sha256": "680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7",
+        "cleanup": {
+          "Web4FullPackage/cleanup.json": {
+            "ownedContainerAbsent": true,
+            "dataWrites": 0
+          },
+          "Web4CombinedStartup/cleanup.json": {
+            "ownedContainersAbsent": true,
+            "ownedNetworkAbsent": true,
+            "ephemeralDatabaseVolumesRemoved": true,
+            "web5ProcessStopped": true,
+            "web5DnaAbsent": true
+          }
+        }
+      },
+      "localOutputCreated": false
+    },
+    "publicBrowserChecks": {
+      "date": "2026-11-28",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "run": 46172016710,
+      "targets": [
+        {
+          "target": "dev",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 316384.221
+        },
+        {
+          "target": "checkout",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 392412.087
+        }
+      ],
+      "summaries": 2,
+      "ownedCleanupPassed": 2,
+      "defaultArchivesUploaded": 0,
+      "testsRemainRequired": true,
+      "mobile": {
+        "run": 46172016769,
+        "compiled": 2,
+        "total": 2,
+        "ownedCleanup": 2
+      },
+      "newSignedInAcceptance": false,
+      "localOutputsCreated": false
     }
   },
   "hyperdrive": {
@@ -294,13 +454,16 @@
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
     },
     {
-      "item": "Populated Smart Brick browser and published OAPP search handoff",
-      "branch": "work/gpt-oportal-record-breadth",
-      "portal": "50807ab65b8eae19a29e54f6529d7d33ffffacd2",
-      "run": 46168017544,
-      "done": 0,
-      "total": 2,
-      "status": "Source fix staged; real second metadata version now exercises distinct stored/STARNET IDs. No new record acceptance yet."
+      "item": "Populated Eggs and native hatch capability/read-error integrity",
+      "branch": "work/gpt-oportal-eggs-breadth",
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "controls": "bc193c9c2de20fdb067df23fd8571d90fd686929",
+      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+      "imageBuild": 46173645391,
+      "status": "First46174649594stopped at fixture compile(internal reader); corrected to public GetAllSettingsAsync. All5failed-run cleanup flags true. Retry running; no native acceptance credit.",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "imageBuildPassed": true,
+      "run": 46174982431
     }
   ],
   "ownerActions": {
@@ -350,5 +513,13 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T17:01:58.800Z"
+  "asOfUtc": "2026-11-28T18:14:46.489Z",
+  "sourceIntegration": {
+    "peerParent": "e3f949b34951b73a2b1a8d05348f3be0879506dd",
+    "core": "c6bf8c487cc1e238b85d9bd4eada694d581aafb7",
+    "qualifiedWalletControllerSource": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+    "walletCoreBlobsUnchangedAcrossPeerMerge": true,
+    "manifestSevenDockerfilesValidated": true,
+    "scope": "Qualified wallet read-error controller and record/dashboard/API Health controls delivered by this Development source batch; hosted/loaded-settings acceptance pending."
+  }
 }
