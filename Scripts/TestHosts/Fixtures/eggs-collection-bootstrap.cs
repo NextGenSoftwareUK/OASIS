@@ -28,7 +28,7 @@ try
     if(selected.IsError || selected.Result!=provider) throw new InvalidOperationException();
     var holons=new HolonManager(provider,dna,providers);
     stage="NATIVE_COLLECTION_READ";
-    var settings=await holons.ReadAllSettingsAsync(id,"Eggs");
+    var settings=await holons.GetAllSettingsAsync(id,"Eggs");
     if(settings.IsError || settings.Result==null || !settings.Result.TryGetValue("collection",out var value)) throw new InvalidOperationException();
     var eggs=JsonConvert.DeserializeObject<List<Egg>>(value.ToString());
     if(eggs==null || eggs.Any(e=>e.AvatarId!=id)) throw new InvalidOperationException();
