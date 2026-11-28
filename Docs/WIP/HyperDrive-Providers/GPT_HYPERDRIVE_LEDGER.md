@@ -220,3 +220,25 @@ Laptop free34.7GiB, owned temp indexes0. No local download/package install/envir
 ### 2026-11-28 — changed wallet source contracts accepted
 
 CI46164766014passed2/2real-manager checks,0skips, actual Coree1e8e90a source6ad19889: unregistered native provider cannot invent keys or create a wallet candidate; optional missing provider recovery phrase is neither invented nor decrypted. No provider mocks or backend calls; not a chain/storage/browser acceptance. Canonical build lease used, bounded workers, ignored outputs cleaned and owned cache absent. Compact receipt retained in job summary and removed from workspace; no extra artifact archive or local output. Shipping image46164883811and the first browser create/readback remain pending.
+
+### 2026-11-28 — native wallet creation accepted and peer-safe integration
+
+## Accepted native wallet journey — 28 November
+
+CI46167179266passed1/1: real password-issued owner, unsupported provider creation returns an error without adding a wallet, configured native Solana registration, one actual UI/SDK wallet creation, independent native Mongo readback of the same Solana address/default status, visible count and normal close. Coree1e8e90a/source6ad19889/imagesha256:8b34f2bb4a34fb1d7a8b114e3b021db84e3d2d756f499bf865d010bbc62b659c/portal9dcdeefc. No chain RPC, transfer or real value movement. This is registered-provider key creation and native wallet persistence, not every wallet operation/provider or hosted acceptance.
+
+Real-manager contracts46164766014passed2/2with0skips and no provider mocks/backend calls. Wallet source blobs in Core mergeeba66ebad681d69d0ee2db34ea07ff2f655a8d14 match qualification exactly while preserving peer7a688c64549523ddd7aa225ae67b8491abb21e20. Full merged/deployed graph acceptance remains separate.
+
+Artifact15271889114(6059B/SHAde8a6187dfb734167bd9247ae8d7c38c0f20c627d70180904c4c6fcf89f807fc) inspected in RAM: all5owned Startup cleanup flags true, API graceful exit0, package cleanup true. Failed46166721547receipt15272351106(5221B/SHA09e83d3d5c1faf96574980a368f2e6a6db02ccd4262682a2788381c95cc2127e) also confirms all5Startup cleanup flags true. Earlier46166062378signer-tracking teardown failure remains failed, not retroactively credited.
+
+Unused standard image29ded2ab/source04af18bc(version1654558264) removed in46166889254, absence verified; full accepted image8b34f2bb and every other version preserved. No laptop bytes reclaimed by registry deletion, no local runtime/environment/download/build/database/results.
+
+Selected new accepted cohort12/12; inventory45/45is not screen completion, provider baseline123/163within238tracked projects unchanged. Staged OAPP search identity fix50807ab6and native record group46168017544remain separate and unaccepted. No accepted native provider/browser suite replay, shared Atlas operation,535/543change, shipping DNA/worker change or new David action.
+
+Documentation publication tool timed out after the earlier Development status push completed; remote refs were verified before resuming only the uncompleted docs-only master publication14ab83ee. No duplicate Development push, forced ref update or local temp index retained.
+
+### 2026-11-28 — populated record browser and stable search handoff accepted
+
+Portaldev040f5b24delivers source50807ab6; native46168017544passed2/2 populated Smart Brick detail/filter and Holon/published OAPP search-to-launcher stable ID/detail/close. A real second metadata publication produces distinct stored/stable identities; first intentionally retains its ID. No synthetic data rewrite, real money or old-suite replay. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd retained, not new current-graph/hosted/CQL acceptance. New accepted cohort14/14; baseline123/163within238unchanged.
+
+Artifact15273065090(3395B/SHA2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78) read in RAM: all5Startup cleanup flags true and API/WEB5exit0. Compiler ignored/publish/browser/cache/TLS outputs removed. Receipts now moved outside disposable source trees before cleanup. First record attempt had no archive after old cleanup order; no false receipt claim. No local install/env/build/database/results, protected queue/shipping DNA/worker changes or owner actions. Root controls/docs13d07f22await next allowed integration batch; portal frontend already delivered.

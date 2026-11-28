@@ -2,7 +2,23 @@
 
 Updated2026-11-28UTC. Shared Atlas is not a test backend; protected deliveries535/543 remain untouched. Work uses owned branch refs and isolated CI, preserving concurrent physical checkouts.
 
-## Current OPORTAL work — 28 November
+## Latest accepted populated-record continuation — 28 November
+
+Portal dev040f5b24integrates the verified OAPP stable-identity handoff. Native46168017544passed2/2: populated Smart Brick browser/detail/local name filter/close; real Holon search and a real later metadata OAPP version whose stored ID differs from STARNET identity, then correct search-to-launcher detail/close. Accepted new cohort14/14; inventory45/45is not whole-portal completion. Frozen WEB5f6d4d602/Corec0e8f2b8/STARbda2d2a8and WEB4fbea95eb/imagef5cca6cd reused; current whole-graph/hosted acceptance separate.
+
+Artifact15273065090(3395B/SHA2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78) inspected in RAM: all5Startup cleanup flags true, API/WEB5exit0. Compiler/publish/browser/cache/TLS outputs removed. Root control/docs13d07f22await next allowed Development batch; verified frontend code is already on portal dev. No provider baseline increment, accepted suite replay, new owner action, shared Atlas call or shipping DNA/worker change.
+
+## Accepted wallet continuation — 28 November
+
+New accepted browser cohort12/12including native wallet creation46167179266. Unsupported requested-provider key generation creates no wallet; one real Solnet-generated Solana wallet is created through the actual UI/SDK and independently read back from owned native Mongo. Coree1e8e90a/source6ad19889/image8b34f2bb/portal9dcdeefc. Unit contracts2/2, zero skips, no provider mocks. Registered-provider creation only; chain RPC/transfers, every wallet interface/provider and hosted acceptance remain separate.
+
+Core mergeeba66ebad681d69d0ee2db34ea07ff2f655a8d14 preserves current peer7a688c64549523ddd7aa225ae67b8491abb21e20;3qualified wallet source blobs match exactly. No shipping DNA, worker, billing-price or protected queue setting changed. Wallet keys come from the requested provider or return errors; no generic-key substitution, incomplete save or unrelated recovery phrase. Existing wallet records are not rewritten. Existing wallet API/manager guides corrected. Merged/deployed graph verification follows integration.
+
+All5owned native cleanup flags and graceful exit0verified from compact artifact15271889114(6059B); prior failed46166721547cleanup also true. Failed first signer teardown46166062378remains failed. Unused standard image29ded2ab/version1654558264removed with absence verified; accepted image preserved. No local build/install/output or shared Atlas calls.
+
+Populated record/browser search is the next active2journey slice. Portal50807ab6 fixes OAPP launcher handoff to stable STARNET identity; a real later metadata version is being prepared/checked in46168017544. Those2journeys are not yet accepted. Source inventory45/45and provider baseline123/163within238projects unchanged.
+
+## Earlier OPORTAL work — 28 November
 
 Portal dev9dcdeefc integrates the qualified dependency batch. Maintained mobile migration46162309165has0audit findings; Android/iOS native compilation2/2passed in46162661048, while both binary uploads failed on artifact quota. Android cleanup passed; first iOS cleanup wiring was missing and is now corrected, not falsely credited. Default debug downloads are opt-in. SDK/tooling46163753395passed3/3locked clients, exact source/Profile/session/endpoint guards and owned cleanup; all SDK asset blobs remain unchanged. esbuild0.25.12 and mobile tar7.5.24/glob14.0.6/minimatch11.0.9 are locked. Device links/safe areas/signing remain separate.
 

@@ -30,13 +30,24 @@ Base: /api/wallet
   - Body: `ISendWeb4TokenRequest`
   - Calls `WalletManager.SendTokenAsync(avatarId, request)`
 
-- **Transfer Between Wallets (placeholder)**
+- **Transfer between provider wallets**
   - `POST /api/wallet/transfer`
-  - Body: generic transfer object (currently demo implementation only)
+  - Body: `SendWeb4TokenRequest`
+  - Delegates to `WalletManager.SendTokenAsync` for the authenticated avatar; provider capability, authorization and native transaction outcome apply.
 
 ---
 
 ## Avatar Wallet Management
+
+### Create a native provider wallet
+
+`POST /api/wallet/avatar/{avatarId}/create-wallet` takes `CreateWalletRequest`, including `name`, `description`, `walletProviderType`, `generateKeyPair` and `isDefaultWallet`. The avatar must own the target identity or have the existing Wizard authority. The selected provider must be configured and registered for native blockchain key generation. Key generation itself does not require activating chain storage.
+
+With `generateKeyPair=true`, missing, failed or incomplete native keys stop creation before a wallet is saved. Generic keys from another network are never substituted. A created wallet contains the requested provider's actual keys/address; private material follows the existing encrypted storage and owner-read controls.
+
+The shared native key contract returns keys/address, not a recovery mnemonic. New wallets therefore do not receive an unrelated random recovery phrase. An optional phrase is decrypted only when present; existing stored records are not rewritten. Use the supported private-key export/import path where the provider does not supply recoverable seed material.
+
+Billable requests require their operation identity (`Idempotency-Key`) on every verb; current SDK clients supply one per operation. A REST error can omit its null `result`. Check `isError` before using a returned wallet.
 
 All provider wallets are returned as:
 
@@ -124,7 +135,7 @@ Dictionary<ProviderType, List<IProviderWallet>>
 
 ## Analytics & Chains
 
-These endpoints currently return demo data but are wired for future `WalletManager` extensions:
+These endpoints use the supported native wallet capabilities and configured price sources. Unavailable networks, unsupported operations and unavailable prices return explicit errors; a successful empty wallet catalogue does not certify populated chain analytics.
 
 - **Portfolio value for avatar**
   - `GET /api/wallet/avatar/{avatarId}/portfolio/value`
