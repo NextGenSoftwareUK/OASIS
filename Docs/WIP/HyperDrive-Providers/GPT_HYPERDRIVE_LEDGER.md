@@ -338,3 +338,12 @@ Portal dev1ba3b45bdelivered verified signup page/current config/home and durable
 RootDevelopment1bfc6888a4ee4232dad4f5b81c6c7f8c80cbd7b2published/remote verified19:46:29UTC; Core2c9547f6is a descendant of current peer a784and accepted17a22e33, retaining exact native egg-manager file. Parent gitlink/manifest and original seven-Dockerfile validation passed, pre-push ancestry guard accepted. Portaldev1ba3b45bpublished19:44:36UTC. Publication waited for peer merge/compiler acceptance, not an unverified cadence-only deployment. Current combined hosted/loaded-state acceptance still separate.
 
 Selected representative native cohort20/20, provider baseline123/163within238projects unchanged. No accepted provider/UI suite replay, new account/payment/owner action, local runtime/install/download/environment/build/database/result, shared Atlas/PIPER,535/543or shipping DNA/worker setting change. Latest retained cleanup/native/compiler receipts and two pre-request signup failures are recorded above.
+
+
+## 2026-11-28 — retained provider summary reconciliation
+
+Reconciled4stale overview statements in the matrix and its generator: Valkey/Redis-family native status, Ethereum/Arbitrum/Polygon shared-native status, fresh Solana acceptance versus original memo recovery, and superseded LocalFile2/52history. Detailed provider rows and all counts are unchanged (123/163storage/specialized,238tracked/75non-storage); no suite rerun or new acceptance credit. Original Valkey native run43091045329is SUCCESS at23082ea9, confirmed through GitHub run metadata; its artifact list is empty, so this checkpoint does not invent a raw native report or current source-graph acceptance.
+
+Existing hash-bound registry has narrower report coverage than the manually reconciled provider table. This scoped change only aligns family summaries and their generator constants; it does not regenerate/replace accepted per-provider rows from the partial registry. Broader registry reconciliation remains agent-owned evidence work, not an owner secret/account request. Python syntax passed and exact per-provider-row preservation checked. COSMIC0aec884d/Core26599390preserved; no backend, deployment/DNA change, local runtime/build/download/env/database/results or new owner action.
+
+Development documentation/generator integration1fd90cbd; this master commit publishes documentation only and changes no production backend, gitlink, DNA setting or generator code.
