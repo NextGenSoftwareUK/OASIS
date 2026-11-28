@@ -103,3 +103,6 @@ Read-only review found typed set selection can lower to a fresh constant. Added 
 ### 2026-11-28 — public session row-workflow integration
 
 Core380b6bf0 adds session Begin/Commit/Rollback/asyncDispose, private multi-flush preparation/revisions/publication, execution-time LINQ/future/terminal binding, and actor-bound navigation. Unsupported held SPIs fail explicitly; no ordinary-provider escape. Shared notification acknowledgement now retains postflush dirty notifications; non-generic query construction shares typed native dispatch. New native journey per store covers two flushes, pre-created future, tracking identity without acceptance, postflush edit, commit callbacks, auto-flush existing+new rollback and foreign refusal (9groups/14timings/2IDs/2committed writes). Full12case cohort and paired CQL pending. Main148/168; no fullO03 credit. No endpoint/browser engine or DNA change, no local build/database/install/worktree/archives or shared Atlas/PIPER calls.
+
+
+2026-11-28 16:30UTC: published verified4ce67472/Core7a688c64 asDevelopment9bde4c34;29artifact entries inspected from46163529945/46163529944, WEB4/cleanup passed. Preserved peer54b4f0c0 docs. Public Core380b6bf0/Root897371cd remains excluded pending12case46165420317/paired46165420285. Main148/168; next normal ownDevbatch>=17:00:53UTC.
