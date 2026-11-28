@@ -665,6 +665,66 @@
       "blockers": [
         "CI46122538895 passed26sync+26async with zero skips on official Garnet2.2.5, native DBSIZE0 and owned container/volume/fixture cleanup. Hosted durability/restart and all-interface acceptance remain separate."
       ]
+    },
+    {
+      "provider": "ValKeyOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/valkeyoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "30e13f7e2bb2a2cb509c25aa7ad3c880962e402962325ddbc18b56aca0c13da4",
+      "blockers": [
+        "Retained original native CI43091045329 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory unchanged through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SQLServerDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/sqlserverdboasis-ci-reconciled-2026-11-28.json",
+      "sha256": "7493bcfc96b50d635d7282327918dc5899eb69b71ff0f813ae0e7a58d63a8c9b",
+      "blockers": [
+        "Retained original native CI43050650521 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory has changed through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SupabaseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/supabaseoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "2c83d25c4e0b95764738c5908830e61cf84d7918db0063adca3cdb93f7d1a207",
+      "blockers": [
+        "Retained original native CI43015778894 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory has changed through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "SOLANAOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/solanaoasis-ci-reconciled-2026-11-28.json",
+      "sha256": "c85d266606aa902b09ede11568eef262f1c63cf3ac32c8afb0b3bcdaa973e7bf",
+      "blockers": [
+        "Retained original native CI43027809655 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory has changed through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
+      ]
+    },
+    {
+      "provider": "HoloOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/holooasis-ci-reconciled-2026-11-28.json",
+      "sha256": "4550a6071a788a3f7e3b22532c60973de6983cb0bc4368e3f1fcb8fc5e91fc63",
+      "blockers": [
+        "Retained original native CI43178174352 passed26sync+26async with fixture cleanup asserted. Historical baseline only; provider directory has changed through1fd90cbdf786. Current shared-graph, hosted/full interfaces and retained-data acceptance remain separate. No backend rerun/new provider credit."
+      ]
     }
   ],
   "providerBlockers": {

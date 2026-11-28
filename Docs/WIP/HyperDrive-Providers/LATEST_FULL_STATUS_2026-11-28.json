@@ -56,7 +56,18 @@
       "total": 163
     },
     "rowsWithoutNativeBaseline": 40,
-    "limits": "Historical accepted baseline and project inventory include legacy/obsolete/specialized rows. Not123current-hosted/all-interface certifications or40eligible missing backend implementations."
+    "limits": "Historical accepted baseline and project inventory include legacy/obsolete/specialized rows. Not123current-hosted/all-interface certifications or40eligible missing backend implementations.",
+    "retainedNativeRegistry": {
+      "asOfUtc": "2026-11-28T20:35:00.089Z",
+      "documentedNativeBaseline": 123,
+      "hashBoundNativeReports": 58,
+      "missingNativeRegistryEntries": 65,
+      "reconciledThisBatch": 5,
+      "reconciledTarget": 70,
+      "backendReruns": 0,
+      "newProviderCredit": 0,
+      "currentSharedGraphAccepted": false
+    }
   },
   "portal": {
     "inventory": {
