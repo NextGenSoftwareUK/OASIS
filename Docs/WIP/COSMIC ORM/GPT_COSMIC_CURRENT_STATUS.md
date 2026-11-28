@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated 28 November 2026 22:38 UTC; gpt-cosmic; work/gpt-q50. Main **149/168**, extension **4/13**. Eight full rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03. M04 and M17 remain open.
+Updated 28 November 2026 22:57 UTC; gpt-cosmic; work/gpt-q50. Main **150/168**, extension **4/13**. Nine full rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17. M04/M20 remain open.
 
 ## Development
 
@@ -16,8 +16,12 @@ M17 current-graph cohort b8addbdf/Cored96a9eeb qualifies46195901265. Reuses exis
 
 ## Remaining scope and cadence
 
-19main rows remain. Temporal split-version alignment, O04savepoints/O05isolation/O06distributed and other open roadmap families remain separate from O03. SQL/AI engines stay exclusively in backend POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched. Provider/import/virtual/hybrid/hosting roadmap intact. Development peer6dfface2 now contains verified Fauna/FlyIO runtime; preserve it and qualify combined graph. Next own batch after coordinated cadence/qualification, after peer review and exact qualification; no unverified or empty deployment.
+18main rows remain. Temporal split-version alignment, O04savepoints/O05isolation/O06distributed and other open roadmap families remain separate from O03. SQL/AI engines stay exclusively in backend POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched. Provider/import/virtual/hybrid/hosting roadmap intact. Development peer6dfface2 now contains verified Fauna/FlyIO runtime; preserve it and qualify combined graph. Next own batch after coordinated cadence/qualification, after peer review and exact qualification; no unverified or empty deployment.
 
 ## Isolation and cleanup
 
 No Atlas/PIPER/535/543 operations, local build/runtime/env/database/worktree/downloaded artifacts or new owner actions. CI disposable stores; all inspected archives in RAM and buffers released. Compact receipts and active handoff retained; owned alternate index removed. Last measured free32.00GiB; no reclaimed-space claim. Unrelated physical Root changes preserved.
+
+## M17 completion and pending coordinated batch
+
+M17 DONE native3/3 in46198252774 on exact6d6d4453/Coreb85c6c9c,1managed control9native cases/actualWEB4/exactcleanup,12entries inspected. Receipt M17_MATERIALIZATION_NATIVE_ACCEPTANCE_2026-11-28.json. C#14 keyword collision confirmed in46197136291; shared field renamed storageField and CS9258 build-fatal. Held46198252865 and XML46198288433 also passed on combined Fauna/FlyIO peer6dff graph; paired46198252771 pending. Development still790cce15/Core7e; no unverified push. Core working-tree M20 model/intent draft is separate and unqualified, no native enrollment or credit.
