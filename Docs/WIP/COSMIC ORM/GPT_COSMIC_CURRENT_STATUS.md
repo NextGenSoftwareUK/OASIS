@@ -8,7 +8,7 @@ Own Developmentedc68d6e/Corea784 deployed SUCCESS (Railway959f84ce) after exact 
 
 ## Current combined source
 
-Rootb7700bf4/Coredb2a726a preserves peer Development1bfc6888/Core2c9547f6 egg/signup work and adds synchronous split completeness plus nested XML components. Held46183573837,paired46183573844,XML46183589003 pending. Session53groups75timings/store; component9groups9timings/store. Independent review found no blockers. Full held/temporal split remains refused. No new full-row credit until its complete contract qualifies. Next normal combined publication no earlier20:15UTC after peer19:45batch and exact acceptance.
+Rootb7700bf4/Coredb2a726a preserves peer Development1bfc6888/Core2c9547f6 egg/signup work and adds synchronous split completeness plus nested XML components. Held46183573844,paired46183573837,XML46183589003 pending. Session53groups75timings/store; component9groups9timings/store. Independent review found no blockers. Full held/temporal split remains refused. No new full-row credit until its complete contract qualifies. Next normal combined publication no earlier20:15UTC after peer19:45batch and exact acceptance.
 
 ## Backend search and remaining scope
 

@@ -11650,3 +11650,7 @@ New backend SQL lowering preserves bounded plain entity sources and post-page en
 
 ### 2026-11-28 — native temporal evidence and current source
 No local build/environment/database/worktree/download created. Native46181328104 artifact15278340941 inspected entirely in RAM:14entries/12843bytes/SHA256 96e52d55e3f83a375957f8b0dca7d0ff26bd9c8346f4c5cc3a664d39d1dea35c; buffer released. Current b34c5e5b/Core6abf9745 qualifies53groups75timings per store. Compact source/evidence pointers retained for recovery. Last disk34.22GiB; no cleanup deletion or reclaimed-space claim. No owned files blocked from removal.
+
+
+### 2026-11-28 — avoid duplicate XML qualification
+Cancelled owned manual duplicate46183250083 on2362944d; automatic exact-source XML46183247881 remains active. Existing CI cleanup steps own disposable stores/outputs. Current peer-combinedb770 gates held46183573844,paired46183573837,XML46183589003; no local output created. Corrected workflow-label ordering in status.
