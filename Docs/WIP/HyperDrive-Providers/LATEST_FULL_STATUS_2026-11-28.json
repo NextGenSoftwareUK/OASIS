@@ -66,8 +66,8 @@
     },
     "fullyAccepted": false,
     "latestSelectedNativeBrowser": {
-      "done": 16,
-      "total": 16,
+      "done": 17,
+      "total": 17,
       "runs": {
         "recovery": 46123580498,
         "populatedMapLauncher": 46126474607,
@@ -82,7 +82,8 @@
         "walletCreation": 46167179266,
         "populatedRecords": 46168017544,
         "walletDashboard": 46171578956,
-        "apiHealth": 46173120072
+        "apiHealth": 46173120072,
+        "populatedEggs": 46176813187
       },
       "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
     },
@@ -433,6 +434,41 @@
       },
       "newSignedInAcceptance": false,
       "localOutputsCreated": false
+    },
+    "populatedEggs": {
+      "date": "2026-11-28",
+      "run": 46176813187,
+      "done": 1,
+      "total": 1,
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "checks": [
+        "Actual owned API egg discovery persisted",
+        "Native collectible hatch returns EGG_NOT_HATCHABLE without mutation",
+        "Native shipping settings writer creates eligible owned hatchable record",
+        "Actual UI hatch acknowledged once and independently read back through native settings manager",
+        "Populated My/All tabs and normal close",
+        "Invalid persisted collection surfaces real API/UI read error with legacy test-data flag enabled"
+      ],
+      "artifact": {
+        "id": 15275792220,
+        "bytes": 6068,
+        "sha256": "6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "hosted": false,
+      "eggQuestsAndLeaderboardAccepted": false,
+      "sharedAtlasOperations": 0,
+      "localOutputCreated": false
     }
   },
   "hyperdrive": {
@@ -454,16 +490,15 @@
       "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
     },
     {
-      "item": "Populated Eggs and native hatch capability/read-error integrity",
-      "branch": "work/gpt-oportal-eggs-breadth",
-      "source": "effff10fcdd58397424749ebfbe856202ede232e",
-      "controls": "bc193c9c2de20fdb067df23fd8571d90fd686929",
-      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
-      "imageBuild": 46173645391,
-      "status": "First46174649594stopped at fixture compile(internal reader); corrected to public GetAllSettingsAsync. All5failed-run cleanup flags true. Retry running; no native acceptance credit.",
-      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
-      "imageBuildPassed": true,
-      "run": 46174982431
+      "item": "Competition populated rank/tournament and summary/filter wiring",
+      "portal": "acfbbfcea7a9950028f519374076d8900b855c10",
+      "source": "00ab7c945766af0ee2d1f98eaa9c1bd40d1328c7",
+      "run": 46177145208,
+      "status": "New real native attempt in progress; first owned topology guard corrected, no acceptance credit."
+    },
+    {
+      "item": "Egg quest and leaderboard durable persistence",
+      "status": "Engineering gap identified: read paths use process-only dictionaries. No full Eggs surface acceptance; separate implementation/qualification required."
     }
   ],
   "ownerActions": {
@@ -512,14 +547,21 @@
       }
     }
   },
-  "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T18:14:46.489Z",
+  "completedPendingIntegration": [
+    {
+      "item": "Qualified populated native egg collection/hatch/read-error source",
+      "branch": "work/gpt-oportal-eggs-integration",
+      "source": "a2917f28b9d64112a0e9e58f96e3d39c117a90c0",
+      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+      "status": "Core Development published; parent next normal batch, latest peer238e10c9preserved."
+    }
+  ],
+  "asOfUtc": "2026-11-28T18:43:07.598Z",
   "sourceIntegration": {
-    "peerParent": "e3f949b34951b73a2b1a8d05348f3be0879506dd",
-    "core": "c6bf8c487cc1e238b85d9bd4eada694d581aafb7",
-    "qualifiedWalletControllerSource": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
-    "walletCoreBlobsUnchangedAcrossPeerMerge": true,
-    "manifestSevenDockerfilesValidated": true,
-    "scope": "Qualified wallet read-error controller and record/dashboard/API Health controls delivered by this Development source batch; hosted/loaded-settings acceptance pending."
+    "rootCurrent": "238e10c91f23232f98729f5849b35f62d8608077",
+    "rootCoreCurrent": "c6bf8c487cc1e238b85d9bd4eada694d581aafb7",
+    "coreDevelopmentPublished": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+    "preparedParent": "a2917f28b9d64112a0e9e58f96e3d39c117a90c0",
+    "status": "Native egg source qualified and Core descendant published; parent Core gitlink/manifest/controller/controls staged for normal batch. Current hosted graph not certified."
   }
 }
