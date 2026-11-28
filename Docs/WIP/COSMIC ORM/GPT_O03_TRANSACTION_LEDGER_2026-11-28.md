@@ -236,3 +236,7 @@ Accepted3a22c244/Corea784:52entries/held12/paired20+15/XML18+2/WEB4/cleanup. Rea
 
 ### 2026-11-28 — temporal split-default admission correction
 Review found the new detached root path cannot promise version-aligned values stored in split fragments; old current Find hydrated current parts, which is also insufficient for historical fragments. Core7b00e01a explicitly refuses affected declared/polymorphic type families and returned runtime split types, rather than returning defaults. Unrelated model types remain admitted. Same native journey adds affected/unrelated checks:47groups69timings6IDs6committed operations/store. Exact gates pending; no change to data, DNA or browser engines. FullO03/split temporal remainsopen148/168.
+
+
+### 2026-11-28 — SQLite temporal test writer ordering
+Native46179988176 passed Mongo/Neo public journey but SQLite timed out because the fixture opened a second IMMEDIATE write transaction for the foreign actor while the owner transaction remained active. This is SQLite native single-writer isolation, not an AsOf reader failure. Moved foreign held current-grant check after acknowledged owner rollback, preserving all assertions/counts. No SDK timeout/isolation workaround or shipping data change. Native47groups69timings remains qualification pending.

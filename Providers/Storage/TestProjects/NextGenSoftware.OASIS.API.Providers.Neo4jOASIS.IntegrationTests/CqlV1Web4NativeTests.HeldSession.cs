@@ -222,15 +222,15 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(historical.IsError,historical.Message+historical.Exception);Assert.AreEqual("held-time-v1",historical.Result.Name);
             var privateTimeCurrent=await Timed("session-temporal-asof-current",()=>temporalSession.FindAsOfAsync<Holon>(temporal.Id,DateTime.UtcNow));
             Assert.IsFalse(privateTimeCurrent.IsError,privateTimeCurrent.Message+privateTimeCurrent.Exception);Assert.AreEqual("held-time-v3",privateTimeCurrent.Result.Name);
+            var timeRollback=await Timed("session-temporal-rollback",()=>temporalSession.RollbackTransactionAsync());
+            Assert.IsFalse(timeRollback.IsError,timeRollback.Message+timeRollback.Exception);
+            Assert.AreEqual("local-time-unflushed",temporal.Name);Assert.AreEqual(CosmicEntityState.Modified,temporalSession.State(temporal).Result);
+            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(temporal,authority,out var timeAccepted));Assert.AreEqual(timeRevision,timeAccepted);
             await using var timeForeign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
             Assert.IsFalse((await timeForeign.BeginTransactionAsync()).IsError);
             var timeHidden=await Timed("session-temporal-foreign",()=>timeForeign.FindAsOfAsync<Holon>(temporal.Id,betweenVersions));
             Assert.IsFalse(timeHidden.IsError,timeHidden.Message+timeHidden.Exception);Assert.IsNull(timeHidden.Result);
             Assert.IsFalse((await timeForeign.RollbackTransactionAsync()).IsError);
-            var timeRollback=await Timed("session-temporal-rollback",()=>temporalSession.RollbackTransactionAsync());
-            Assert.IsFalse(timeRollback.IsError,timeRollback.Message+timeRollback.Exception);
-            Assert.AreEqual("local-time-unflushed",temporal.Name);Assert.AreEqual(CosmicEntityState.Modified,temporalSession.State(temporal).Result);
-            Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(temporal,authority,out var timeAccepted));Assert.AreEqual(timeRevision,timeAccepted);
             Assert.AreEqual("held-time-v2",(await Timed("session-temporal-outside",()=>Outside(temporal.Id))).Single().Name);
         }
         finally{versionedProvider.IsVersionControlEnabled=originalHistory;}
