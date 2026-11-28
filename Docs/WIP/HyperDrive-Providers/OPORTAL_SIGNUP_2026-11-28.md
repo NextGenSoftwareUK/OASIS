@@ -1,11 +1,7 @@
-# Standard signup and email verification — in progress
+# Standard signup, verification and first login — accepted representative journey
 
-The standard verification page now requires the API’s explicit successful bool acknowledgement before showing Email verified. A200response with missing acknowledgement cannot become success. Portal-home links use /portal.html and its current API-config cache key. Existing signup payload/HTTP routes unchanged.
+CI46181100074passed1/1 using portal20b68d54and real isolated sourceeffff10f/imageb055efa0. The actual guest dialog leads to Sign Up; visible label consent and one UI registration persist the new avatar. The real verification token remains in owned DB/browser memory only. The standard /avatar/verify-email page receives an explicit successful bool acknowledgement, returns to /portal.html, then first password login shows the same stored identity. The signup avatar is not pre-created by a helper.
 
-One real UI signup/standard verification/login through the existing email-disabled isolated Startup is being prepared; no email delivery or Founder activation/key acceptance. Public form-validation proof is retained, not replayed as a fresh native gate. No local install/output/shared backend or owner action.
+The page now rejects missing success acknowledgements, uses current API-config cache key and portal-home links. Current native success path is qualified; every malformed/expired/error variant remains separate. Email delivery is explicitly disabled in this owned fixture, so this does not certify mail receipt, Founder activation/keys or hosted behavior.
 
-Native fixture serves actual tracked directory index files and uses the backend-generated /avatar/verify-email path, preserving response bodies and real filesystem bounds. No Founder activation path or synthetic registration/token.
-
-First46180044811stopped before any API request while looking for a visible initial signup link. The actual guest path is Beam In then Sign Up inside that dialog, matching the already accepted public navigation. New native fixture now follows that path; no product navigation rewrite or old public-suite replay.
-
-Second46180624720reached owned form fields but no API request. Existing public tests force the custom checkbox input; the native flow now clicks its visible associated consent label and checks the resulting real input state, matching user interaction instead of forcing a hidden target. Only the new signup flow is retried.
+Artifact15277249194(5989B/SHAef8baaa0238c45d1358101ee044fb188719e6575e60fb7f822a8967770edc4ec) inspected in RAM: all5Startup cleanup flags true, APIexit0/package absent. Earlier pre-request attempts46180044811and46180624720also have all5cleanup flags true; corrected only initial guest navigation and custom checkbox label interaction. No token/password/response bodies retained in evidence, shared Atlas, local install/output or new owner action. Existing public validation/recovery/provider proofs retained without replay.
