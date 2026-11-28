@@ -1,34 +1,42 @@
 # COSMIC session-held native transactions
 
-Status: feature-branch row workflow passed native12case46165420317 on897371cd/Core380b6bf0; paired46165420285 passed20compiler/15native on the same source;32artifact entries inspected. Hosted acceptance remains separate. Held full-scalar extension qualification pending as of28November2026. Full O03 parity remains open. MongoDB, SQLite and Neo4j use their shipping provider SDK owners; no replica failover, ordinary-provider escape or automatic replay is allowed inside the held transaction.
+Status28November2026: qualifieddf6eec93/Corec6bf8c48 passed native46171225889(12cases) and paired46171049588(20compiler/15native),32artifact entries inspected, actual WEB4 build and exact cleanup. Development e3f949b3 deployed successfully as Railway08ea4dff. Hosted data acceptance is separate. Main148/168; full O03 remains open.
 
-## C# session API
+## Session API and acknowledged state
 
-Create an actor/authority-bound CosmicSession through its existing Create method, then use BeginTransactionAsync(options, token), SaveChangesAsync(writeOptions, token), CommitTransactionAsync(token) or RollbackTransactionAsync(token). Use await using / DisposeAsync while a transaction is held; synchronous Dispose refuses an active native owner.
+Create an actor/authority-bound CosmicSession with its existing Create method; use BeginTransactionAsync(options,token), SaveChangesAsync(writeOptions,token), CommitTransactionAsync(token), RollbackTransactionAsync(token). Use await using or DisposeAsync while a transaction is held. Synchronous disposal refuses an active owner.
 
-SaveChanges prepares the same authorized conditional unit of work as an ordinary session. Within a held transaction its result has IsSaved=false: generated caller identities and accepted revisions remain unpublished. Later flushes use private native after-images and native revisions, retaining the original caller publication owner. Commit returns IsSaved only for an acknowledged native commit. It publishes the final staged revision once and preserves edits made after the last flush. AfterSave runs only after that publication. An acknowledged commit followed by a callback/publication failure must never be replayed as a mutation.
+Held SaveChanges uses the same authorized conditional unit-of-work preparation as ordinary writes. It returns IsSaved=false until acknowledged native commit. Caller-generated identities and accepted revisions remain private; repeated flushes use typed private after-images and prior native revisions, while retaining the original caller publisher. Commit publishes the final acknowledged revision once and preserves edits made after the last flush. AfterSave runs after publication. Publication/callback failure after acknowledged commit must never replay a mutation.
 
-Rollback discards private staging, preserves caller edits and the original pending Added/Modified/Deleted state, and does not accept provisional provider revisions. TransactionOperationIds retains the operation identities for reconciliation. An uncertain commit freezes further session use; it is never treated as an acknowledged rollback.
+Rollback discards private staging and preserves caller edits and original pending state. TransactionOperationIds retains identities for reconciliation. An uncertain commit freezes the session; it is never treated as acknowledged rollback.
 
-## Reads and automatic flush
+## Qualified read breadth
 
-Actor, model, tenant, filter and result limits remain bound to their admitted queries. Registered LINQ roots and any lowered typed-set recipes are rebuilt bottom-up through the selected native provider at execution. Pre-created queries and futures therefore cannot retain an ordinary provider when executed inside the held owner. Abandoned query registrations use weak keys; each execution has bounded roots, nodes and depth. Futures must belong to their declaring session.
+Registered LINQ roots and lowered native recipes are rebuilt at execution through the captured native owner. Queries and futures created before BeginTransaction therefore enlist when executed. Weak registrations and bounded roots/nodes/depth avoid retaining abandoned queries. Futures must belong to their declaring session.
 
-A tracking read of a staged identity resolves to the existing caller object without globally accepting its provisional revision. No-tracking reads return native provisional values as temporary results. Automatic flush compares the caller against its last private submission, so an unchanged staged Add does not flush repeatedly. Notification acceptance preserves edits made after the final submission.
+Qualified native3/3 paths include root rows, tracking/nontracking queries, automatic flush, scalar Count/Any/All and representative selected numeric/extremum execution, basic projection/grouping, entity element, entity sets and joins, entity composition/count, and entity/set selection/count. These use shipping provider SDK compilers/decoders, no ordinary-provider escape, replica failover or automatic replay. Tracking reads resolve staged identities to original callers without accepting provisional revisions. Scalar proof capacity is distinct from the final returned value; input/stage/proof admission and native transaction result limits remain enforced.
 
-## Current scope and explicit refusals
+## Further qualified native reads
 
-The initial public journey covers bounded root row queries, deferred LINQ/futures, authorized root writes, repeated save flushes, commit, rollback and lifecycle callbacks on all three native owners, subject to qualification. Maximum duration is30seconds; defaults are32operations,1000returned/staged rows and16MiB snapshots, with explicit bounded configuration available in CosmicNativeTransactionOptions.
+Exact0160219f/Corec6 passed46173446320(native12) and46173446318(20compiler/15native),32artifact entries/WEB4/exactcleanup. Selected/entity-selected filtering/order/window rows and count/numeric/All, late set-selected composition and projected-value set rows/count/numeric are verified3/3. Published Development238e10c9; deployment pending. Mongo value sets use one transaction-compatible lookup compiler shared by ordinary and held execution.
 
-Held Count/LongCount/Any/All and selected Min/Max/Sum/Average now share their ordinary native compiler/decoder on the held SDK owner; this full-scalar increment awaits qualification. Mongo numeric/checked/extremum helpers propagate the captured session and remaining server deadline. Basic projection/grouping and entity element execution now have held owner enrollment, with representative qualification pending. Entity set/join read enrollment is also implemented with qualification pending; additional composed read contracts remain open. Mongo entity sets use one shared transaction-compatible lookup compiler because MongoDB forbids unionWith in transactions. Temporal versions, alternate-key reads and split-model hydration are explicitly refused while held. Repeated deletion, changing an already staged save into deletion, references to unassigned parents, reload of staged entities and detaching/clearing staged entities also remain unenrolled. Unsupported capability never falls back to an ordinary read. These gaps prevent full O03 credit.
+## Implemented slices awaiting qualification
 
-Native isolation is provider-specific: Mongo snapshot/majority, SQLite serializable IMMEDIATE, and Neo4j explicit write transaction/read-committed. This is not a cross-store distributed transaction, savepoint implementation or promise of identical isolation semantics.
+Exact20689ec3/Core403b144c adds staged save-to-delete and alternate-key owner reads. Native46175806057/paired46175806022 are the combined-source gates;37proof groups/50timings,3cleanup IDs/4committed native operations per store. Private continuation retains an assigned native parent while the caller parent remains unspecified. Soft deletion is verified as a tombstone, not physical removal. Key lookup and authorized holder read share the session gate and captured SDK owner; journeys cover own provisional key, foreign private holder and ordinary committed key.
 
-## Qualification and related surfaces
+These are source implementations pending qualification. They are excluded from Development238e10c9. Changing an already-staged deletion still requires rollback. FullO03 remains open.
 
-The dedicated CI runner is Scripts/TestHosts/qualify_cosmic_held_transaction_native.py. It uses isolated Mongo and Neo4j containers plus disposable SQLite data, the shared build lease and bounded .NET workers. It verifies the public session journey, existing owned-write regression, held kernels, actual WEB4 compilation and exact owned cleanup. Accepted receipts and remaining coverage belong in Docs/WIP/COSMIC ORM.
+## Remaining scope
 
-This is a Core C# library change, not a new network endpoint. SQL and AI Search/Ask engines remain backend-owned at WEB4 /api/data/query-cql/sql and /ask; no browser engine copy is changed.
+Temporal versions, alternate-key reads, specialized graph expansion, split-model hydration, unassigned parent references, staged reload and further held lifecycle/model cases remain open. Changing an already-staged deletion remains refused; detaching or clearing staged entities requires finishing the transaction. Unsupported paths return explicit errors. These gaps prevent full O03 credit.
+
+Duration defaults30seconds; default32operations,1000returned/staged rows and16MiB snapshots, configurable within CosmicNativeTransactionOptions bounds. Isolation: Mongo snapshot/majority, SQLite serializable IMMEDIATE, Neo4j explicit write transaction/read-committed. Cross-store distributed transactions and savepoints are separate capabilities.
+
+## Qualification and API ownership
+
+Scripts/TestHosts/qualify_cosmic_held_transaction_native.py uses isolated CI Mongo/Neo containers and disposable SQLite fixtures, the shared build lease and bounded workers. It checks native session journeys, owned-write regression, kernels, actual WEB4 build and exact owned cleanup. Compact accepted receipts live in Docs/WIP/COSMIC ORM; no shared Atlas tests.
+
+These are Core C# library capabilities. SQL/AI engines are backend-owned at POST /api/data/query-cql/sql and /api/data/query-cql/ask. Browsers call those endpoints; cql-text.js/cql-ask.js are not separate engines to upgrade.
 
 
-Entity composition/count and entity/set selection/count now also retain the held owner; this further slice awaits native qualification. Selected-result composition and other advanced contracts remain explicitly unenrolled until implemented.
+Accepted update: exact2fc232e2/Core403b144c passed native46175317831 andpaired46175056773,32artifact entries/WEB4/exactcleanup. Provisional alternate-key lookup, foreign private-holder isolation and staged save-to-delete with authoritative parent preservation are verified on all3stores. Not deployed yet. The newer37group ordinary-key/peer-combined journey remains subject to exact20689ec3 gates; fullO03open.

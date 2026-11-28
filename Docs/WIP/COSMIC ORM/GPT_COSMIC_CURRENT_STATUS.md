@@ -1,23 +1,21 @@
 # COSMIC current status
 
-Updated 28 November 2026; gpt-cosmic; feature work/gpt-q50. Main **148/168**, extension **4/13**. Full O03 remains open.
+Updated28November2026,18:18UTC; gpt-cosmic; featurework/gpt-q50. Main **148/168**, extension **4/13**. FullO03open.
 
-## Accepted
+## Qualified and published
 
-Public row897371cd/Core380 passed46165420317(native12)+46165420285(20compiler/15native),32artifact entries/WEB4/cleanup verified. Full scalar401f0d5d/Core380 passed46167523996(native12)+46167523860(20compiler/15native),32entries verified. No full O03 credit.
+Root0160219f/Corec6bf8c48 passed46173446320(native12; session33proof groups/42timings per store) +46173446318(20compiler/15native),32artifact entries/WEB4/exactcleanup inspected in RAM. Includes selected/entity-selected row/count/numeric/All, late set-selected and projected-value sets. Published Development238e10c9 at18:18:36UTC preserving peerf6c95716 wallet/APIHealth changes. Deployment pending; no hosted-data acceptance. EarlierDeve3f949b3 Railway08ea4dff SUCCESS.
 
-## Development and peer integration
+## Pending feature
 
-Latest own qualified Development e3f949b3/Corec6bf8c48 published17:46:26UTC, Railway08ea4dff QUEUED; prior9bde4c34 was SUCCESS. PeerDevelopmentda6c26a8/Coreeba wallet changes preserved in the feature. Corec6bf8c48 retains every rewritten native query recipe so execution rebuilding binds both Join inputs to the held owner. Exact combined source df6eec93 passed paired46171049588; held46171225889 SUCCESS;32artifact entries inspected in RAM. No unverified Development push.
+Root2fc232e2/Core403b144c implements staged save-to-delete and native alternate-key lookup. Staged Add removal now queues native deletion, final deletion publishes only after commit, and private continuations preserve an assigned native parent while caller parent is still empty. Native65614bfe failed: Mongo/Neo tombstones contradicted incorrect fixture absence expectation; SQLite receipt rejected overwritten parent0. Both corrected. Exact held46175317831 +paired46175056773 pending. Session36groups/49timings per store;3IDs/4committed operations. Source-only; no full parity credit.
 
-## Current native breadth
+## Remaining and ownership
 
-Selected composition batch3b9fc32e/Corec6bf8c48 enrolls selected filtering/order/window rows, cardinality, numeric reductions and projected All under the existing native SDK owners. Same public session journey now25proof groups/34timings per store;2owned IDs/2committed writes. Native46171994031 and paired46171993995 pending. Entity-selected followup433f0821 adds29proof groups/38timings;46172293114/46172293149 pending. Earlier composed batch21groups/30timings awaits held46171225889. Mongo uses one transaction-compatible lookup set compiler. Acceptance requires exact native gates and WEB4 build, not source presence.
+Key/history/graph/model/lifecycle gaps remain; alternate keys pending qualification. FullM04 XML and20mainrows open. SQL/AI engines remain backend-owned at /api/data/query-cql/sql and /ask; cql-text.js/cql-ask.js unchanged. No Atlas/PIPER tests,queues535/543 mutations,staging/production rollout,new owner actions,local builds/databases/envs/worktrees/downloaded archives. Compact receipts kept; cleanupledger updated. Canonical status is feature-ref file; shared dirty physical Root checkout untouched.
 
-## Remaining
 
-Entity-selected and late set/tuple composition, keyed/history and specialized graph/join-fetch contracts, staged-delete transitions and further held lifecycle/model cases remain open. Full XML and remaining20mainrows preserved. SQL/AI engines are backend-owned at /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js unchanged.
+Latest feature qualification:20689ec3/Core403b144c, native46175806057 +paired46175806022 queued. This includes peer wallet/APIHealth changes, staged-delete parent correction, alternate-key readers, ordinary committed-key check and aligned exact-source workflow triggers. Session37groups/50timings. Earlier2fc native46175317831 andpaired46175056773 running. Disk34.26GiB free; no new runtime/env/build/download/database artifacts.
 
-## Isolation and cleanup
 
-No Atlas/PIPER calls, queue535/543 changes or staging/production rollout. No local builds, environments, databases, installs, worktrees or downloaded artifacts. New work exists as source Git objects and compact evidence; no archive output. CI owns fixture cleanup. No new ACTIONS-FOR-DAVID entry. Canonical status is this feature-ref file; shared physical Root checkout remains untouched.
+Accepted2fc232e2/Core403b144c: native46175317831(12;session36groups49timings/store)+paired46175056773(20compiler15native),32entries/WEB4/exactcleanup inspected. Native staged-delete and held alternate-key slice accepted3/3, not yet deployed. Exact peer-combined20689ec3 gates46175806057/46175806022 running. CurrentXMLcomponentd58e952c/Coreb55c8c72: XML46176403433(native18+controls2 expected), held46176403451 and paired46176403521 queued. Main148/168 remains unchanged.
