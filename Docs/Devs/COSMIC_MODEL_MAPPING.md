@@ -507,3 +507,21 @@ This is owned-value mapping. Explicit tables, relationship keys, collection modi
 
 
 Ordinary-class XML scalar bags/sets use the same List<T>/T[]/HashSet<T> declaration/owned codec as Holon collections. Exact element domains and atomic unsupported-configuration refusal are retained; this is persisted native collection data, not an invented child table. Native qualification pending; collection-element query operators and complete XML relationship/table mapping are separate scope.
+
+
+## XML component bags
+
+The XML importer admits complete scalar component shapes in owned List<T> or one-dimensional array bags. Both Holon models and ordinary-class models use the same owned native collection codec. XML never loads a CLR type: the composite-element class must match the reflected element type name or full name. Every public component property must be declared exactly once.
+
+```xml
+<bag name="Lines">
+  <composite-element class="InvoiceLine">
+    <property name="Label" type="String" />
+    <property name="Quantity" type="Int32" />
+  </composite-element>
+</bag>
+```
+
+This maps a List<InvoiceLine> or InvoiceLine[] property whose plain public component class exposes Label and Quantity. Values are embedded native owned values, preserving bag order and duplicates; they are not new child entities or separate imported Holons. Ordinary-class declarations also need their existing explicit id/composite-id mapping.
+
+This slice requires a complete scalar shape and native property names. Composite sets, partial component shapes, arbitrary column aliases, relationships and unsupported modifiers return COSMIC_XML_MAPPING_INVALID atomically. Failed imports leave the previous builder state intact. Full NHibernate XML parity remains open. Exact native qualification status and receipts are in Docs/WIP/COSMIC ORM; source availability alone is not acceptance.
