@@ -160,7 +160,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
                 var expiresAt = root.GetProperty("expiresAt").GetDateTimeOffset();
                 if (string.IsNullOrWhiteSpace(token) || expiresAt <= DateTimeOffset.UtcNow)
                     throw new HttpRequestException("Deno KV returned missing or expired metadata authentication.");
-                _metadata = new Metadata(version, root.GetProperty("uuid").GetString(), dataEndpoint.AbsoluteUri.TrimEnd('/'), token, expiresAt);
+                _metadata = new Metadata(version, root.GetProperty(version == 1 ? "uuid" : "databaseId").GetString(), dataEndpoint.AbsoluteUri.TrimEnd('/'), token, expiresAt);
                 return _metadata;
             }
             finally { _metadataLock.Release(); }

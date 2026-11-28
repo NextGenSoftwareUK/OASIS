@@ -3396,3 +3396,6 @@ Official Deno KV0.14.0 server/protocol confirms the shipping client missed relat
 
 
 OPORTAL email evidence reconciliation: H1 already has real controlled-provider44985151774 and enabled-button44990168013 acceptance with temporary-secret404absence. Corrected its contradictory opening summary; no Resend/credential access, new send, new owner action or accepted-flow rerun. Inbox/full Startup/hosted scopes stay separate.
+
+
+Deno46198331420 compiled and reached activation on real official0.14.0;0/52passed. The official v2/v3 metadata schema uses databaseId; shipping parser unconditionally read legacy v1 uuid. Fixed strict negotiated-version field selection(version1uuid, version2/3databaseId), not format guessing or fallback. Relative URL routing fix remains in place. Artifact15284473014 SHA256 99403f63baaf6785a1da5466d02b1b70bd58dde3e6e07add534a87c2b5a7020d inspected only in RAM; all5owned runtime/volume/cache/build/image cleanup conditions true, laptopruntimefalse. No acceptance until failed-provider rerun passes.
