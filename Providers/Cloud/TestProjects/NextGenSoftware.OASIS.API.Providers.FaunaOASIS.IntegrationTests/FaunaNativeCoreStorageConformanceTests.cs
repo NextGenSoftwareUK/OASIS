@@ -51,9 +51,24 @@ public sealed class FaunaNativeCoreStorageConformanceTests
             Assert.IsTrue(deleted.ValueKind==JsonValueKind.True);
             return new OASISResult<bool>{Result=true,IsDeleted=true,DeletedCount=1};
         }
+        async Task<bool> ObserveOwnedTombstone(Guid id,Guid owner,string expectedName)
+        {
+            Assert.IsNotNull(current);
+            Assert.AreEqual(current.OwnerId,owner);
+            Assert.IsTrue(new[]{current.RootId,current.ChildId,current.ImportId}.Concat(current.BatchIds).Contains(id));
+            var row=await Query($"oasis_holons.where(.id_field == {JsonSerializer.Serialize(id.ToString())}).first()");
+            Assert.AreEqual(JsonValueKind.Object,row.ValueKind);
+            Assert.IsTrue(row.GetProperty("is_deleted").GetBoolean());
+            using var payload=JsonDocument.Parse(row.GetProperty("data_json").GetString()!);
+            Assert.AreEqual(id,payload.RootElement.GetProperty("Id").GetGuid());
+            Assert.AreEqual(owner,payload.RootElement.GetProperty("CreatedByAvatarId").GetGuid());
+            Assert.AreEqual(expectedName,payload.RootElement.GetProperty("Name").GetString());
+            Assert.AreNotEqual(DateTime.MinValue,payload.RootElement.GetProperty("DeletedDate").GetDateTime());
+            return true;
+        }
         var result=await CoreStorageConformance.RunAsync(provider,"FaunaOASIS","native",synchronous,
             async report=>{current=report;await File.WriteAllTextAsync(reportPath+".next",JsonSerializer.Serialize(report));File.Move(reportPath+".next",reportPath,overwrite:true);},
-            CleanOwnedTombstone,expectedDefaultDeletion:"soft");
+            CleanOwnedTombstone,expectedDefaultDeletion:"soft",observeNativeTombstone:ObserveOwnedTombstone);
         Console.WriteLine("FAUNA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=result.Passed.Count,total=26,phase=result.CurrentCase,contract=result.FailureContract,cleanup=result.FixtureCleanupComplete}));
         Assert.IsTrue(result.Succeeded,$"{result.CurrentCase}: {result.FailureType} {result.FailureContract}");
         Assert.IsTrue(result.FixtureCleanupComplete);Assert.AreEqual(26,result.Passed.Count);
