@@ -1,6 +1,13 @@
 name: Fauna real native storage
 on:
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
 permissions:
   contents: read
 jobs:
@@ -11,6 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
@@ -21,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
-          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$GITHUB_SHA"
+          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$(git rev-parse HEAD)"
           grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
