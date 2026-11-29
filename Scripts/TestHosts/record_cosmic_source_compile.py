@@ -21,11 +21,13 @@ for provider in providers:
         if any(part in ('bin','obj') for part in file.relative_to(provider).parts):continue
         text=file.read_text(encoding='utf-8-sig')
         if '.WithConcreteTypePartitions(' in text:
-            assert provider == providers[1] and file == provider/'SqliteCqlContract.cs'
-            capability_providers.add('SQLLiteDBOASIS')
+            allowed = {providers[1]/'SqliteCqlContract.cs': 'SQLLiteDBOASIS', providers[2]/'NeoCqlContract.cs': 'Neo4jOASIS'}
+            assert file in allowed
+            capability_providers.add(allowed[file])
         if re.search(r'class\s+(?:MongoDBOASIS|SQLLiteDBOASIS|Neo4jOASIS)\s*[^;{]*\bICosmicConcreteTypeStorageProvider\b',text):
-            assert provider == providers[1] and file == provider/'SQLLiteDBOASIS.ConcreteTypes.cs'
-            registration_providers.add('SQLLiteDBOASIS')
+            allowed = {providers[1]/'SQLLiteDBOASIS.ConcreteTypes.cs': 'SQLLiteDBOASIS', providers[2]/'Neo4jOASIS.ConcreteTypes.cs': 'Neo4jOASIS'}
+            assert file in allowed
+            registration_providers.add(allowed[file])
 projects=[ROOT/'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',CORE,*providers,
     ROOT/'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage']
 assemblies={}

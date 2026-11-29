@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Neo4j.Driver;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
-// Explicit trusted-host methods only. No SPI/capability/endpoint enrollment.
-public partial class Neo4jOASIS
+public partial class Neo4jOASIS : ICosmicConcreteTypeStorageProvider
 {
     public async Task<OASISResult<CosmicConcreteTypeCatalog>> ReadConcreteTypeCatalogAsync(CancellationToken token=default)
     {
