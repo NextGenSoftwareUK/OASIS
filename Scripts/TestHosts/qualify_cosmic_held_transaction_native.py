@@ -20,11 +20,13 @@ c=ET.parse(RESULTS/'held-transaction-native.trx').find('.//t:Counters',ns)
 assert c is not None and c.attrib['total']=='18' and c.attrib['passed']=='18' and c.attrib['failed']=='0'
 for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  r=json.loads((RESULTS/(store+'-held-transaction-native.json')).read_text(encoding='utf-8-sig'))
- assert r['provider']==store and r['checks']==11 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==3
+ assert r['provider']==store and r['checks']==(12 if store=='SQLLiteDBOASIS' else 11) and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==3
  assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==21
- assert set(r['evidence'])=={'privateAuthorityReadsEnlistedWithoutGrant','nativeUniqueClaimsShareTransaction','heldNativeOwner','provisionalWriteWithoutSavedAcknowledgement','readOwnUncommittedWrites',
+ expected={'privateAuthorityReadsEnlistedWithoutGrant','nativeUniqueClaimsShareTransaction','heldNativeOwner','provisionalWriteWithoutSavedAcknowledgement','readOwnUncommittedWrites',
   'outsideReadCannotSeeProvisionalWrites','sequentialNativeRevisionUpdate','immutableProvisionalSnapshots',
-  'acknowledgedCommitAndRollback','capturedCallerPolicy','cancelBeforeCommitDoesNotDispatch'} and all(r['evidence'].values())
+  'acknowledgedCommitAndRollback','capturedCallerPolicy','cancelBeforeCommitDoesNotDispatch'}
+ if store=='SQLLiteDBOASIS': expected.add('sqliteNativeSavepointRollbackKeepsReceiptsAligned')
+ assert set(r['evidence'])==expected and all(r['evidence'].values())
  old=json.loads((RESULTS/(store+'-held-owner-mixed-uow-native.json')).read_text(encoding='utf-8-sig'))
  assert old['provider']==store and old['nativeProviderVerified'] and old['exactCleanupVerified']
  assert old['checks']==26 and old['successfulHolonWrites']==4 and all(old['evidence'].values())
