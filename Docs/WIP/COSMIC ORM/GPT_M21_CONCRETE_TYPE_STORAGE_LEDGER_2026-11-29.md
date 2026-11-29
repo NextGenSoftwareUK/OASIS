@@ -59,3 +59,6 @@ Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4
 
 ### 2026-11-29 — MongoDB explicit schema transaction
 MongoDB requires local read concern for explicit collection creation inside a transaction. Only the concrete schema owner now opens that transaction mode, with primary read preference and journaled majority commit unchanged. Existing data-write transactions retain snapshot read concern. Native registration qualification is pending.
+
+### 2026-11-29: MongoDB catalogue source compile accepted
+WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.

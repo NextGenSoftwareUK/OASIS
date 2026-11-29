@@ -187,3 +187,6 @@ Actual WEB4 and provider assemblies compiled in isolated CI 46257427183 at 1a14a
 
 ### 2026-11-29 — Neo4j conditional write compile accepted
 Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4ed48. Artifact 15308522818 was verified in memory without retaining the archive. This successor also binds locked before-image reads by locator before hydration and requires compile and native verification. Neo4j enrollment remains off. M21 native remains 1/3.
+
+### 2026-11-29: MongoDB catalogue source compile accepted
+WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.
