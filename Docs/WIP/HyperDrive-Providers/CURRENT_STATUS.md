@@ -1,12 +1,12 @@
 # HyperDrive/provider current status
 
-## 2026-11-29 — D1 native qualified;133/163, combined peer compile pending
+## 2026-11-29 — D1 native accepted; baseline133/163
 
 Actual public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd passes26sync+26async plus2fresh-provider key modes in final coupled CI46241178097/source214e9e94. SDK independent native record count0/public disposal and all owned server/cache/store/build cleanup true. The unchanged legacy-refusal/preservation case is retained from46240324621 without replay. Registry133/133;30storage/specialized rows remain within238tracked projects/non-storage75. Hosted API/authentication/global durability, populated legacy migration, other interfaces/current runtime remain separate.
 
 Shared canonical record/graph/index/version policy replaces duplicated child/serialization/false-empty logic. D1 legacy tables with data are preserved by activation refusal; no hidden empty catalogue or automatic migration. Test-host fixes use the pinned explicit API root and owned request/public disposal before Miniflare's synchronous exit hook. Unsupported sqlite_version diagnostic removed; no alternate query workaround or vendor patch. [Exact source/evidence/resource ledger](CLOUDFLARE_D1_NATIVE_2026-11-29.md).
 
-Development advanced12peer commits to5013a54e/Core7be9563b. All12D1 paths are disjoint; preserve the peer CQL model/scalar/index batch, paired manifest and SDK packaging executable/lock fixes. Core changes affect CQL projection/model code; the sole HolonManager metadata change excludes inverse collections from scalar projection, not this provider's storage/serializer path. A combined shipping compiler check is required; accepted peer/other-provider backend suites are not replayed. No source DNA/deployed settings, shared Atlas calls, local runtime/build/download/env/results or new owner action.
+Development advanced12peer commits to5013a54e/Core7be9563b. All12D1 paths are disjoint; preserve the peer CQL model/scalar/index batch, paired manifest and SDK packaging executable/lock fixes. Core changes affect CQL projection/model code; the sole HolonManager metadata change excludes inverse collections from scalar projection, not this provider's storage/serializer path. Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. accepted peer/other-provider backend suites are not replayed. No source DNA/deployed settings, shared Atlas calls, local runtime/build/download/env/results or new owner action.
 
 ## 2026-11-29 — Netlify runtime native accepted; baseline132/163
 
