@@ -98,7 +98,7 @@ def source_text(project):
  return '\n'.join(p.read_text(encoding='utf-8-sig',errors='replace') for p in sorted(source_files(project.parent)))
 
 def node_sdk_evidence(directory):
- known={'arweave','near-api-js','@cosmjs/stargate','@cosmjs/cosmwasm','@polkadot/api','@mysten/sui','@aptos-labs/ts-sdk','@solana/web3.js'}
+ known={'arweave','near-api-js','@cosmjs/stargate','@cosmjs/cosmwasm','@polkadot/api','@mysten/sui','@aptos-labs/ts-sdk','@solana/web3.js','@lancedb/lancedb'}
  found=[]
  for current,dirs,files in os.walk(directory):
   dirs[:]=[d for d in dirs if d not in {'bin','obj','node_modules','.git'}]
@@ -144,6 +144,7 @@ def reviewed_sdk_gap(name,project):
 def build():
  registry=json.loads((DEST/'CONFORMANCE_RESULTS.json').read_text(encoding='utf-8-sig'))
  evidence={r['provider']:r for r in registry['results']};rows=[]
+ overrides=json.loads((DEST/'PROVIDER_INVENTORY_OVERRIDES.json').read_text(encoding='utf-8-sig'))['providers']
  for project in sorted(projects()):
   rel=project.relative_to(ROOT)
   if rel.parts[1]=='Template' or not project.stem.startswith('NextGenSoftware.OASIS.API.Providers.') or any(EXCLUDED.search(p) for p in rel.parts):continue
@@ -173,6 +174,12 @@ def build():
   if gap:blockers.append(gap)
   elif not sdk:blockers.append('Real SDK/API not yet source-reviewed')
   sdk_text='Yes - '+', '.join(sdk) if sdk else ('No - reviewed missing adapter' if gap else 'No - unverified')
+  override=overrides.get(name)
+  if override:
+   if e and e['suite']==registry.get('currentCoreSuite') and e['mode']=='native':
+    raise ValueError('Inventory role override cannot replace native storage evidence: '+name)
+   role=override['family'];status=override['status'];blockers=override['blockers']
+   sdk_text=override.get('sdk',sdk_text)
   blockers=list(dict.fromkeys(blockers))
   rows.append(f"| [{name}](../../../{rel.as_posix()}) | {role} | {sdk_text} | {status} | {'; '.join(blockers) or 'None recorded within suite scope'} |")
  header=f'''# Provider breadth-first status matrix
