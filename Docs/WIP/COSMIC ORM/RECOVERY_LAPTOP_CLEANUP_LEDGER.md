@@ -11705,3 +11705,6 @@ Retained 211 output directories because they contain database, DNA/configuration
 Early overlapping scoped attempts returned nonzero after directories disappeared; actual paths were reconciled, and all admitted directories were confirmed absent. Remaining protected directories were not forced. Disposable helper sources and the duplicate cleanup plan are removed after their processes finish; the compact receipt and unapplied O05 source handoffs are retained. Initial ledger commit d2a39673 pushed successfully after a transient GitHub TLS timeout.
 
 Active source-only helper LocalState/COSMIC/GptCosmicTask.py is retained for the current goal. Retired cleanup/inspection helpers and duplicate cleanup plan were removed after their processes stopped. Compact cleanup and M28 evidence plus unapplied O05 source handoffs are retained; no local builds or runtime environments.
+
+### Combined qualification helper retention - 29 November 2026 UTC
+Retain LocalState/COSMIC/GptBatchQualification.py until exact batch publication/verification finishes. Compact qualification receipts are retained; artifact ZIPs were inspected in memory and were not saved on this laptop. No local build, database or runtime environment created.
