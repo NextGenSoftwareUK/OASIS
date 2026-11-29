@@ -1,0 +1,44 @@
+{
+  "provider": "InfluxDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45535697095,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45535697095",
+  "source": "a4bbb0cfc30f22321b99eca99a94404e30cb3265",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "21732e4a063f8895f00a46602a0dea85780d5fe2c49195cc26331246fe06d199",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.IntegrationTests/InfluxDBNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "3da374a081166cd0f5e6c4cf78fd41a1084d86395a2b4ba07aa594d1014f6c18",
+  "jobs": [
+    {
+      "id": 138941622673,
+      "name": "storage (InfluxDB)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS",
+  "providerTree": "b3cc1d23e622bc9f67135c6c074ecad5662348dc",
+  "currentParent": "b80e8903452e0cfba4ebb803f48c07a61c741d51",
+  "currentProviderTree": "b3cc1d23e622bc9f67135c6c074ecad5662348dc",
+  "providerTreeUnchanged": true,
+  "logSha256": "8f0f0175d626bfa91b0e692b149cbe4f438af5540fe25d16ae2b6a57fb87b4d5",
+  "retainedLogFacts": [
+    "2026-11-25T04:28:35.1225759Z Test Run Successful.",
+    "2026-11-25T04:28:35.1226072Z Total tests: 2",
+    "2026-11-25T04:28:35.1226330Z      Passed: 2",
+    "2026-11-25T04:28:35.1791625Z InfluxDB passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native job, real constructor and immutable both-mode26-check/fixture cleanup assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new baseline credit.",
+  "scope": "Historical real isolated product-backend baseline only. Current shared graph, managed-host/TLS/durability and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow EXIT trap removes owned containers/volumes and fixture; it lacks explicit fixture-absence, image/cache/build-output cleanup assertions. These are not invented. Reconciliation uses RAM-only Git/GitHub reads with no local runtime or saved logs."
+}

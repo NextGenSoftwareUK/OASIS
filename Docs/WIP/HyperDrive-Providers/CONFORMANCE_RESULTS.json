@@ -1169,6 +1169,174 @@
       "blockers": [
         "Actual changed Aura constructor passes26sync+26asyncplus2provider-key modes in46202018213. Independent zero application data/relationships and exact required schema marker; allownedruntimecleanup verified. Same canonical Neo4j provider identity; hosted/legacy-API/data migration/broader interfaces separate."
       ]
+    },
+    {
+      "provider": "ZillizOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/zillizoasis-native-2026-11-28.json",
+      "sha256": "3f847c35bbbcb20d00ecee48f039e852aeee34fca4dc297ce37fe4f24f7a01e4",
+      "blockers": [
+        "Native REST v2 adapter accepted in CI46203812436 with two Zilliz-key round trips and independently empty native collections. Managed Zilliz Cloud/TLS/IAM/retained-data and full-interface acceptance remain open."
+      ]
+    },
+    {
+      "provider": "CouchbaseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/couchbaseoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "fb135f53393f5b1fd8826c7023f2ea467f96e336d72d42bde4e50f17bff43159",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "ClickHouseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/clickhouseoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "a502a95f346404b54b6c439dfe7bd7ec99cca562d0b70d7ff5fbd7da41ebc590",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "PgVectorOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/pgvectoroasis-ci-reconciled-2026-11-29.json",
+      "sha256": "c66b5349e3e50ad0f3424c535a3ed5624bd59acf0971b5113ca6bccc247ff9d1",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "ChromaOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/chromaoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "8ca4e670f4c2b6f82eb6775877357587d307459d8379df70215e5d529037d621",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "QuestDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/questdboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "1514ab2fcec8a5899f0d62c4786f5e5130c421eafc7644c1d1321684a61f3ffd",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "ArangoDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/arangodboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "b11496d1b092feb26f5ee67812fd8ae60fa53a8f4e2d985d503f6c36a5f84e47",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "PouchDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/pouchdboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "9b5a4c7b002c5c84a437ab38c5040335896077df06a5aad01f015dac0589df1b",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "InfluxDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/influxdboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "7d2ee1b8a3fcaa701f4fc5c0114964b166c0c60739efca63c145d50d6a0899cf",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "NATSJetStreamOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/natsjetstreamoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "fcdeac06dfc56f86088411bca1cf8fa6ac1624b717efad74510584171fdc2106",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "NostrOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nostroasis-ci-reconciled-2026-11-29.json",
+      "sha256": "ded45e7671b2f6765a2628c4f5497ab8fd0195de63ae098cb83652b858d4f96e",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "SurrealDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/surrealdboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "573e79bc9901b3a54316ae0fa1a4f0803bcce5b54aeeb2594d2f2d44c31343c8",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "ArcadeDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/arcadedboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "bdd92ba6ef70a237f57e20fd316432f2e99573e21c25df88752c69c308a6858e",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
+    },
+    {
+      "provider": "CouchDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/couchdboasis-ci-reconciled-2026-11-29.json",
+      "sha256": "79a4c572df8dd82e09c645ddd0abc0b5e9d7445e6131c02db7426c7f6727d89a",
+      "blockers": [
+        "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
+      ]
     }
   ],
   "providerBlockers": {
