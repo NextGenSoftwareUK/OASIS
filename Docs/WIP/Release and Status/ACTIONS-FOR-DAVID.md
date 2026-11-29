@@ -1889,3 +1889,4 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
   - only the stored encrypted form is cached, never decrypted values;
   - caching is off unless a model or session turns it on.
 - Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.
+- Progress 2026-11-29: built to these defaults on branch `work/cloud-cosmic-o09` (opt-in `CosmicSecondLevelCacheOptions`; the "Redis unavailable" behaviour must be declared per configuration: error or bypass). Still needs your Redis-per-environment decision before any deployed host enables it.
