@@ -1,5 +1,5 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
-import argparse, hashlib, urllib.request, ipaddress, json, os, re, secrets, subprocess, tempfile, time
+import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
@@ -112,19 +112,15 @@ def main():
             assert absent('container', overpass)
             extract_dir = Path(processes.enter_context(tempfile.TemporaryDirectory(
                 prefix='oasis-overpass-', dir=os.environ['RUNNER_TEMP'])))
-            source = 'https://download.geofabrik.de/europe/liechtenstein/liechtenstein-261101.osm.pbf'
-            with urllib.request.urlopen(source, timeout=20) as response:
-                extract = response.read(4_000_001)
-            if hashlib.sha256(extract).hexdigest() != 'a2b39f601f22f8f9fb76a1f6d134ac64a97a919036767ac30e1e14a0e144df2e':
-                raise RuntimeError('Unexpected OSM extract identity.')
-            (extract_dir/'region.osm.pbf').write_bytes(extract)
+            fixture = Path(os.environ['RUNNER_TEMP'])/'oasis-liechtenstein-peak.osm'
+            (extract_dir/'region.osm.bz2').write_bytes(bz2.compress(fixture.read_bytes()))
+            fixture.unlink()
             docker('create','--name',overpass,'--label','oasis.startup.owner='+marker,
                 '--network',network,'--network-alias','overpass','--memory','2g','--cpus','2','--health-interval','3s',
-                '--health-cmd',"curl --fail --silent --max-time 5 --get --data-urlencode 'data=[out:json][timeout:4];node(around:5100,47.11,9.57)[natural=peak];out 1;' http://127.0.0.1/api/interpreter | jq -e '.elements | length == 1'",
+                '--health-cmd',"curl --fail --silent --max-time 5 --get --data-urlencode 'data=[out:json][timeout:4];node(26863444);out;' http://127.0.0.1/api/interpreter | jq -e '.elements[0].id == 26863444'",
                 '--mount',f'type=bind,source={extract_dir},target=/input,readonly',
                 '-e','OVERPASS_MODE=init','-e','OVERPASS_STOP_AFTER_INIT=false','-e','OVERPASS_USE_AREAS=false',
-                '-e','OVERPASS_PLANET_URL=file:///input/region.osm.pbf',
-                '-e','OVERPASS_PLANET_PREPROCESS=osmium cat --input-format pbf /db/planet.osm.bz2 --output-format osm | bzip2 > /db/planet.xml.osm.bz2 && mv /db/planet.xml.osm.bz2 /db/planet.osm.bz2',
+                '-e','OVERPASS_PLANET_URL=file:///input/region.osm.bz2',
                 'wiktorn/overpass-api@sha256:ae79749727001d5e17d0789382e67f8c03a33b92a8b5598f191414ee58c0848e',timeout=180)
             created.append(('container',overpass))
             docker('start',overpass)
