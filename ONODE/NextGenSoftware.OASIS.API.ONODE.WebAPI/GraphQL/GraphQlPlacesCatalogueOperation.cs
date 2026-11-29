@@ -16,7 +16,7 @@ public static class GraphQlPlacesCatalogueOperation
             return false;
 
         var request = requests[0];
-        return request.DocumentId is null && request.DocumentHash is null && request.Extensions is null
+        return request.HasDocumentBody && request.Extensions is null
             && request.Document is { } document && IsCatalogueOnly(document, request.OperationName);
     }
 

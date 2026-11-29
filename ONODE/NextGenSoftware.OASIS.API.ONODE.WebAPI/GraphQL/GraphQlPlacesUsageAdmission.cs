@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO.Pipelines;
+using System.Text.Json;
 using System.Threading.Tasks;
 using HotChocolate.AspNetCore.Parsers;
 using IRequestExecutorProvider = HotChocolate.Execution.IRequestExecutorProvider;
@@ -32,7 +34,42 @@ public sealed class GraphQlPlacesUsageAdmission
             string.Equals(contentType.MediaType.Value, "application/json", StringComparison.OrdinalIgnoreCase))
         {
             request.EnableBuffering(InspectionLimit);
-            var body = PipeReader.Create(request.Body, new StreamPipeReaderOptions(leaveOpen: true));
+            if (await HasInlineEnvelope(request))
+                await ClassifyAsync(context);
+        }
+
+        await next(context);
+    }
+
+    private static async Task<bool> HasInlineEnvelope(HttpRequest request)
+    {
+        try
+        {
+            using var json = await JsonDocument.ParseAsync(request.Body, cancellationToken: request.HttpContext.RequestAborted);
+            if (json.RootElement.ValueKind != JsonValueKind.Object)
+                return false;
+
+            var properties = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in json.RootElement.EnumerateObject())
+                if (property.Name is not ("query" or "operationName" or "variables") || !properties.Add(property.Name))
+                    return false;
+
+            return properties.Contains("query");
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        finally
+        {
+            request.Body.Position = 0;
+        }
+    }
+
+    private static async Task ClassifyAsync(HttpContext context)
+    {
+        var request = context.Request;
+        var body = PipeReader.Create(request.Body, new StreamPipeReaderOptions(leaveOpen: true));
             try
             {
                 var executorProvider = context.RequestServices.GetRequiredService<IRequestExecutorProvider>();
@@ -59,9 +96,6 @@ public sealed class GraphQlPlacesUsageAdmission
                 await body.CompleteAsync();
                 request.Body.Position = 0;
             }
-        }
-
-        await next(context);
     }
 
     internal static bool RequiresPreparedStorage(HttpContext context) => !context.Items.ContainsKey(CatalogueOnly);
