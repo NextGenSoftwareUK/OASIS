@@ -705,7 +705,11 @@ async function main(){
     const selection='{isError isWarning message json}';
     async function graph(field,query){
      const operation=require('node:crypto').randomUUID();
-     const response=await context.request.post(proxyOrigin+'/graphql',{headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},data:{query}});
+     const endpoint=proxyOrigin+'/graphql';
+     const authorization={Authorization:'Bearer '+ownedToken};
+     const response=field==='placesNearby'
+      ? await context.request.get(endpoint,{headers:authorization,params:{query}})
+      : await context.request.post(endpoint,{headers:{...authorization,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},data:{query}});
      const envelope=await response.json(),payload=envelope.data?.[field];
      const code=typeof envelope.code==='string'&&/^[A-Z_0-9]{1,80}$/.test(envelope.code)?envelope.code:undefined;
      httpFacts.push({path:'/graphql',status:response.status(),isError:!response.ok()||Boolean(envelope.errors?.length||payload?.isError),errorCode:code,routingMessage:safeVisitMessage(envelope.errors?.[0]?.message||payload?.message||envelope.message)});

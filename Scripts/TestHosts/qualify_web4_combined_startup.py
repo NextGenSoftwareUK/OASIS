@@ -272,7 +272,7 @@ def main():
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 if places_graphql:
                     admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in
-                        ('/graphql', *('/oasis.web4.PlacesService/'+rpc for rpc in ('Nearby','Presence','Visits','Observe')))]
+                        ('/graphql', *('/oasis.web4.PlacesService/'+rpc for rpc in ('Presence','Visits','Observe')))]
                 catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                 admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                     for operation in ('LoadAvatar','LoadAvatarDetail','SaveAvatarDetail')]
