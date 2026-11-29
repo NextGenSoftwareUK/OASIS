@@ -16,9 +16,20 @@ public sealed partial class CqlV1Web4NativeTests
             nativeJourneySuffix: "-concrete-replica-native.json",
             nativeSourceJourney: VerifyNeoToSqliteConcreteReplicaAsync);
 
-    private static async Task<NativeFixtureJourneyProof> VerifyNeoToSqliteConcreteReplicaAsync(
+    [TestMethod]
+    public Task NativeMongoConcreteReplicaPreservesRoutesInBothDirections()
+        => RunGroupedDistinctNativeFixture("MongoDBOASIS", false,
+            nativeJourneySuffix: "-concrete-replica-native.json",
+            nativeSourceJourney: (source, work, database, client, timings, owned) =>
+                VerifyConcreteReplicaWithSqliteAsync(source, work, timings, owned, verifyReverse: true));
+
+    private static Task<NativeFixtureJourneyProof> VerifyNeoToSqliteConcreteReplicaAsync(
         IOASISStorageProvider source, string work, string database, MongoClient? client,
         Dictionary<string,long> timings, List<Guid> owned)
+        => VerifyConcreteReplicaWithSqliteAsync(source, work, timings, owned, verifyReverse: false);
+
+    private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaWithSqliteAsync(
+        IOASISStorageProvider source, string work, Dictionary<string,long> timings, List<Guid> owned, bool verifyReverse)
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var path = Path.Combine(work, "concrete-replica-target.db");
@@ -34,6 +45,14 @@ public sealed partial class CqlV1Web4NativeTests
             var elapsed = System.Diagnostics.Stopwatch.StartNew();
             await CommitAndVerifyConcreteReplicaAsync(source, target, id, Guid.NewGuid());
             timings.Add("concrete-bound-replica-and-replay", elapsed.ElapsedMilliseconds);
+            if (verifyReverse)
+            {
+                var reverseId = Guid.NewGuid();
+                owned.Add(reverseId);
+                elapsed.Restart();
+                await CommitAndVerifyConcreteReplicaAsync(target, source, reverseId, Guid.NewGuid());
+                timings.Add("concrete-reverse-bound-replica-and-replay", elapsed.ElapsedMilliseconds);
+            }
         }
         finally
         {
@@ -41,7 +60,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(stopped.IsError, stopped.Message + stopped.Exception);
         }
 
-        return new NativeFixtureJourneyProof(4, 2, new Dictionary<string,bool>
+        return new NativeFixtureJourneyProof(4, verifyReverse ? 4 : 2, new Dictionary<string,bool>
         {
             ["sourceCommittedWithConcreteCapture"] = true,
             ["targetAppliedToItsOwnNativeBinding"] = true,

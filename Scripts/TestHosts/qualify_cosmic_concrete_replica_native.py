@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
@@ -11,15 +12,20 @@ assert os.environ.get('GITHUB_ACTIONS') == 'true'
 os.environ['OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT'] = str(root)
 project = 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests'
 trx = 'concrete-replica-native.trx'
+suite = sys.argv[1] if len(sys.argv)>1 else 'neo-sqlite'
+provider,test,count = {
+    'neo-sqlite': ('Neo4jOASIS','NativeNeoConcreteReplicaPreservesRouteOnSqlite',1),
+    'mongo-sqlite': ('MongoDBOASIS','NativeMongoConcreteReplicaPreservesRoutesInBothDirections',2),
+}[suite]
 subprocess.run(['dotnet', 'test', project, '-m:2', '-nr:false', '-p:UseSharedCompilation=false',
-                '--filter', 'FullyQualifiedName~NativeNeoConcreteReplicaPreservesRouteOnSqlite',
+                '--filter', f'FullyQualifiedName~{test}',
                 '--results-directory', str(results), '--logger', f'trx;LogFileName={trx}'],
                cwd=root, check=True)
 counters = ET.parse(results / trx).find('.//{*}Counters')
 assert counters is not None and counters.attrib['total'] == counters.attrib['passed'] == '1' and counters.attrib['failed'] == '0'
-report = json.loads((results / 'Neo4jOASIS-concrete-replica-native.json').read_text(encoding='utf-8-sig'))
-assert report['provider'] == 'Neo4jOASIS' and report['checks'] == 4
-assert report['ownedCleanupIds'] == 1 and report['successfulHolonWrites'] == 2
+report = json.loads((results / f'{provider}-concrete-replica-native.json').read_text(encoding='utf-8-sig'))
+assert report['provider'] == provider and report['checks'] == 4
+assert report['ownedCleanupIds'] == count and report['successfulHolonWrites'] == 2 * count
 assert report['nativeProviderVerified'] and report['exactCleanupVerified']
 assert set(report['evidence']) == {'sourceCommittedWithConcreteCapture', 'targetAppliedToItsOwnNativeBinding',
                                    'targetReplayedWithoutRevisionChange', 'targetPointReadReturnedRoutedPayload'}
