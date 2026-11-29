@@ -9,5 +9,6 @@ if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" ||
 var builder = WebApplication.CreateBuilder();
 builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
 var app = builder.Build();
+app.MapGet("/api/v1/onode/status", () => Results.Ok());
 app.MapGet("/identity", () => new { nodeId, pid = Environment.ProcessId });
 app.Run();

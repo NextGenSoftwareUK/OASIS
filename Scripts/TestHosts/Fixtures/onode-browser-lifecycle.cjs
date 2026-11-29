@@ -87,8 +87,10 @@ async function verify({ baseUrl, token, avatarId, nodeId, childPort }) {
     await command('Start');
     const firstPid = await liveProcess(null);
     await command('Restart');
-    await liveProcess(firstPid);
+    const replacementPid = await liveProcess(firstPid);
+    assert.throws(() => process.kill(firstPid, 0), { code: 'ESRCH' });
     await command('Stop');
+    assert.throws(() => process.kill(replacementPid, 0), { code: 'ESRCH' });
     assert.equal(await identity(), null);
     assert.deepEqual(commandPosts, ['Start', 'Restart', 'Stop']);
     assert.deepEqual(pageErrors, []);
