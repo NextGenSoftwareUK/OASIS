@@ -26,5 +26,5 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
 - gRPC and GraphQL are not at parity with REST (counts above: they are inventories, not route matches). Closing that
   means hundreds of new rpcs and resolvers, mostly WEB4 and WEB5; it needs its own milestone.
 - The hosted MCP server needs `WEB<n>_API_BASE_URL` set (see ACTIONS-FOR-DAVID); no live call has been made.
-- The gateway tests passed in a standalone harness (12/12). The full MCP test project does not build in this checkout
-  (HoloNET client sources absent); rely on the MCP CI build.
+- Verified: the full MCP test project passes (564/564, locally with the CI's sibling sources) and the MCP server builds on all
+  platforms (run 46312941249).
