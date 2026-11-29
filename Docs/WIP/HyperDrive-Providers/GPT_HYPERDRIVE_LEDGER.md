@@ -518,3 +518,5 @@ CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c22
 
 Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI will rerun only these3failed cases; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
 
+
+CI46212056512on4596dffbcca00e9180a7645fed50674e7be1d2e8passes3/3targeted tariff cases,0skip40ms; artifact15290276706(397B,SHA256dceda77455bfae9ed27928c8b5a147fbd8d07abf6390c93ad535e029c2131c1c) verifies owned ignored-output/cache/TRX cleanup and0backend calls. No paid/subscription hosted acceptance inferred.

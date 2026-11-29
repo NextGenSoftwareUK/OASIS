@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — subscription tariff contract repair in qualification
 
-Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI will rerun only these3failed cases; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
+Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI46212056512passes3/3failed cases,0skip, including exact-operation/complete/duplicate/unknown assertions; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
 
 ## 2026-11-29 — Holo Unity accepted; native baseline129/163
 
