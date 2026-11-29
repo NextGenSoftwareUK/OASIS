@@ -94,15 +94,24 @@ class ProviderMatrixTests(unittest.TestCase):
         self.assertIn('capability-v1',text)
 
     def test_negative_sdk_review_requires_unchanged_complete_source(self):
-        project=m.ROOT/'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.csproj'
-        self.assertIsNotNone(m.reviewed_sdk_gap('zkPassOASIS',project))
-        self.assertEqual([],m.sdk_evidence(project))
-        with patch.object(m,'source_files',return_value=iter([])):
-            self.assertIsNone(m.reviewed_sdk_gap('zkPassOASIS',project))
-        class ChangedHash:
-            def hexdigest(self):return 'changed'
-        with patch.object(m.hashlib,'sha256',return_value=ChangedHash()):
-            self.assertIsNone(m.reviewed_sdk_gap('zkPassOASIS',project))
+        import hashlib,json,tempfile
+        with tempfile.TemporaryDirectory(prefix='oasis-inventory-review-') as directory:
+            root=Path(directory);source=root/'Providers'/'Fixture'
+            source.mkdir(parents=True);code=source/'Fixture.cs'
+            original='public class Fixture {}\\n';code.write_text(original,encoding='utf-8')
+            audits=root/'audits'/'NativeEvidence';audits.mkdir(parents=True)
+            review={'providers':[{'provider':'Fixture','path':code.relative_to(root).as_posix(),
+                                 'sha256':hashlib.sha256(code.read_bytes()).hexdigest()}]}
+            (audits/'map-facade-source-review.json').write_text(json.dumps(review),encoding='utf-8')
+            (audits/'remaining-adapter-source-review.json').write_text('{"providers":[]}',encoding='utf-8')
+            project=source/'Fixture.csproj'
+            with patch.object(m,'ROOT',root),patch.object(m,'DEST',audits.parent):
+                self.assertIsNotNone(m.reviewed_sdk_gap('Fixture',project))
+                code.write_text(original+'// changed',encoding='utf-8')
+                self.assertIsNone(m.reviewed_sdk_gap('Fixture',project))
+                code.write_text(original,encoding='utf-8')
+                (source/'Added.cs').write_text('public class Added {}',encoding='utf-8')
+                self.assertIsNone(m.reviewed_sdk_gap('Fixture',project))
 
     def test_current_map_and_alias_clients_supersede_old_negative_reviews(self):
         for name,group,client in [('GoogleMapsOASIS','Maps','HTTP API client'),

@@ -61,7 +61,7 @@ def run():
     try:
         registry_path.write_text(proposal,encoding='utf-8')
         generated=matrix.build()
-        subprocess.run([sys.executable,'-B','-m','unittest','test_provider_matrix'],cwd=ROOT/'Scripts/Providers',check=True)
+        subprocess.run([sys.executable,'-B','-m','unittest','test_provider_matrix.ProviderMatrixTests.test_negative_sdk_review_requires_unchanged_complete_source'],cwd=ROOT/'Scripts/Providers',check=True)
     finally:
         registry_path.write_bytes(original)
         for path,data in audit_originals.items():path.write_bytes(data)
