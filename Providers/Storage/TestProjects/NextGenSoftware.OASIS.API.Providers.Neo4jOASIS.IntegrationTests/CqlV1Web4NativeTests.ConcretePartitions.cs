@@ -26,12 +26,13 @@ public sealed partial class CqlV1Web4NativeTests
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcretePartitions(
         IOASISStorageProvider provider, List<Guid> owned, Dictionary<string,long> timings,
-        Func<CosmicModel,int,Guid,Guid,Task<bool>> physicalCheckpoint)
+        Func<CosmicModel,int,Guid,Guid,Task<bool>> physicalCheckpoint, Func<Guid,Task>? setupParent = null)
     {
         var adapter=(ICosmicQueryStorageProvider)provider;
         var schema=provider as ICosmicConcreteTypeStorageProvider;
         Assert.IsNotNull(schema,"The positive journey requires deliberate complete-owner SPI enrollment.");
         var actor=Guid.NewGuid();var parent=Guid.NewGuid();
+        if (setupParent != null) await setupParent(parent);
         var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
             StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
         var registry=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoReplicationEnabled=false,IsAutoLoadBalanceEnabled=false};

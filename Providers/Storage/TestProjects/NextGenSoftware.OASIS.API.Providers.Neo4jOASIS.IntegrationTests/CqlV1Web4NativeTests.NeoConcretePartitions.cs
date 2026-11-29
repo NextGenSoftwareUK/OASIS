@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Neo4j.Driver;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NeoProvider = NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Neo4jOASIS;
@@ -22,7 +23,19 @@ public sealed partial class CqlV1Web4NativeTests
             AuthTokens.Basic("neo4j", "oasis-local-test-only"));
         await using var session = driver.AsyncSession(options => options.WithDefaultAccessMode(AccessMode.Read));
         return await VerifyConcretePartitions(provider, owned, timings,
-            (model, count, textId, flagId) => VerifyNeoPhysicalPartitionsAsync(session, model, count, textId, flagId));
+            (model, count, textId, flagId) => VerifyNeoPhysicalPartitionsAsync(session, model, count, textId, flagId),
+            async parentId =>
+            {
+                owned.Add(parentId);
+                var saved = await provider.SaveHolonAsync(new Holon
+                {
+                    Id = parentId,
+                    Name = "concrete-lifecycle-parent",
+                    IsActive = true
+                }, saveChildren: false);
+                Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
+                Assert.IsTrue(saved.IsSaved);
+            });
     }
 
     private static async Task<bool> VerifyNeoPhysicalPartitionsAsync(IAsyncSession session, CosmicModel model,
