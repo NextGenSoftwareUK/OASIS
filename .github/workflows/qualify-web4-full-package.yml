@@ -10,16 +10,12 @@ on:
       - Scripts/TestHosts/owned_docker_resources.py
   workflow_dispatch:
     inputs:
-      lancedb_protocol:
-        description: Verify only changed LanceDB Arrow protocol and ownership checks, without native backend replay
+      lancedb_mode:
+        description: LanceDB real SDK acceptance or changed controlled protocol checks
         required: false
-        type: boolean
-        default: false
-      lancedb_native:
-        description: Verify actual embedded LanceDB SDK storage through the shipping constructor
-        required: false
-        type: boolean
-        default: false
+        type: choice
+        options: [none, native, protocol]
+        default: none
       subscription_tariff_contract:
         description: Verify only the three failed ordinary storage tariff matrix cases
         required: false
@@ -164,7 +160,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.lancedb_native && !inputs.lancedb_protocol && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.lancedb_mode == '' || inputs.lancedb_mode == 'none') && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -385,7 +381,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.lancedb_native && !inputs.lancedb_protocol && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.lancedb_mode == '' || inputs.lancedb_mode == 'none') && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -575,9 +571,9 @@ jobs:
     secrets: inherit
 
   lancedb-native:
-    if: github.event_name == 'workflow_dispatch' && (inputs.lancedb_native || inputs.lancedb_protocol)
+    if: github.event_name == 'workflow_dispatch' && (inputs.lancedb_mode == 'native' || inputs.lancedb_mode == 'protocol')
     uses: ./.github/workflows/lancedb-native-storage.yml
     with:
       source: ${{ inputs.source }}
-      protocol_only: ${{ inputs.lancedb_protocol }}
+      protocol_only: ${{ inputs.lancedb_mode == 'protocol' }}
     secrets: inherit
