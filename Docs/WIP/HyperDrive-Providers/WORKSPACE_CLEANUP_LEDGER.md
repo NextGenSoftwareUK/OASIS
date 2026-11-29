@@ -2,9 +2,13 @@
 
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.87GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
+## Accepted Nile native continuation
+
+Native46234560520passes52/52plus2provider-key modes with all raw native tables empty. The actual first-party image/container, volumes, fixture, caches and ignored outputs were removed;2981Bartifact verified in RAM, no local archive or extraction. Baseline now131/163,32rows remain; no local SDK/runtime/env/build/database/results or shared Atlas operations. Ordinary suite1218ms sync/2214ms async is not hosted latency. Protected source/config backups remain needed.
+
 ## Subsequent isolated Nile diagnostics
 
-Current disk verification:34.87GiBfree; Git registers only C:/Source/OASIS2(active COSMIC) and C:/Source/OASIS2-hyperdrive(designated task checkout). No additional worktree, local runtime/SDK/environment/build/database/test output was created. Diagnostic46232593279(642Bartifact) and46233678970(634Bartifact) were hash-verified in RAM; each actual cleanup receipt confirms removed owned container/volume/image-if-new/cache/fixture/ignored outputs. The failing full storage cohort remains unaccepted. Current session-profile diagnostic resources are still pending cleanup verification and are not credited. All private retained cleanup backups remain needed and protected; no shared Atlas operation.
+Current disk verification:34.87GiBfree; Git registers only C:/Source/OASIS2(active COSMIC) and C:/Source/OASIS2-hyperdrive(designated task checkout). No additional worktree, local runtime/SDK/environment/build/database/test output was created. Diagnostic46232593279(642Bartifact) and46233678970(634Bartifact) were hash-verified in RAM; each actual cleanup receipt confirms removed owned container/volume/image-if-new/cache/fixture/ignored outputs. The failing full storage cohort remains unaccepted. Session-profile diagnostic46234172881 and full native46234560520now both have hash-verified receipts with all owned cleanup true; their artifacts were read only in RAM. All private retained cleanup backups remain needed and protected; no shared Atlas operation.
 
 ## LanceDB CI continuation — 29 November2026
 
