@@ -113,6 +113,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlSandboxSidecar.cs" Link="Production/CqlSandboxSidecar.cs" />
+    <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisOnDemand.cs" Link="Production/HoloOasisOnDemand.cs" />
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlSetTreeV1Compiler.cs" Link="Production/CqlSetTreeV1Compiler.cs" />
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlProjectedSetReductionV1Compiler.cs" Link="Production/CqlProjectedSetReductionV1Compiler.cs" />
     <Compile Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlProjectedSetReductionV1Endpoint.cs" Link="Production/CqlProjectedSetReductionV1Endpoint.cs" />
