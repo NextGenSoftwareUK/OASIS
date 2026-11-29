@@ -11685,3 +11685,6 @@ Retain owned LocalState/COSMIC/GptM04JoinedSubclassPatch.json and GptM04JoinedSu
 
 ### 2026-11-29 — XML acceptance and locksource isolation
 Artifact15288172066(14097bytes/18entries) fully inspected in RAM and released; compact M04_XML_JOINED_SUBCLASS_NATIVE_ACCEPTANCE_2026-11-29.json retained. Nativeall3TPT/XML detailedreport omission resolved. Retain GptO02PessimisticWriteLockPatch.json/GptO02MongoNeoWriteLockPatch.json/GptO02MongoNeoWriteLockScopedPatch.json as owned source handoffs until latestGit/recovery integrated. FeatureCore26dc/O02source excluded from release71f87c7e/Coredd87. CIimage46207361273 owns build/cache/image outputs; laptop has no new build/runtime/db/env/worktree/downloadresults. Track immutableimage digest when available; no localspace reclaim claim.
+
+### 2026-11-29 — storage pressure observation
+Free disk observed12.91GiB; this task still started0localbuild/runtime/database/env/worktree installs and has0ownedtemporaryindex bytes. Process inventory showednoGit/dotnet/MSBuild workers; no ownedbuildserver tostop. Pre-existing Gitinternal tmp_pack_Igenlp is1179648bytes dated25Nov, retained because it isnotowned buildoutput; do notdeleteGitinternals orotheragents/source/credentials/userdata. Smallsourcehandoffs andcompactreceipts retained; no space-reclaimed claim.
