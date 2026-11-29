@@ -19,6 +19,7 @@ internal sealed class MongoConcreteTypeStorage
     internal const string CatalogCollection="CosmicConcreteTypeCatalog";
     private readonly IMongoDatabase database;
     private readonly IClientSessionHandle session;
+    internal bool OwnsTransaction(IClientSessionHandle candidate) => ReferenceEquals(session, candidate) && session.IsInTransaction;
     private readonly CosmicStorageIdentity identity;
     private readonly IReadOnlyDictionary<string,Guid> collectionUuids;
     private readonly Func<AggregateOptions> options;

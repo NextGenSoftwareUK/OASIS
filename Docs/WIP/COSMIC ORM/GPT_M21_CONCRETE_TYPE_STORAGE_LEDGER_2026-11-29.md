@@ -38,3 +38,6 @@ Run 46256310069 found an ambiguous graph driver node type and a colliding cursor
 
 ### 2026-11-29 — MongoDB historical receipt owner
 The existing read-only snapshot now captures the actual target catalogue for concrete receipt verification. It verifies the original acknowledgement without reading current business records, and ordinary requests still validate their intent before opening a session. MongoDB enrollment and native qualification remain pending.
+
+### 2026-11-29 — MongoDB bound replica receiver
+The feature source passes the actual held receiver capture and session through the existing atomic replica graph write owner, validates proposed and stored routes, and distinguishes a durable replay from a new commit. Shared baseline initialization and recovery remain open. Compile and isolated native verification are pending. M21 native remains 1/3.

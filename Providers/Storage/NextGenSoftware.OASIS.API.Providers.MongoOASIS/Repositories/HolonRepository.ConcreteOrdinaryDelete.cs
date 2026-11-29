@@ -47,7 +47,7 @@ public partial class HolonRepository
             var full=complete[0];var entity=BsonSerializer.Deserialize<Entities.Holon>(full);
             var marker=CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=entity.HolonId,MetaData=entity.MetaData});
             if(marker.IsError)throw new InvalidDataException(marker.Message,marker.Exception);
-            if(marker.Result==null || !Newtonsoft.Json.Linq.JToken.DeepEquals(marker.Result.ToMetadataValue(),observedRoute.ToMetadataValue()))
+            if(marker.Result==null || !marker.Result.SameRoute(observedRoute))
                 throw new StorageLifecycleConflictException("The observed concrete route changed before deletion.");
             var route=source.Catalog.Resolve(marker.Result);
             var capture=new CosmicConcreteTypeWriteCapture(source.Catalog,new System.Collections.Generic.Dictionary<Guid,CosmicConcreteTypeRoute>{{entity.HolonId,route}});

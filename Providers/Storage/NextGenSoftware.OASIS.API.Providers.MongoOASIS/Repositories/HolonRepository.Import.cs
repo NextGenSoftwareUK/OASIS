@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -21,7 +22,9 @@ public partial class HolonRepository
         Action<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>> prepareBodies=null,
         MongoAtomicHolonWrite conditional=null,Action<Holon,Holon> prepareMembership=null,
         Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse=null,IClientSessionHandle ambient=null,
-        ConcreteWriteObservation concreteObservation=null)
+        ConcreteWriteObservation concreteObservation=null,
+        ConcreteReadOwner replicaConcreteOwner=null,CosmicConcreteTypeWriteCapture replicaConcreteCapture=null,
+        Action markReplicaReceiptReplay=null)
     {
         // An ambient session belongs to a unit-of-work owner that starts, commits or aborts it.
         var owned=ambient==null;
@@ -34,6 +37,11 @@ public partial class HolonRepository
             var cancellation = conditional?.CancellationToken ?? CancellationToken.None;
             var replica = conditional?.Plan as CommittedHolonReplicaPlan;
             var edit = conditional?.Plan as ConditionalHolonPlan;
+            if ((replicaConcreteOwner == null) != (replicaConcreteCapture == null)
+                || replicaConcreteOwner != null && (replica == null || ambient == null || concreteObservation != null
+                    || !replicaConcreteOwner.Storage.OwnsTransaction(ambient)
+                    || !ReferenceEquals(replicaConcreteOwner.Catalog, replicaConcreteCapture.Catalog)))
+                throw new InvalidOperationException("Concrete replica execution requires its borrowed target transaction and catalogue.");
             cancellation.ThrowIfCancellationRequested();
             var entries=holons.ToList();
             if(entries.Any(row=>row==null || row.HolonId==Guid.Empty) || entries.GroupBy(row=>row.HolonId).Any(group=>group.Count()>1))
@@ -69,8 +77,8 @@ public partial class HolonRepository
                 if(ordinaryConcreteOwner!=null)await ValidateReplicaStorageBindingAsync(database,session,
                     ordinaryConcreteOwner.Catalog.StorageIdentity,cancellation,"COSMIC_CONCRETE_STORAGE_BINDING").ConfigureAwait(false);
                 var ordinaryConcreteRoutes=new Dictionary<Guid,CosmicConcreteTypeRoute>();
-                var physicalConcreteCapture=concreteObservation?.Capture;
-                var physicalConcreteOwner=concreteObservation?.Source??ordinaryConcreteOwner;
+                var physicalConcreteCapture=concreteObservation?.Capture??replicaConcreteCapture;
+                var physicalConcreteOwner=concreteObservation?.Source??replicaConcreteOwner??ordinaryConcreteOwner;
                 var receipts = database.GetCollection<BsonDocument>("CosmicWriteReceipt");
                 if (conditional != null)
                 {
@@ -86,6 +94,7 @@ public partial class HolonRepository
                         // The validated receipt proves the original durable outcome. Closing this
                         // admission transaction cannot revoke it, or trigger a second abort attempt.
                         // Record-gate touches are aborted, never committed by receipt replay.
+                        if (replica != null) markReplicaReceiptReplay?.Invoke();
                         result.Result=true; result.IsSaved=true; result.SavedCount=entries.Count;
                         try { if(owned)await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false); }
                         catch(Exception cleanup)
@@ -118,9 +127,9 @@ public partial class HolonRepository
                         concreteObservation.Before.TryGetValue(holon.HolonId,out var capturedBefore);
                         observed=capturedBefore?.DeepClone().AsBsonDocument;
                     }
-                    else if(ordinaryConcreteOwner!=null)
+                    else if(physicalConcreteOwner!=null)
                     {
-                        using var cursor=await raw.AggregateAsync<BsonDocument>(session,ordinaryConcreteOwner.Pipeline(new[]{
+                        using var cursor=await raw.AggregateAsync<BsonDocument>(session,physicalConcreteOwner.Pipeline(new[]{
                             new BsonDocument("$match",lookup),new BsonDocument("$limit",2)}),ConcreteOptions(),cancellation).ConfigureAwait(false);
                         var matches=await cursor.ToListAsync(cancellation).ConfigureAwait(false);
                         if(matches.Count>1)throw new StorageIdentityAmbiguousException();observed=matches.SingleOrDefault();
@@ -136,7 +145,16 @@ public partial class HolonRepository
                     var proposedRoute=CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=holon.HolonId,MetaData=holon.MetaData});
                     var storedRoute=existing==null?null:CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=existing.HolonId,MetaData=existing.MetaData});
                     if(proposedRoute.IsError||storedRoute?.IsError==true)throw new System.IO.InvalidDataException("A native concrete route marker is malformed.");
-                    if((proposedRoute.Result!=null||storedRoute?.Result!=null)&&concreteObservation?.Capture?.Routes.ContainsKey(holon.HolonId)!=true
+                    if (replicaConcreteCapture != null)
+                    {
+                        replicaConcreteCapture.Routes.TryGetValue(holon.HolonId, out var targetRoute);
+                        if ((targetRoute == null) != (proposedRoute.Result == null)
+                            || targetRoute != null && !targetRoute.SameRoute(proposedRoute.Result)
+                            || existing != null && ((targetRoute == null) != (storedRoute.Result == null)
+                                || targetRoute != null && !targetRoute.SameRoute(storedRoute.Result)))
+                            throw new InvalidDataException("The proposed and stored replica routes must agree with the actual target capture.");
+                    }
+                    if((proposedRoute.Result!=null||storedRoute?.Result!=null)&&physicalConcreteCapture?.Routes.ContainsKey(holon.HolonId)!=true
                         &&!ordinaryConcreteRoutes.ContainsKey(holon.HolonId))
                         throw new System.IO.InvalidDataException("A routed native write requires its pre-fingerprint same-owner observation.");
                     if(observed!=null){observations.Add(holon.HolonId,observed);observedEntities.Add(holon.HolonId,existing);}
