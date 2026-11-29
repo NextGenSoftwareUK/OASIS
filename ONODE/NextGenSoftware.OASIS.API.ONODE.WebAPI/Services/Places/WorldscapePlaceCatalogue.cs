@@ -38,8 +38,23 @@ public class PlaceVisitBase
 public sealed class WorldscapePlaceCatalogue
 {
     private readonly GeoapifyPlaceSource geoapify;
+    private readonly Uri overpassEndpoint;
     public WorldscapePlaceCatalogue(IConfiguration configuration)
-    { if(!string.IsNullOrWhiteSpace(configuration["GEOAPIFY_API_KEY"]))geoapify=new GeoapifyPlaceSource(configuration); }
+    {
+        if (!string.IsNullOrWhiteSpace(configuration["GEOAPIFY_API_KEY"]))
+            geoapify = new GeoapifyPlaceSource(configuration);
+        overpassEndpoint = ReadOverpassEndpoint(configuration["Worldscape:OverpassEndpoint"]);
+    }
+
+    internal static Uri ReadOverpassEndpoint(string configured)
+    {
+        if (configured == null) return new Uri("https://overpass-api.de/api/interpreter");
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var endpoint)
+            || (endpoint.Scheme != Uri.UriSchemeHttps && endpoint.Scheme != Uri.UriSchemeHttp)
+            || endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0)
+            throw new InvalidOperationException("Worldscape Overpass endpoint must be an absolute HTTP(S) URL without credentials, query or fragment.");
+        return endpoint;
+    }
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(25) };
     private readonly ConcurrentDictionary<string, (DateTime At, WorldscapePlace[] Places)> cache = new();
     private readonly SemaphoreSlim queryGate = new(1, 1);
@@ -83,7 +98,7 @@ public sealed class WorldscapePlaceCatalogue
                     var selected = category == "All" ? Filters : Filters.Where(p => p.Key.Equals(category, StringComparison.OrdinalIgnoreCase));
                     string origin = FormattableString.Invariant($"(around:5100,{latitude:R},{longitude:R})");
                     string query = "[out:json][timeout:20];(" + string.Join("", selected.SelectMany(p => p.Value).Distinct().Select(f => "nwr" + origin + f + ";")) + " );out body geom;";
-                    using var request = new HttpRequestMessage(HttpMethod.Get, "https://overpass-api.de/api/interpreter?data=" + Uri.EscapeDataString(query));
+                    using var request = new HttpRequestMessage(HttpMethod.Get, new UriBuilder(overpassEndpoint) { Query = "data=" + Uri.EscapeDataString(query) }.Uri);
                     request.Headers.UserAgent.ParseAdd("OurWorld-Worldscape/1.0 (+https://oasisweb4.com)");
                     using var response = await Http.SendAsync(request, token);
                     response.EnsureSuccessStatusCode();
