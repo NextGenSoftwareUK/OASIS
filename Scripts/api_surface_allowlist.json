@@ -9,5 +9,10 @@
   },
   "postman": {}
  },
- "mcpToolMap": {}
+ "mcpToolMap": {
+  "WEB4 GET /api/places/nearby": "web4_places_nearby",
+  "WEB4 GET /api/places/presence": "web4_places_presence",
+  "WEB4 GET /api/places/visits": "web4_places_visits",
+  "WEB4 POST /api/places/observe": "web4_places_observe"
+ }
 }
