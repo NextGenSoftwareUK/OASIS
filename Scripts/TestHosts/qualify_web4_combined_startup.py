@@ -88,7 +88,11 @@ def main():
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql = popup_group == 'map-places-graphql'
-    isolated_catalogue = places_graphql or popup_group == 'map-places-isolated'
+    places_mcp = popup_group == 'map-places-mcp'
+    web6_digest = os.environ.get('OASIS_STARTUP_WEB6_DIGEST', '')
+    if places_mcp and not re.fullmatch(r'sha256:[0-9a-f]{64}',web6_digest):
+        raise ValueError('Places MCP requires an exact WEB6 digest.')
+    isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
     if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):

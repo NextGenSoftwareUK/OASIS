@@ -125,11 +125,15 @@ on:
         required: false
         type: boolean
         default: false
+      startup_web6_digest:
+        description: Exact CI-only WEB6 image digest for Places MCP
+        type: string
+        required: false
       startup_popup_group:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, activity-populated, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, data-search, data-export, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
+        options: [none, activity-populated, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, map-places-mcp, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, data-search, data-export, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -209,8 +213,9 @@ jobs:
           cp Scripts/TestHosts/owned_docker_resources.py "$RUNNER_TEMP/owned_docker_resources.py"
           cp Scripts/TestHosts/owned_web5_startup.py "$RUNNER_TEMP/owned_web5_startup.py"
           cp Scripts/TestHosts/owned_overpass_proxy.py "$RUNNER_TEMP/owned_overpass_proxy.py"
-          if [[ "$POPUP_GROUP" == map-places-isolated || "$POPUP_GROUP" == map-places-graphql ]]; then
+          if [[ "$POPUP_GROUP" == map-places-isolated || "$POPUP_GROUP" == map-places-graphql || "$POPUP_GROUP" == map-places-mcp ]]; then
             cp Scripts/TestHosts/Fixtures/liechtenstein-peak.osm "$RUNNER_TEMP/oasis-liechtenstein-peak.osm"
+            cp Scripts/TestHosts/Fixtures/places-mcp-probe.cjs "$RUNNER_TEMP/places-mcp-probe.cjs"
           fi
           cp Scripts/TestHosts/Fixtures/startup-authentication.cjs "$RUNNER_TEMP/startup-authentication.cjs"
           cp Scripts/TestHosts/owned_migration_bootstrap.py "$RUNNER_TEMP/owned_migration_bootstrap.py"
@@ -218,7 +223,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs "$RUNNER_TEMP/eggs-collection-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/portal-startup-browser.cjs "$RUNNER_TEMP/portal-startup-browser.cjs"
           cp Scripts/TestHosts/Fixtures/profile-browser-runtime.json "$RUNNER_TEMP/profile-browser-runtime.json"
-          if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql ]]; then
+          if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql || "$POPUP_GROUP" == map-places-mcp ]]; then
             probe="$RUNNER_TEMP/oasis-map-search-owned"
             test "$probe" = "$RUNNER_TEMP/oasis-map-search-owned"
             test ! -e "$probe"
@@ -327,6 +332,7 @@ jobs:
           OASIS_STARTUP_AUTHENTICATION: ${{ inputs.startup_authentication }}
           OASIS_STARTUP_POPUP_BREADTH: ${{ inputs.startup_popup_breadth }}
           OASIS_STARTUP_POPUP_GROUP: ${{ inputs.startup_popup_group }}
+          OASIS_STARTUP_WEB6_DIGEST: ${{ inputs.startup_web6_digest }}
           OASIS_STARTUP_PORTAL_ROOT: ${{ inputs.startup_portal != '' && format('{0}/oportal-startup-source', github.workspace) || '' }}
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ github.workspace }}/portal-startup-owned/runtime
           OASIS_STARTUP_MAP_GRPC_PROBE: ${{ (inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql') && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}
