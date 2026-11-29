@@ -1,0 +1,44 @@
+{
+  "provider": "StarknetOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45506976924,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45506976924",
+  "source": "988b4bf470a6d1ca650cc457cdeaf40cbe4f9751",
+  "workflow": ".github/workflows/starknet-native-storage.yml",
+  "workflowSha256": "8926bceb7d9da0316c8c3f05b35350de1ccbae1bd9d8e3b70adc8ec8e0f6551c",
+  "nativeTest": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StarknetOASIS.IntegrationTests/StarknetNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "61c2ec44a553a27c58f4ca254849bd6e07ddcf0cc58eb51f6c102e3ee5541ad4",
+  "jobs": [
+    {
+      "id": 138844583483,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS",
+  "providerTree": "a41bb6ff3e04cde85b1a1689f1cdaeb8187129a6",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "a41bb6ff3e04cde85b1a1689f1cdaeb8187129a6",
+  "providerTreeUnchanged": true,
+  "logSha256": "77d0927f071b3638218f9c09b7872f36558c254f243db3033e18ecd271f6e493",
+  "retainedLogFacts": [
+    "2026-11-24T23:10:05.0912591Z Test Run Successful.",
+    "2026-11-24T23:10:05.0913866Z Total tests: 2",
+    "2026-11-24T23:10:05.0914122Z      Passed: 2",
+    "2026-11-24T23:10:05.1342682Z Starknet passed both storage modes against a local devnet."
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0
+  },
+  "scope": "Original real isolated devnet/standalone/regtest native storage adapter only; public network consensus, hosted writes, remaining interfaces and current shared graph remain separate.",
+  "evidence": "Compact hash-bound original CI success and immutable actual constructor/26-per-mode cleanup assertions, not fabricated raw reports. No backend rerun or new provider credit.",
+  "cleanup": "Original successful workflow owns and tears down native ledger/services and temporary fixtures. No claim of independently asserted image/cache/build or every physical path absence beyond the frozen workflow."
+}
