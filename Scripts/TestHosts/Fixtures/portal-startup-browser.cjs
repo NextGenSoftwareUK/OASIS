@@ -712,6 +712,8 @@ async function main(){
    }
    if(process.env.OASIS_STARTUP_PLACES_GRAPHQL==='true'){
     stage='Authenticated GraphQL place operations';
+    const billing=process.env.OASIS_STARTUP_PLACES_GRAPHQL_BILLING==='true';
+    const operationIds={};
     const anonymous=await context.request.get(proxyOrigin+'/graphql',{params:{query:'query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) {isError}}'}});
     const denied=await anonymous.json();
     assert.equal(anonymous.status(),200);
@@ -722,13 +724,20 @@ async function main(){
      const operation=require('node:crypto').randomUUID();
      const endpoint=proxyOrigin+'/graphql';
      const authorization={Authorization:'Bearer '+ownedToken};
-     const response=field==='placesNearby'
+     const useGet=field==='placesNearby'&&!billing;
+     const response=useGet
       ? await context.request.get(endpoint,{headers:authorization,params:{query}})
       : await context.request.post(endpoint,{headers:{...authorization,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},data:{query}});
      const envelope=await response.json(),payload=envelope.data?.[field];
      const code=typeof envelope.code==='string'&&/^[A-Z_0-9]{1,80}$/.test(envelope.code)?envelope.code:undefined;
      httpFacts.push({path:'/graphql',status:response.status(),isError:!response.ok()||Boolean(envelope.errors?.length||payload?.isError),errorCode:code,routingMessage:safeVisitMessage(envelope.errors?.[0]?.message||payload?.message||envelope.message)});
      assert.equal(response.status(),200);assert.ok(!envelope.errors?.length);assert.equal(payload?.isError,false);assert.equal(payload.isWarning,false);
+     if(billing){
+      assert.equal(response.headers()['x-oasis-usage-settlement'],'settled');
+      const usageId=response.headers()['x-oasis-operation-id'];
+      assert.match(usageId,/^[a-f0-9-]{36}$/);
+      operationIds[field]=usageId;
+     }
      return JSON.parse(payload.json);
     }
     const nearby=await graph('placesNearby','query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) '+selection+'}');
@@ -743,6 +752,14 @@ async function main(){
     assert.equal(history.total,1);assert.deepEqual(history.items.map(row=>row.id),[observed.id]);
     const rest=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:1}));
     assert.equal(rest.isError,false);assert.deepEqual(rest.result.items.map(row=>row.id),[observed.id]);
+    if(billing){
+     stage='GraphQL mixed catalogue and measured storage settlement';
+     const mixed=await graph('placesPresence','query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) '+selection+' placesPresence '+selection+'}');
+     assert.deepEqual(mixed.map(row=>row.id),[observed.id]);
+     console.log('PORTAL_STARTUP_GRAPHQL_BILLING_IDS:'+JSON.stringify([operationIds.placesNearby,operationIds.observePlace,operationIds.placesPresence]));
+     console.log('PORTAL_STARTUP_BROWSER_PROOF: GraphQL catalogue POST and mixed storage settlement.');
+     return;
+    }
     stage='Authenticated gRPC place operations';
     const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
     const apiState=JSON.parse(execFileSync('docker',['inspect',owner+'_api'],{encoding:'utf8',timeout:15000}))[0];

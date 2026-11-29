@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-29: GraphQL billing run 46286395879 passed all owned resource cleanup flags. Archive 15319838399 verified in RAM: 4103 bytes, SHA256 85a1360e476c5b0ba35ac9a3bd023c9038905ac7814a5fb8597f2e50233d56ec.
+
 - 2026-11-29: Isolated MCP run 46275212349 removed owned WEB6/WEB4/Overpass/Mongo containers, network and database volumes. Archive 15315569139 was hash-verified in RAM.
 
 - 2026-11-29: Places transport run 46271731509 passed all five combined cleanup flags, with normal WEB4 exit. Archive 15314158485 verified in RAM: 3911 bytes, SHA256 a75a3c160334f99d233f589911acd9c693ec37c0ae39874d8be96f2558ad4c4b. Standalone probe temporary files were removed.

@@ -812,7 +812,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 provider.GetServices<Services.Cql.CqlPublicReadCatalogue>()));
             services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<Services.Cql.CqlHostedSources>());
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,storageUsagePolicy);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,
+                    context => GraphQL.GraphQlPlacesUsageAdmission.SelectUsagePolicy(context, storageUsagePolicy(context)));
             if (subscriptionUsageEnabled)
             {
                 Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Subscription.SubscriptionUsageExpiryWorker>(services, Configuration);
@@ -1081,8 +1082,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
             {
+                app.UseMiddleware<GraphQL.GraphQlPlacesUsageAdmission>();
                 app.UseMiddleware<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.Web4UsageLedgerMiddleware>();
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app,
+                    GraphQL.GraphQlPlacesUsageAdmission.RequiresPreparedStorage);
             }
 
             app.UseEndpoints(endpoints =>
