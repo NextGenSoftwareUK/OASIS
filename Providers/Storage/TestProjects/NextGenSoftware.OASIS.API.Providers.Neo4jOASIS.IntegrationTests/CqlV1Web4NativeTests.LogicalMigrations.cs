@@ -12,6 +12,8 @@ public sealed partial class CqlV1Web4NativeTests
     {public int Score {get;set;} public string Caption {get;set;}=""; public string Legacy {get;set;}="";}
     public sealed class MigrationAfter:Holon
     {public long Score {get;set;} public string Caption {get;set;}=""; public string Added {get;set;}="";}
+    public sealed class MigrationAssociationProfile:Holon
+    {public Guid TargetId {get;set;}}
     private static CosmicModel MigrationBeforeModel()
     {
         var builder=new CosmicModelBuilder();var entity=builder.Entity<MigrationBefore>();
@@ -45,6 +47,15 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(plan.Fingerprint,new CosmicModelMigrationPlan(before.Result,after.Result,
             new Dictionary<string,object>{{"Added","explicit-default"}}).Fingerprint);
         Assert.IsTrue(MigrationBeforeModel().CaptureMigrationSnapshot<Holon>("native-migration","unsupported-contract").IsError);
+        var composed=new CosmicModelBuilder();var linked=composed.Entity<MigrationAssociationProfile>();
+        linked.Property(r=>r.TargetId).HasMetadataKey("migration.target");
+        linked.HasPolymorphicReference(r=>r.TargetId,"migration.target.kind")
+            .HasTarget<MigrationAssociationProfile>("self");
+        var composedModel=composed.Build();Assert.IsFalse(composedModel.IsError,composedModel.Message+composedModel.Exception);
+        Assert.AreEqual(1,composedModel.Result.EntityTypes.Count,"The control must bypass the simple entity-count refusal.");
+        var unsupported=composedModel.Result.CaptureMigrationSnapshot<MigrationAssociationProfile>("native-migration","linked");
+        Assert.IsTrue(unsupported.IsError);Assert.AreEqual("COSMIC_MIGRATION_MODEL_UNSUPPORTED",unsupported.ErrorCode);
+        Assert.IsFalse(unsupported.IsSaved);Assert.IsFalse(unsupported.HasAnyHolonsChanged);
     }
     [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
     public Task NativeLogicalModelMigrationsPreserveDataAcrossReversibleChanges(string providerName)
