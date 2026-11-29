@@ -172,3 +172,6 @@ CI 46255003248 passed the concrete admission failure point and reached the immut
 
 ### 2026-11-29 — MongoDB compile corrections
 Compile run 46255538821 reported three MongoDB errors. The private owner now uses the provider reconciliation exception, the public strict input token capture, and the driver find options for the server timeout. The exact successor will compile actual WEB4 and run the corrected SQLite fixture together. MongoDB enrollment stays off. Native M21 0/3.
+
+### 2026-11-29 — Neo4j concrete read owners
+The feature source carries immutable Neo4j endpoints into pooled and held read transactions and binds the catalogue-proved source for entity, projection, grouped and scalar queries. The compiler and runtime changes require actual WEB4 compile verification. Neo4j native capability and storage SPI are still off, and legacy, write, graph and replica owner coverage remains open. M21 native 0/3, main parity 153/168, extensions 4/13.

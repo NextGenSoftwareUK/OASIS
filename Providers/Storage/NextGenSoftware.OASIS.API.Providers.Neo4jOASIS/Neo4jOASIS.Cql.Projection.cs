@@ -95,7 +95,7 @@ public partial class Neo4jOASIS : ICosmicQueryEntityProjectionStorageProvider,IC
             translator.Parameters.Add("projectionLimit", fetch); translator.Parameters.Add("projectionOffset", source.Offset);
             translator.Parameters.Add("projectionBytes", maximumPayloadBytes);
             cancellationToken.ThrowIfCancellationRequested();
-            if (entityProjection==null && setProjection==null && fetch == 0 && !translator.HasRelationship && !compiled.RequiresSourceValidation) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
+            if (!CqlCapabilities.SupportsConcreteTypePartitions && entityProjection==null && setProjection==null && fetch == 0 && !translator.HasRelationship && !compiled.RequiresSourceValidation) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
             if (!IsQuerySourceActivated || _driver == null) return ProjectionCqlFailure("CQL_PROVIDER_INACTIVE", "Neo4j provider is not activated.");
 
             // Invalid ownership/traversal branches remain outside the page and
@@ -123,10 +123,18 @@ public partial class Neo4jOASIS : ICosmicQueryEntityProjectionStorageProvider,IC
                     projection:plan.Query.Columns,maximumProjectionBytes:maximumPayloadBytes);
             using var budget = readBudget = new NeoCqlReadBudget(maximumPayloadBytes, cancellationToken);
             budget.Check();
-            async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            async Task<OASISResult<IReadOnlyList<CosmicProjectionRow>>> ReadWithinOwner(IAsyncTransaction readTransaction, Uri endpoint)
             {
                 budget.Check();
-                var cursor = await readTransaction.RunAsync(query, translator.Parameters).ConfigureAwait(false);
+                var boundQuery = query;
+                var boundParameters = translator.Parameters;
+                if (CqlCapabilities.SupportsConcreteTypePartitions)
+                {
+                    var concrete = await CaptureConcreteReadOwnerAsync(readTransaction, endpoint,
+                        ConcreteRequirements(source, setProjection?.Source), budget.Check, budget.Token).ConfigureAwait(false);
+                    boundQuery = concrete.Bind(boundQuery, boundParameters);
+                }
+                var cursor = await readTransaction.RunAsync(boundQuery, boundParameters).ConfigureAwait(false);
                 var rows = new List<CosmicProjectionRow>();
                 var nativeRows=selectedContinuation==null?null:new List<object>();
                 var entityOptions=entityProjection?.Source.Options??(setProjection==null?null:
@@ -164,13 +172,13 @@ public partial class Neo4jOASIS : ICosmicQueryEntityProjectionStorageProvider,IC
             if(held!=null)
             {
                 if(!ReferenceEquals(_driver,held.Driver))return ProjectionCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
-                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+                return await ReadWithinOwner(held.Transaction, held.StorageEndpoint).ConfigureAwait(false);
             }
             await using var readOwner = await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session = readOwner.Driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            var result=await ReadWithinOwner(transaction, readOwner.Endpoint).ConfigureAwait(false);
             await transaction.CommitAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch (Exception cause) when (cancellationToken.IsCancellationRequested)

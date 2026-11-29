@@ -73,16 +73,18 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 if (_cqlReadTransports == null)
                 {
                     var factory = _cqlReadDriverFactory;
+                    Uri endpoint = null;
                     if (factory == null)
                     {
                         // Freeze connection identity for this activation. Each
                         // read owner has one connection, reused by later leases.
                         var uri = ConnectionUri(Host);
+                        endpoint = uri;
                         var auth = AuthTokens.Basic(Username, Password);
                         factory = () => GraphDatabase.Driver(uri, auth,
                             config => config.WithMaxConnectionPoolSize(1));
                     }
-                    _cqlReadTransports = new NeoCqlReadTransportPool(factory);
+                    _cqlReadTransports = new NeoCqlReadTransportPool(factory, endpoint: endpoint);
                 }
                 pool = _cqlReadTransports;
             }
