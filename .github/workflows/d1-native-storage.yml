@@ -1,0 +1,100 @@
+name: Cloudflare D1 official development server native storage
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      lifecycle_only:
+        required: false
+        type: boolean
+        default: false
+      core_only:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired source and read sibling pins
+        id: pins
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$(git rev-parse HEAD)"
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+      - name: Run shipping Cloudflare D1 provider through the real 52-check suite
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner d1-native-ci -Operation {
+            if ('${{ inputs.lifecycle_only }}' -eq 'true') {
+              python3 -B Scripts/TestHosts/run_d1_native.py --lifecycle-only
+            } elseif ('${{ inputs.core_only }}' -eq 'true') {
+              python3 -B Scripts/TestHosts/run_d1_native.py --core-only
+            } else {
+              python3 -B Scripts/TestHosts/run_d1_native.py
+            }
+            if ($LASTEXITCODE) { throw 'Real Cloudflare D1 native storage failed.' }
+          }
+      - name: Clean exact owned native runtime and build outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner d1-native-cleanup-ci -Operation {
+            python3 -B Scripts/TestHosts/run_d1_native.py --cleanup
+            if ($LASTEXITCODE) { throw 'Owned D1 native cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d1-native-storage
+          path: d1-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded compact receipt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$GITHUB_WORKSPACE/d1-native-receipt"
+          test "$(realpath -m "$target")" = "$(realpath "$GITHUB_WORKSPACE")/d1-native-receipt"
+          test ! -L "$target"
+          if test -d "$target"; then rm -r -- "$target"; fi
+          test ! -e "$target"

@@ -1,5 +1,10 @@
 # OASIS progress report: 26 November 2026
 
+## Current checkpoint —29November2026: D1 native133/163
+
+Native core-storage baseline133/163storage/specialized project rows;238tracked projects/75non-storage, registry133/133. Explicit D1 local Explorer factory passes52checks+2fresh-provider keys on unmodified first-party Miniflare/workerd in final coupled46241178097, SDK independent native records0/all cleanup true. Legacy preservation/refusal proof retained46240324621without replay. Hosted API/authentication/legacy migration/current-runtime/other-interface/global gates remain open. Peer Development5013a54e/Core7be9563b is retained; Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. No accepted peer/other-provider backend replay. OPORTAL23/23selected journeys/45source surfaces remains partial; five inactive worktrees removed after integration/preservation, no new local runtime/build/download/env/results. No owner action added. [Provider status](../HyperDrive-Providers/CURRENT_STATUS.md).
+
+
 ## Current checkpoint —29November2026: Netlify runtime132/163
 
 Native core-storage baseline132/163storage/specialized rows;238tracked projects/75non-storage, registry132/132. Explicit public Netlify uncached runtime factory passes52checks+2provider-key modes on unmodified official11.1.12server in CI46238679086, independent native files0/all cleanup. Original API-prefix failure and managed/global/other-interface gates remain separate. Prior accepted suites were not rerun. Map/alias source SDK labels corrected without native credit; OPORTAL remains23/23selected journeys/45source surfaces and full end-to-end acceptance open. Five inactive worktrees removed after integration/preservation; no new local runtime/build/download/env/results. Existing owner actions retained, none added. [Provider current status](../HyperDrive-Providers/CURRENT_STATUS.md).

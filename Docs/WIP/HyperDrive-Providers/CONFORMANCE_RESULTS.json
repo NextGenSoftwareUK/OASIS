@@ -1613,6 +1613,18 @@
       "blockers": [
         "Explicit public FromRuntime on unmodified official @netlify/blobs11.1.12 filesystem-backed BlobsServer: CI46238679086 passes26sync+26async plus2provider-key modes; native data/metadata files0 and all owned cleanup true. Original API constructor/prefix-listing qualification remains blocked in the development server (46213236778). Managed global consistency/durability/IAM/current runtime/other interfaces remain separate."
       ]
+    },
+    {
+      "provider": "CloudflareD1OASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cloudflared1oasis-native-2026-11-29.json",
+      "sha256": "8917f16a26a0f698ceaa32a2852656c660300faa5d04614c2dfa7aa1d84824bf",
+      "blockers": [
+        "Public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd: final coupled CI46241178097 passes26sync+26async and2fresh-provider key modes with independent native records0/public SDK disposal/all owned cleanup true. Unchanged populated-legacy refusal/preservation case retained from46240324621. Hosted API/authentication/global durability, populated legacy migration, other interfaces and current-runtime admission remain separate."
+      ]
     }
   ],
   "providerBlockers": {

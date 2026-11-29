@@ -1,51 +1,15 @@
-# NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
+# CloudflareD1OASIS
 
-Cloudflare D1 OASIS Provider — serverless SQLite at the edge via Cloudflare D1 REST API. No SDK required — uses System.Net.Http. https://oasisomniverse.one
+Uses the shared OASIS record, graph, index, serialization, import/export and version policy over real parameterized D1 SQL.
 
-## Installation
+The existing public constructor accepts accountId, databaseId and apiToken and uses the Cloudflare hosted query API. Obtain credentials from the deployment secret store. HTTP requests and responses are disposed, and final provider disposal closes its owned client.
 
-```sh
-dotnet add package NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
-```
+FromLocalExplorer(explorerApi, databaseId) explicitly selects Cloudflare's first-party local D1 Explorer raw API. Supply the loopback API root advertised by that specific installed Explorer, ending in /api/. The pinned SDK uses /cdn-cgi/explorer/api/; newer tool versions may advertise another explicit root. It does not rewrite hosted requests or fall back after a failure. The response format is selected by this factory, not guessed from a failed parse. The same SQL/record policy is used for both transports.
 
-[NuGet versions](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS) · [Source project](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.csproj)
+Canonical records use oasis_records_v2(record_key TEXT PRIMARY KEY,record_value TEXT NOT NULL). Prefix selection uses escaped SQLite GLOB and the primary-key index rather than interpolated SQL or unscoped client-side filtering. Parameters carry all keys and values.
 
-Choose a published version compatible with the other OASIS packages in your application. This guide describes current source; older packages may not contain the same functionality.
+Activation checks the former oasis_avatars/oasis_avatar_details/oasis_holons tables. Populated legacy tables cause CLOUDFLARE_D1_LEGACY_MIGRATION_REQUIRED before the canonical catalogue is created; their data is preserved. A reviewed explicit migration is required before deploying this record policy over populated legacy stores. It does not silently conceal existing records or fabricate converted values.
 
-## Frameworks and dependencies
+Native core-storage-v2 passes26sync+26async plus2fresh-provider key modes against unmodified Miniflare4.20260730.0/workerd and its official Explorer API in CI46241178097, with independent native count0 and all owned cleanup. The unchanged populated-legacy refusal/preservation proof is retained from46240324621. This is a local native baseline, not hosted acceptance. Managed API/authentication/durability, legacy migration, other interfaces and global HyperDrive admission remain separate gates.
 
-Declared target frameworks: `net10.0`.
-
-Direct external package references:
-
-- `NextGenSoftware.OASIS.API.Core`
-
-Project references and conditional dependency versions are recorded in the source project. NuGet restore resolves packaged dependencies; do not mix arbitrary DLLs from different release graphs.
-
-## Integration and configuration
-
-Use this package for the responsibility described above, alongside its owning OASIS runtime/provider integration. Inspect the source project's public APIs and owning component documentation for construction and configuration; this package installation command does not start an API server, authenticate an avatar or provision an external service.
-
-Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
-
-## Errors and security
-
-For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.
-
-## Platform requirements
-
-Target-framework compatibility is not proof that every native dependency or external service works on every operating system. Check the selected version's platform assets and native/service requirements before deployment. Unity/mobile integrations require their supported platform layer and packaging workflow; a managed NuGet archive alone does not establish Android/iOS, IL2CPP or two-device convergence acceptance.
-
-## Troubleshooting
-
-- Restore/assembly mismatch: pin a coherent set of package versions and inspect the dependency graph.
-- Configuration or authentication error: inspect the owning component's result diagnostics and service requirements without exposing secrets.
-- Native loading failure: verify OS/architecture and required native artifacts rather than suppressing the error.
-- Missing functionality in an older version: compare the immutable released source and release notes, not only the moving Development branch.
-
-## Releases and further documentation
-
-[Verified release matrix](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/OASIS_RELEASE_STATUS.md) · [Documentation audit](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/RELEASE_DOCUMENTATION_AUDIT.md)
-
-Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
-
+[Cloudflare local D1](https://developers.cloudflare.com/workers/testing/miniflare/storage/d1/). [Official Explorer API](https://developers.cloudflare.com/workers/local-development/local-explorer/). [Scoped progress](../../../Docs/WIP/HyperDrive-Providers/CLOUDFLARE_D1_NATIVE_2026-11-29.md).

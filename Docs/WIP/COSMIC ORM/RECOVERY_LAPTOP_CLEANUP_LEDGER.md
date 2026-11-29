@@ -11773,3 +11773,6 @@ Retain GptM26JobsIntegrate.py, GptM26ResumableJobsPatch.json, GptM26HeldIdentity
 
 ### Resumable job canonical integer correction — 29 November 2026 UTC
 Retain GptM26JobIntegerCodecFixPatch.json, its source generator, GptM26JobIntegerCodecFixIntegrate.py and GPT_M26_JOB_INTEGER_CODEC_FIX_STAGE_2026-11-29.json while qualification/reconciliation is active. Source-only producer owns only GptM26JobIntegerCodecFixCore/Root.index and matching Spool directories; exact temporary paths are removed in finally. No local build, runtime, environment, database, test results, downloaded archive or image created; no deletion/reclaimed space claimed. Existing native cleanup remains recorded separately.
+
+### Qualified D1 peer integration — 29 November 2026 UTC
+Retain GptD1PeerMerge.py and GPT_CQL_D1_PEER_STAGE_2026-11-29.json through combined qualification/publication. Own alternate source index/spool removed after preparation. Pre-peer image46243750158 belongs to6f5bd0c7, not this combined source; retain remote output until combined qualification. No local download/archive/build/environment/database, source cleanup, or new reclaim.

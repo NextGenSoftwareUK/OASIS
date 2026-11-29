@@ -1,24 +1,19 @@
 {
   "schemaVersion": 1,
   "date": "2026-11-29",
-  "source": "3a2326a5d51ccad1e024bc9db55c8de627daeaa7",
-  "core": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
-  "scope": "Source/evidence reconciliation only; no provider/native/global backend calls.",
+  "source": "e35c30fc878723f969589c1c13d58828ffa7cc99",
+  "core": "7be9563b33cad547d7b60b6e9d146208c8b624b4",
+  "scope": "Current source/evidence reconciliation with individually bound native receipts; no new backend calls are made by this snapshot.",
   "progress": {
     "trackedProjects": 238,
     "nonStorageFamilyRows": 75,
     "storageSpecializedFamilyRows": 163,
-    "nativeAcceptedProjectRows": 129,
-    "nativeRegistryRows": 129,
-    "remainingFamilyRows": 34
+    "nativeAcceptedProjectRows": 133,
+    "nativeRegistryRows": 133,
+    "remainingFamilyRows": 30
   },
   "countPolicy": "Preserves historical family denominator. Nonstore/obsolete/covered rows below are not unimplemented storage backends and are not native passes. Compatibility rows do not create new canonical provider identities.",
   "rows": [
-    {
-      "provider": "CloudflareD1OASIS",
-      "classification": "native-backend-and-record-contract-unverified",
-      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
-    },
     {
       "provider": "OracleObjectStorageOASIS",
       "classification": "native-backend-and-record-contract-unverified",
@@ -100,24 +95,9 @@
       "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
     },
     {
-      "provider": "LanceDBOASIS",
-      "classification": "native-backend-and-record-contract-unverified",
-      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
-    },
-    {
       "provider": "MotherDuckOASIS",
       "classification": "managed-backend-unverified",
       "next": "Local DuckDB52/52 and10configuration controls remain separate. Must use actual MotherDuck extension/catalog/token, never relabel local DuckDB."
-    },
-    {
-      "provider": "NetlifyBlobsOASIS",
-      "classification": "native-backend-and-record-contract-unverified",
-      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
-    },
-    {
-      "provider": "NileOASIS",
-      "classification": "first-party-native-protocol-blocked",
-      "next": "Real official engine/Npgsql9.0.3 fails ParseComplete/RowDescriptionMessage before suite in46204722388/46205454787. Existing hosted action separate; agent-owned protocol investigation, no backend rerun without changed hypothesis."
     },
     {
       "provider": "RedshiftOASIS",
@@ -197,5 +177,63 @@
     "localBuildRun": false,
     "localDownloadCreated": false,
     "backendCalls": 0
-  }
+  },
+  "previousSnapshot": {
+    "source": "3a2326a5d51ccad1e024bc9db55c8de627daeaa7",
+    "core": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
+    "progress": {
+      "trackedProjects": 238,
+      "nonStorageFamilyRows": 75,
+      "storageSpecializedFamilyRows": 163,
+      "nativeAcceptedProjectRows": 129,
+      "nativeRegistryRows": 129,
+      "remainingFamilyRows": 34
+    }
+  },
+  "acceptedSincePreviousSnapshot": [
+    {
+      "provider": "CloudflareD1OASIS",
+      "previousClassification": {
+        "provider": "CloudflareD1OASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cloudflared1oasis-native-2026-11-29.json",
+      "run": 46241178097,
+      "scope": "Official local Explorer native52+2fresh keys/SDK count0/cleanup; hosted API/legacy migration gates separate."
+    },
+    {
+      "provider": "LanceDBOASIS",
+      "previousClassification": {
+        "provider": "LanceDBOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/lancedboasis-native-2026-11-29.json",
+      "run": 46230679032,
+      "scope": "Official embedded SDK native52; focused derived/ownership46231538878; managed cloud/legacy migration remain separate."
+    },
+    {
+      "provider": "NetlifyBlobsOASIS",
+      "previousClassification": {
+        "provider": "NetlifyBlobsOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/netlifyblobsoasis-runtime-native-2026-11-29.json",
+      "run": 46238679086,
+      "scope": "Official explicit uncached runtime native52+2keys/independent files0/cleanup; original API prefix/managed gates separate."
+    },
+    {
+      "provider": "NileOASIS",
+      "previousClassification": {
+        "provider": "NileOASIS",
+        "classification": "first-party-native-protocol-blocked",
+        "next": "Real official engine/Npgsql9.0.3 fails ParseComplete/RowDescriptionMessage before suite in46204722388/46205454787. Existing hosted action separate; agent-owned protocol investigation, no backend rerun without changed hypothesis."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nileoasis-native-2026-11-29.json",
+      "run": 46234560520,
+      "scope": "Official testingcontainer native52+2Nile-key modes/independent raw tables0/cleanup; managed gates separate."
+    }
+  ]
 }
