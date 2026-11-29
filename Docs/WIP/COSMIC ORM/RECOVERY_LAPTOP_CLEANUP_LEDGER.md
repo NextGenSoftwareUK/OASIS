@@ -11833,3 +11833,7 @@ CI 46260345217 qualified explicit catalogue registration, committed readback and
 
 ### 2026-11-29: MongoDB native catalogue accepted
 CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.
+
+### 29 November — Combined development, Ask and computed projection verification
+
+Native CI 46286951497 and 46291079623 reported exact teardown of owned fixtures on MongoDB, SQLite and Neo4j. Image and package verification inspected GitHub evidence in memory. The Ask fixture 46288434004 used no database or live WEB6 call. Alternate indexes and snapshot spools were removed by their owners. Local builds, database installs, artifact archive downloads, shared Atlas/PIPER access and replay activity were all zero.

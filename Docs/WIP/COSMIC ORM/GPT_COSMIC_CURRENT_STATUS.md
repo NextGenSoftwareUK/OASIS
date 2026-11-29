@@ -208,3 +208,9 @@ Development e02e47f1/Core 1afcccf0 includes the M04 XML type defaults, Q57 store
 The Ask public-example scope guard passed six shipping-WEB4 compiler cases in [CI 46288434004](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46288434004) on 594d291d/Core 1afcccf0. The first run stopped at fixture compilation because it used xUnit attributes in an MSTest project. The corrected run built WEB4. Image 46289349160 passed and package inspection is pending. No real WEB6 request was made.
 
 The general Q55 SQL CASE and COALESCE candidate f361f902/Core 8f57af5d is on the task branch. Existing backend parser controls passed in memory (47) and isolated shipping WEB4 plus native provider qualification is running in [CI 46290196898](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46290196898). Main parity remains 153/168 and extensions 4/13.
+
+### 2026-11-29 — Q55 SQL computed columns
+
+The corrected WEB4 compiler and its native execution passed on MongoDB, SQLite and Neo4j in [CI 46291079623](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46291079623) at 87c47e37/Core 8f57af5d. The isolated fixtures verified branch order, path-valued results, typed nested COALESCE, caller isolation and exact cleanup. The initial run 46290196898 stopped at a missing predicate parameter. The exact WEB4 image is running in [CI 46291777781](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46291777781).
+
+The Ask scope fix also passed immutable package inspection [CI 46290570517](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46290570517) on 594d291d. Development and authenticated WEB6 acceptance remain pending. The ILIKE candidate first stopped on a SQLite comparison local-name conflict in CI 46291855704. The corrected 0f809fc3/Core de257b80 is in native qualification [CI 46292739348](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46292739348). Main parity 153/168 and extensions 4/13.
