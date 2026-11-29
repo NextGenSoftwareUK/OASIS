@@ -26,6 +26,8 @@ The server resolves the place and uses its arrival/departure boundaries:50metres
 
 `GET /api/places/presence` returns active visits. `GET /api/places/visits?offset=0&limit=50` returns `items`, `total` and optional `nextOffset`; absent/null continuation ends the page. Visit records include `id`, `placeId`, `name`, `category`, coordinates, `visitedUtc`, `karma`, `firstVisit` and `oApp`. The current avatar sees their visits across apps. Avatar karma audit/transaction descriptions retain the reported app label.
 
+When a deployment meters physical storage for `POST /api/places/observe`, configure explicit provider tariffs for `LoadAvatarDetail` and `SaveAvatarDetail` alongside the ledger operations. The avatar audit refresh uses both operations. The isolated test catalogue uses zero-cost rows solely for its disposable fixture.
+
 The WEB4 JavaScript client already forwards the observation object as JSON:
 
 ```javascript
