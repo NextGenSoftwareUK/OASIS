@@ -69,3 +69,12 @@ await chat.SendAsync(friendAvatarId, "Meet at the shrine");
 ## Verification status
 
 Verified here: backend against a real SQLite store (idempotency, receipts, sync paging, groups, events), the real Edge runtime with its SQLite outbox over a simulated radio and real TCP sockets (chunking, multi-hop relay, signature and avatar checks, duplicate suppression, exactly-once delivery), the npm engine (33 tests) and all six UI libraries (type-checked, rendered against a stubbed server). Not verified here: physical BLE/Wi-Fi Direct radios, Unity compilation, live deployment.
+
+## Portal integrations
+
+- **OPORTAL** (`OPORTAL-JS`, branch `dev`): the Messages popup mounts `createMessagingView`; `openMessagingModal(recipientId)` opens a direct thread.
+- **STARNET** (`STARNET`, branch `work/starnet-messaging`, not yet on `main`): `/messaging` mounts the same view.
+- Both install `@oasisomniverse/web4-api` from a pinned git commit until 2.1.0 is on npm.
+
+View options added for portals: `resolveRecipient(input)` turns a typed username or email into an avatar id (throw to
+show a message), `recipientPlaceholder` labels the box, and `view.refresh()` re-renders after names are learnt.
