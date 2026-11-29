@@ -21,7 +21,7 @@ Thirteen existing product-native successes from CI45535697095 are now hash-bound
 
 ## Next work and release boundaries
 
-- Nile official first-party database image, actual constructor: CI46204722388failed before suite receipt with all owned cleanup verified. Diagnostic46205454787pending; no Nile acceptance or plain-PostgreSQL substitute. Existing hosted-account gate remains separate.
+- Nile official first-party database image, actual constructor: CI46204722388and diagnostic46205454787failed before suite receipt with all owned cleanup verified; Npgsql9.0.3 receives ParseComplete while expecting RowDescriptionMessage. No Nile acceptance or plain-PostgreSQL substitute. Existing hosted-account gate remains separate.
 - Eligible providers must complete their scoped acceptance before global HyperDrive automatic failover, replication and load-balancing gates. These global gates remain open.
 - OPORTAL paid subscriptions, admitted AI, remote map/tiles/Unity/device, published ONODE lifecycle/peers and per-screen remaining actions/hosted acceptance remain open. Latest portal dev735b4e16 and docs-main5082401e correct stale provider notes; no newer peer product source was found.
 - HoloOASIS.Desktop remains obsolete. Aura is a constructor compatibility entry with canonical Neo4j identity, not a separately admitted provider.

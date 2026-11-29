@@ -4,7 +4,7 @@
   "source": {
     "portalDev": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
     "portalDocsMain": "1cb2ad01d7ec1a987deeaf9e2497c8a8d1c88b2d",
-    "corePinned": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
+    "corePinned": "b85c6c9cb5e1db5628516ca2e780f424c6aacd6d",
     "runningCurrentDeploymentsVerified": false,
     "portalStaticAssetsVerified": {
       "url": "https://dev.oportal.oasisomniverse.one/portal.html",
@@ -124,6 +124,14 @@
       "source": "06d09a8db363ab5fefb51f0087e5c992b7dc5e97",
       "run": 46203812436,
       "nativeRows": 0,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "nileNative": {
+      "done": 0,
+      "total": 52,
+      "status": "blocked-first-party-native-engine-client-protocol",
+      "run": 46205454787,
       "cleanupVerified": true,
       "hostedAccepted": false
     }
@@ -766,7 +774,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-29T00:13:44.417Z",
+  "asOfUtc": "2026-11-29T00:22:02.423Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
