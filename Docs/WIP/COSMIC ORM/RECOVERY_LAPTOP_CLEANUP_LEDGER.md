@@ -11688,3 +11688,6 @@ Artifact15288172066(14097bytes/18entries) fully inspected in RAM and released; c
 
 ### 2026-11-29 — storage pressure observation
 Free disk observed12.91GiB; this task still started0localbuild/runtime/database/env/worktree installs and has0ownedtemporaryindex bytes. Process inventory showednoGit/dotnet/MSBuild workers; no ownedbuildserver tostop. Pre-existing Gitinternal tmp_pack_Igenlp is1179648bytes dated25Nov, retained because it isnotowned buildoutput; do notdeleteGitinternals orotheragents/source/credentials/userdata. Smallsourcehandoffs andcompactreceipts retained; no space-reclaimed claim.
+
+### 2026-11-29 — scoped qualification recovery
+A documentation-read toolcell timedout after Core portabilitymerge97160d92 wascommitted/pushed; Rootsource hadnotchanged andownedindexwasabsent. RecoveredGit/auth fromexistingprivatecache, no installation/login/env. Qualification72672adb copiesonlychangedtextdocs, preservesallsource/binarydocs/peerledgers; originalM28sourcea9ef retained, then3schemaSDKfiles/Core971 restoredinaf4231c1 aftergatedispatch. No source/worktree/reset/deletion. Allnewbuilds/images/DBs remainCIowned; no localoutputs toremove. Lastfree12.91GiB/no reclaimclaim.
