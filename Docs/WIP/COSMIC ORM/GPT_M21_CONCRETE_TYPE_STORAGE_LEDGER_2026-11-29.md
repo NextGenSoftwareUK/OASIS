@@ -68,3 +68,6 @@ Replicated Neo4j writes now serialize the held concrete source capture alongside
 
 ### 2026-11-29 — Neo4j bound concrete replica write owner
 The feature branch shares the existing Neo4j concrete transaction owner for bound replica deliveries. It verifies the target catalogue and binds physical writes to the actual receiver; receipt replay rolls back admission touches. Baseline initialization and historical recovery integration remain open. Compile and native verification are pending. M21 native remains 1/3.
+
+### 2026-11-29 — Neo4j concrete historical receipt source
+Concrete receipt verification now binds the original transport to the actual target catalogue inside the existing read-only transaction. The provider continues to require explicit read-committed consistency and never reads current business payloads to verify a historical receipt. WEB4 and native verification are pending. Native M21 remains 1/3.
