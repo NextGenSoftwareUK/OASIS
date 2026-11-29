@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 - Places development composition qualified
+
+Places is qualified on the COSMIC M21 Development composition be8206fa2a. The parent retains fc3fe43345 and pairs Core 4f2fcd877e and WEB6 a942e945a8 with the deployment manifest. Exact WEB4 image build 46275795357 and isolated runtime 46276930844 passed. Signed-in GraphQL and gRPC, anonymous rejection and REST readback succeeded with real Overpass and owned Mongo. Archive 15315969450 verified in RAM (3925 bytes, SHA256 1821e066d132dc9bcd948756faed900334a4f8c2bb19673af02822261e5b3aab). All five cleanup flags passed. The focused tariff matrix passed 3/3 in 46275674385. Prior isolated WEB6 MCP 46275212349 passed all four settled operations. GraphQL POST catalogue metering, public catalogue, Unity/device, and hosted rollout verification remain open. OPORTAL remains 26/26 selected journeys across 45 inventoried surfaces. Native provider matrix remains 133/163.
+
+
 ## 2026-11-29: Exact SQLite temporal metadata
 
 The SQLite metadata codec rollout exposed decimal narrowing in a conditional write receipt, caught by native Q30. SQLite now uses Core's exact metadata reader for standalone payloads and keeps the restricted type binder. [Native temporal retest](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260399647) passed 3/3 across MongoDB, SQLite and Neo4j. [SQLite restart regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260474274) passed 1/1, including exact decimal, exact integer and nested metadata. Both used owned fixtures; no shared Atlas access or DNA changes.
