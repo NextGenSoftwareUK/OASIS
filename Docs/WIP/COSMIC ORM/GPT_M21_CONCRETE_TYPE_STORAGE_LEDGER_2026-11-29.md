@@ -95,3 +95,6 @@ CI 46260338786 verified explicit registration, real native collections and catal
 
 ### 2026-11-29 — Neo4j ordinary routed saves
 Ordinary Neo4j graph writes now preserve the route and discriminator from locked physical before-images, archive the full record, check the prior revision and relocate the acknowledged payload before commit. Runtime verification is pending. The earlier point and receipt source compiled in run 46260616374 at 3591ff3c1 with artifact 15310425653 checked in memory. Native M21 remains 1/3.
+
+### 2026-11-29 — MongoDB native lifecycle accepted
+[Isolated CI 46263408700](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46263408700) passed at root 8008b21084 and Core f3e5e3aded. Artifact 15311477117 was verified in memory. The fixture verified physical payload and locator separation, base queries, caller visibility, full archived payloads, hard deletion, detached ordinary saves and atomic refusal of discriminator changes. Four batches acknowledged five row mutations, and owned database cleanup passed. Native M21 is 2/3 with SQLite and MongoDB accepted. Neo4j lifecycle, wider replication lifecycle evidence and Development rollout remain open.
