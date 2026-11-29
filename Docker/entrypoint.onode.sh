@@ -21,6 +21,9 @@ if [ "${OASIS_SANDBOX_IPFS:-false}" = true ] || [ "${OASIS_SANDBOX_SOLID:-false}
     [ "${OASIS_SANDBOX_GUN:-false}" = true ] || [ "${OASIS_SANDBOX_WAKU:-false}" = true ] || \
     [ "${OASIS_SANDBOX_DUCKDB:-false}" = true ] || [ "${OASIS_SANDBOX_NATS:-false}" = true ] || \
     [ "${OASIS_SANDBOX_DAPR:-false}" = true ] || [ "${OASIS_SANDBOX_OPENVINO:-false}" = true ]; then
+    if [ ! -x /usr/local/bin/ipfs ]; then
+        echo "OASIS_SANDBOX_* is enabled but this image was built with OASIS_SANDBOX_RUNTIMES=false" >&2; exit 1
+    fi
     exec node /app/host-sandbox-ipfs.cjs
 fi
 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll
