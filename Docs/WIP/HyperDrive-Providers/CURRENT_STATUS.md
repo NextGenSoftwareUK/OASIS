@@ -2,7 +2,7 @@
 
 ## 2026-11-29 — disk cleanup and old worktree preservation
 
-Removed8,954verified ignored compiler files (approximately2.79GiB) from OASIS2-dead. One already-integrated docs-hosting checkout is removed;91protected files/1,788,969bytes preserved and verified outside it. Drive33.38GiBfree at latest readback; concurrent cleanup is not credited. Existing99comment-only source deletions (45root/31ONODE/23STAR) are verified against current shipping parents; paired compiler qualification pending before integration/removing that checkout. Remaining Miden/tracker/WEB4memory unique work is preserved for review. No local build/runtime/download, shared Atlas/535/543or DNA setting change. Native129/163, registry129/129and OPORTAL23/23selected journeys remain unchanged. [Audit](OLD_WORKTREE_COMMENT_CLEANUP_2026-11-29.json).
+Removed8,954verified ignored compiler files (approximately2.79GiB) from OASIS2-dead. One already-integrated docs-hosting checkout is removed;91protected files/1,788,969bytes preserved and verified outside it. Drive33.38GiBfree at latest readback; concurrent cleanup is not credited. Existing99comment-only source deletions (45root/31ONODE/23STAR) are verified against current shipping parents; paired compiler qualification passed in CI46217706417 before integration/removing that checkout. Remaining Miden/tracker/WEB4memory unique work is preserved for review. No local build/runtime/download, shared Atlas/535/543or DNA setting change. Native129/163, registry129/129and OPORTAL23/23selected journeys remain unchanged. [Audit](OLD_WORKTREE_COMMENT_CLEANUP_2026-11-29.json).
 
 ## 2026-11-29 — remaining34rows audited without backend replays
 

@@ -517,7 +517,7 @@
     "onode": "7611a1b5b86a6e13ab034388e57edbae99d5a151",
     "star": "c894de07e3a371e0933da671f87dfcb71dd14d63"
   },
-  "verificationScope": "Source proof complete; current paired shipping compiler qualification pending. No accepted native provider/browser suite replay, backend call, local build/download or monetary transaction.",
+  "verificationScope": "99/99 source-comment checks and current paired shipping compiler accepted; no accepted native/backend suite replay.",
   "cleanup": {
     "ignoredCompilerFilesRemoved": 8954,
     "approxGiB": 2.79,
@@ -532,7 +532,15 @@
     "allPreservedFileSizesVerified": true,
     "gitRemovalTimedOut": true,
     "freeGiBObserved": 33.38,
-    "otherCleanupNotCredited": true
+    "otherCleanupNotCredited": true,
+    "temporaryCleanup": {
+      "removed": [
+        "C:/Users/David/AppData/Local/Temp/gpt-hyperdrive-docs-worktree-plan-20261129.json",
+        "C:/Users/David/AppData/Local/Temp/hyperdrive-cleanup-1795918781827.fi"
+      ],
+      "blocked": [],
+      "privateReceipt": "C:/Source/.cleanup-preserved-worktrees/2026-11-29/docs-hosting-9f52eb/cleanup-receipt.json"
+    }
   },
   "remainingWorktrees": [
     "C:/Source/OASIS2-dead",
@@ -541,5 +549,25 @@
     "C:/Source/OASIS2/.claude/worktrees/web4-memory-654103"
   ],
   "providerBaseline": "129/163 historical scoped native project rows; registry129/129 unchanged.",
-  "protected": "Source/configuration and tracked evidence preserved. Shared Atlas and deliveries535/543 untouched. No DNA setting changes; only paired dependency pins."
+  "protected": "Source/configuration and tracked evidence preserved. Shared Atlas and deliveries535/543 untouched. No DNA setting changes; only paired dependency pins.",
+  "compiler": {
+    "run": 46217706417,
+    "job": 141205433659,
+    "source": "e751cf80f1ae4ae72553bd1086658e9bc15f2b94",
+    "conclusion": "success",
+    "artifact": {
+      "id": 15292273634,
+      "bytes": 399,
+      "digest": "sha256:be458668c4635d19162c712519056fe62e52ebf9917d7ff1dfa4d5a20c0acbd9"
+    },
+    "checks": [
+      "Original seven-Dockerfile/manifest/gitlink validator passed",
+      "Original sync_railway_dependency_manifest.py --check-ref passed",
+      "Shipping STAR API and current provider dependency graph compiled",
+      "Owned ignored build outputs and caches cleanup step passed"
+    ],
+    "backendCalls": 0,
+    "nativeTestsReplayed": 0,
+    "scope": "Compiler/source acceptance only; no new native provider, hosted or global routing certification."
+  }
 }
