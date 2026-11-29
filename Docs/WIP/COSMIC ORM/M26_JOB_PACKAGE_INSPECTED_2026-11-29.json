@@ -1,0 +1,14 @@
+{
+  "source": "8713571de0214f5c042c9baf913a06bbca3b5c3a",
+  "core": "23f32816daf5a25e53fe83ac65f127e05b157384",
+  "run": 46249574426,
+  "artifact": 15305392013,
+  "bytes": 773,
+  "sha256": "2bd1988a93a75cccd57f84b6b56c293ef292037c9fe4516be0c371cbe7249e29",
+  "imageDigest": "sha256:5f0ce85a02ec957ef3009512a098d36a48efa49ea90b74e08e0191807dd6db7a",
+  "inspectedInMemory": true,
+  "archiveRetainedLocally": false,
+  "apiStartupQualified": false,
+  "liveDeployment": false,
+  "inspectedEntryCount": 2
+}

@@ -11792,3 +11792,14 @@ Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and contr
 
 ### M21 private concrete-type source — 29 November 2026 UTC
 Retain compact GptM21 source patches, this integration helper and stage pointer while implementation is active. Owned alternate indexes/spools are removed after source-object preparation. No local build/test output, runtime, database, environment, download or artifact ZIP is created. Native0/3; no source/worktree cleanup performed.
+
+## Qualified resumable job evidence retention — 29 November 2026 UTC
+Retain compact jobs3/retained8/portable/package inspected proofs and GptJobsAcceptanceDocs.py through publication/reconciliation. Archives were inspected only in RAM; no local ZIP/build/runtime/environment/database/image/results created. This source-only producer removes only its exact owned alternate index/spool in finally. No deletion or reclaimed disk space claimed; user/source/credentials/unrelated data untouched.
+
+
+### 2026-11-29 — retained disk paths and final cleanup recheck
+
+C: free space rechecked at 30.66 GiB. `C:/pagefile.sys` is an active Windows-managed 15.78 GiB paging file and is preserved. Active OASIS2/OASIS2-hyperdrive worktrees and unpublished M21 source remain required. Shared NuGet cache, other sessions’ Temp/claude artifacts and Visual Studio staging payloads remain preserved because their ownership/use is not established. The bounded cache-size scanner timed out and was stopped; it did not remove files. Individual retained paths/reasons are recorded in `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json`. No local build or environment was created during this follow-up.
+
+### 2026-11-29 — private compile evidence retained
+Two compact CI receipts were inspected in RAM; no local ZIP, build, test database, runtime or environment was created. Object-level document merges create no large conflict-input copies. C: last measured30.64GiB; active source and retained-path reasons remain recorded.
