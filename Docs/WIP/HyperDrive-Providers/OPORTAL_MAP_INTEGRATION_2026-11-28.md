@@ -2,7 +2,7 @@
 
 ## 2026-11-29 - isolated Places transport qualification
 
-Run 46271731509 (job 141373939434) passed on WEB4 3b57f769911b16414acd3de695e7c5dbfa9947f7, image sha256:2a0a44def5b6cff86b565dafb9746d4101dd650eec6af19bb5fa0180e9139f50, verifier 44ef1bab8edf2ccc6fe84d326535e42bdfc33e14. Signed-in GraphQL and generated gRPC found a real Overpass venue and rejected anonymous lookups. GraphQL recorded the first visit (100 Karma), gRPC recorded departure and return (50 Karma), and REST independently read both persisted visit IDs. GraphQL schema 46270636527 and MCP compile 46267521638 passed separately.
+Run 46271731509 (job 141373939434) passed on WEB4 3b57f769911b16414acd3de695e7c5dbfa9947f7, image sha256:2a0a44def5b6cff86b565dafb9746d4101dd650eec6af19bb5fa0180e9139f50, verifier 44ef1bab8edf2ccc6fe84d326535e42bdfc33e14. Signed-in GraphQL and generated gRPC found a real Overpass venue and rejected anonymous lookups. GraphQL recorded the first visit (100 Karma), gRPC recorded departure and return (50 Karma), and REST independently read both persisted visit IDs. GraphQL schema 46270636527 and MCP compile 46267521638 passed separately. MCP Places definition run 46272377988 passed 4/4 using the actual SDK schema generator at WEB6 a942e945a89fb4a120e1c71f190695cf8abb0d22. All four tools are self-scoped and accept no client-selected avatar ID.
 
 GraphQL catalogue lookup passed over GET. POST lookup under storage-measured admission remains open after NO_EXECUTION_OUTCOME_CONFLICT in 46269882288. MCP runtime, public catalogue, Unity/device and Development integration remain open.
 

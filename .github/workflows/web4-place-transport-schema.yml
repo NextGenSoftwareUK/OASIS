@@ -2,6 +2,10 @@ name: WEB4 place transport schema
 on:
   push:
     branches: [work/gpt-overpass-catalogue-engine]
+    paths:
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
   workflow_dispatch:
     inputs:
       mcp_places:
