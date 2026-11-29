@@ -532,6 +532,21 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='startup-timing'){
+   const dashboardReady=performance.now(), auth=await authentication;
+   assert.equal(auth.status,200);
+   const assets=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>
+    entry.initiatorType==='script'&&new URL(entry.name).origin===location.origin).length);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_TIMINGS:'+JSON.stringify({
+    documentReadyMs:Math.round(domReady-navigationStart),
+    submitToAuthResponseMs:Math.round(auth.at-submitted),
+    authResponseToDashboardMs:Math.round(dashboardReady-auth.at),
+    sameOriginScriptRequests:assets
+   }));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: bounded isolated startup phase timing recorded.');
+   return;
+  }
   if(popupGroup==='subscription-mcp'){
    stage='MCP tab uses the current isolated avatar session';
    await page.locator('#dash-card-plan').click();
@@ -656,13 +671,33 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
    return;
   }
+  const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+  const domReady=performance.now();
   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
   await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(account.password);
-  await page.locator('#login-submit').click();
+  const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
+   new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
+  const submitted=performance.now();
+  await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='startup-timing'){
+   const dashboardReady=performance.now(), auth=await authentication;
+   assert.equal(auth.status,200);
+   const assets=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>
+    entry.initiatorType==='script'&&new URL(entry.name).origin===location.origin).length);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_TIMINGS:'+JSON.stringify({
+    documentReadyMs:Math.round(domReady-navigationStart),
+    submitToAuthResponseMs:Math.round(auth.at-submitted),
+    authResponseToDashboardMs:Math.round(dashboardReady-auth.at),
+    sameOriginScriptRequests:assets
+   }));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: bounded isolated startup phase timing recorded.');
+   return;
+  }
   if(popupGroup==='subscription-mcp'){
    stage='MCP tab uses the current isolated avatar session';
    await page.locator('#dash-card-plan').click();
