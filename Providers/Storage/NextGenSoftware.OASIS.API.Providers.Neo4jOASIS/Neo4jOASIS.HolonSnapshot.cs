@@ -294,7 +294,7 @@ public partial class Neo4jOASIS
                             if(conditional.Plan is CommittedHolonReplicaPlan replica)
                                 await WriteCommittedReplicaHeadsAsync(transaction,replica,acknowledged.Values).ConfigureAwait(false);
                             if(conditional.Plan is ConditionalHolonPlan {ReplicationEnrollment:not null} enrolled)
-                                await WritePrimaryHolonObligationsAsync(transaction,enrolled,conditional.Actor,acknowledgedRoots).ConfigureAwait(false);
+                                await WritePrimaryHolonObligationsAsync(transaction,enrolled,conditional.Actor,acknowledgedRoots,conditional.ConcreteMutation?.Capture).ConfigureAwait(false);
                             await WriteConditionalReceiptAsync(transaction,conditional,acknowledgedRoots).ConfigureAwait(false);
                             conditional.Cancellation.ThrowIfCancellationRequested();
                         }

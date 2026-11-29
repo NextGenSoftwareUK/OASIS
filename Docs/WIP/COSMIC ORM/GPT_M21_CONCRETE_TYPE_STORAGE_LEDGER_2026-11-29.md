@@ -62,3 +62,6 @@ MongoDB requires local read concern for explicit collection creation inside a tr
 
 ### 2026-11-29: MongoDB catalogue source compile accepted
 WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.
+
+### 2026-11-29 — Neo4j source outbox capture
+Replicated Neo4j writes now serialize the held concrete source capture alongside the acknowledged graph and enrolled routes in the existing atomic outbox transaction. No queue is replayed. The combined earlier WEB4 build 46258826142 passed at a92655391 with artifact 15309232622 verified in memory. The new outbox path requires native verification. M21 native remains 1/3.
