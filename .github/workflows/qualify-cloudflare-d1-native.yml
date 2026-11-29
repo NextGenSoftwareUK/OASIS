@@ -20,5 +20,6 @@ jobs:
     with:
       source: ${{ github.sha }}
       lifecycle_only: false
-      core_only: true
+      core_only: false
+      deletion_only: true
     secrets: inherit
