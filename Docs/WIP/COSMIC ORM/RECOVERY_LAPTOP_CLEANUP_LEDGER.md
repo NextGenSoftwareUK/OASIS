@@ -11691,3 +11691,6 @@ Free disk observed12.91GiB; this task still started0localbuild/runtime/database/
 
 ### 2026-11-29 — scoped qualification recovery
 A documentation-read toolcell timedout after Core portabilitymerge97160d92 wascommitted/pushed; Rootsource hadnotchanged andownedindexwasabsent. RecoveredGit/auth fromexistingprivatecache, no installation/login/env. Qualification72672adb copiesonlychangedtextdocs, preservesallsource/binarydocs/peerledgers; originalM28sourcea9ef retained, then3schemaSDKfiles/Core971 restoredinaf4231c1 aftergatedispatch. No source/worktree/reset/deletion. Allnewbuilds/images/DBs remainCIowned; no localoutputs toremove. Lastfree12.91GiB/no reclaimclaim.
+
+### 29 November — combined evidence and scaffold fixture
+Inspected two native artifact ZIPs and image logs in memory only; no retained downloads or local builds, databases, runtimes, environments or worktrees. Small source handoff JSON retained under LocalState/COSMIC pending typed-import/scaffold integration. Disposable alternate index removed by finally. Pre-push correctly rejected one mismatched Core manifest; corrected OASIS_API_CORE_COMMIT and verified synchronization before successful push. No data or credential files removed.
