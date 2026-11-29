@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NativeRepository = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories.HolonRepository;
@@ -12,8 +13,15 @@ using NativeRepository = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Reposi
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public partial class MongoDBOASIS
+public partial class MongoDBOASIS : ICosmicConcreteTypeStorageProvider
 {
+    Task<OASISResult<CosmicConcreteTypeCatalog>> ICosmicConcreteTypeStorageProvider.ReadConcreteTypeCatalogAsync(CancellationToken token)
+        => ReadConcreteTypeCatalogAsync(token);
+
+    Task<OASISResult<CosmicConcreteTypeRegistration>> ICosmicConcreteTypeStorageProvider.RegisterConcreteTypeManifestAsync(
+        CosmicConcreteTypeManifest manifest, CancellationToken token)
+        => RegisterConcreteTypeManifestAsync(manifest, token);
+
     internal async Task<OASISResult<CosmicConcreteTypeCatalog>> ReadConcreteTypeCatalogAsync(CancellationToken token = default)
     {
         try
