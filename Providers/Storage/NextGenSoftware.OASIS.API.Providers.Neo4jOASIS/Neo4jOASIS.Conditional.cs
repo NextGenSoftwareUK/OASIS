@@ -77,9 +77,7 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (request?.Write.ConcreteTypes != null || request != null
-                && request.Operation != ConditionalHolonOperation.Save
-                && request.Roots.Any(root => root.MetaData?.ContainsKey(CosmicConcreteTypeRoute.MetadataKey) == true))
+            if (IsConcreteConditionalRequest(request))
                 return await ExecuteConcreteConditionalAsync(request, enrollment, propertyWrite,
                     expectedSource ?? enrollment?.SourceStorageIdentity, cancellationToken).ConfigureAwait(false);
             var plan=propertyWrite!=null ? ConditionalHolonPlan.CreatePropertyWrite(propertyWrite,Core.Enums.ProviderType.Neo4jOASIS)

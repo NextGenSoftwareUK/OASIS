@@ -77,6 +77,21 @@ public partial class Neo4jOASIS
         return new NeoConcreteMutation(transaction, observed.Storage, actual);
     }
 
+    private static bool IsConcreteConditionalRequest(ConditionalHolonWriteRequest request)
+        => request?.Write.ConcreteTypes != null || request != null
+           && request.Operation != ConditionalHolonOperation.Save
+           && request.Roots.Any(root => root.MetaData?.ContainsKey(CosmicConcreteTypeRoute.MetadataKey) == true);
+
+    private static ConditionalHolonWriteRequest BindConditionalRequestCapture(ConditionalHolonWriteRequest request,
+        CosmicConcreteTypeWriteCapture capture)
+    {
+        if (ReferenceEquals(request.Write.ConcreteTypes, capture)) return request;
+        var write = new ConditionalHolonWrite(request.Write.OperationId, request.Write.ActorId,
+            request.Write.Authority, request.Write.Conditions, request.Write.ReplicationEnrollment, capture);
+        return new ConditionalHolonWriteRequest(write, request.Operation, request.Roots, request.SaveChildren,
+            request.Recursive, request.MaxChildDepth, request.SubmittedRelationships);
+    }
+
     private static async Task<NeoAtomicHolonWrite> PrepareConcreteConditionalWriteAsync(
         IAsyncTransaction transaction, Uri endpoint, ConditionalHolonWriteRequest request, HolonReplicationEnrollment enrollment,
         ConditionalHolonPropertyWriteRequest propertyWrite, CosmicStorageIdentity expected, CancellationToken token)
@@ -84,7 +99,7 @@ public partial class Neo4jOASIS
         var requested = request.Write.ConcreteTypes;
         if (propertyWrite != null && !ReferenceEquals(propertyWrite.WriteRequest, request))
             throw new ArgumentException("Property selections belong to another write.", nameof(propertyWrite));
-        var owner = await CaptureConcreteReadOwnerAsync(transaction, endpoint, requested?.Catalog.Manifests ?? Array.Empty<CosmicConcreteTypeManifest>(),
+        var owner = await CaptureConcreteReadOwnerAsync(transaction, endpoint, (IEnumerable<CosmicConcreteTypeManifest>)requested?.Catalog.Manifests ?? Array.Empty<CosmicConcreteTypeManifest>(),
             token.ThrowIfCancellationRequested, token).ConfigureAwait(false);
         if (requested == null)
         {
@@ -106,10 +121,7 @@ public partial class Neo4jOASIS
                     throw new InvalidDataException("The committed delete receipt has an invalid concrete selection.", parsed.Exception);
                 requested = parsed.Result;
             }
-            var write = new ConditionalHolonWrite(request.Write.OperationId, request.Write.ActorId,
-                request.Write.Authority, request.Write.Conditions, request.Write.ReplicationEnrollment, requested);
-            request = new ConditionalHolonWriteRequest(write, request.Operation, request.Roots, request.SaveChildren,
-                request.Recursive, request.MaxChildDepth, request.SubmittedRelationships);
+            request = BindConditionalRequestCapture(request, requested);
         }
         var mutation = BindConcreteMutation(transaction, owner, requested);
         var authority = Core.Enums.ProviderType.Neo4jOASIS;
