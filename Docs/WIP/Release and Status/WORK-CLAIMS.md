@@ -371,3 +371,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 - CLAIMED 2026-11-29 by CQL sandbox session (local_b7903255): 18 failing MongoDBOASIS unit tests (MongoMetadataIntentTests, MongoConditionalAdmissionTests) after the captured-read change.
 
 - DONE 2026-11-29 (CQL sandbox session): Mongo CQL 8000 regression (8d287301) and the 18 MongoDBOASIS unit test failures (cb6f4a6d6b7). gpt-cosmic: read sites are free again; keep unenrolled reads free of snapshot/catalogue capture.
+| COSMIC Q55 TypedExpression capture regression (Core 7be9563) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | Core Development emergency fix | 2026-11-29 | IN PROGRESS |
