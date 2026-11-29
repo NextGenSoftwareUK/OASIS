@@ -44,7 +44,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-redisoasis-current.json",
-      "sha256": "8d0ba64d3580855e1b1795bb04517114631460d6734ae5e57b68a2e528b4e3da",
+      "sha256": "07d69aa16da25708c61fce22a9c8e74b1f0e445a70674182d3c7aa8163ccf0e9",
       "blockers": []
     },
     {
@@ -54,7 +54,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-oracledboasis-current.json",
-      "sha256": "82ccdc458e33f210cf6b2c36b10dec89b125342fba12fc6822624a8f13c47c84",
+      "sha256": "9bfbe2491b965232bc5e2e9a63e37260e1acbc34c036bad4455a8d5ec7fb95ad",
       "blockers": []
     },
     {
@@ -64,7 +64,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-valkeyoasis-current.json",
-      "sha256": "797522ac338635f66e84d1671aa5acdaf224e725af05b1e3c1d218e752e7aa5e",
+      "sha256": "0bbb0eff3b1186e7df896d11e81ae5dfb00a45d3edc1553cd83c01b32e0f8c53",
       "blockers": []
     },
     {
@@ -74,7 +74,7 @@
       "passed": 4,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-solanaoasis-current.json",
-      "sha256": "015d2309179702b49090a99e2de2140396c51883f47c5a02c865b4d71ebd6783",
+      "sha256": "a47a89fb691a778a1a15a783f75207fa927d6978b2719131a9494c5946b5c9f3",
       "blockers": [
         "async: avatar-id: System.InvalidOperationException",
         "sync: avatar-id: System.InvalidOperationException"
@@ -87,7 +87,7 @@
       "passed": 0,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-cosmosblockchainoasis-current.json",
-      "sha256": "3e861f694560ef04b44d84ccef6077927954645198966fe93e9bc4bfa6cc6b3a",
+      "sha256": "d8f1bd176bf28cba3b8bebd05619dc03decfb84db795754ed4c2ec3085281b50",
       "blockers": [
         "async: configuration: System.InvalidOperationException",
         "sync: configuration: System.InvalidOperationException"
@@ -100,7 +100,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-mongodboasis-current.json",
-      "sha256": "4b46fadab4539c7034b6afc2bc18ead18b335f1bea70c0078a631326adde1fab",
+      "sha256": "e6267e1b6112aec1c596825bfa850f4d1be64d7defb9c1902875b9824018146c",
       "blockers": []
     },
     {
@@ -110,7 +110,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-azurecosmosdboasis-current.json",
-      "sha256": "0f07255be037cc31324085046d4363ef5b25c9da6ed24c70099d100d70844c45",
+      "sha256": "f7a3c2c1103d65f789fa62f3306bc1825296b1691e8051c2d59434917d16bba2",
       "blockers": []
     },
     {
@@ -120,7 +120,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-googlecloudoasis-current.json",
-      "sha256": "a342d0ed9fb94193ca95de88b3222e62db037aaac4ae833b9fa8bbde6d03a7e0",
+      "sha256": "e5ba67221c99bd05a65d49db643b7f0edf662f260d91213009f138064474e939",
       "blockers": []
     },
     {
@@ -130,7 +130,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-neo4joasis-current.json",
-      "sha256": "35c91c8a78f48bd84639ac4a1f1793d5daa849280d8d34c9ef9370fb8f13db89",
+      "sha256": "c8a0713937a59fa789314d18efb853c27acb0073584d24df070964b0b4a8d7e7",
       "blockers": []
     },
     {
@@ -140,7 +140,7 @@
       "passed": 52,
       "total": 52,
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-postgresqloasis-current.json",
-      "sha256": "3e6afdc4bf364acb414c7d68b2c1082e56661587a120bce283d1dfd84550f168",
+      "sha256": "b7a4b092b62c65c9fb98f49326382d611f7b2c9ce66ddf92814b0446455ffe59",
       "blockers": []
     },
     {
@@ -1638,19 +1638,19 @@
       "Official TimescaleDB 2.31.0 passed 52/52 in [run 43061942830](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43061942830) through the shipping Npgsql provider. Both databases loaded the native extension. Native SQL verified exact owned tombstone cleanup and empty current tables. Hosted storage acceptance remains open."
     ],
     "GoogleMapsOASIS": [
-      "Source-reviewed legacy map facade contains 46 literal success returns without a native client; real map adapter/read-only capability probe required, not a storage-suite candidate"
+      "Current source constructs Google Routes v2, Places v1 and Geocoding HTTP clients. Real hosted credential/API enablement and capability acceptance remain open; no storage-suite credit."
     ],
     "HEREMapsOASIS": [
-      "Source-reviewed legacy map facade contains 46 literal success returns without a native client; real map adapter/read-only capability probe required, not a storage-suite candidate"
+      "Current source constructs HERE Routing v8 and Geocoding/Search v1 HTTP clients. Hosted credential and capability acceptance remain open; no storage-suite credit."
     ],
     "MapLibreOASIS": [
-      "Source-reviewed legacy map facade contains 46 literal success returns without a native client; real map adapter/read-only capability probe required, not a storage-suite candidate"
+      "Current source composes real configurable OSRM routing and Nominatim place-search clients plus MapLibre scene output. Source presence does not establish renderer, public-service or hosted capability acceptance."
     ],
     "NianticLightshipOASIS": [
-      "Source-reviewed legacy map facade contains 46 literal success returns without a native client; real map adapter/read-only capability probe required, not a storage-suite candidate"
+      "Current adapter explicitly reports unavailable operations. No fabricated success returns or real generic map-service capability acceptance; preserve unavailable status."
     ],
     "WRLD3DOASIS": [
-      "Source-reviewed legacy map facade contains 47 literal success returns without a native client; real map adapter/read-only capability probe required, not a storage-suite candidate"
+      "Current adapter explicitly reports unavailable operations. No fabricated success returns or real map-service capability acceptance; preserve unavailable status."
     ],
     "AWSOASIS": [
       "Relocated retained DynamoDB Local3.3.2: canonical52/52, factory27, five tables empty before/after; stopped compaction43,008B. Hosted AWS IAM/region acceptance, complete interfaces and global routing remain open."
