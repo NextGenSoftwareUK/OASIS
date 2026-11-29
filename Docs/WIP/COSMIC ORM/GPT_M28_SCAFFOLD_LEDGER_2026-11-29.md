@@ -16,3 +16,6 @@ Generated CreateImportMapping now supplies a frozen host-only scalar contract. T
 
 ### Populated generated-model native journey
 Added one managed contract/atomicity/serialization control and three native typed import journeys. Existing shared importer saves two private source rows via authorized HolonManager, generated POCO native queries return filtered/ordered values, fresh reimport retains both stable IDs and stored contract decode, foreign actor sees none, source fingerprints remain unchanged. Actual acknowledged saves counted; private Holon IDs removed by existing fixture cleanup. New cohort3managed6native pending; no fullM28 credit or raw-source binding claim.
+
+### Initial qualification compile correction
+Read-only46212722319 and automatic46212721812 failed CS0136 in test-only local `names` shadowing; no native acceptance credited. Renamed alias dictionary and its regeneration reference. Superseded own queued/running cohorts46213278496,46213280215,46213556124 cancelled; first-party cleanup remains checked separately. Current focused3managed6native+actualWEB4 cohort46213597373 on2161ff40/Cored6766da3. Original counts152/168 unchanged.
