@@ -11770,3 +11770,6 @@ Retain compact inspected native19, focused guard3, portable and package proof JS
 
 ### Resumable migration job batch — 29 November 2026 UTC
 Retain GptM26JobsIntegrate.py, GptM26ResumableJobsPatch.json, GptM26HeldIdentityPatch.py/GptM26HeldStorageIdentityPatch.json, GptM26ResumableJobsFixturePatch.json with its source .cs/runner, GptM26MigrationJobBatchPatch.json and GPT_M26_MIGRATION_JOB_BATCH_STAGE_2026-11-29.json while active. Owned alternate indexes/spools are removed after object preparation. No local build/runtime/database/environment or artifact ZIP created; unrelated configuration, data and source retained. Native11 acceptance is pending.
+
+### Resumable job canonical integer correction — 29 November 2026 UTC
+Retain GptM26JobIntegerCodecFixPatch.json, its source generator, GptM26JobIntegerCodecFixIntegrate.py and GPT_M26_JOB_INTEGER_CODEC_FIX_STAGE_2026-11-29.json while qualification/reconciliation is active. Source-only producer owns only GptM26JobIntegerCodecFixCore/Root.index and matching Spool directories; exact temporary paths are removed in finally. No local build, runtime, environment, database, test results, downloaded archive or image created; no deletion/reclaimed space claimed. Existing native cleanup remains recorded separately.
