@@ -27,3 +27,12 @@ Remaining16main rows:M04,M21,M25,M26,M27,M28,M30,Q55,Q57,Q58,Q59,O04,O05,O06,O09
 ## Backend and cleanup rules
 
 SQL/AI engines staybackend-only at POST /api/data/query-cql/sql and /ask. Web4Site cql-text.js/cql-ask.js untouched. No Atlas/PIPER/535/543, staging/production or new Davidactions. Allbuilds/nativeDB/image tests inCI;0newlocalbuild/runtime/db/env/worktree/install. Artifactbuffers released, compactreceipts/sourcehandoffs retained. Lastfree12.91GiB;0ownedtemporaryindexbytes/no ownedbuildworkers or blockeddisposableoutput, no reclaimclaim.
+
+## Portable Core integration — 29November2026
+Peer Development3a2326a5/Core15ee147f advanced verified HoloUnity portability after the standalone O02image. Preserveit: combined lock-only source72672adb/Core5f4b27a6 in held46211814249, XML/TPT/M17 46211817242 and image46211820208. These requalify changed Core splitbatch/publication portability paths, not newvariants. EarlierO02image/package930 remains accepted but cannot alone qualify the newerpeergraph. Schemafeature restoredaf4231c1/Core97160d92; its native0/3 source excludedfrom lockscope. Allsource preserved inGit; no newbranch/worktree or historyreset.
+
+### Current combined graph verification — 29 November UTC
+Source72672adb/Core5f4b27a6 preserves peer Development3a2326a5 and portable Holo Unity fixes while excluding unverified M28. Held/write-lock46211814249 and M17/TPT/XML46211817242 both passed: 7 managed controls and 30 native tests; 36 retained entries inspected, actual WEB4 and private fixture cleanup verified. Image46211820208 passed; exact five-assembly cql-api package46212804306 pending. Main152/168, extensions4/13. M28 read-only compilation cohort46212722319 running on a3d06669/Core971; typed import bridge d6766da3 paired aec08a28 remains unqualified and excluded from release. Backend SQL/AI endpoints remain the sole engines; browser engine copies untouched. Shared Atlas/PIPER calls0.
+
+### Selected verified O02 Development batch
+All four current-graph gates passed on72672adb/Core5f: held46211814249, mapping46211817242, image46211820208 and immutable cql-api package46212804306. 38 retained entries independently inspected. Exact package digest459e7deb7ed68bbae737813707724f646657311dd14ea1d0b0d162f1998d2545, five runtime assemblies, source hashes and dependency graph verified; package owned container absent, zero writes. Main152/168. Candidate excludes all M28 runtime/schema/scaffold changes. Loaded hosted behavior is not inferred from package evidence.

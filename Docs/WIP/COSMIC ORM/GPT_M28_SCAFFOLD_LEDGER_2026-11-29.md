@@ -7,3 +7,9 @@ Core5ae341e6 introduces immutable native schema evidence and optional actual-pro
 Generatedmodel targets OASISHolon envelopes. Existingimport misses cosmic_poco_contract, and ordinarycontext hasno rawtable/collection/label binding. DirectNativeQueryBinding=false; fullM28 notcreditedfrom descriptors/text alone. Actual generatedsourcecompile/native3use andexplicitimportcontractbridge inprogress, directsourcebinding remainsopen.
 
 No localbuild/runtime/env/database/worktree/install or Atlas/PIPER operations; CIonlyqualification. Retain LocalState/COSMIC/GptM28DatabaseFirstScaffoldPatch.json and GptM28NativeSchemaPatch.json as compactsourcehandoffs untilintegration/recoveryupdated. ThisfeatureCore5ae is excludedfromselectedDevaf8/Coredd87 andnextO02image930/Core26dc.
+
+### Focused executable scaffold cohort
+Added two managed controls and three isolated real-provider journeys: bounded schema discovery, deterministic C# generation, compilation with the already selected SDK, native scalar materialization, generated model construction and explicit unbound native-count proof. Original source rows are fingerprinted and private fixture sources removed. No local builds or databases. CI pending; M28 remains open and global progress 152/168.
+
+### Explicit generated-model import binding
+Generated CreateImportMapping now supplies a frozen host-only scalar contract. The shared authorized import validates provider/source, aliases and normalized domains before mutation and stamps the existing POCO contract before saving. Reserved metadata and cross-contract overwrite are refused; stored SQLite string tags use the canonical decoder. No transport changes or direct raw-source query claim. Native typed import/query/reimport cohort pending; full M28 remains open, 152/168.
