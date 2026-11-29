@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion]
         default: all-xml
 
 permissions:
@@ -99,7 +99,7 @@ jobs:
           elif [ "$CQL_XML_SUITE" = "concrete-partitions-mongo" ] || [ "$CQL_XML_SUITE" = "concrete-partitions-neo" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_concrete_partition_lifecycle.py
             runner_args=("${CQL_XML_SUITE#concrete-partitions-}")
-          elif [ "$CQL_XML_SUITE" = "concrete-replica-neo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-mongo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-neo-mongo" ] || [ "$CQL_XML_SUITE" = "concrete-replica-baseline-neo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-baseline-neo-mongo" ]; then
+          elif [ "$CQL_XML_SUITE" = "concrete-replica-neo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-mongo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-neo-mongo" ] || [ "$CQL_XML_SUITE" = "concrete-replica-baseline-neo-sqlite" ] || [ "$CQL_XML_SUITE" = "concrete-replica-baseline-neo-mongo" ] || [ "$CQL_XML_SUITE" = "concrete-replica-baseline-source-completion" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_concrete_replica_native.py
             runner_args=("${CQL_XML_SUITE#concrete-replica-}")
           elif [ "$CQL_XML_SUITE" = "concrete-catalogue-mongo" ]; then
@@ -152,6 +152,8 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/concrete-replica-native.trx
             OASIS/TestResults/Neo4jCurrent/*-concrete-baseline-native.json
             OASIS/TestResults/Neo4jCurrent/concrete-baseline-native.trx
+            OASIS/TestResults/Neo4jCurrent/concrete-baseline-source-completion.trx
+            OASIS/TestResults/Neo4jCurrent/concrete-baseline-source-completion.json
             OASIS/TestResults/Neo4jCurrent/resumable-migrations-native.trx
             OASIS/TestResults/Neo4jCurrent/*-resumable-migrations-native.json
             OASIS/TestResults/Neo4jCurrent/source-resumable-migrations.json
