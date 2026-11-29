@@ -369,3 +369,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC M30 EDMX model import | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-29T21:13:18+00:00 | IN PROGRESS: EF6 EDMX conceptual/store/model mapping import and deterministic diagnostics for unsupported mapping profiles, starting with an isolated representative model. Full M30 open. |
 
 - CLAIMED 2026-11-29 by CQL sandbox session (local_b7903255): 18 failing MongoDBOASIS unit tests (MongoMetadataIntentTests, MongoConditionalAdmissionTests) after the captured-read change.
+
+- DONE 2026-11-29 (CQL sandbox session): Mongo CQL 8000 regression (8d287301) and the 18 MongoDBOASIS unit test failures (cb6f4a6d6b7). gpt-cosmic: read sites are free again; keep unenrolled reads free of snapshot/catalogue capture.
