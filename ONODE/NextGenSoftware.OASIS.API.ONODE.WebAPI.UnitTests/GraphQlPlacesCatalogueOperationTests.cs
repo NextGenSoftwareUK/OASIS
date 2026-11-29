@@ -6,6 +6,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 public class GraphQlPlacesCatalogueOperationTests
 {
+    [Fact]
+    public void A_request_batch_cannot_select_catalogue_only_accounting()
+    {
+        using var request = new GraphQLRequest(Utf8GraphQLParser.Parse("{ placesNearby { json } }"),
+            null, null, null, null, null, null, true);
+        Assert.True(GraphQlPlacesCatalogueOperation.IsCatalogueOnly(new[] { request }));
+        Assert.False(GraphQlPlacesCatalogueOperation.IsCatalogueOnly(new[] { request, request }));
+        Assert.False(GraphQlPlacesCatalogueOperation.IsCatalogueOnly(System.Array.Empty<GraphQLRequest>()));
+    }
+
     [Theory]
     [InlineData("{ placesNearby { json } }", null, true)]
     [InlineData("query Look { near: placesNearby { json } }", "Look", true)]
