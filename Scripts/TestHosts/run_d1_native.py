@@ -45,9 +45,9 @@ def stop_owned(owned,state):
     if ready.is_file() and port_open(json.loads(ready.read_text())['port']):raise RuntimeError('Owned listener remains.')
     return True
 
-def run(lifecycle_only=False,core_only=False):
+def run(lifecycle_only=False,core_only=False,deletion_only=False):
     global PHASE
-    if lifecycle_only and core_only:raise ValueError('Select one explicit native scope.')
+    if sum((lifecycle_only,core_only,deletion_only))>1:raise ValueError('Select one explicit native scope.')
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Fresh owned fixture required.')
     owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner};(owned/'owner.json').write_text(json.dumps(state))
@@ -96,13 +96,20 @@ def run(lifecycle_only=False,core_only=False):
             return 0
         PHASE='native-tests'
         project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests.csproj'
-        result=cmd(['dotnet','test',str(project),'-c','Release','--filter',('FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else 'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests'),'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+        result=cmd(['dotnet','test',str(project),'-c','Release','--filter',('FullyQualifiedName~D1DeletionCompatibilityTests' if deletion_only else ('FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else 'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests')),'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
             if re.search(r'D1_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line[:1200],flush=True)
         if result.returncode:
             details=[line for line in (result.stdout+'\n'+result.stderr).splitlines() if re.search(r'Error Message|Assert|Exception|D1|JSON|Error:',line)]
             (owned/'test-failure.json').write_text(json.dumps({'isolatedFixture':True,'details':details[-45:]},indent=2))
             return result.returncode
+        if deletion_only:
+            for mode in ('async','sync'):
+                report=json.loads((owned/('deletion-'+mode+'.json')).read_text())
+                for field in ('defaultGuidRetained','defaultKeyRetained','deletedChildExcluded','freshTombstonePersisted','explicitHardPurgeAbsent','preservedOwner','completed'):
+                    if not report.get(field):raise RuntimeError('Incomplete native deletion compatibility: '+field)
+            (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'miniflare','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'scope':'Changed D1 default-soft/explicit-hard deletion and owner/membership/fresh-instance checks only.','deletionModesPassed':2,'nativeCoreSuiteReplayed':False,'hosted':False},indent=2))
+            return 0
         PHASE='native-receipts'
         for mode in ('async','sync'):
             report=json.loads((owned/(mode+'.json')).read_text());identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
@@ -130,7 +137,7 @@ def cleanup():
     try:
         stopped=stop_owned(owned,state) if state.get('pid') else False
     finally:
-        for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json','openapi.json','test-failure.json','lifecycle.json'):
+        for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json','openapi.json','test-failure.json','lifecycle.json','deletion-async.json','deletion-sync.json'):
             p=owned/name
             if p.exists():
                 if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected compact report.')
@@ -149,7 +156,7 @@ def cleanup():
     (output/'cleanup.json').write_text(json.dumps({'ownedOfficialServerStopped':stopped,'ownedFixtureAndCachesAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'localLaptopRuntimeCreated':False},indent=2))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--lifecycle-only',action='store_true');parser.add_argument('--core-only',action='store_true');args=parser.parse_args()
-    try:sys.exit(cleanup() if args.cleanup else run(args.lifecycle_only,args.core_only))
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--lifecycle-only',action='store_true');parser.add_argument('--core-only',action='store_true');parser.add_argument('--deletion-only',action='store_true');args=parser.parse_args()
+    try:sys.exit(cleanup() if args.cleanup else run(args.lifecycle_only,args.core_only,args.deletion_only))
     except Exception as error:
         print('D1_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__,'message':str(error)[:400]}),file=sys.stderr);sys.exit(1)

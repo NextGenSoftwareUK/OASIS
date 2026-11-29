@@ -1,0 +1,7 @@
+# D1 soft-delete compatibility —29November2026
+
+The original shipping D1 DeleteHolon default updates is_deleted and retains data_json. During final compatibility review, the thin shared-policy adapter was found to inherit generic hard deletion. Correct this adapter selection through the existing shared protected lifecycle owner; do not duplicate graph/index/history writes. Default Guid/key sync/async methods now request soft deletion, while an explicit concrete Guid/bool overload allows deliberate permanent purge.
+
+The previous52/52native baseline remains source-bound, not a claim that every compatibility surface is complete. Only the changed deletion flow is qualified next: two real Miniflare/workerd native modes, default Guid/key retained tombstones, owner/name preservation, fresh-instance retained read, deleted child exclusion and explicit hard removal. SDK independent native count0/public disposal/all cleanup are required. The prior52checks and legacy-preservation case are not replayed. The ordinary native fixture is updated to declare soft default and perform exact post-check hard maintenance for future required runs.
+
+No source DNA/deployed configuration/secret, new local environment/build/download/results/worktree, shared Atlas/protected535/543operation or owner action. Same existing task branch and required owned CI producer/cleanup leases. Native133/163is retained as the original accepted source baseline; this compatibility correction is in progress and must be verified before publication.

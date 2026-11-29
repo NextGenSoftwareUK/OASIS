@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — D1 default-delete compatibility correction in progress
+
+Original D1 default soft deletion is restored through the shared lifecycle owner rather than inherited hard deletion. Native baseline133/163 remains source-bound; only changed default Guid/key retention, owner/membership/fresh read and explicit hard purge run next, with SDK raw absence/cleanup. No52suite/legacy-case replay or local output. [Compatibility ledger](D1_SOFT_DELETE_COMPATIBILITY_2026-11-29.md).
+
 ## 2026-11-29 — D1 native accepted; baseline133/163
 
 Actual public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd passes26sync+26async plus2fresh-provider key modes in final coupled CI46241178097/source214e9e94. SDK independent native record count0/public disposal and all owned server/cache/store/build cleanup true. The unchanged legacy-refusal/preservation case is retained from46240324621 without replay. Registry133/133;30storage/specialized rows remain within238tracked projects/non-storage75. Hosted API/authentication/global durability, populated legacy migration, other interfaces/current runtime remain separate.
