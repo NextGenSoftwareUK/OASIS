@@ -18,6 +18,7 @@ public sealed partial class CqlV1Web4NativeTests
         public string OrderNumber { get; set; }
         public int LineNumber { get; set; }
         public string Label { get; set; }
+        public decimal Amount { get; set; }
     }
 
     private const string EdmxCompositeFixture = """
@@ -31,6 +32,7 @@ public sealed partial class CqlV1Web4NativeTests
               <Property Name="order_no" Type="nvarchar" MaxLength="24" Nullable="false"/>
               <Property Name="line_no" Type="int" Nullable="false"/>
               <Property Name="display_label" Type="nvarchar" MaxLength="60" Nullable="false"/>
+              <Property Name="line_amount" Type="decimal" Precision="9" Scale="2" Nullable="false"/>
             </EntityType>
             <EntityContainer Name="OrdersStore">
               <EntitySet Name="StoreOrderLines" EntityType="Self.OrderLine" Schema="dbo" Table="OrderLines"/>
@@ -44,6 +46,7 @@ public sealed partial class CqlV1Web4NativeTests
               <Property Name="OrderNumber" Type="String" MaxLength="32" Nullable="false"/>
               <Property Name="LineNumber" Type="Int32" Nullable="false"/>
               <Property Name="Label" Type="String" MaxLength="80" Nullable="true"/>
+              <Property Name="Amount" Type="Decimal" Precision="8" Scale="4" Nullable="false"/>
             </EntityType>
             <EntityContainer Name="OrdersContext">
               <EntitySet Name="Lines" EntityType="Orders.Line"/>
@@ -57,6 +60,7 @@ public sealed partial class CqlV1Web4NativeTests
                 <EntityTypeMapping TypeName="Orders.Line">
                   <MappingFragment StoreEntitySet="StoreOrderLines">
                     <ScalarProperty Name="Label" ColumnName="display_label"/>
+                    <ScalarProperty Name="Amount" ColumnName="line_amount"/>
                     <ScalarProperty Name="LineNumber" ColumnName="line_no"/>
                     <ScalarProperty Name="OrderNumber" ColumnName="order_no"/>
                   </MappingFragment>
@@ -78,7 +82,7 @@ public sealed partial class CqlV1Web4NativeTests
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);
         CollectionAssert.AreEqual(new[] { "OrderNumber", "LineNumber" }, built.Result.PrimaryKeyProperties.ToArray());
-        CollectionAssert.AreEquivalent(new[] { "OrderNumber", "LineNumber", "Label" }, built.Result.Properties.ToArray());
+        CollectionAssert.AreEquivalent(new[] { "OrderNumber", "LineNumber", "Label", "Amount" }, built.Result.Properties.ToArray());
 
         var wrongType = EdmxCompositeFixture.Replace("Name=\"line_no\" Type=\"int\"", "Name=\"line_no\" Type=\"bit\"");
         Assert.IsTrue(builder.ImportEdmx(wrongType, "Lines").IsError);
@@ -86,6 +90,20 @@ public sealed partial class CqlV1Web4NativeTests
         var unchanged = builder.Build();
         Assert.IsFalse(unchanged.IsError, unchanged.Message + unchanged.Exception);
         CollectionAssert.AreEqual(built.Result.PrimaryKeyProperties.ToArray(), unchanged.Result.PrimaryKeyProperties.ToArray());
+
+        var exported = built.Result.ExportEdmx("Lines", "OrderLines");
+        Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
+        var secondBuilder = new CosmicPocoModelBuilder<EdmxOrderLine>("EdmxOrderLine");
+        var reimported = secondBuilder.ImportEdmx(exported.Result, "Lines");
+        Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
+        var second = secondBuilder.Build();
+        Assert.IsFalse(second.IsError, second.Message + second.Exception);
+        var reexported = second.Result.ExportEdmx("Lines", "OrderLines");
+        Assert.IsFalse(reexported.IsError, reexported.Message + reexported.Exception);
+        Assert.AreEqual(exported.Result, reexported.Result);
+        StringAssert.Contains(exported.Result, "ColumnName=\"display_label\"");
+        StringAssert.Contains(exported.Result, "MaxLength=\"60\"");
+        StringAssert.Contains(exported.Result, "Precision=\"6\" Scale=\"2\"");
     }
 
     [DataTestMethod]
@@ -114,8 +132,15 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);
-        await using var session = CosmicPocoContext<EdmxOrderLine>.Create(manager, adapter, access, built.Result).Result;
-        var item = new EdmxOrderLine { OrderNumber = "edmx-first", LineNumber = 3, Label = "native-value" };
+        var exported = built.Result.ExportEdmx("Lines", "OrderLines");
+        Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
+        var roundTripBuilder = new CosmicPocoModelBuilder<EdmxOrderLine>(built.Result.Contract);
+        var reimported = roundTripBuilder.ImportEdmx(exported.Result, "Lines");
+        Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
+        var roundTrip = roundTripBuilder.Build();
+        Assert.IsFalse(roundTrip.IsError, roundTrip.Message + roundTrip.Exception);
+        await using var session = CosmicPocoContext<EdmxOrderLine>.Create(manager, adapter, access, roundTrip.Result).Result;
+        var item = new EdmxOrderLine { OrderNumber = "edmx-first", LineNumber = 3, Label = "native-value", Amount = 1234.56m };
         var added = session.Add(item);
         Assert.IsFalse(added.IsError, added.Message + added.Exception);
         var identity = session.Identity(item);
@@ -134,6 +159,7 @@ public sealed partial class CqlV1Web4NativeTests
         timings.Add("edmx-read", readWatch.ElapsedMilliseconds);
         Assert.IsFalse(read.IsError, read.Message + read.Exception);
         Assert.AreEqual("native-value", read.Result.Single().Label);
+        Assert.AreEqual(1234.56m, read.Result.Single().Amount);
         return new NativeFixtureJourneyProof(1, 1, new Dictionary<string, bool> { ["edmxScalarCompositeRoundTrip"] = true });
     }
 }
