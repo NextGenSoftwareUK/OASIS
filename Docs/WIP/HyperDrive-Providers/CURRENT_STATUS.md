@@ -1,12 +1,14 @@
 # HyperDrive/provider current status
 
-Implementation/evidence below is recorded from Development. This documentation-only promotion does not advance production source or dependency pins.
+Implementation/evidence is recorded from Development0f0efe37. This docs-only promotion leaves production source and private dependency pins unchanged.
 
-## 2026-11-29 — Nile feature qualification continues; published baseline130/163
+## 2026-11-29 — Nile native accepted; baseline131/163
 
-Featurework/gpt-nile-native retains all unaccepted application changes. Driver diagnostic46232593279passes actual explicit-profile open/parameterized reads; public-constructor probe46233678970passes one real write/native row read and serializable transaction/isolation readback/rollback, all owned cleanup true. Full suite46233119612still fails avatar-save after activation(1/26each). The passing control used Poolingfalse and a different payload shape, so a single controlled-profile diagnostic0e1a70c4now holds the conformance payload constant across explicit pooling/reset choices. No isolation downgrade, same-operation retry,52-case replay or new native credit. [Evidence/feature boundary](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+Actual public constructor on official Nile image83735c90 passes26sync+26async plus2Nile-key modes in CI46234560520/sourceb16869c2. Independent tenant-relation/product identity and all three raw native tables0 verified; owned container/volumes/image-if-new/cache/fixture/build outputs removed. Ordinary suite1218ms sync/2214ms async includes normal storage/key work, not hosted latency. Native registry131/131;32storage/specialized rows remain within238tracked projects/non-storage75. This verified source batch follows the30minute cadence; deployed/running revision is tracked separately, with no hosted/global/full-interface certification.
 
-OPORTAL documentation checkpoints are synchronized on dev4fb5d66e/main8a32e835; runtime assets/accepted23journeys remain unchanged. Latest verified laptop free34.87GiB; only the two active worktrees remain registered. No local runtime/build/env/test output, shared Atlas/535/543/worker/DNA change or new owner action.
+Two real protocol causes are fixed at one connection boundary: unsupported catalogue discovery and pooled-session reset(SQLState0A000). Nile uses builtin type loading and clean fresh sessions; Serializable transactions remain unchanged. All12PostgreSQL acquisitions use one protected factory whose default behavior is unchanged for other providers. No error-driven alternate transport, skipped reset on reused sessions, weaker isolation, DNA/deployed setting/shared Atlas/535/543/worker change or new owner action. Earlier failed and successful diagnostic receipts are retained; accepted other backends were not replayed. [Native receipt](NativeEvidence/nileoasis-native-2026-11-29.json), [diagnostic decisions](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
+Disk cleanup remains5/5removed old worktrees after integration/preservation, latest34.87GiBfree with only2active checkouts; no local runtime/SDK/env/build/database/results created. OPORTAL23/23selected journeys/45source surfaces stays scoped; its dev/main docs and current demo/progress rollups are synchronized. Managed AI/paid/device/public-catalogue/global HyperDrive gates remain open.
 
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
