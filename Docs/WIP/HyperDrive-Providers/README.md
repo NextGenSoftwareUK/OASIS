@@ -20,4 +20,4 @@ Keep CURRENT_STATUS under 100 lines and each current summary under 150. Update s
 
 ## Latest acceptance — 28 November
 
-Native baseline128/163storage/specialized rows within238projects (75non-storage). Hash-bound registry109/128; retained recovery51/70,19missing. Actual Zilliz REST adapter CI46203812436passed52/52and2provider-key modes; managed cloud scope remains separate. OPORTAL23/23selected journeys; global HyperDrive gates and whole-portal acceptance open.
+Native baseline128/163storage/specialized rows within238projects (75non-storage). Hash-bound registry112/128; retained recovery54/70,16missing. Actual Zilliz REST adapter CI46203812436passed52/52and2provider-key modes; managed cloud scope remains separate. OPORTAL23/23selected journeys; global HyperDrive gates and whole-portal acceptance open.

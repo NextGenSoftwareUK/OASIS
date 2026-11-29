@@ -6,8 +6,8 @@ Updated29November2026UTC. Native project-row baselines are scoped historical rec
 |---|---|
 | Tracked provider projects |238/238|
 | Native storage/specialized project rows |128/163|
-| Hash-bound native registry |109/128|
-| Original missing native receipt recovery |51/70|
+| Hash-bound native registry |112/128|
+| Original missing native receipt recovery |54/70|
 | OPORTAL selected new representative journeys |23/23|
 | OPORTAL source surfaces inventoried |45/45|
 
@@ -18,6 +18,10 @@ CI46203812436 on 06d09a8db363ab5fefb51f0087e5c992b7dc5e97 passed26async+26sync, 
 ## 2026-11-29 — retained native registry51/70 reconciled; no reruns
 
 Thirteen existing product-native successes from CI45535697095 are now hash-bound: CouchbaseOASIS, ClickHouseOASIS, PgVectorOASIS, ChromaOASIS, QuestDBOASIS, ArangoDBOASIS, PouchDBOASIS, InfluxDBOASIS, NATSJetStreamOASIS, NostrOASIS, SurrealDBOASIS, ArcadeDBOASIS, CouchDBOASIS. Both original data rows, real shipping constructors, successful per-provider2/2cases and immutable26-per-mode/fixture cleanup assertions verified;12provider trees unchanged, current-source differences are recorded explicitly. Original physical image/cache/build-output/fixture-absence assertions were not present and are not invented. Registry109/128; original missing-native reconciliation51/70,19missing. Baseline128/163 unchanged by recovery; global/hosted/all-interface gates stay open. No accepted backend reruns, local runtime/download/environment/build/database/results, shared Atlas operations,535/543/worker/DNA changes or new David actions.
+
+## 2026-11-29 — delegated native receipts recovered without replay
+
+Original Eclipse46101901966, Telos46101946563andSEEDS46101275004real-native successes are now hash-bound. Actual constructors,26checks per mode and the delegated identity helper prove avatar save/load/update and holon key round trips carry the outer identity and reject inner Solana/EOSIO keys. Antelope independently verifies empty native tables; original fixture-absence/owned-process cleanup and build/cache limitations are explicit. Recovery54/70, registry112/128,16missing; baseline128/163 unchanged. No native reruns, new owner action, laptop runtime/build/download/env/database/result or shared Atlas/535/543/DNA/worker changes.
 
 ## Next work and release boundaries
 

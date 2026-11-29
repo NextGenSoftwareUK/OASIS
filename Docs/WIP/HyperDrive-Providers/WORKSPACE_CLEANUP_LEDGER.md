@@ -3456,3 +3456,7 @@ Thirteen existing product-native successes from CI45535697095 are now hash-bound
 ## 2026-11-29 — Nile official native protocol failure, no acceptance
 
 Both46204722388and diagnostic46205454787fail2/2before a canonical suite receipt. Official digest-pinned Nile engine/psql/built-in tenants readiness passed; shipping Npgsql9.0.3 receives ParseComplete while expecting RowDescriptionMessage during connection setup. Baseline stays128/163; no guessed NoTypeLoading/alternate plain PostgreSQL backend or duplicate client path. Existing hosted action retained; native engine/client compatibility remains agent-owned work. Artifact15287238355(675B,SHA256dea3899f0639e98323f75f71c64c11a2095bef71d3c6ad7a400db8dff3d194bc) retains explicit failure and all5true owned cleanup flags. No local runtime/output or shared Atlas/DNA/worker/protected-delivery change.
+
+## 2026-11-29 — delegated native receipts recovered without replay
+
+Original Eclipse46101901966, Telos46101946563andSEEDS46101275004real-native successes are now hash-bound. Actual constructors,26checks per mode and the delegated identity helper prove avatar save/load/update and holon key round trips carry the outer identity and reject inner Solana/EOSIO keys. Antelope independently verifies empty native tables; original fixture-absence/owned-process cleanup and build/cache limitations are explicit. Recovery54/70, registry112/128,16missing; baseline128/163 unchanged. No native reruns, new owner action, laptop runtime/build/download/env/database/result or shared Atlas/535/543/DNA/worker changes.

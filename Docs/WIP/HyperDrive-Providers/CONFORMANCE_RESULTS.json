@@ -1337,6 +1337,42 @@
       "blockers": [
         "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
       ]
+    },
+    {
+      "provider": "EclipseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/eclipseoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "9ca0847c9e4ac90ce6b08f50109aea639a01eb70595605be3f768fc5dafe024e",
+      "blockers": [
+        "Accepted native CI46101901966 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
+    },
+    {
+      "provider": "TelosOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/telosoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "5c791185c3a1c9f31216a2a5b629ed513a11c066cdb0c7f238e6e4038fbf4847",
+      "blockers": [
+        "Accepted native CI46101946563 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
+    },
+    {
+      "provider": "SEEDSOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/seedsoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "75b10e4a4c84b86b8c52a9004b736b212e266a28e1066e58006c3ba7a1c91d81",
+      "blockers": [
+        "Accepted native CI46101275004 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
     }
   ],
   "providerBlockers": {
