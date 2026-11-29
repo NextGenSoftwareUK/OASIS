@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch]
         default: all-xml
 
 permissions:
@@ -93,6 +93,10 @@ jobs:
         run: |
           if [ "$CQL_XML_SUITE" = "model-batch" ] || [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
+          elif [ "$CQL_XML_SUITE" = "migration-job-batch" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_migration_job_batch_native.py
+          elif [ "$CQL_XML_SUITE" = "resumable-migrations" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_resumable_migrations_native.py
           elif [ "$CQL_XML_SUITE" = "typed-relational-batch" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_typed_relational_batch_native.py
           elif [ "$CQL_XML_SUITE" = "typed-scalar-expressions" ]; then
@@ -124,6 +128,9 @@ jobs:
         with:
           name: cql-xml-version-native
           path: |
+            OASIS/TestResults/Neo4jCurrent/resumable-migrations-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-resumable-migrations-native.json
+            OASIS/TestResults/Neo4jCurrent/source-resumable-migrations.json
             OASIS/TestResults/Neo4jCurrent/typed-scalar-expression-native.trx
             OASIS/TestResults/Neo4jCurrent/*-typed-scalar-expression-native.json
             OASIS/TestResults/Neo4jCurrent/source-typed-scalar-expression.json
