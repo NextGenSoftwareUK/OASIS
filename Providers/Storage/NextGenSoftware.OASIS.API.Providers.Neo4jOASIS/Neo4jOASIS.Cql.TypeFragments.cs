@@ -42,7 +42,7 @@ public partial class Neo4jOASIS
         for(var index=0;index<parts.Length;index++)
         {
             var part=parts[index];
-            if(part.TypeIdentityKey==null||part.Name.Any(value=>!(value>='a'&&value<='z'||value>='0'&&value<='9'||value=='_')))
+            if(part.TypeIdentityKey==null||part.Name.Any(value=>!(value>='a'&&value<='z'||value>='A'&&value<='Z'||value>='0'&&value<='9'||value=='_')))
                 throw new NotSupportedException("A fragment source requires frozen native segment identities.");
             var applies="("+kind+" IN "+translator.Bind(contracts.Where(item=>part.Contract.IsAssignableFrom(item.Type)).Select(item=>item.Value).ToArray())+")";
             var id=translator.TypeFragmentId("h.Id",part.TypeIdentityKey);
@@ -62,7 +62,7 @@ public partial class Neo4jOASIS
                 +"AND ("+fragmentVisible+")),false)";
             guards.Add("(NOT "+applies+" OR "+admitted+")");
             snapshotBytes.Add("CASE WHEN "+applies+" THEN 4*coalesce(size("+node+".SnapshotJson),0) ELSE 0 END");
-            carrier.Add(part.Name+":CASE WHEN "+applies+" THEN "+projection+" ELSE null END");
+            carrier.Add("`"+part.Name+"`:CASE WHEN "+applies+" THEN "+projection+" ELSE null END");
         }
         var integrity=guards.Count==0?"true":string.Join(" AND ",guards);
         // Retain bounded native node/relationship references, not SnapshotJson payloads.
