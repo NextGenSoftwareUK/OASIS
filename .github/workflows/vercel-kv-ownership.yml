@@ -1,6 +1,13 @@
 name: VercelKV client ownership checks
 on:
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
 permissions:
   contents: read
 jobs:
@@ -11,6 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
