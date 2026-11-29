@@ -21,12 +21,15 @@ public sealed class NileNativeCoreStorageConformanceTests
         var port=int.Parse(Environment.GetEnvironmentVariable("OASIS_NILE_CI_PORT")!);Assert.IsTrue(port>0&&port<65536);
         var mode=synchronous?"sync":"async";
         var settings=new NpgsqlConnectionStringBuilder{Host="127.0.0.1",Port=port,Username="00000000-0000-0000-0000-000000000000",Password=password,Database="test",SslMode=SslMode.Disable,Timeout=10,CommandTimeout=15};
-        await using(var empty=new NpgsqlConnection(settings.ConnectionString)){
-            await empty.OpenAsync();await using var count=new NpgsqlCommand("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('oasis_avatars','oasis_avatar_details','oasis_holons')",empty);
+        var observerBuilder=new NpgsqlDataSourceBuilder(settings.ConnectionString);
+        observerBuilder.ConfigureTypeLoading(options=>options.EnableTypeLoading(false));
+        await using var observer=observerBuilder.Build();
+        await using(var empty=await observer.OpenConnectionAsync()){
+            await using var count=new NpgsqlCommand("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('oasis_avatars','oasis_avatar_details','oasis_holons')",empty);
             var tableCount=Convert.ToInt64(await count.ExecuteScalarAsync()); Assert.IsTrue(tableCount==0 || tableCount==3,"Only the three owned storage tables may already exist.");
             if(tableCount==3){await using var rows=new NpgsqlCommand("SELECT (SELECT count(*) FROM oasis_avatars)+(SELECT count(*) FROM oasis_avatar_details)+(SELECT count(*) FROM oasis_holons)",empty);Assert.AreEqual(0L,Convert.ToInt64(await rows.ExecuteScalarAsync()),"Owned native storage must begin empty.");}
         }
-        var provider=new Provider(settings.ConnectionString);
+        using var provider=new Provider(settings.ConnectionString);
         Assert.AreEqual(ProviderType.NileOASIS,provider.ProviderType.Value);
         var path=Path.Combine(fixture,mode+".json");Assert.IsFalse(File.Exists(path)||File.Exists(path+".next"));
         bool identityVerified=false;
@@ -47,7 +50,7 @@ public sealed class NileNativeCoreStorageConformanceTests
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(identityVerified);
         // Exact fixture maintenance follows the shipping default-delete checks; it never replaces them.
-        await using var db=new NpgsqlConnection(settings.ConnectionString);await db.OpenAsync();
+        await using var db=await observer.OpenConnectionAsync();
         await using var transaction=await db.BeginTransactionAsync();
         var ids=new[]{report.RootId,report.ChildId,report.ImportId}.Concat(report.BatchIds).ToArray();var removed=new List<Guid>();
         await using(var delete=new NpgsqlCommand("DELETE FROM oasis_holons WHERE id=ANY($1) AND is_deleted RETURNING id",db,transaction)){

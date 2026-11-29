@@ -1,21 +1,9 @@
 # NileOASIS
 
-Nile - serverless Postgres built for multi-tenant SaaS.
+NileOASIS implements shared, non-tenant OASIS avatar/avatar-detail/holon storage through the real Npgsql9.0.3 PostgreSQL wire client. It inherits the canonical PostgreSQL CRUD, index, history, graph and acknowledged-publication paths while stamping the Nile provider identity.
 
-Part of the [OASIS HOT-Swappable Provider Architecture](https://oasisomniverse.one).
+Pass an explicit protected Npgsql connection string to the public NileOASIS(string connectionString) constructor. Caller database/authentication/TLS settings are retained; CI's loopback-only TLS-disabled fixture is not a managed-service default. The provider uses one owned pooled data source with Npgsql's documented builtin-type profile, rather than the catalogue startup exchange rejected by the official local Nile engine. All physical OASIS columns use builtin PostgreSQL types; application fields/metadata are stored with the canonical record JSON codec. No user-defined SQL type loading is promised.
 
-## Usage
+Deactivation releases the owned pool and permits later activation; Dispose/DisposeAsync permanently release it and reject new connections. Failures return real OASISResult errors through the inherited storage paths. No retries or alternate transport are selected after errors.
 
-Register in your `OASIS_DNA.json`:
-
-```json
-{
-  "DefaultProviders": ["NileOASIS"]
-}
-```
-
-## Links
-
-- [OASIS Website](https://oasisomniverse.one)
-- [GitHub](https://github.com/NextGenSoftwareUK/OASIS)
-- [NuGet](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.NileOASIS/)
+Official isolated-engine driver diagnosis46232593279 passes opening/simple/parameterized UUID/text/bool/int checks with independent no-created-tables verification and owned cleanup. Full26sync+26async storage verification is pending after this connection-boundary repair. Diagnosis or plain PostgreSQL compatibility is not Nile native-storage acceptance. Managed account/TLS/tenant isolation/retained-data/full-interface/global HyperDrive gates remain separate. No DNA setting or deployed configuration was changed. See Docs/WIP/HyperDrive-Providers/NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md in the parent repository for exact evidence.

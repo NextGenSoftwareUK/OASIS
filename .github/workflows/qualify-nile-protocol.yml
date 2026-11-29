@@ -1,4 +1,4 @@
-name: Nile isolated driver diagnosis
+name: Nile first-party native storage acceptance
 on:
   push:
     branches: [work/gpt-nile-native]
@@ -6,6 +6,8 @@ on:
       - .github/workflows/qualify-nile-protocol.yml
       - .github/workflows/nile-native-storage.yml
       - Scripts/TestHosts/run_nile_native.py
+      - Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS/**
+      - Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**
       - Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests/**
 permissions:
   contents: read
@@ -17,5 +19,5 @@ jobs:
     uses: ./.github/workflows/nile-native-storage.yml
     with:
       source: ${{ github.sha }}
-      protocol_only: true
+      protocol_only: false
     secrets: inherit
