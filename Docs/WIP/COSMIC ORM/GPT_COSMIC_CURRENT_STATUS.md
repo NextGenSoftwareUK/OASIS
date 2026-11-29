@@ -1,6 +1,14 @@
 # COSMIC current status
 
-Updated29November2026UTC. Global representative native parity **152/168 main**, **4/13 extensions**. Workbranch work/gpt-q50; shared physicalRootcheckout preserved. Eleven rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20,O02. This is verified functional breadth, not universal EFcross-product/hardened coverage.
+Updated29November2026UTC. Global representative native parity **153/168 main**, **4/13 extensions**. Workbranch work/gpt-q50; shared physicalRootcheckout preserved. Twelve named feature rows completed this session:O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20,O02,M28. This is verified functional breadth, not universal EFcross-product/hardened coverage.
+
+## Latest native acceptance — M28
+
+Named scalar database-first breadth is accepted **3/3** on MongoDB, SQLite and Neo4j in [46213597373](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46213597373), source2161ff40/Cored6766da3. Three managed controls, three read-only native journeys and three typed import/query/reimport journeys passed; six generated models compiled, six actual acknowledged Holon saves, original source fingerprints and private cleanup verified. Actual WEB4 compiled; shared database calls0. Artifact15290763287 has34 inspected entries (21,553bytes, SHA256012aca3defd00fdd363fefe342c7932346edf921ef83890356a6b2b5da66cbf6).
+
+This closes the named scalar M28 checklist breadth, not universal database-first reconstruction. Discovery remains bounded sampled evidence; unsupported mixed/nested domains and relationships refuse explicitly. Universal schema/catalog/relationship mapping and direct raw-source LINQ remain open. The inspected source flag `fullM28Complete=false` and `DirectNativeQueryBinding=false` are retained. This CI acceptance is not hosted/deployment acceptance.
+
+Receipt: `M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json`. The older deployment/cohort entries below retain their earlier source scope; this acceptance does not add M28 to those running deployments.
 
 ## Development
 
@@ -20,9 +28,9 @@ O02 namedWRITE-lock profile native3/3 on93009cd/Core26dc1aee in46208129795:2mana
 
 O02image46209515625 SUCCESS source93009cd/Core26dc digestb4c73e1c; CQLpackage46211132980 pending. No nextnormalownDevpush before01:30:17UTC. Shiponlyverifiedscope, preserve peers.
 
-M28Core5ae341e6 plus3realSDKschema readers implemented feature-only: readonly bounded128+1 scalar evidence, safedeterministicclass/model generation andstrictNativeRecordmaterializer. Native0/3 pending generatedsourcecompile/use. FullM28/directnativecontextbinding remainsOPEN; importedcontractbridge/virtualsourcebinding mustbe explicit. No codegentext-only paritycredit. M28excludedfrom O02image/currentDev.
+M28 named scalar database-first breadth accepted native3/3 in46213597373 on2161ff40/Cored6766da3:3managed+6native,6compiled generated models,6actual acknowledged Holon saves,all6report/cleanup/source-preservation flags andactualWEB4 passed;34entries independently inspected. Explicit generated typed import binds the existing POCO contract before authorized save; populated queries/reimport retain stable native identity and strict stored-tag decoding. Universal schema/relationships/direct raw-source LINQ remainOPEN; sourcefullM28Complete=false retained. Qualified feature source is not implied deployed in the earlier O02 batch. See M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json.
 
-Remaining16main rows:M04,M21,M25,M26,M27,M28,M30,Q55,Q57,Q58,Q59,O04,O05,O06,O09,O10. Preserve allprovider/import/virtual/hybrid/hosting phases. Peerprovider historicalbaseline128/163, hash-boundregistry109/128,238projects; notfullhosted/all-interface certification.
+Remaining15main rows:M04,M21,M25,M26,M27,M30,Q55,Q57,Q58,Q59,O04,O05,O06,O09,O10. Preserve allprovider/import/virtual/hybrid/hosting phases. Peerprovider historicalbaseline128/163, hash-boundregistry109/128,238projects; notfullhosted/all-interface certification.
 
 ## Backend and cleanup rules
 
@@ -38,3 +46,8 @@ Source72672adb/Core5f4b27a6 preserves peer Development3a2326a5 and portable Holo
 All four current-graph gates passed on72672adb/Core5f: held46211814249, mapping46211817242, image46211820208 and immutable cql-api package46212804306. 38 retained entries independently inspected. Exact package digest459e7deb7ed68bbae737813707724f646657311dd14ea1d0b0d162f1998d2545, five runtime assemblies, source hashes and dependency graph verified; package owned container absent, zero writes. Main152/168. Candidate excludes all M28 runtime/schema/scaffold changes. Loaded hosted behavior is not inferred from package evidence.
 
 Published verified Development3edf02656256d7afc4982ed93d0a19cdc14a9e66/Core5f4b27a6. Exact Railway8afb5d6c-9f87-475d-8990-8d1ded0e885c queued; no hosted acceptance claim. M28 remains feature-only.
+### O05 explicit native isolation implementation - CI pending
+Implemented explicit native isolation admission and accepted-owner metadata: MongoDB Snapshot, SQLite Serializable and Neo4j ReadCommitted. Unsupported requests fail before SDK owner creation; no stronger guarantee, emulation or retries. Existing constructor and default-owner calls preserved. One managed control and three native visibility journeys added to the existing held-owner gate (3 managed/18 native expected), including native SQLite writer exclusion. No native credit before CI; main153/168. Frozen M28 image source remains 72666e7b1363d07edc6bcc921584483cdd99bbe1 / Core405ed66b1cd8b50a6b572f2fee33b8a0c2261b81 and excludes O05. No local build/environment/database/download or shared backend call.
+
+### Combined native increment qualification - 29 November 2026 UTC
+M28 scalar database-first and explicit O05 native isolation increments retain their exact native three-store evidence. Combined source fc4f9b9934a699f4ad3927e26bfb8d1d62d0f37f/Core685be92135e266268875edd8163b9caacea697c4 preserves peer ONODE/STAR pins and passed image46223818609, portable compile46223820676 and cql-api package46224713086. Independently inspected package digest sha256:964fb5edf624638e10f50630fa6cdb42a3ae5298997d6d311f35e29c8a629441 matches source, five runtime assemblies and CQL graph; owned container absent/data writes0. Package API startup is not qualified and live acceptance is pending. Main153/168 remains unchanged; full O05/M25/M26 scope remains open. Unverified M25/M26 implementation is excluded from this batch.

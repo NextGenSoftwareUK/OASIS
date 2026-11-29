@@ -1,11 +1,12 @@
 ## Progress
 
-2026-11-29 UTC — Main native parity152/168, extension4/13. This session has completed11 full rows: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20,O02. The final set-family source0ce39fef/Coree7dbd42d passed46152193758 (20compiler/15native/WEB4/cleanup), with retained cohort evidence and independent scope review. The earlier130/164 baseline predates the maintained168-row table; preserve every feature. Hosted rollout and remaining transport/demo/hardening scope are tracked separately.
+2026-11-29 UTC — Main native parity153/168, extension4/13. This session has completed12 named feature rows: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20,O02,M28. The final set-family source0ce39fef/Coree7dbd42d passed46152193758 (20compiler/15native/WEB4/cleanup), with retained cohort evidence and independent scope review. The earlier130/164 baseline predates the maintained168-row table; preserve every feature. Hosted rollout and remaining transport/demo/hardening scope are tracked separately.
 
 Maintained by cloud session cloud-cosmic-B (claims in `Docs/WIP/Release and Status/WORK-CLAIMS.md`).
 
 | Date (UTC) | Row | Status | Evidence |
 |---|---|---|---|
+| 2026-11-29 | M28 | DONE: named scalar database-first native3/3; universal schema/relationships/raw-source LINQ remain open | [46213597373](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46213597373),2161ff40/Cored6766da3;3managed+6native,6compiled models,34entries inspected; actualWEB4/source preservation/cleanup |
 | 2026-11-29 | O02 | DONE: named WRITE-lock native3/3 +2controls + actualWEB4/cleanup; deployment separate | [46208129795](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46208129795),93009cd/Core26dc1aee;18entries inspected,9groups/26timings/store |
 | 2026-11-29 | M20 | DONE: representative native3/3 + actualWEB4/exactcleanup; deployment pending | [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933),6d46756b/Core8d8acd78;3managed+12native passed;12entries inspected, detailed inheritance upload corrected for next changed-source cohort |
 | 2026-11-28 | M17 | DONE: native3/3 + managed control + actualWEB4/exactcleanup | [46198252774](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46198252774),6d6d4453/Coreb85c6c9c;12entries inspected |
@@ -404,7 +405,7 @@ older chronological roadmap is supporting history, not the source of green statu
 | M25 | Indexes, unique indexes and constraint management | ❌ | ❌ | ❌ | Not started for user models. Unique enforcement exists (M10); declaring and managing native secondary indexes from the model is not built. |
 | M26 | Schema migrations: diff, ordered up/down and data preservation | ❌ | ❌ | ❌ | Deferred by owner priority (breadth first). Needs a model snapshot diff and ordered up/down steps per store; provider schema upgrades exist but are not user-model migrations. |
 | M27 | Migration scripts/bundles and deployment history | ❌ | ❌ | ❌ | Deferred by owner priority; depends on M26. |
-| M28 | Reverse engineering / database-first scaffolding | ❌ | ❌ | ❌ | Deferred by owner priority. Needs per-store schema/sample inspection producing model classes. |
+| M28 | Reverse engineering / database-first scaffolding | ✅ | ✅ | ✅ | Named scalar database-first breadth native3/3 accepted: real SDK bounded sampled schema discovery, deterministic generated ordinary classes/mappings compiled and used, explicit authorized typed import, populated native POCO queries and stable reimport. Run46213597373 on2161ff40/Cored6766da3:3managed+6native,6compiled models,actualWEB4/source preservation/exact cleanup,34entries independently inspected. Universal schema/relationship reconstruction, exhaustive sample coverage and direct raw-source LINQ remain open; source fullM28Complete=false is retained. See M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json. |
 | M29 | Model-managed seed data and versioned initialization | ✅ | ✅ | ✅ | **DEMO** — `CosmicSession.EnsureSeedDataAsync(rows, operationId)` inserts missing fixed-identity seed rows in one unit of work and leaves stored rows untouched (idempotent; a retry with the same operation ID replays the receipt). All three in [45461052081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45461052081). Versioned seed sets are handled by giving each version its own fixed identities. |
 | M30 | EF6 visual designer / EDMX import-export compatibility | ❌ | ❌ | ❌ | Deferred by owner priority. EDMX/visual designer tooling is a separate tooling product. |
 
