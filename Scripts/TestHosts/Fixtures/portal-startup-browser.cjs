@@ -144,7 +144,7 @@ async function main(){
   if(popupGroup==='personal-inventory'){
    stage='Persist sparse personal inventory';
    ownedToken=await admitFree(account);
-   const item=await account.call('add inventory item','POST','/api/avatar/inventory',{name:inventoryName,quantity:3},ownedToken);
+   const item=await account.call('add inventory item','POST','/api/avatar/inventory',{name:inventoryName,quantity:3},ownedToken,true);
    assert.match(item.id,/^[0-9a-f-]{36}$/i);
    inventoryItemId=item.id;
   }
@@ -548,8 +548,9 @@ async function main(){
     page.evaluate(()=>window.openInventoryModal())]);
    assert.equal(response.status(),200);
    const body=await response.json();
-   const result=body.result?.result??body.result;
-   assert.ok(result.some(item=>item.id===inventoryItemId&&item.name===inventoryName&&item.quantity===3));
+   assert.equal(body.result?.isError,false);
+   assert.ok(Array.isArray(body.result.result));
+   assert.ok(body.result.result.some(item=>item.id===inventoryItemId&&item.name===inventoryName&&item.quantity===3));
    const modal=page.locator('#inventory-modal-block.is-selected');
    const card=modal.locator('#inv-mine-list article').filter({hasText:inventoryName});
    await card.getByRole('button',{name:'View details'}).click();
