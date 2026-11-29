@@ -77,3 +77,6 @@ MongoDB CI 46259314160 and Neo4j CI 46259455073 reached the fixture cleanup path
 
 ### 2026-11-29 — Neo4j legacy point read and SQLite codec evidence
 Neo4j keeps provider keys on minimal locators and hydrates selected concrete payloads, archives and children within the same read transaction. Compile and isolated Neo4j verification remain pending. SQLite compatibility CI 46259643715 passed on dd04c14d3 with artifact 15309138975 verified in memory. Native M21 remains 1/3.
+
+### 2026-11-29 — Neo4j parent reads and bound replica compile
+Legacy parent collections and recursive child reads now hydrate concrete payloads within the same native read transaction. Compile and native verification of that change are pending. WEB4 run 46259937881 compiled the earlier bound replica and outbox source at 14ee1d417; artifact 15310121022 was verified in memory. Native M21 remains 1/3.

@@ -1,6 +1,7 @@
 using NextGenSoftware.OASIS.API.Core;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -54,20 +55,38 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 var query = "MATCH (p:Holon {Id: $parentId})-[:HAS_CHILD]->(h:Holon) RETURN h";
                 var parameters = new { parentId = id.ToString() };
                 
-                using (var session = _driver.AsyncSession())
+                IDriver driver;
+                Uri endpoint;
+                await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    var result = await session.RunAsync(query, parameters);
+                    driver = _driver ?? throw new InvalidOperationException("Neo4j provider is not activated.");
+                    endpoint = _storageDriverEndpoint;
+                }
+                finally { _lifecycleGate.Release(); }
+                using (var session = driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read)))
+                using (var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
+                {
+                    NeoConcreteReadOwner owner = null;
+                    async Task<Holon> ReadSelectedAsync(Neo4j.Driver.INode node)
+                    {
+                        if (!IsConcreteLocator(node)) return ReadHolonNode(node);
+                        owner ??= await CaptureConcreteReadOwnerAsync(transaction, endpoint, Array.Empty<Core.Queries.CosmicConcreteTypeManifest>(),
+                            CancellationToken.None.ThrowIfCancellationRequested, CancellationToken.None).ConfigureAwait(false);
+                        return await ReadConcreteLocatorAsync(transaction, owner, node, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    var result = await transaction.RunAsync(query, parameters);
                     var records = await result.ToListAsync();
                     
                     var holons = new List<IHolon>();
                     foreach (var record in records)
                     {
                         var node = record["h"].As<Neo4j.Driver.INode>();
-                        var child = ReadHolonNode(node);
+                        var child = await ReadSelectedAsync(node).ConfigureAwait(false);
                         if (child.Id == id || child.ParentHolonId != id || holons.Any(existing => existing.Id == child.Id))
                             throw new StorageLifecycleConflictException("Neo4j native child identity or parent edge is inconsistent.");
                         if (loadChildren && recursive && (maxChildDepth == 0 || ((long)curentChildDepth + 1) < maxChildDepth))
-                            await HydrateNativeChildrenAsync(session, child, true, maxChildDepth, ((long)curentChildDepth + 1), new HashSet<Guid> { id, child.Id }, continueOnError, failures);
+                            await HydrateNativeChildrenAsync(transaction, child, true, maxChildDepth, ((long)curentChildDepth + 1), new HashSet<Guid> { id, child.Id }, continueOnError, failures, ReadSelectedAsync);
                         holons.Add(child);
                     }
                     
@@ -75,6 +94,12 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     response.IsLoaded = true;
                     response.LoadedCount = response.Result.Count();
                     response.IsError = false;
+                    await transaction.RollbackAsync().ConfigureAwait(false);
+                    if (owner?.Catalog != null)
+                    {
+                        response.MetaData ??= new Dictionary<string, string>();
+                        response.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = owner.Catalog.StorageIdentity.BindingFingerprint;
+                    }
                     response.Message = "Child holons loaded successfully from Neo4j";
                 }
             }
