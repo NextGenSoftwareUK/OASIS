@@ -224,3 +224,9 @@ NHibernate XML union-subclass is staged separately on 42cafd9e/Core 640c0da5. It
 ### 2026-11-29 — verified XML concrete inheritance
 
 NHibernate union-subclass import passed one managed control, three isolated native provider journeys and the actual WEB4 build in CI 46293922054. Artifact 15323486754 was inspected in memory and verified native point bindings and owned cleanup. The final release candidate is 42cafd9e/Core 640c0da5 with the peer subscription policy. Its exact image is [CI 46294831628](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46294831628). The two narrower combined requests were superseded before any runner started. Main parity 153/168 and extensions 4/13. Authenticated hosted execution is awaiting an eligible protected Development session.
+
+### 2026-11-29 — combined Development rollout
+
+Development aa0df9b7/Core 640c0da5 preserves the verified checkout-recovery controller policy and ships the qualified stored-row CASE/COALESCE, ordinal ignore-case LIKE, stored-owner uniqueness, NHibernate union-subclass and reviewed Ask scope increments. Exact image [CI 46296264691](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46296264691) and immutable package inspection [CI 46297432759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46297432759) passed. Railway deployment 167aa58b-6fd4-4775-99f5-1c2c1e2f9711 succeeded on the exact revision. One public WEB4 health request returned HTTP 200 and healthy. Authenticated SQL and real WEB6 drafting remain open pending an eligible protected Development session.
+
+The Postman generator follow-up c7b5b0f7 reproduces the tracked collection byte-for-byte from immutable Git objects. WEB4 SDK, reference, tutorial and WEB6 MCP companion changes are staged for their public rollout. Main parity remains 153/168, extensions 4/13.
