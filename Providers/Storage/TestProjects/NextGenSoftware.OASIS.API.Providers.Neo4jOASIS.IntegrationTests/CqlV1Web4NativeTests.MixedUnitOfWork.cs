@@ -547,46 +547,46 @@ public sealed partial class CqlV1Web4NativeTests
         checks++;
         // Q58 raw native reads: confined to the caller's visible rows, read-only, parameter-bound, refusal-listed.
         {
-            var mine=New("q58-mine");var alsoMine=New("q58-also");
-            var foreignActor=Guid.NewGuid();
-            var foreign=new Holon{Id=Guid.NewGuid(),Name="q58-mine",CreatedByAvatarId=foreignActor,IsActive=true,IsPublic=false,IsNewHolon=true};
-            owned.Add(foreign.Id);
+            var q58Mine=New("q58-q58Mine");var q58AlsoMine=New("q58-also");
+            var q58ForeignActor=Guid.NewGuid();
+            var q58Foreign=new Holon{Id=Guid.NewGuid(),Name="q58-q58Mine",CreatedByAvatarId=q58ForeignActor,IsActive=true,IsPublic=false,IsNewHolon=true};
+            owned.Add(q58Foreign.Id);
             using(var q58Writer=CosmicSession.Create(manager,adapter,access).Result)
             {
-                foreach(var row in new[]{mine,alsoMine})Assert.IsFalse(q58Writer.Add(row).IsError);
+                foreach(var row in new[]{q58Mine,q58AlsoMine})Assert.IsFalse(q58Writer.Add(row).IsError);
                 Assert.IsFalse((await q58Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
             }
-            using(var q58Foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(foreignActor).Result).Result)
+            using(var q58Foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(q58ForeignActor).Result).Result)
             {
-                Assert.IsFalse(q58Foreign.Add(foreign).IsError);
+                Assert.IsFalse(q58Foreign.Add(q58Foreign).IsError);
                 Assert.IsFalse((await q58Foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
             }
-            var provider=adapter.QueryProviderType;
-            var named=new Dictionary<string,object>{{"name","q58-mine"}};
-            CosmicNativeRead Read(string sqlite,string mongo,string cypher)=>provider==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS
-                ?new CosmicNativeRead(CosmicNativeReadDialect.SqliteSql,sqlite,named)
-                :provider==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS
-                    ?new CosmicNativeRead(CosmicNativeReadDialect.MongoAggregation,mongo,named)
-                    :new CosmicNativeRead(CosmicNativeReadDialect.CypherFilter,cypher,named);
+            var q58Store=adapter.QueryProviderType;
+            var q58Named=new Dictionary<string,object>{{"name","q58-q58Mine"}};
+            CosmicNativeRead Read(string sqlite,string mongo,string cypher)=>q58Store==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS
+                ?new CosmicNativeRead(CosmicNativeReadDialect.SqliteSql,sqlite,q58Named)
+                :q58Store==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS
+                    ?new CosmicNativeRead(CosmicNativeReadDialect.MongoAggregation,mongo,q58Named)
+                    :new CosmicNativeRead(CosmicNativeReadDialect.CypherFilter,cypher,q58Named);
             using var q58=CosmicSession.Create(manager,adapter,access).Result;
-            var byName=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible WHERE Name = $name",
+            var q58ByName=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible WHERE Name = $name",
                 "[{\"$match\":{\"Name\":\"{name}\"}}]","h.Name = $name"));
-            Assert.IsFalse(byName.IsError,byName.ErrorCode+": "+byName.Message);
-            CollectionAssert.AreEqual(new[]{mine.Id},byName.Result.Select(row=>row.Id).ToArray(),"Only the caller's row with that name; the foreign private namesake is invisible.");
-            var everything=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible","[]","true"),1000);
-            Assert.IsFalse(everything.IsError,everything.ErrorCode+": "+everything.Message);
-            Assert.IsFalse(everything.Result.Any(row=>row.Id==foreign.Id),"A cross-actor private row is never reachable.");
-            // Escapes from the visible set, writes and code execution are refused before any data is returned.
-            foreach(var hostile in new[]{
+            Assert.IsFalse(q58ByName.IsError,q58ByName.ErrorCode+": "+q58ByName.Message);
+            CollectionAssert.AreEqual(new[]{q58Mine.Id},q58ByName.Result.Select(row=>row.Id).ToArray(),"Only the caller's row with that name; the q58Foreign private namesake is invisible.");
+            var q58Everything=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible","[]","true"),1000);
+            Assert.IsFalse(q58Everything.IsError,q58Everything.ErrorCode+": "+q58Everything.Message);
+            Assert.IsFalse(q58Everything.Result.Any(row=>row.Id==q58Foreign.Id),"A cross-actor private row is never reachable.");
+            // Escapes from the visible set, writes and code execution are q58Refused before any data is returned.
+            foreach(var q58Hostile in new[]{
                 Read("SELECT Id FROM Holon","[{\"$lookup\":{\"from\":\"Holon\",\"pipeline\":[],\"as\":\"x\"}}]","true RETURN 1"),
                 Read("SELECT Id FROM cosmic_visible; DELETE FROM Holon","[{\"$out\":\"stolen\"}]","h.Name = $name OR EXISTS { MATCH (x) RETURN x }"),
                 Read("SELECT load_extension('x') AS Id FROM cosmic_visible","[{\"$match\":{\"$where\":\"true\"}}]","h.SnapshotJson IS NOT NULL"),
                 Read("WITH t AS (SELECT Id FROM sqlite_master) SELECT Id FROM t","[{\"$unionWith\":\"Holon\"}]","h.Name = 'x') MATCH (y:Holon) DETACH DELETE y //")})
             {
-                var refused=await q58.RawReadAsync<Holon>(hostile);
-                Assert.IsTrue(refused.IsError,"A hostile native read must be refused: "+hostile.Text);
+                var q58Refused=await q58.RawReadAsync<Holon>(q58Hostile);
+                Assert.IsTrue(q58Refused.IsError,"A q58Hostile native read must be q58Refused: "+q58Hostile.Text);
             }
-            Assert.AreEqual(2,(await Stored(mine.Id,alsoMine.Id)).Count,"Refused reads changed nothing.");
+            Assert.AreEqual(2,(await Stored(q58Mine.Id,q58AlsoMine.Id)).Count,"Refused reads changed nothing.");
         }
         checks++;
         // M29 seed data: idempotent insert of fixed-identity rows in one unit of work.
