@@ -43,7 +43,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
@@ -275,6 +275,52 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
             var read=await provider.ExecuteCqlReadAsync(plan.Source,10000,cancellation.Token,composition:plan,countOnly:true,held:this).ConfigureAwait(false);
             return new(read.IsError?0:read.Result.Count){IsError=read.IsError,ErrorCount=read.ErrorCount,ErrorCode=read.ErrorCode,Message=read.Message,Exception=read.Exception,IsWarning=read.IsWarning,WarningCount=read.WarningCount,IsLoaded=read.IsLoaded};
         }
+        public CosmicPessimisticWriteLockScope WriteLockScope=>CosmicPessimisticWriteLockScope.Record;
+        public async Task<OASISResult<IHolon>> AcquireWriteLockAsync(Guid id,Guid expectedRevision,CancellationToken token)
+        {
+            using var cancellation=Bounded(token);
+            if(id==Guid.Empty||expectedRevision==Guid.Empty)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="A native write lock requires its authorized identity and revision."};
+            await provider._lifecycleGate.WaitAsync(cancellation.Token).ConfigureAwait(false);
+            try
+            {
+                RequireActive();
+                const string query="MATCH (n:Holon) WHERE toLower(n.Id)=$lockId AND coalesce(n.ProviderRevisionId,'')=$lockRevision "
+                    +"OPTIONAL MATCH (n)-[p:HAS_CQL_PROJECTION]->(n) WITH n,collect(p) AS projections "
+                    +"WHERE size(projections)=1 AND n.__cosmicNativeWriteLock IS NULL "
+                    +"AND all(p IN projections WHERE p.SchemaVersion=$lockSchema AND p.f_Id=toLower(n.Id) "
+                    +"AND coalesce(p.ProviderRevisionId,'')=coalesce(n.ProviderRevisionId,'') AND p.f_CreatedByAvatarId=$lockActor) "
+                    +"WITH n LIMIT 2 SET n.__cosmicNativeWriteLock=$lockNonce WITH n REMOVE n.__cosmicNativeWriteLock "
+                    +"WITH n OPTIONAL MATCH (n)-[p:HAS_CQL_PROJECTION]->(n) WITH n,collect(p) AS projections "
+                    +"WHERE coalesce(n.ProviderRevisionId,'')=$lockRevision AND size(projections)=1 "
+                    +"AND all(p IN projections WHERE p.SchemaVersion=$lockSchema AND p.f_Id=toLower(n.Id) "
+                    +"AND coalesce(p.ProviderRevisionId,'')=coalesce(n.ProviderRevisionId,'') AND p.f_CreatedByAvatarId=$lockActor) "
+                    +"RETURN n.Id AS id,n.ProviderRevisionId AS revision";
+                var cursor=await Transaction.RunAsync(query,new Dictionary<string,object>{
+                    ["lockId"]=id.ToString("D"),["lockRevision"]=expectedRevision.ToString("D"),
+                    ["lockActor"]=Access.ActorId.ToString("D"),["lockSchema"]=NeoCqlProjection.SchemaVersion,
+                    ["lockNonce"]=Guid.NewGuid().ToString("D")}).ConfigureAwait(false);
+                var count=0;
+                while(await cursor.FetchAsync().ConfigureAwait(false))
+                {
+                    cancellation.Token.ThrowIfCancellationRequested();count++;
+                    var row=cursor.Current;
+                    if(!Guid.TryParse(row["id"].As<string>(),out var actual)||actual!=id
+                        ||!Guid.TryParse(row["revision"].As<string>(),out var revision)||revision!=expectedRevision)
+                        throw new System.IO.InvalidDataException("The native lock returned a mismatched identity or revision.");
+                }
+                if(count!=1)return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_WRITE_LOCK_CONFLICT",
+                    Message="The record no longer matches its authorized creator/revision or its native identity is conflicting."};
+            }
+            catch(Exception cause)
+            {return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_WRITE_LOCK_FAILED",
+                Message="Neo4j could not acquire and clean its native write lock; rollback is required.",Exception=cause};}
+            finally{provider._lifecycleGate.Release();}
+            // The temporary property is gone before any private snapshot is decoded.
+            // The native node write lock remains owned by this same transaction.
+            return await ReadAuthorityRecordAsync(id,cancellation.Token).ConfigureAwait(false);
+        }
+
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {
             using var cancellation=Bounded(token);

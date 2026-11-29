@@ -53,7 +53,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
         }
     }
 
-    private sealed class SqliteHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class SqliteHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
         private readonly object sourceRepository;
@@ -297,6 +297,22 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionStorageProvider
             if(plan.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=plan.ErrorCode,Message=plan.Message,Exception=plan.Exception};
             var result=await repository.ExecuteCosmicQueryAsync(plan.Result,2,cancellation.Token).ConfigureAwait(false);
             return CosmicNativeTransactionAuthorityRead.Capture(id,result);
+        }
+        // BeginTransaction(deferred:false) already holds SQLite's native whole-
+        // database write reservation. This reports that exact scope explicitly;
+        // it does not claim row locks or execute a synthetic business update.
+        public CosmicPessimisticWriteLockScope WriteLockScope=>CosmicPessimisticWriteLockScope.Database;
+        public async Task<OASISResult<IHolon>> AcquireWriteLockAsync(Guid id,Guid expectedRevision,CancellationToken token)
+        {
+            var result=await ReadAuthorityRecordAsync(id,token).ConfigureAwait(false);
+            if(result==null||result.IsError||result.IsWarning||!result.IsLoaded||result.Result==null||result.Result.Id!=id)
+                return new(){IsError=true,ErrorCount=1,ErrorCode=result?.ErrorCode??"COSMIC_WRITE_LOCK_RECORD_MISSING",
+                    Message="The held SQLite lock target could not be read uniquely.",Exception=result?.Exception};
+            if(result.Result.CreatedByAvatarId!=Access.ActorId)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_WRITE_LOCK_FORBIDDEN",Message="The initial lock profile admits only the stored creator."};
+            if(NextGenSoftware.OASIS.API.Core.Holons.CosmicConcurrency.GetProviderRevisionId(result.Result,Authority)!=expectedRevision)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_WRITE_CONFLICT",Message="The SQLite native lock revision differs from the original intent."};
+            result.IsSaved=false;result.HasAnyHolonsChanged=false;return result;
         }
         public Task<OASISResult<CosmicStagedUnitOfWork>> StageUnitOfWorkAsync(ConditionalHolonUnitOfWorkRequest request,CancellationToken token)
         {
