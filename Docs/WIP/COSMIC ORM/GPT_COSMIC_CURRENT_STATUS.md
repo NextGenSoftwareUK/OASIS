@@ -193,3 +193,6 @@ WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 1
 
 ### 2026-11-29: Neo4j native catalogue accepted
 CI 46260345217 qualified explicit catalogue registration, committed readback and idempotence on 91d4b78cc. Artifact 15310260428 was verified in memory, including one passing test and owned fixture cleanup. This is schema evidence only. Neo4j enrollment remains off and native M21 stays 1/3.
+
+### 2026-11-29: MongoDB native catalogue accepted
+CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.

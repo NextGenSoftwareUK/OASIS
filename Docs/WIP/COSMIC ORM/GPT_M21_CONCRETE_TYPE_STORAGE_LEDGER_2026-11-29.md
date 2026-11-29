@@ -89,3 +89,6 @@ CI 46260345217 qualified explicit catalogue registration, committed readback and
 
 ### 2026-11-29 — Neo4j typed legacy collections
 Concrete locators now keep the same native string HolonType as full records, matching legacy type selectors. Legacy collection reads hydrate selected records and children under the same transaction and preserve the verified catalogue fence. Compile and native verification are pending. Native M21 remains 1/3.
+
+### 2026-11-29: MongoDB native catalogue accepted
+CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.
