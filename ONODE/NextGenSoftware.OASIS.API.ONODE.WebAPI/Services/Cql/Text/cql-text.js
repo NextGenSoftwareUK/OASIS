@@ -1059,7 +1059,7 @@
       throw new Error('Expected a ' + scalar + ' literal.');
     }
 
-    function readLike(scalar, allowMatchAll = false, allowPattern = false) {
+    function readLike(scalar, allowMatchAll = false, allowPattern = false, ignoreCase = false) {
       if (scalar !== 'String') throw new Error('LIKE requires a string field.');
       const pattern = readLiteral(scalar);
       const escape = accept('ESCAPE') ? readLiteral(scalar) : null;
@@ -1083,6 +1083,10 @@
         } else {
           units.push(character);
         }
+      }
+      if (ignoreCase) {
+        if (pattern.length > 512) throw new Error('ILIKE pattern exceeds 512 UTF-16 code units.');
+        return { operator: 'Like', value: { pattern, ...(escape === null ? {} : { escape }), comparison: 'OrdinalIgnoreCase' } };
       }
       if (allowMatchAll && units.length === 1 && units[0] === null) return { operator: 'IsNotNull' };
       const leading = units[0] === null;
@@ -1189,6 +1193,11 @@
         if (selector.metadataPath || scalar === 'String') predicates.unshift({ ...selector, operator: 'IsNotNull' });
         if (predicates.length > 12) throw new Error('NOT IN exceeds the twelve-filter budget.');
         return predicates;
+      }
+      if (accept('ILIKE')) {
+        if (allowBareBoolean) throw new Error('General CASE conditions do not support ILIKE.');
+        const match = readLike(scalar, false, true, true);
+        return { ...selector, scalar, operator: negated ? 'NotLike' : 'Like', value: match.value };
       }
       if (accept('LIKE')) {
         const match = readLike(scalar, negated || Boolean(selector.field), !selector.function);

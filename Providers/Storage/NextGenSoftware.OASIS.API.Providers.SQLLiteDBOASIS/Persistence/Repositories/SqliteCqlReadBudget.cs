@@ -80,7 +80,8 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             {
                 TextOperation.Length => text == null ? null : (long)text.Length,
                 TextOperation.Match => TextStringMatch(text, CompleteText(values[1]), SQLitePCL.raw.sqlite3_value_int64(values[2])) ? 1L : 0L,
-                TextOperation.Like => CosmicLikePattern.Parse(CompleteText(values[1]), CompleteText(values[2])).MatchesOrdinal(text, Check) ? 1L : 0L,
+                TextOperation.Like => CosmicLikePattern.Parse(CompleteText(values[1]), CompleteText(values[2]),
+                    SQLitePCL.raw.sqlite3_value_int64(values[3]) != 0).MatchesOrdinal(text, Check) ? 1L : 0L,
                 _ => throw new ArgumentOutOfRangeException(nameof(operation))
             };
             Check();
@@ -152,7 +153,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, Utf16Length, isDeterministic: false);
             SetTextFunction(TextStringLengthFunction, 1, textLengthCallback);
             SetTextFunction(TextStringMatchFunction, 3, textMatchCallback);
-            SetTextFunction(TextLikeFunction, 3, textLikeCallback);
+            SetTextFunction(TextLikeFunction, 4, textLikeCallback);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, HasWord, isDeterministic: true);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, DecimalKey, isDeterministic: false);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, DoubleKey, isDeterministic: false);
@@ -164,7 +165,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, null);
             SetTextFunction(TextStringLengthFunction, 1, null);
             SetTextFunction(TextStringMatchFunction, 3, null);
-            SetTextFunction(TextLikeFunction, 3, null);
+            SetTextFunction(TextLikeFunction, 4, null);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, null);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, null);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, null);
@@ -208,7 +209,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, null);
             SetTextFunction(TextStringLengthFunction, 1, null);
             SetTextFunction(TextStringMatchFunction, 3, null);
-            SetTextFunction(TextLikeFunction, 3, null);
+            SetTextFunction(TextLikeFunction, 4, null);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, null);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, null);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, null);

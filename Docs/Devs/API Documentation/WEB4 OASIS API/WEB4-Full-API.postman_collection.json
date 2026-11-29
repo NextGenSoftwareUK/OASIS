@@ -3888,7 +3888,7 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"filters\": [\n    {\n      \"field\": \"Name\",\n      \"scalar\": \"String\",\n      \"operator\": \"Like\",\n      \"value\": {\n        \"pattern\": \"%CAFE%\",\n        \"comparison\": \"OrdinalIgnoreCase\"\n      }\n    }\n  ],\n  \"orderBy\": \"Name\",\n  \"skip\": 0,\n  \"take\": 5\n}",
               "options": {
                 "raw": {
                   "language": "json"

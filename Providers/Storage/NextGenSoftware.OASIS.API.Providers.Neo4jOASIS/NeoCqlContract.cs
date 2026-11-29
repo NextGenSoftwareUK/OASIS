@@ -38,6 +38,6 @@ internal static class NeoCqlContract
                 field.StringOperations.ToArray(),supportsOrdering:true)).ToArray(),
             metadata.Select(type=>new CosmicQueryMetadataCapability(type.ValueType,type.Comparisons.ToArray(),
                 type.StringOperations.ToArray(),type.SupportsMembership,type.SupportsMixedNumericComparison,supportsOrdering:true)).ToArray(),
-            new CosmicQueryTraversalCapability(32,10000)).WithTypeFragments().WithConcreteTypePartitions();
+            new CosmicQueryTraversalCapability(32,10000)).WithTypeFragments().WithConcreteTypePartitions().WithOrdinalIgnoreCaseLike();
     }
 }

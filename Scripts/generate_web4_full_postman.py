@@ -140,6 +140,7 @@ EXAMPLE_BODIES = {
     "/api/places/observe": {"id":"{{$guid}}","placeId":"{{placeId}}","latitude":0,"longitude":0,"observedUtc":"{{$isoTimestamp}}","sourceApp":"Our World"},
     "/api/Search": {"searchOnlyForCurrentAvatar": True,"recursive": False,"searchGroups":[{"kind":"text","searchQuery":"walk","holonType":"All","searchHolons": True,"searchAvatars": False,"holonSearchParams":{"searchAllFields": False,"name": True,"description": True,"metaData": False}}]},
     "/api/map/search": {"query": "cafe", "type": "Custom", "latitude": 46.98, "longitude": 8.25, "radiusKm": 5},
+    "/api/data/query-cql": {"provider":"MongoDBOASIS","filters":[{"field":"Name","scalar":"String","operator":"Like","value":{"pattern":"%CAFE%","comparison":"OrdinalIgnoreCase"}}],"orderBy":"Name","skip":0,"take":5},
     "/api/data/query-cql/projection": {"provider":"MongoDBOASIS","orderBy":"Name","skip":0,"take":5,"columns":[{"expression":{"kind":"Case","condition":{"kind":"Filter","filter":{"field":"Version","scalar":"Integer","operator":"GreaterThanOrEqual","value":2}},"whenTrue":{"kind":"Coalesce","left":{"kind":"Path","field":"Description"},"right":{"kind":"Path","field":"Name"}},"whenFalse":{"kind":"Path","field":"Name"}},"alias":"Label"}]},
     "/api/data/query-cql/sql": {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5",
                                 "parameters": {"pattern": "Book_%!%"}, "execute": False},

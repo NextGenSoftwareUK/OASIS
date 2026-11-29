@@ -498,6 +498,8 @@ public static partial class CqlV1Compiler
             string pattern = null;
             string escape = null;
             var hasEscape = false;
+            var hasComparison = false;
+            var ignoreCase = false;
             foreach (var property in filter.Value.EnumerateObject())
             {
                 if (property.Name == "pattern" && pattern == null && property.Value.ValueKind == JsonValueKind.String)
@@ -507,10 +509,17 @@ public static partial class CqlV1Compiler
                     escape = property.Value.GetString();
                     hasEscape = true;
                 }
-                else throw new ArgumentException("LIKE accepts one pattern and an optional escape string.");
+                else if (property.Name == "comparison" && !hasComparison && property.Value.ValueKind == JsonValueKind.String
+                    && property.Value.GetString() is "Ordinal" or "OrdinalIgnoreCase")
+                {
+                    hasComparison = true;
+                    ignoreCase = property.Value.GetString() == "OrdinalIgnoreCase";
+                }
+                else throw new ArgumentException("LIKE accepts a pattern, one optional escape and Ordinal or OrdinalIgnoreCase comparison.");
             }
             if (pattern == null) throw new ArgumentException("LIKE requires a pattern.");
-            var match = Expression.Call(typeof(CosmicQueryText), nameof(CosmicQueryText.Like), null,
+            var marker = ignoreCase ? nameof(CosmicQueryText.ILike) : nameof(CosmicQueryText.Like);
+            var match = Expression.Call(typeof(CosmicQueryText), marker, null,
                 path, Expression.Constant(pattern), Expression.Constant(escape, typeof(string)));
             return filter.Operator == CqlV1Operator.Like ? match : RejectMissingText(filter, parameter, match);
         }

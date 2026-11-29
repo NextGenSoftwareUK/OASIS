@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like]
         default: all-xml
 
 permissions:
@@ -124,6 +124,8 @@ jobs:
             runner=Scripts/TestHosts/qualify_cosmic_migration_bundles_native.py
           elif [ "$CQL_XML_SUITE" = "sql-computed-columns" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_sql_computed_columns_native.py
+          elif [ "$CQL_XML_SUITE" = "ordinal-ignore-case-like" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_sql_ordinal_ignore_case_like_native.py
           elif [ "$CQL_XML_SUITE" = "ordinal-like" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
             runner_args=(ordinal-like)
@@ -176,6 +178,9 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/ordinal-like-native.trx
             OASIS/TestResults/Neo4jCurrent/*-ordinal-like-native.json
             OASIS/TestResults/Neo4jCurrent/source-ordinal-like.json
+            OASIS/TestResults/Neo4jCurrent/ordinal-ignore-case-like-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-ordinal-ignore-case-like-native.json
+            OASIS/TestResults/Neo4jCurrent/source-ordinal-ignore-case-like.json
             OASIS/TestResults/Neo4jCurrent/sql-computed-columns-native.trx
             OASIS/TestResults/Neo4jCurrent/*-sql-computed-columns-native.json
             OASIS/TestResults/Neo4jCurrent/source-sql-computed-columns.json

@@ -588,7 +588,8 @@ public partial class HolonRepository
             {
                 var pattern=Bind(like.Pattern);
                 var escape=like.Escape == null ? "NULL" : Bind(like.Escape);
-                string Evaluate(string value) => SqliteCqlReadBudget.TextLikeFunction + "(" + value + "," + pattern + "," + escape + ")";
+                var comparison = like.Parsed.IgnoreCase ? "1" : "0";
+                string Evaluate(string value) => SqliteCqlReadBudget.TextLikeFunction + "(" + value + "," + pattern + "," + escape + "," + comparison + ")";
                 if (like.Path.IsMetadata)
                     return MetadataPredicate(like.Path, alias => "CASE WHEN " + MetadataTypeGuard(typeof(string), alias)
                         + " THEN " + Evaluate(alias + ".value") + " ELSE 0 END");
