@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HotChocolate;
+using System.Threading;
+using Microsoft.AspNetCore.Http;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -23,6 +26,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Query
     {
+        [GraphQLName("placesNearby")]
+        public async Task<PlacesGraphQlResult> PlacesNearby(string category, double latitude, double longitude,
+            [Service] PlaceVisitService places, [Service] IHttpContextAccessor http, CancellationToken token)
+        {
+            Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            return PlacesGraphQlResult.From(await places.Nearby(category, latitude, longitude, token));
+        }
+
+        [GraphQLName("placesPresence")]
+        public async Task<PlacesGraphQlResult> PlacesPresence([Service] PlaceVisitService places, [Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await places.Presence(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext)));
+
+        [GraphQLName("placesVisits")]
+        public async Task<PlacesGraphQlResult> PlacesVisits([Service] PlaceVisitService places, [Service] IHttpContextAccessor http,
+            int offset = 0, int limit = 50)
+            => PlacesGraphQlResult.From(await places.Visits(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), offset, limit));
+
         private static AvatarManager AvatarManager => Program.AvatarManager;
 
         private static HolonManager CreateHolonManager()
