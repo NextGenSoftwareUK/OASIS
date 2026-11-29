@@ -490,6 +490,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             Services.Operations.HostedMongoWorkerControl.AddHyperDriveWorker<Services.HyperDrive.HolonReplicationDeliveryHostedService>(services, Configuration);
             Services.OLand.OLandCommerceRegistration.AddOLandCommerce(services, Configuration);
             services.AddSingleton<Services.Places.WorldscapePlaceCatalogue>();
+            services.AddSingleton<Services.Places.PlaceVisitService>();
             services.AddSingleton<Services.Gardens.GardenService>();
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Gardens.GardenRewardWorker>(services, Configuration);
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
