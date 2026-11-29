@@ -1,51 +1,42 @@
-# NextGenSoftware.OASIS.API.Providers.LanceDBOASIS
+# LanceDB OASIS provider
 
-LanceDB OASIS Provider - embedded serverless vector database for OASIS holons and avatars via LanceDB Cloud REST API. https://oasisomniverse.one
+The provider uses the shared OASIS key/value storage implementation for avatars, avatar details, holon graphs, indexes, versions, import/export and saved/read acknowledgement flags. Its physical table is **oasis_records_v2**, with exactly two non-null UTF8 columns: **key** and **value**. No dummy embedding/vector is written.
 
-## Installation
+## Embedded database
+
+Install Node22or newer and the locked SDK dependencies in the published LanceDbSdkBridge directory:
 
 ```sh
-dotnet add package NextGenSoftware.OASIS.API.Providers.LanceDBOASIS
+sh LanceDbSdkBridge/install-sdk.sh /absolute/publish/LanceDbSdkBridge
 ```
 
-[NuGet versions](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS) · [Source project](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Providers/Storage/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.csproj)
+```csharp
+using var provider = new LanceDBOASIS(Path.GetFullPath("persistent/lancedb"));
+var active = await provider.ActivateProviderAsync();
+if (active.IsError) throw new InvalidOperationException(active.Message);
+```
 
-Choose a published version compatible with the other OASIS packages in your application. This guide describes current source; older packages may not contain the same functionality.
+The official @lancedb/lancedb0.41.0SDK owns the actual Lance dataset. The explicitly selected directory must persist across application restarts. Activation creates the named table only if absent, validates its key/value schema and never overwrites an existing table. Reads select the current committed table state. Deactivation/disposal closes the owned worker; it never deletes the database.
 
-## Frameworks and dependencies
+The worker and package lock are copied into build/publish output and NuGet content. Docker installs the locked SDK only when the publish graph includes the provider assembly. Missing SDK assets/native exports fail explicitly; no substitute backend or runtime dependency download is used.
 
-Declared target frameworks: `net10.0`.
+## Managed cloud
 
-Direct external package references:
+The existing constructor shapes remain available:
 
-- `NextGenSoftware.OASIS.API.Core`
+```csharp
+using var provider = new LanceDBOASIS(baseUrl, apiKey, project);
+// A caller-supplied dedicated HttpClient remains caller-owned.
+```
 
-Project references and conditional dependency versions are recorded in the source project. NuGet restore resolves packaged dependencies; do not mix arbitrary DLLs from different release graphs.
+Supply secrets through the host's protected configuration. Provision oasis_records_v2 explicitly, with key/value UTF8 fields marked non-null. Managed activation only describes and validates this table. It never creates, replaces or implicitly migrates cloud data. Existing oasis_avatars, oasis_avatar_details and oasis_holons tables are untouched; moving legacy data into the new storage contract requires a separately reviewed migration. Cloud Arrow reads and mutation receipts remain bounded and validated.
 
-## Integration and configuration
+The embedded SDK and cloud HTTP transport share the same storage semantics and codec. Transport selection is explicit in the constructor; failures never switch transports.
 
-Use this package for the responsibility described above, alongside its owning OASIS runtime/provider integration. Inspect the source project's public APIs and owning component documentation for construction and configuration; this package installation command does not start an API server, authenticate an avatar or provision an external service.
+## Query and acceptance boundaries
 
-Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
+CQL retains bounded admitted current-record identity selection, read-authority checks, complete-page byte/row budgets and cancellation. It uses the same native keys and OASIS codec as ordinary storage. It publishes no partial page after a failure. Historical CQL selection remains outside that query contract.
 
-## Errors and security
+Native52-check embedded qualification and provider-key/lifecycle evidence are pending. Existing managed-account requirements remain separate; source presence or a controlled HTTP test is not managed/cloud acceptance. Native provider baseline remains129/163until the real-backend CI gate passes.
 
-For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.
-
-## Platform requirements
-
-Target-framework compatibility is not proof that every native dependency or external service works on every operating system. Check the selected version's platform assets and native/service requirements before deployment. Unity/mobile integrations require their supported platform layer and packaging workflow; a managed NuGet archive alone does not establish Android/iOS, IL2CPP or two-device convergence acceptance.
-
-## Troubleshooting
-
-- Restore/assembly mismatch: pin a coherent set of package versions and inspect the dependency graph.
-- Configuration or authentication error: inspect the owning component's result diagnostics and service requirements without exposing secrets.
-- Native loading failure: verify OS/architecture and required native artifacts rather than suppressing the error.
-- Missing functionality in an older version: compare the immutable released source and release notes, not only the moving Development branch.
-
-## Releases and further documentation
-
-[Verified release matrix](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/OASIS_RELEASE_STATUS.md) · [Documentation audit](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/Docs/WIP/Release and Status/RELEASE_DOCUMENTATION_AUDIT.md)
-
-Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
-
+No OASIS DNA default/deployed setting changed in this implementation. The embedded constructor takes its persistent directory explicitly. Keep caller permissions, retained data, signing keys and package/runtime/platform qualification separate from the core-storage suite.

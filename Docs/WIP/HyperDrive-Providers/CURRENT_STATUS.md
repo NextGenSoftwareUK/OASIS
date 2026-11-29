@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — LanceDB first-party SDK implementation in progress
+
+Existing LanceDB record bookkeeping and dummy-vector schema are replaced on the feature branch by shared storage semantics and a real key/value table. Explicit embedded SDK and managed Arrow transports share that contract; old cloud document tables are untouched. SDK0.41.0and locked dependencies are packaged for real consumers. Native/affected-protocol/shipping checks remain pending;129/163unchanged. Metadata-only lock generation used no local SDK/runtime install, and its temporary cache is removed. No shared Atlas or DNA changes. [Ledger](LANCEDB_NATIVE_IMPLEMENTATION_2026-11-29.md).
+
 ## 2026-11-29 — cleanup complete: 5/5 reviewed old worktrees removed
 
 Development ad8b20fe integrates the verified tracker work and reconciled Miden/WEB4 histories while preserving peer COSMIC Core685be921 and paired pins. Removed docs-hosting, dead, Miden, tracker and WEB4memory checkouts only after source integration/reconciliation; each path and Git registration is absent.894protected files/29,245,391bytes are preserved and verified outside the checkouts. Latest drive free34.97GiB; concurrent cleanup is not credited.8,954ignored compiler files(~2.79GiB) were also removed. All owned temporary helpers are deleted; no local runtime/environment/download/build created. The main COSMIC/CQL checkout and designated HyperDrive task checkout remain protected; the latter has150uncommitted status rows(124already reflected in Development,19different files and7private gitlinks needing separate review). [Final cleanup evidence](WORKTREE_CLEANUP_COMPLETE_2026-11-29.json).
