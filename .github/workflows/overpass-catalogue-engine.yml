@@ -37,7 +37,8 @@ jobs:
           ready=false
           for attempt in $(seq 1 45); do
             if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then break; fi
-            if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" == healthy ]]; then
+            if docker exec "$container" test -f /db/init_done && docker exec "$container" \
+              curl --silent --max-time 2 --output /dev/null http://127.0.0.1/; then
               ready=true
               break
             fi
@@ -50,6 +51,9 @@ jobs:
           query='[out:json][timeout:20];(nwr(around:5100,47.15,9.56)[natural=peak]; );out body geom;'
           docker exec "$container" curl --fail --silent --show-error --max-time 25 \
             --get --data-urlencode "data=$query" http://127.0.0.1/api/interpreter > "$owned/catalogue.json"
-          jq -e 'has("remark") | not' "$owned/catalogue.json"
+          if ! jq -e 'has("remark") | not' "$owned/catalogue.json"; then
+            head -c 2048 "$owned/catalogue.json"
+            exit 1
+          fi
           jq -e '[.elements[] | select(.type == "node" and .tags.natural == "peak" and (.lat|type) == "number" and (.lon|type) == "number")] | length > 0' "$owned/catalogue.json"
           jq '{realMountainNodes: [.elements[] | select(.type == "node" and .tags.natural == "peak")] | length}' "$owned/catalogue.json"
