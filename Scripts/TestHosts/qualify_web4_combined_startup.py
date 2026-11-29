@@ -271,12 +271,13 @@ def main():
             if popup_group == 'map-places':
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 if places_graphql:
-                    admission['routes'].append({'method':'POST','path':'/graphql','policy':dict(write_policy)})
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in
+                        ('/graphql', *('/oasis.web4.PlacesService/'+rpc for rpc in ('Nearby','Presence','Visits','Observe')))]
                 catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                 admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                     for operation in ('LoadAvatar','LoadAvatarDetail','SaveAvatarDetail')]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',',':'))
-            if popup_group == 'map-search':
+            if popup_group == 'map-search' or places_graphql:
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Protocols']='Http2'
             if popup_group in ('wallet-create','wallet-dashboard'):
@@ -348,7 +349,7 @@ console.log(JSON.stringify(b));
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
             if places_graphql:
                 browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
-            if popup_group == 'map-search':
+            if popup_group == 'map-search' or places_graphql:
                 browser_env['OASIS_STARTUP_MAP_GRPC_URL']='http://'+private_ip+':5002'
             if web5_app:
                 mongo_state=json.loads(docker('inspect', mongo).stdout)[0]

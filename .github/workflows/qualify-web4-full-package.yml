@@ -218,7 +218,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs "$RUNNER_TEMP/eggs-collection-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/portal-startup-browser.cjs "$RUNNER_TEMP/portal-startup-browser.cjs"
           cp Scripts/TestHosts/Fixtures/profile-browser-runtime.json "$RUNNER_TEMP/profile-browser-runtime.json"
-          if [[ "$POPUP_GROUP" == map-search ]]; then
+          if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql ]]; then
             probe="$RUNNER_TEMP/oasis-map-search-owned"
             test "$probe" = "$RUNNER_TEMP/oasis-map-search-owned"
             test ! -e "$probe"
@@ -277,11 +277,11 @@ jobs:
           test "$actual" = "$expected"
           npm install --prefix "$owned/runtime" --cache "$owned/npm-cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
       - uses: actions/setup-dotnet@v4
-        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'eggs-populated' || inputs.startup_popup_group == 'eggs-quests'
+        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql' || inputs.startup_popup_group == 'eggs-populated' || inputs.startup_popup_group == 'eggs-quests'
         with:
           dotnet-version: '10.0.x'
       - name: Build the real standalone gRPC client from exact API proto
-        if: inputs.startup_popup_group == 'map-search'
+        if: inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql'
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/oasis-map-search-owned/dotnet-home
           NUGET_PACKAGES: ${{ runner.temp }}/oasis-map-search-owned/nuget
@@ -329,7 +329,7 @@ jobs:
           OASIS_STARTUP_POPUP_GROUP: ${{ inputs.startup_popup_group }}
           OASIS_STARTUP_PORTAL_ROOT: ${{ inputs.startup_portal != '' && format('{0}/oportal-startup-source', github.workspace) || '' }}
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ github.workspace }}/portal-startup-owned/runtime
-          OASIS_STARTUP_MAP_GRPC_PROBE: ${{ inputs.startup_popup_group == 'map-search' && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}
+          OASIS_STARTUP_MAP_GRPC_PROBE: ${{ (inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql') && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}
         run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile "$PACKAGE_PROFILE"
       - name: Retrieve the qualified Waku archive
         if: inputs.retained_waku

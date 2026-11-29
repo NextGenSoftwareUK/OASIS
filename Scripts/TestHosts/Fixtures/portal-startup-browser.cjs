@@ -723,7 +723,28 @@ async function main(){
     assert.equal(history.total,1);assert.deepEqual(history.items.map(row=>row.id),[observed.id]);
     const rest=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:1}));
     assert.equal(rest.isError,false);assert.deepEqual(rest.result.items.map(row=>row.id),[observed.id]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: GraphQL place lookup, observation, presence and history with independent REST readback.');
+    stage='Authenticated gRPC place operations';
+    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+    const apiState=JSON.parse(execFileSync('docker',['inspect',owner+'_api'],{encoding:'utf8',timeout:15000}))[0];
+    assert.equal(apiState.Config.Labels['oasis.startup.owner'],owner);
+    const grpcUrl=new URL(process.env.OASIS_STARTUP_MAP_GRPC_URL);
+    assert.equal(grpcUrl.origin,'http://'+apiState.NetworkSettings.Networks[owner+'_net'].IPAddress+':5002');
+    const probe=await fs.realpath(process.env.OASIS_STARTUP_MAP_GRPC_PROBE);
+    assert.equal(probe,path.join(process.env.RUNNER_TEMP,'oasis-map-search-owned','probe','MapSearchTransportProbe.dll'));
+    let native;
+    try {
+     native=execFileSync('dotnet',[probe],{input:JSON.stringify({address:grpcUrl.href,bearer:ownedToken,placeId:point.id,latitude:point.latitude,longitude:point.longitude,recordId:observed.id,query:'',noMatchQuery:''}),encoding:'utf8',timeout:120000,stdio:['pipe','pipe','pipe']});
+    } catch (error) {
+     const reason=String(error.stderr||'').match(/MAP_SEARCH_GRPC_FAILURE:([^\r\n]*)/);
+     httpFacts.push({path:'/oasis.web4.PlacesService',status:0,isError:true,routingMessage:safeVisitMessage(reason?.[1]||'Native client failed')});
+     throw new Error('Private gRPC place probe failed');
+    }
+    const returned=native.match(/PLACES_GRPC_PROOF:([a-f0-9-]{36})/)?.[1];
+    assert.ok(returned);assert.notEqual(returned,observed.id);
+    const afterGrpc=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:2}));
+    assert.equal(afterGrpc.isError,false);assert.equal(afterGrpc.result.total,2);
+    assert.deepEqual(afterGrpc.result.items.map(row=>row.id).sort(),[observed.id,returned].sort());
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: authenticated GraphQL and gRPC place operations with independent REST readback.');
     return;
    }
    const before=await page.evaluate(id=>window.oasisClient.http.get('api/karma/get-karma-stats/'+id),account.avatar.id);

@@ -21,6 +21,10 @@ try
         throw new InvalidOperationException("The gRPC endpoint must be private.");
     using var handler = new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(5) };
     using var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions { HttpHandler = handler });
+#if PLACES_PROTO
+    if (input.PlaceId is not null)
+        return await ProbePlaces(channel, input);
+#endif
     var client = new MapService.MapServiceClient(channel);
     var counts = new List<int>();
     foreach (var query in new[] { input.Query, input.NoMatchQuery })
@@ -65,6 +69,61 @@ catch (Exception)
     return 1;
 }
 
+#if PLACES_PROTO
+static async Task<int> ProbePlaces(GrpcChannel channel, ProbeInput input)
+{
+    var client = new PlacesService.PlacesServiceClient(channel);
+    Metadata AvatarHeaders(Guid operation) => new()
+    {
+        { "authorization", "Bearer " + input.Bearer },
+        { "idempotency-key", operation.ToString("D") },
+        { "x-cosmic-operation-id", operation.ToString("D") },
+        { "x-forwarded-proto", "https" }
+    };
+    DateTime Deadline() => DateTime.UtcNow.AddSeconds(20);
+    JsonElement Payload(PlacesResult result)
+    {
+        if (result.IsError || result.IsWarning)
+            throw new RpcException(new Status(StatusCode.FailedPrecondition, result.Message));
+        using var json = JsonDocument.Parse(result.Json);
+        return json.RootElement.Clone();
+    }
+    var nearby = Payload(await client.NearbyAsync(new PlacesNearbyRequest
+    {
+        Category = "Mountain", Latitude = input.Latitude, Longitude = input.Longitude
+    }, AvatarHeaders(Guid.NewGuid()), deadline: Deadline()));
+    if (!nearby.EnumerateArray().Any(row => row.GetProperty("id").GetString() == input.PlaceId))
+        throw new InvalidOperationException("Catalogue place identity did not match.");
+    var empty = new Google.Protobuf.WellKnownTypes.Empty();
+    var presence = Payload(await client.PresenceAsync(empty, AvatarHeaders(Guid.NewGuid()), deadline: Deadline()));
+    if (presence.GetArrayLength() != 1 || presence[0].GetProperty("id").GetGuid() != input.RecordId)
+        throw new InvalidOperationException("The GraphQL visit was not active over gRPC.");
+
+    async Task<JsonElement> Observe(double latitude)
+    {
+        var operation = Guid.NewGuid();
+        return Payload(await client.ObserveAsync(new PlacesObservationRequest
+        {
+            Id = operation.ToString("D"), PlaceId = input.PlaceId,
+            Latitude = latitude, Longitude = input.Longitude, SourceApp = "gRPC CI",
+            ObservedUtc = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow)
+        }, AvatarHeaders(operation), deadline: Deadline()));
+    }
+    if ((await Observe(input.Latitude + 0.02)).ValueKind != JsonValueKind.Null)
+        throw new InvalidOperationException("Departure unexpectedly returned a visit.");
+    var returned = await Observe(input.Latitude);
+    if (returned.GetProperty("oApp").GetString() != "gRPC CI" || returned.GetProperty("karma").GetInt32() != 50)
+        throw new InvalidOperationException("The gRPC return did not carry its app and return reward.");
+    var history = Payload(await client.VisitsAsync(new PlacesVisitsRequest { Limit = 2 },
+        AvatarHeaders(Guid.NewGuid()), deadline: Deadline()));
+    if (history.GetProperty("total").GetInt32() != 2 || !history.GetProperty("items").EnumerateArray()
+        .Any(row => row.GetProperty("id").GetGuid() == returned.GetProperty("id").GetGuid()))
+        throw new InvalidOperationException("The gRPC return was not persisted.");
+    Console.WriteLine("PLACES_GRPC_PROOF:" + returned.GetProperty("id").GetGuid().ToString("D"));
+    return 0;
+}
+
+#endif
 static string Safe(string value)
 {
     var text = Regex.Replace(value ?? "", @"(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+", "[URI]", RegexOptions.IgnoreCase);
@@ -82,4 +141,7 @@ sealed class ProbeInput
     public required string Query { get; init; }
     public required string NoMatchQuery { get; init; }
     public required Guid RecordId { get; init; }
+    public string? PlaceId { get; init; }
+    public double Latitude { get; init; }
+    public double Longitude { get; init; }
 }
