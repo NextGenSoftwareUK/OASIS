@@ -511,6 +511,35 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='checkout-journal'){
+   stage='Review unfinished checkout from My Subscription';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   await modal.getByRole('button',{name:'My Subscription',exact:true}).click();
+   const pendingPath='/api/subscription/checkout/pending';
+   const [pending]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===pendingPath&&r.request().method()==='GET'),
+    modal.locator('#sub-checkout-review').click()]);
+   assert.equal(pending.status(),200);
+   const body=await pending.json();
+   assert.equal(body.isError,false);
+   assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
+   await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
+   assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   stage='Foreign checkout is absent';
+   const headers={Authorization:'Bearer '+checkoutForeignToken};
+   const other=await context.request.get(proxyOrigin+pendingPath,{headers});
+   assert.equal(other.status(),200);assert.deepEqual((await other.json()).result,[]);
+   const reconcile=body.result[0].reconcileUrl;
+   assert.equal(reconcile,'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
+   assert.equal((await context.request.post(proxyOrigin+reconcile,{headers})).status(),404);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: unfinished checkout displayed and foreign journal access refused before Stripe.');
+   return;
+  }
    stage='Old password refusal';
    const refused=await fetch(api.origin+'/api/avatar/authenticate',{method:'POST',signal:AbortSignal.timeout(20000),
     headers:{'Content-Type':'application/json'},body:JSON.stringify({username:account.username,password:account.password})});
@@ -528,6 +557,35 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='checkout-journal'){
+   stage='Review unfinished checkout from My Subscription';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   await modal.getByRole('button',{name:'My Subscription',exact:true}).click();
+   const pendingPath='/api/subscription/checkout/pending';
+   const [pending]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===pendingPath&&r.request().method()==='GET'),
+    modal.locator('#sub-checkout-review').click()]);
+   assert.equal(pending.status(),200);
+   const body=await pending.json();
+   assert.equal(body.isError,false);
+   assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
+   await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
+   assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   stage='Foreign checkout is absent';
+   const headers={Authorization:'Bearer '+checkoutForeignToken};
+   const other=await context.request.get(proxyOrigin+pendingPath,{headers});
+   assert.equal(other.status(),200);assert.deepEqual((await other.json()).result,[]);
+   const reconcile=body.result[0].reconcileUrl;
+   assert.equal(reconcile,'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
+   assert.equal((await context.request.post(proxyOrigin+reconcile,{headers})).status(),404);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: unfinished checkout displayed and foreign journal access refused before Stripe.');
+   return;
+  }
   if(['app-owner-startup','app-owner-policy'].includes(popupGroup)){
    stage='Normal OPORTAL app-owner subscription panel';
    const prefix='/api/subscription/app-owner/';
