@@ -270,7 +270,8 @@ def main():
             if popup_group == 'map-places':
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
-                admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':catalogue})
+                admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                    for operation in ('LoadAvatar','LoadAvatarDetail','SaveAvatarDetail')]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',',':'))
             if popup_group == 'map-search':
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
