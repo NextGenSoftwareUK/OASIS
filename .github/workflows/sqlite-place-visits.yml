@@ -1,7 +1,7 @@
 name: Shared place visits SQLite
 on:
   push:
-    branches: [work/gpt-place-visits-sqlite]
+    branches: [work/gpt-sqlite-metadata-codec]
   workflow_dispatch:
 
 permissions:
