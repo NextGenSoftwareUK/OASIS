@@ -25,6 +25,7 @@ public sealed class SqliteHolonMetadataCodecTests
                     MetaData = new Dictionary<string, object>
                     {
                         ["total"] = 9007199254740993L,
+                        ["timestamp"] = 202603011200000000000m * 10000m + 360m,
                         ["label"] = "Our World",
                         ["history"] = new List<Dictionary<string, object>>
                         {
@@ -43,6 +44,7 @@ public sealed class SqliteHolonMetadataCodecTests
             var metadata = loaded.Result.MetaData;
             Assert.Equal(9007199254740993L, Assert.IsType<long>(metadata["total"]));
             Assert.Equal("Our World", Assert.IsType<string>(metadata["label"]));
+            Assert.Equal(202603011200000000000m * 10000m + 360m, Assert.IsType<decimal>(metadata["timestamp"]));
             var row = Assert.Single(Assert.IsType<List<Dictionary<string, object>>>(metadata["history"]));
             Assert.Equal(100L, Assert.IsType<long>(row["amount"]));
             Assert.True(Assert.IsType<bool>(row["first"]));
