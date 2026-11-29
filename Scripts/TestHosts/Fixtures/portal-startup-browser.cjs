@@ -139,6 +139,24 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  let checkoutOperation, checkoutForeignToken;
+  if(popupGroup==='checkout-journal'){
+   stage='Seed unfinished checkout in isolated native journal';
+   ownedToken=await admitFree(account);
+   const foreign=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   checkoutForeignToken=(await foreign.call('other checkout avatar','POST','/api/avatar/authenticate',{username:foreign.username,password:foreign.password},undefined,true)).jwtToken;
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   checkoutOperation=require('node:crypto').randomUUID();
+   const journalId='checkout:'+checkoutOperation;
+   const event={_id:journalId+':requested',Kind:'checkout-requested',UserId:account.avatar.id,
+    CheckoutOperationId:checkoutOperation,PlanId:'bronze',CreatedEventId:journalId+':created',ClosedEventId:journalId+':closed'};
+   const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_billing_audit';
+   const write='const result='+collection+'.insertOne({...'+JSON.stringify(event)+',OccurredAtUtc:new Date()});print(JSON.stringify({acknowledged:result.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',write],{encoding:'utf8',timeout:15000})).acknowledged,true);
+  }
   let billingAppId, billingForeignToken, billingAppName;
   if(['app-owner-startup','app-owner-policy'].includes(popupGroup)){
    stage='Isolated app account setup';
