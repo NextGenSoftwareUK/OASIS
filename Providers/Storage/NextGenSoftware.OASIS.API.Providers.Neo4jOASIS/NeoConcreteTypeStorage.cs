@@ -19,6 +19,7 @@ internal sealed class NeoConcreteTypeStorage
     internal const string CatalogLabel="CosmicConcreteTypeCatalog";
     internal const string PayloadRelationship="HAS_CONCRETE_PAYLOAD";
     private readonly IAsyncTransaction runner;
+    internal bool OwnsTransaction(IAsyncTransaction owner) => ReferenceEquals(runner, owner);
     private readonly CosmicStorageIdentity identity;
     private readonly Action check;
     private string validatedCatalogFingerprint;
@@ -202,7 +203,27 @@ internal sealed class NeoConcreteTypeStorage
         }
         check();validatedCatalogFingerprint=catalog.Fingerprint;
     }
-    internal async Task MoveWrittenPayloadAsync(CosmicConcreteTypeWriteCapture capture,Guid id)
+    internal async Task ApplySelectedPayloadsAsync(CosmicConcreteTypeWriteCapture capture, IReadOnlyCollection<Guid> selected, bool hardDelete)
+    {
+        ArgumentNullException.ThrowIfNull(capture);
+        ArgumentNullException.ThrowIfNull(selected);
+        if (validatedCatalogFingerprint != capture.Catalog.Fingerprint || selected.Count == 0
+            || selected.Count > CosmicConcreteTypeWriteCapture.MaximumRoutes
+            || selected.Distinct().Count() != selected.Count
+            || capture.Routes.Keys.Any(id => !selected.Contains(id)))
+            throw new InvalidDataException("The held graph write does not match its validated concrete payload selection.");
+        try
+        {
+            foreach (var id in selected.Where(capture.Routes.ContainsKey).OrderBy(id => id))
+            {
+                if (hardDelete) await DeletePayloadAsync(capture, id).ConfigureAwait(false);
+                else await MoveWrittenPayloadAsync(capture, id).ConfigureAwait(false);
+            }
+        }
+        finally { validatedCatalogFingerprint = null; }
+    }
+
+    private async Task MoveWrittenPayloadAsync(CosmicConcreteTypeWriteCapture capture,Guid id)
     {
         if(capture==null||!capture.Routes.TryGetValue(id,out var requested))throw new InvalidDataException("A trusted selected concrete write capture is required.");
         var catalog=capture.Catalog;Bound(catalog);
@@ -225,9 +246,8 @@ internal sealed class NeoConcreteTypeStorage
             +"SET g="+locator+" DELETE p RETURN v.SnapshotJson AS snapshot,v.ProviderRevisionId AS revision",parameters).ConfigureAwait(false);
         if(rows.Count!=1||rows[0]["snapshot"] is not string snapshot||string.IsNullOrEmpty(snapshot))
             throw new InvalidDataException("The authorized complete concrete payload was not atomically moved.");
-        validatedCatalogFingerprint=null;
     }
-    internal async Task DeletePayloadAsync(CosmicConcreteTypeWriteCapture capture,Guid id)
+    private async Task DeletePayloadAsync(CosmicConcreteTypeWriteCapture capture,Guid id)
     {
         if(capture==null||!capture.Routes.TryGetValue(id,out var requested))throw new InvalidDataException("A trusted selected concrete deletion capture is required.");
         Bound(capture.Catalog);if(validatedCatalogFingerprint!=capture.Catalog.Fingerprint)throw new InvalidOperationException("Validate the actual native layout before deleting its physical payload.");
@@ -237,6 +257,5 @@ internal sealed class NeoConcreteTypeStorage
             +" OPTIONAL MATCH (v)-[projection:HAS_CQL_PROJECTION]->(v) WITH v,link,collect(projection) AS ps WHERE size(ps)=1 "
             +"FOREACH (p IN ps | DELETE p) DELETE link,v RETURN 1 AS removed",parameters).ConfigureAwait(false);
         if(rows.Count!=1)throw new InvalidDataException("The selected complete concrete payload was absent during its atomic hard deletion.");
-        validatedCatalogFingerprint=null;
     }
 }

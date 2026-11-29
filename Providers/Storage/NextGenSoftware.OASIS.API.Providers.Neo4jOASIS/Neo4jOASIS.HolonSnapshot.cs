@@ -204,11 +204,16 @@ public partial class Neo4jOASIS
                     if(!state.KnownCommitted && conditional?.AmbientReplayed!=true)
                     {
                         // Lock existing membership observations before preparing snapshots/receipts.
-                        var membershipRows=await(await transaction.RunAsync("UNWIND $ids AS id WITH id ORDER BY id MATCH (h:Holon {Id:id}) "
-                            +"WHERE $claim IS NULL OR h.__cosmicCreatedBy IS NULL OR h.__cosmicCreatedBy<>$claim "
-                            +"SET h.__cosmicMembershipLock=true REMOVE h.__cosmicMembershipLock RETURN h",
-                            new{ids=staged.Select(record=>record.Id.ToString()).ToArray(),claim=conditional?.Claim}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
-                        var memberships=membershipRows.Select(row=>ReadHolonNode(row["h"].As<Neo4j.Driver.INode>())).ToDictionary(record=>record.Id);
+                        Dictionary<Guid, Holon> memberships;
+                        if (conditional != null)
+                            memberships = conditional.PreviousRecords.Cast<Holon>().ToDictionary(record => record.Id);
+                        else
+                        {
+                            var membershipRows=await(await transaction.RunAsync("UNWIND $ids AS id WITH id ORDER BY id MATCH (h:Holon {Id:id}) "
+                                +"SET h.__cosmicMembershipLock=true REMOVE h.__cosmicMembershipLock RETURN h",
+                                new{ids=staged.Select(record=>record.Id.ToString()).ToArray()}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                            memberships=membershipRows.Select(row=>ReadHolonNode(row["h"].As<Neo4j.Driver.INode>())).ToDictionary(record=>record.Id);
+                        }
                         var plannedMemberships=plan.Nodes.ToDictionary(node=>node.Snapshot.Id);
                         foreach(var record in staged)
                         {
@@ -250,6 +255,9 @@ public partial class Neo4jOASIS
                         if(acknowledged.Count!=staged.Count || ids.Any(id=>!acknowledged.ContainsKey(id)))
                             throw new InvalidDataException("Neo4j holon batch acknowledgement differs from submitted identities.");
                         foreach(var record in staged)RequireAcknowledgedRecord(record,acknowledged[record.Id]);
+                        if (conditional?.ConcreteMutation != null)
+                            await conditional.ConcreteMutation.ApplyAsync(transaction, ids,
+                                conditional.Plan.Operation == ConditionalHolonOperation.HardDelete).ConfigureAwait(false);
                         if(conditional?.Plan.Operation!=ConditionalHolonOperation.HardDelete)
                         {
                             // ParentHolonId belongs to the selected child, including a child saved as a root.

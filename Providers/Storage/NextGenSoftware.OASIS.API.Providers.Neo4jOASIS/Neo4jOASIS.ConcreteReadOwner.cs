@@ -19,6 +19,7 @@ public partial class Neo4jOASIS
     private sealed class NeoConcreteReadOwner
     {
         private readonly NeoConcreteTypeStorage storage;
+        internal NeoConcreteTypeStorage Storage => storage;
         internal CosmicConcreteTypeCatalog Catalog {get;}
         private static readonly Regex Token=new(@"/\*COSMIC_TPC_SOURCE:h:(leftInput)?\*/MATCH \(h:Holon\) ",
             RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));
