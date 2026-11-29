@@ -87,6 +87,56 @@ public class LanceNativeStorageTests
             noDummyVector = true, nativeCql = !sync, backend = "@lancedb/lancedb", sdk = "0.41.0" }));
     }
 
+    public sealed class NativeGeoVisit : Holon
+    {
+        public string ActivityCategory { get; set; } = "";
+        public decimal DistanceMetres { get; set; }
+    }
+
+    [TestMethod]
+    public async Task DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance()
+    {
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var root = Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE")!);
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!), Path.GetDirectoryName(root));
+        StringAssert.StartsWith(Path.GetFileName(root), "oasis-native.");
+        Assert.AreEqual(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), File.ReadAllText(Path.Combine(root, ".owner")));
+        var dataset = Path.Combine(root, "derived-lance");
+        const decimal distance = 123.4567890123456789012345678m;
+        var visit = new NativeGeoVisit { Name = "native derived visit", ActivityCategory = "nature walk",
+            DistanceMetres = distance, MetaData = new() { ["exact"] = distance } };
+        using (var writer = new LanceDBOASIS(dataset))
+        {
+            Assert.IsFalse((await writer.ActivateProviderAsync()).IsError);
+            var saved = await writer.SaveHolonAsync(visit, saveChildren:false);
+            Assert.IsTrue(!saved.IsError && saved.IsSaved && saved.SavedCount == 1, saved.Message);
+            Assert.AreNotEqual(Guid.Empty, visit.Id);
+            Assert.IsFalse((await writer.DeActivateProviderAsync()).IsError);
+            Assert.IsNull(writer.SdkProcessId);
+        }
+        using (var reader = new LanceDBOASIS(dataset))
+        {
+            Assert.IsFalse((await reader.ActivateProviderAsync()).IsError);
+            var loaded = await reader.LoadHolonAsync(visit.Id, loadChildren:false);
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            Assert.IsInstanceOfType(loaded.Result, typeof(NativeGeoVisit));
+            var actual = (NativeGeoVisit)loaded.Result;
+            Assert.AreEqual(visit.Id, actual.Id);
+            Assert.AreEqual("nature walk", actual.ActivityCategory);
+            Assert.AreEqual(distance, actual.DistanceMetres);
+            Assert.AreEqual(distance, Convert.ToDecimal(actual.MetaData["exact"]));
+            var deleted = await reader.DeleteHolonAsync(visit.Id);
+            Assert.IsTrue(!deleted.IsError && deleted.IsDeleted, deleted.Message);
+            Assert.IsFalse((await reader.DeActivateProviderAsync()).IsError);
+            Assert.IsNull(reader.SdkProcessId);
+        }
+        var inspection = await Inspect(dataset);
+        Assert.AreEqual(0, inspection.GetProperty("records").GetInt64());
+        await File.WriteAllTextAsync(Path.Combine(root, "derived-extra.json"), JsonSerializer.Serialize(new {
+            runtimeTypePreserved=true, customFieldPreserved=true, decimalPreserved=true,
+            freshInstanceRead=true, nativeRecords=0, workerStopped=true }));
+    }
+
     private static async Task<JsonElement> Inspect(string dataset)
     {
         const string script = """

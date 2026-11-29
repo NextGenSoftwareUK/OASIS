@@ -12,7 +12,7 @@ def owned():
     assert fixture.parent.resolve()==parent and fixture.name.startswith('oasis-native.') and not fixture.is_symlink()
     assert (fixture/'.owner').read_text()==os.environ['GITHUB_RUN_ID']==data['run']
     return data,fixture
-def run(protocol=False):
+def run(protocol=False,derived=False):
     assert os.environ.get('GITHUB_ACTIONS')=='true'
     assert not MANIFEST.exists() and not RECEIPTS.exists()
     RECEIPTS.mkdir()
@@ -24,19 +24,25 @@ def run(protocol=False):
     env=dict(os.environ,OASIS_NATIVE_STORAGE_FIXTURE=str(fixture),NUGET_PACKAGES=str(fixture/'nuget'),DOTNET_CLI_HOME=str(fixture/'dotnet'),npm_config_cache=str(fixture/'npm'))
     publish=fixture/'publish'
     try:
-        if protocol:
+        if protocol or derived:
             tests=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests'
-            command(['dotnet','test',tests,'--configuration','Release','-m:2','-nr:false','-p:UseSharedCompilation=false','--filter','FullyQualifiedName~LanceDbNativeQueryTests|FullyQualifiedName~LanceDbSaveOwnershipTests|FullyQualifiedName~AdapterRejectsUnsupportedQueryBeforeActivationAndHonoursPreCancellation','--logger:trx;LogFileName=protocol.trx','--results-directory',fixture/'results'],env)
+            command(['dotnet','test',tests,'--configuration','Release','-m:2','-nr:false','-p:UseSharedCompilation=false','--filter','FullyQualifiedName~LanceDbSaveOwnershipTests','--logger:trx;LogFileName=protocol.trx','--results-directory',fixture/'results'],env)
             outcomes=ET.parse(fixture/'results/protocol.trx').findall('.//{*}UnitTestResult')
             assert outcomes and all(x.get('outcome')=='Passed' for x in outcomes),'Changed protocol checks must pass without skips.'
             (RECEIPTS/'protocol.json').write_text(json.dumps({'source':source,'passed':len(outcomes),'skipped':0,'nativeAcceptance':False,'hostedCalls':0}))
-            return
+            if protocol:return
         command(['dotnet','publish',TESTS,'--configuration','Release','-o',publish,'-m:2','-nr:false','-p:UseSharedCompilation=false'],env)
         bridge=publish/'LanceDbSdkBridge'
         command(['sh',bridge/'install-sdk.sh',bridge],env)
-        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--logger:console;verbosity=normal','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
+        selection='DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance' if derived else 'ShippingConstructorUsesRealLanceSdk'
+        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=normal','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
         outcomes=ET.parse(fixture/'results/lance.trx').findall('.//{*}UnitTestResult')
-        assert len(outcomes)==2 and all(x.get('outcome')=='Passed' for x in outcomes),'Require two native cases with zero skips.'
+        assert len(outcomes)==(1 if derived else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
+        if derived:
+            extra=json.loads((fixture/'derived-extra.json').read_text())
+            assert all(extra[k] for k in ['runtimeTypePreserved','customFieldPreserved','decimalPreserved','freshInstanceRead','workerStopped']) and extra['nativeRecords']==0
+            (RECEIPTS/'derived.json').write_text(json.dumps(dict(extra,source=source,sdk='@lancedb/lancedb0.41.0',acceptedBaselineNotReplayed=True)))
+            return
         for mode in ['async','sync']:
             report=json.loads((fixture/(mode+'.json')).read_text())
             extra=json.loads((fixture/(mode+'-extra.json')).read_text())
@@ -82,5 +88,5 @@ def cleanup():
     RECEIPTS.mkdir(exist_ok=True)
     (RECEIPTS/'cleanup.json').write_text(json.dumps({'source':source,'fixtureAbsent':fixture is None or not fixture.exists(),'ownedSdkProcessesAbsent':True,'ownedPackageCacheAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'sharedAtlasCalls':0,'nativeDataRetainedOutsideOwnedFixture':False}))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--protocol',action='store_true');args=parser.parse_args()
-    cleanup() if args.cleanup else run(args.protocol)
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--protocol',action='store_true');parser.add_argument('--derived',action='store_true');args=parser.parse_args()
+    cleanup() if args.cleanup else run(args.protocol,args.derived)

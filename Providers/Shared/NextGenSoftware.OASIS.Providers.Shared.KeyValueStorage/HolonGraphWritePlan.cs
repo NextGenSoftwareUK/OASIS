@@ -54,7 +54,10 @@ public static class HolonGraphWritePlan
             if(mutation && selectsChildren)HolonChangeTracking.ValidateChildSelectionForSave(source);
             var document=StoredRecordJson.CaptureInputToken<IHolon>(source) as JObject
                 ??throw new ArgumentException("Selected graph input must capture a record object.");
-            var captured=document.ToString(Newtonsoft.Json.Formatting.None);document.Remove("$type");
+            var captured=document.ToString(Newtonsoft.Json.Formatting.None);
+            // A captured Holon subtype is compatible with the snapshot contract: retain its persistent fields.
+            // Interface-only models still use the canonical Holon projection, as before.
+            if(source is not Holon)document.Remove("$type");
             // This JSON was just captured from input, not read from storage.
             var snapshot=StoredRecordJson.Project<Holon>(document);
             snapshot.Id=id;snapshot.ParentHolonId=parent ?? source.ParentHolonId;
