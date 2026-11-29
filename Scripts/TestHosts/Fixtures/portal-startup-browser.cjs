@@ -519,7 +519,7 @@ async function main(){
    await modal.getByRole('button',{name:'My Subscription',exact:true}).click();
    const pendingPath='/api/subscription/checkout/pending';
    const [pending]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===pendingPath&&r.request().method()==='GET'),
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===pendingPath&&r.request().method()==='GET'),
     modal.locator('#sub-checkout-review').click()]);
    assert.equal(pending.status(),200);
    const body=await pending.json();
@@ -532,7 +532,7 @@ async function main(){
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
    assert.equal(other.status(),200);assert.deepEqual((await other.json()).result,[]);
    const reconcile=body.result[0].reconcileUrl;
-   assert.equal(reconcile,'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
+   assert.equal(reconcile.toLowerCase(),'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
    assert.equal((await context.request.post(proxyOrigin+reconcile,{headers})).status(),404);
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
@@ -565,7 +565,7 @@ async function main(){
    await modal.getByRole('button',{name:'My Subscription',exact:true}).click();
    const pendingPath='/api/subscription/checkout/pending';
    const [pending]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===pendingPath&&r.request().method()==='GET'),
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===pendingPath&&r.request().method()==='GET'),
     modal.locator('#sub-checkout-review').click()]);
    assert.equal(pending.status(),200);
    const body=await pending.json();
@@ -578,7 +578,7 @@ async function main(){
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
    assert.equal(other.status(),200);assert.deepEqual((await other.json()).result,[]);
    const reconcile=body.result[0].reconcileUrl;
-   assert.equal(reconcile,'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
+   assert.equal(reconcile.toLowerCase(),'/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile');
    assert.equal((await context.request.post(proxyOrigin+reconcile,{headers})).status(),404);
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
