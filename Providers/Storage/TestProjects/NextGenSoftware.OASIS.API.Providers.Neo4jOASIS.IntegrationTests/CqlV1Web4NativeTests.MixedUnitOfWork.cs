@@ -496,19 +496,19 @@ public sealed partial class CqlV1Web4NativeTests
         timeModel.Entity<TimedHolon>().Property(row=>row.At).HasConversion(CosmicValueConverters.TimeOnlyTicks).HasMetadataKey("q30_at");
         timeModel.Entity<TimedHolon>().Property(row=>row.Seen).HasConversion(CosmicValueConverters.DateTimeOffsetUtcInstant).HasMetadataKey("q30_seen");
         var timeBuilt=timeModel.Build();Assert.IsFalse(timeBuilt.IsError,timeBuilt.Message);
-        var early=new TimedHolon{Id=Guid.NewGuid(),Name="q30-early",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
+        var q30Early=new TimedHolon{Id=Guid.NewGuid(),Name="q30-q30Early",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
             Duration=TimeSpan.FromMinutes(2),Day=new DateOnly(2026,1,5),At=new TimeOnly(8,30),Seen=new DateTimeOffset(2026,1,5,9,0,0,TimeSpan.FromHours(2))};
-        var late=new TimedHolon{Id=Guid.NewGuid(),Name="q30-late",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
+        var q30Late=new TimedHolon{Id=Guid.NewGuid(),Name="q30-q30Late",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
             Duration=TimeSpan.FromMinutes(45),Day=new DateOnly(2026,3,9),At=new TimeOnly(17,15),Seen=new DateTimeOffset(2026,1,5,8,30,0,TimeSpan.Zero)};
-        owned.Add(early.Id);owned.Add(late.Id);
+        owned.Add(q30Early.Id);owned.Add(q30Late.Id);
         using(var timeWriter=CosmicSession.Create(manager,adapter,access,timeBuilt.Result).Result)
         {
-            Assert.IsFalse(timeWriter.Add(early).IsError);Assert.IsFalse(timeWriter.Add(late).IsError);
+            Assert.IsFalse(timeWriter.Add(q30Early).IsError);Assert.IsFalse(timeWriter.Add(q30Late).IsError);
             var timeSaved=await timeWriter.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));Assert.IsFalse(timeSaved.IsError,timeSaved.ErrorCode+": "+timeSaved.Message);
         }
         using(var timeReader=CosmicSession.Create(manager,adapter,access,timeBuilt.Result).Result)
         {
-            var both=new[]{early.Id,late.Id};
+            var both=new[]{q30Early.Id,q30Late.Id};
             async Task<string[]> Names(System.Linq.Expressions.Expression<Func<TimedHolon,bool>> filter)
             {
                 var rows=await timeReader.Linq<TimedHolon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>both.Contains(row.Id)).Where(filter).ToCosmicListAsync();
@@ -516,14 +516,14 @@ public sealed partial class CqlV1Web4NativeTests
             }
             var longest=TimeSpan.FromMinutes(10);var cutoff=new DateOnly(2026,2,1);var noon=new TimeOnly(12,0);
             var instant=new DateTimeOffset(2026,1,5,8,0,0,TimeSpan.Zero);
-            CollectionAssert.AreEqual(new[]{"q30-late"},await Names(row=>row.Duration>longest));
-            CollectionAssert.AreEqual(new[]{"q30-early"},await Names(row=>row.Day<cutoff));
-            CollectionAssert.AreEqual(new[]{"q30-late"},await Names(row=>row.At>=noon));
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.Duration>longest));
+            CollectionAssert.AreEqual(new[]{"q30-q30Early"},await Names(row=>row.Day<cutoff));
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.At>=noon));
             // 09:00+02:00 is 07:00 UTC, before 08:00 UTC; 08:30+00:00 is after it.
-            CollectionAssert.AreEqual(new[]{"q30-late"},await Names(row=>row.Seen>instant));
-            var loaded=(await timeReader.Linq<TimedHolon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==early.Id).ToCosmicListAsync()).Result.Single();
-            Assert.AreEqual(early.Duration,loaded.Duration);Assert.AreEqual(early.Day,loaded.Day);Assert.AreEqual(early.At,loaded.At);
-            Assert.AreEqual(early.Seen.UtcDateTime,loaded.Seen.UtcDateTime,"DateTimeOffset round-trips as its UTC instant.");
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.Seen>instant));
+            var loaded=(await timeReader.Linq<TimedHolon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==q30Early.Id).ToCosmicListAsync()).Result.Single();
+            Assert.AreEqual(q30Early.Duration,loaded.Duration);Assert.AreEqual(q30Early.Day,loaded.Day);Assert.AreEqual(q30Early.At,loaded.At);
+            Assert.AreEqual(q30Early.Seen.UtcDateTime,loaded.Seen.UtcDateTime,"DateTimeOffset round-trips as its UTC instant.");
         }
         checks++;
         // O16 spatial: haversine great-circle distance over latitude/longitude metadata, computed natively.
