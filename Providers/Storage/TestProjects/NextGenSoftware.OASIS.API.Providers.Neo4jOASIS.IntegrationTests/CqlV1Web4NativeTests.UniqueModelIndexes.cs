@@ -164,14 +164,22 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(0,(await Timed("unique-foreign-hidden",()=>Read(first.Id,foreign))).Count);
             var forbidden=(await Read(second.Id,access)).Single();
             Assert.IsFalse(await manager.AllowsAsync(forbidden,foreign.ActorId,HolonPermission.Write));
-            forbidden.Description="foreign";forbidden.IsNewHolon=false;forbidden.Version++;forbidden.VersionId=Guid.NewGuid();
-            var foreignRequest=new ConditionalHolonUnitOfWorkRequest(new ConditionalHolonWrite(Guid.NewGuid(),foreign.ActorId,authority,
-                new[]{new HolonWriteCondition(second.Id,revisionB)}),new[]{new ConditionalHolonUnitOfWorkEntry(forbidden,ConditionalHolonOperation.Save)});
-            var foreignOwner=await CosmicNativeTransaction.BeginAsync(manager,adapter,foreign);Assert.IsFalse(foreignOwner.IsError,foreignOwner.Message+foreignOwner.Exception);
-            await using(var transaction=foreignOwner.Result)
+            var foreignSessionResult=CosmicSession.Create(manager,adapter,foreign,model);
+            Assert.IsFalse(foreignSessionResult.IsError,foreignSessionResult.Message+foreignSessionResult.Exception);
+            await using(var session=foreignSessionResult.Result)
             {
-                Assert.IsTrue((await Timed("unique-foreign-denied",()=>transaction.StageAsync(foreignRequest))).IsError);
-                Assert.IsFalse((await transaction.RollbackAsync()).IsError);
+                var attached=session.Attach(forbidden);
+                Assert.IsFalse(attached.IsError,attached.Message+attached.Exception);
+                var begun=await session.BeginTransactionAsync();
+                Assert.IsFalse(begun.IsError,begun.Message+begun.Exception);
+                forbidden.Description="foreign";
+                var denied=await Timed("unique-foreign-denied",()=>session.SaveChangesAsync(
+                    new CosmicWriteOptions(Guid.NewGuid(),new Dictionary<Guid,Guid?>{{second.Id,revisionB}})));
+                Assert.IsTrue(denied.IsError,"Owned SaveChanges must deny the foreign actor: "+denied.ErrorCode+" "+denied.Message+denied.Exception);
+                Assert.IsFalse(denied.IsSaved,"Denied owned save must not acknowledge a native write.");
+                Assert.IsFalse(denied.HasAnyHolonsChanged,"Denied owned save must not report committed changes.");
+                var rolledBack=await session.RollbackTransactionAsync();
+                Assert.IsFalse(rolledBack.IsError,"Foreign owner rollback: "+rolledBack.ErrorCode+" "+rolledBack.Message+rolledBack.Exception);
             }
             foreach(var declaration in new[]{metadata,canonical})
             {
