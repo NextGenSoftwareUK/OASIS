@@ -107,7 +107,7 @@ Last updated 31 October 2026. This file replaces `OWNER_SETUP_CHECKLIST.md` (mer
 | 12 | **Post-release 2026-11-24: production SQLite replication held (BINDING_MISMATCH), WEB9 fix to release, test records left on prod/dev** | POST-RELEASE-2026-11-24 |
 | 11 | **WEB6 model catalogue (G1, G2)** (v12 live on Development; prices reviewed, OpenRouter bills reported cost; nothing needed) | G |
 | 12 | HyperDrive on dev: Neo4j to SQLite hold at sequence 14 — repair ran once and was refused (no write); **decision pending**: the same holon reaches SQLite from both Mongo and Neo4j | I |
-| 13 | **Railway dev: add one DNA key so IPFS keeps its catalogue across restarts** (`IPFSOASIS.CatalogueRootPointerPath`) | I |
+| 13 | Railway dev: IPFS catalogue pointer key — **DONE 26 November** (set by the agent; nothing needed from David) | I |
 
 ---
 
@@ -1696,6 +1696,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   `OASIS_SANDBOX=true` on their command line.
 
 ### I2. Add the IPFS catalogue pointer key to Railway dev
+
+- **DONE, 26 November 2026. Nothing is needed from David; ignore the older entries below.** The HyperDrive session set the key on
+  dev only through the Railway API with Git Bash path rewriting off; the read-back is exactly `/data/IPFS/catalogue-root`.
+  "The IPFS catalogue has no persisted storage identity" stays in the dev logs until the first IPFS write upgrades the
+  legacy catalogue; engineering watches for it.
 
 - Update, 25 November 2026: the key is present but has the WRONG value. It reads
   `"CatalogueRootPointerPath": "C:/Program Files/Git/data/IPFS/catalogue-root"`: Git Bash rewrote the Linux path when
