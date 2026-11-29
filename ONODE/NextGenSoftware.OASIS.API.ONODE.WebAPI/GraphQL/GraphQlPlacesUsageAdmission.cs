@@ -70,32 +70,32 @@ public sealed class GraphQlPlacesUsageAdmission
     {
         var request = context.Request;
         var body = PipeReader.Create(request.Body, new StreamPipeReaderOptions(leaveOpen: true));
+        try
+        {
+            var executorProvider = context.RequestServices.GetRequiredService<IRequestExecutorProvider>();
+            var executor = await executorProvider.GetExecutorAsync(cancellationToken: context.RequestAborted);
+            var parser = executor.Schema.Services.GetRequiredService<IHttpRequestParser>();
+            var requests = await parser.ParseRequestAsync(body, false, context.RequestAborted);
             try
             {
-                var executorProvider = context.RequestServices.GetRequiredService<IRequestExecutorProvider>();
-                var executor = await executorProvider.GetExecutorAsync(cancellationToken: context.RequestAborted);
-                var parser = executor.Schema.Services.GetRequiredService<IHttpRequestParser>();
-                var requests = await parser.ParseRequestAsync(body, false, context.RequestAborted);
-                try
-                {
-                    if (GraphQlPlacesCatalogueOperation.IsCatalogueOnly(requests))
-                        context.Items[CatalogueOnly] = true;
-                }
-                finally
-                {
-                    foreach (var parsed in requests)
-                        parsed.Dispose();
-                }
-            }
-            catch (Exception error) when (error is SyntaxException or InvalidGraphQLRequestException)
-            {
-                // Leave GraphQL's configured policy and request error handling in charge.
+                if (GraphQlPlacesCatalogueOperation.IsCatalogueOnly(requests))
+                    context.Items[CatalogueOnly] = true;
             }
             finally
             {
-                await body.CompleteAsync();
-                request.Body.Position = 0;
+                foreach (var parsed in requests)
+                    parsed.Dispose();
             }
+        }
+        catch (Exception error) when (error is SyntaxException or InvalidGraphQLRequestException)
+        {
+            // Leave GraphQL's configured policy and request error handling in charge.
+        }
+        finally
+        {
+            await body.CompleteAsync();
+            request.Body.Position = 0;
+        }
     }
 
     internal static bool RequiresPreparedStorage(HttpContext context) => !context.Items.ContainsKey(CatalogueOnly);
