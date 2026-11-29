@@ -25,10 +25,10 @@ public sealed partial class CqlV1Web4NativeTests
             (model, count, textId, flagId) => VerifyNeoPhysicalPartitionsAsync(session, model, count, textId, flagId));
     }
 
-    private static Task<bool> VerifyNeoPhysicalPartitionsAsync(IAsyncSession session, CosmicModel model,
+    private static async Task<bool> VerifyNeoPhysicalPartitionsAsync(IAsyncSession session, CosmicModel model,
         int count, Guid textId, Guid flagId)
-        => session.ExecuteReadAsync(async transaction =>
         {
+            using var transaction = await session.BeginTransactionAsync(options => options.WithTimeout(TimeSpan.FromSeconds(30)));
             var manifest = model.ConcreteTypeHierarchies.Single().Manifest;
             var expected = count == 2 ? new[] { textId, flagId } : new[] { flagId };
             var ids = new[] { textId.ToString("D"), flagId.ToString("D") };
@@ -58,6 +58,7 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.AreEqual(label, row["partition"].As<string>());
                 CollectionAssert.Contains(row["labels"].As<List<string>>(), label);
             }
+            await transaction.RollbackAsync();
             return true;
-        });
+        }
 }
