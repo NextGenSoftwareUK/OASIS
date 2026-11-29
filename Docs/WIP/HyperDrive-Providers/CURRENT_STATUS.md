@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — bounded Nile startup diagnosis in progress
+
+Feature branch work/gpt-nile-native/fd20370a retains the two original pre-suite failures and compares real Npgsql catalogue startup with its documented explicit type-loading-disabled profile. One read-only official-engine diagnostic checks actual parameterized UUID/text/bool/int queries and no created storage tables; it does not select the52-check suite or change shipping driver settings. Current paired Coref282f4fc retained. No shared Atlas/local installation/runtime/build/database; owned CI cleanup is required and pending. Native130/163 and global/managed gates unchanged. [Diagnostic ledger](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
 Official SDK0.41.0 passes26sync+26async plus2persisted provider-key/fresh-instance modes on actual Lance datasets in CI46230679032. That enclosing job failed obsolete unconfigured cloud examples; both real SDK native cases passed and those examples are removed. Green CI46231538878 adds one real custom-record round trip/type/exact-decimal/empty-table/worker check and14affected ownership controls. Accepted52baseline checks were not replayed. All owned fixture/process/cache/build cleanup true; both small artifacts verified in memory without local files. Registry130/130;33storage/specialized rows still lack native baseline;238tracked projects/non-storage75unchanged. Managed cloud/legacy-table migration/other-interface/current merged-graph/global HyperDrive gates remain separate.

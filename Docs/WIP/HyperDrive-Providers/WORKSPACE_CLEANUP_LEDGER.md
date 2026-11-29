@@ -2,6 +2,10 @@
 
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.92GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
+## Nile diagnosis CI — 29 November2026
+
+Feature fd20370a creates no local environment, runtime, download, build output or result file. One official image/container, loopback-only port, read-only driver probes and temporary caches belong exclusively to a disposable CI fixture. Cleanup is pending verification, not credited as complete; its shared build lease covers producer/consumer builds and cleanup separately. Original failed native reports are retained without backend replay. No hosted credentials or shared Atlas operations.
+
 ## LanceDB CI continuation — 29 November2026
 
 No local SDK/runtime/node_modules/build/database/environment created. Metadata-only npm lock generation directory/cache removed and uploaded blob verified. Real SDK/native/derived/protocol runs execute in disposable CI, with stopped owned workers and removed datasets, package caches, ignored build output and uploaded receipt folders. Two small accepted artifacts(2343B and846B) were hash-verified in RAM; no archive/extraction written locally. Published native baseline now130/163; historical counts below retain their original scope. No shared Atlas/535/543operations or new David actions.
