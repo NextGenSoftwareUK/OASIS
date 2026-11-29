@@ -2,6 +2,12 @@
 
 WEB4 is the only subscription, quota, budget and usage-ledger authority for WEB5–WEB10. See the [protocol and sequence diagram](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_LEDGER.md) and [deployment/recovery runbook](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md).
 
+## Recover an unfinished checkout
+
+Use `GET /api/subscription/checkout/pending` to list the signed-in owner's unfinished attempts. Follow the response's reconciliation link for the existing operation. An unresolved attempt may not yet have a Stripe session. Cancellation requires an existing session.
+
+When Stripe is unconfigured, checkout session status, reconciliation, and cancellation that require Stripe return HTTP 503 with `CHECKOUT_PROVIDER_UNAVAILABLE`. The operation stays pending so the owner can review the original attempt later. Web4 checks reconciliation and cancellation ownership before checking whether Stripe is configured.
+
 ## Usage protocol
 
 All paths below are relative to `/api/subscription`. Public clients use the consuming service with a validated bearer and stable `Idempotency-Key`; only trusted consuming services call WEB4's mutating protocol directly.
