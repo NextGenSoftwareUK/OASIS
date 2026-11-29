@@ -92,3 +92,6 @@ Concrete locators now keep the same native string HolonType as full records, mat
 
 ### 2026-11-29: MongoDB native catalogue accepted
 CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.
+
+### 2026-11-29 — Neo4j ordinary routed saves
+Ordinary Neo4j graph writes now preserve the route and discriminator from locked physical before-images, archive the full record, check the prior revision and relocate the acknowledged payload before commit. Runtime verification is pending. The earlier point and receipt source compiled in run 46260616374 at 3591ff3c1 with artifact 15310425653 checked in memory. Native M21 remains 1/3.
