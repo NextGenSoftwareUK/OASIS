@@ -10,6 +10,8 @@ A stock Overpass interpreter on an isolated network returned the pinned real Kuh
 
 ### Remaining GraphQL POST admission boundary
 
+**Verified on 29 November.** Isolated run 46286395879 on WEB4 8041c67835 confirmed successful durable settlement for the catalogue-only POST (0 physical attempts), visit mutation (7) and mixed catalogue/storage query (1). The visit persisted and was read back through REST. All 16 parser and classifier cases passed in 46285492770. The previous failure and original policy are documented below for context.
+
 The shared POST route is currently selected using HTTP method and path. Its prepared storage policy requires provider evidence for success. A catalogue-only GraphQL request uses Overpass and completes without a storage attempt, so the no-provider rejection receipt conflicts with its successful result. The same account and catalogue succeed through GraphQL GET. This is an admission classification gap, and the failure is reproduced in 46269882288.
 
 An operation-aware policy must classify from the server-parsed selected operation before reserving usage and use the same decision when opening the prepared storage scope. A catalogue-only selection should keep authenticated request accounting without requiring a storage attempt. Any selection that can reach a storage field must retain storage admission, including mixed selections and selections reached through fragments. Validation needs a real catalogue-only POST success alongside a mixed request and a persisted observation under measured storage. No price, DNA, or deployed admission rule was changed.
