@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
@@ -19,7 +20,8 @@ public partial class HolonRepository
     internal async Task<OASISResult<bool>> ImportAtomicAsync(IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse=null,
         Action<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>> prepareBodies=null,
         MongoAtomicHolonWrite conditional=null,Action<Holon,Holon> prepareMembership=null,
-        Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse=null,IClientSessionHandle ambient=null)
+        Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse=null,IClientSessionHandle ambient=null,
+        ConcreteWriteObservation concreteObservation=null)
     {
         // An ambient session belongs to a unit-of-work owner that starts, commits or aborts it.
         var owned=ambient==null;
@@ -50,6 +52,25 @@ public partial class HolonRepository
             {
                 await ValidateReplicaStorageBindingAsync(database, session, conditional?.ExpectedStorage, cancellation,
                     conditional?.Plan is ConditionalHolonPlan ? "COSMIC_SOURCE_STORAGE_BINDING":"COSMIC_REPLICA_STORAGE_BINDING").ConfigureAwait(false);
+                if(concreteObservation!=null)
+                {
+                    concreteObservation.Require(session,conditional?.Plan);
+                    await ValidateReplicaStorageBindingAsync(database,session,concreteObservation.Source.Catalog.StorageIdentity,cancellation,
+                        "COSMIC_CONCRETE_STORAGE_BINDING").ConfigureAwait(false);
+                }
+                var concreteClock=System.Diagnostics.Stopwatch.StartNew();
+                AggregateOptions ConcreteOptions()
+                {
+                    cancellation.ThrowIfCancellationRequested();var remaining=TimeSpan.FromSeconds(30)-concreteClock.Elapsed;
+                    if(remaining<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+                    return new AggregateOptions{Collation=Collation.Simple,MaxTime=TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)),BatchSize=16,AllowDiskUse=false};
+                }
+                var ordinaryConcreteOwner=conditional==null?await CaptureConcreteReadOwnerAsync(session,ConcreteOptions,cancellation).ConfigureAwait(false):null;
+                if(ordinaryConcreteOwner!=null)await ValidateReplicaStorageBindingAsync(database,session,
+                    ordinaryConcreteOwner.Catalog.StorageIdentity,cancellation,"COSMIC_CONCRETE_STORAGE_BINDING").ConfigureAwait(false);
+                var ordinaryConcreteRoutes=new Dictionary<Guid,CosmicConcreteTypeRoute>();
+                var physicalConcreteCapture=concreteObservation?.Capture;
+                var physicalConcreteOwner=concreteObservation?.Source??ordinaryConcreteOwner;
                 var receipts = database.GetCollection<BsonDocument>("CosmicWriteReceipt");
                 if (conditional != null)
                 {
@@ -91,10 +112,33 @@ public partial class HolonRepository
                 {
                     var lookup=Builders<Holon>.Filter.Eq(row=>row.HolonId,holon.HolonId)
                         .Render(new RenderArgs<Holon>(typed.DocumentSerializer,typed.Settings.SerializerRegistry));
-                    var matches=await raw.Find(session,lookup).Limit(2).ToListAsync(cancellation).ConfigureAwait(false);
-                    if(matches.Count>1) throw new StorageIdentityAmbiguousException();
-                    var observed=matches.SingleOrDefault();
+                    BsonDocument observed;
+                    if(concreteObservation!=null)
+                    {
+                        concreteObservation.Before.TryGetValue(holon.HolonId,out var capturedBefore);
+                        observed=capturedBefore?.DeepClone().AsBsonDocument;
+                    }
+                    else if(ordinaryConcreteOwner!=null)
+                    {
+                        using var cursor=await raw.AggregateAsync<BsonDocument>(session,ordinaryConcreteOwner.Pipeline(new[]{
+                            new BsonDocument("$match",lookup),new BsonDocument("$limit",2)}),ConcreteOptions(),cancellation).ConfigureAwait(false);
+                        var matches=await cursor.ToListAsync(cancellation).ConfigureAwait(false);
+                        if(matches.Count>1)throw new StorageIdentityAmbiguousException();observed=matches.SingleOrDefault();
+                    }
+                    else
+                    {
+                        var matches=await raw.Find(session,lookup).Limit(2).ToListAsync(cancellation).ConfigureAwait(false);
+                        if(matches.Count>1)throw new StorageIdentityAmbiguousException();
+                        observed=matches.SingleOrDefault();
+                    }
                     var existing=observed==null ? null:BsonSerializer.Deserialize<Holon>(observed);
+                    if(ordinaryConcreteOwner!=null)CaptureOrdinaryConcreteRoute(holon,existing,ordinaryConcreteOwner,ordinaryConcreteRoutes);
+                    var proposedRoute=CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=holon.HolonId,MetaData=holon.MetaData});
+                    var storedRoute=existing==null?null:CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=existing.HolonId,MetaData=existing.MetaData});
+                    if(proposedRoute.IsError||storedRoute?.IsError==true)throw new System.IO.InvalidDataException("A native concrete route marker is malformed.");
+                    if((proposedRoute.Result!=null||storedRoute?.Result!=null)&&concreteObservation?.Capture?.Routes.ContainsKey(holon.HolonId)!=true
+                        &&!ordinaryConcreteRoutes.ContainsKey(holon.HolonId))
+                        throw new System.IO.InvalidDataException("A routed native write requires its pre-fingerprint same-owner observation.");
                     if(observed!=null){observations.Add(holon.HolonId,observed);observedEntities.Add(holon.HolonId,existing);}
                     if(edit!=null)
                     {
@@ -104,6 +148,7 @@ public partial class HolonRepository
                                 ActualRevisionId=existing?.ProviderRevisionId, ActualVersionId=existing?.VersionId, ActualVersion=existing?.Version });
                     }
                 }
+                if(ordinaryConcreteRoutes.Count!=0)physicalConcreteCapture=new CosmicConcreteTypeWriteCapture(ordinaryConcreteOwner.Catalog,ordinaryConcreteRoutes);
                 if(conflicts.Count!=0) throw new CosmicConcurrencyException(conflicts);
                 if(edit?.PropertyWrite!=null)
                 {
@@ -187,9 +232,8 @@ public partial class HolonRepository
                     if(delivery.OperationId!=edit.OperationId || delivery.ActorId!=conditional.ActorId
                         || delivery.SourceAuthority!=edit.Authority || delivery.SourceId!=edit.ReplicationEnrollment.SourceId)
                         throw new System.IO.InvalidDataException("The replication payload differs from its enrolled source operation.");
-                    var nativePlan=CommittedHolonReplicaPlan.Create(delivery,edit.Authority);
-                    foreach(var body in bodies.Values)
-                        nativePlan.ValidateAcknowledgedRecord(Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false));
+                    CommittedHolonReplicaSourceValidation.Validate(delivery,bodies.Values.Select(body=>
+                        Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)));
                 }
                 cancellation.ThrowIfCancellationRequested();
                 foreach(var entry in staged)
@@ -206,15 +250,27 @@ public partial class HolonRepository
                         var replaced=await raw.ReplaceOneAsync(session,new BsonDocument("_id",entry.Body["_id"]),entry.Body,cancellationToken:cancellation).ConfigureAwait(false);
                         if(!replaced.IsAcknowledged || replaced.MatchedCount!=1) throw new InvalidOperationException("Imported replacement was not acknowledged.");
                     }
+                    var logical=Guid.Parse(entry.Body["HolonId"].AsString);
+                    if(physicalConcreteCapture?.Routes.ContainsKey(logical)==true)
+                    {
+                        if(conditional?.Plan.Operation==ConditionalHolonOperation.HardDelete)
+                            await physicalConcreteOwner.Storage.DeletePayloadAsync(physicalConcreteCapture,logical,entry.Body["_id"]).ConfigureAwait(false);
+                        else
+                            await physicalConcreteOwner.Storage.MoveWrittenPayloadAsync(physicalConcreteCapture,logical,entry.Body).ConfigureAwait(false);
+                    }
                 }
                 if(replica!=null)
                     await WriteCommittedReplicaHeadsAsync(database,session,bodies,replica,cancellation).ConfigureAwait(false);
                 if(replicationPayload!=null)
                     await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
                 if(conditional!=null)
-                    await receipts.InsertOneAsync(session,new BsonDocument { {"_id",conditional.Plan.OperationId.ToString("D")},
+                {
+                    var committedReceipt=new BsonDocument{{"_id",conditional.Plan.OperationId.ToString("D")},
                         {"Fingerprint",conditional.Plan.Fingerprint},{"ResultJson",receiptJson},{"CommittedAtUtc",now},
-                        {"HolonIds",new BsonArray(entries.Select(row=>row.HolonId.ToString("D")))} },cancellationToken:cancellation).ConfigureAwait(false);
+                        {"HolonIds",new BsonArray(entries.Select(row=>row.HolonId.ToString("D")))}};
+                    AddConcreteReceiptCapture(committedReceipt,concreteObservation);
+                    await receipts.InsertOneAsync(session,committedReceipt,cancellationToken:cancellation).ConfigureAwait(false);
+                }
                 if(!owned){result.Result=true;result.IsSaved=true;result.SavedCount=entries.Count;return result;}
                 // Capture identity before dispatch; cleanup must not erase the original commit evidence.
                 sessionId=session.ServerSession.Id.ToJson();

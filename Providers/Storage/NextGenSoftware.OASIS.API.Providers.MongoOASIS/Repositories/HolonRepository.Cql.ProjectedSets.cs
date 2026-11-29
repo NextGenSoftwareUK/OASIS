@@ -53,7 +53,7 @@ public partial class HolonRepository
             {
                 var output=new List<CosmicProjectedSetOccurrence>();var seen=new HashSet<CosmicProjectedSetOccurrence>();
                 long count=0,priorRank=0;
-                using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,pipeline,
+                using var cursor=await AggregateConcreteSourceAsync(session,pipeline,
                     Options(),token).ConfigureAwait(false);
                 while(await cursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach(var data in cursor.Current)
@@ -91,7 +91,7 @@ public partial class HolonRepository
             if(nodeLimits.CountOnly)
             {
                 bool acknowledged=false;long nativeCount=0;
-                using var countCursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,
+                using var countCursor=await AggregateConcreteSourceAsync(session,
                     MongoCqlTranslator.CompileProjectedSetCount(native.Rows),Options(),token).ConfigureAwait(false);
                 while(await countCursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach(var header in countCursor.Current)
@@ -108,7 +108,7 @@ public partial class HolonRepository
                         ||checked(proofBytes+9L+8L*MongoCqlTranslator.SelectedNumericWidth(numericIntent.InputType))>node.Options.MaximumProofPayloadBytes)
                         throw new MongoCqlLimitException();
                     CosmicProjectedNumericPacket numeric=null;
-                    using var numericCursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,
+                    using var numericCursor=await AggregateConcreteSourceAsync(session,
                         new MongoCqlTranslator().CompileProjectedSetNumeric(native.Rows,numericIntent),Options(),token).ConfigureAwait(false);
                     while(await numericCursor.MoveNextAsync(token).ConfigureAwait(false))
                         foreach(var header in numericCursor.Current)

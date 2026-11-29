@@ -14,9 +14,10 @@ internal sealed class MongoCqlScalarCommand
     internal bool IsEmpty { get; }
     internal bool HasTraversalEnvelope { get; }
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal MongoCqlScalarCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool empty, bool traverses = false,
-        MongoCqlEntityCompositionCommand entityComposition=null)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null; IsEmpty = empty; HasTraversalEnvelope = traverses; EntityComposition=entityComposition; }
+        MongoCqlEntityCompositionCommand entityComposition=null,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null || (concreteTypeManifests?.Count??0)>0; IsEmpty = empty; HasTraversalEnvelope = traverses; EntityComposition=entityComposition;ConcreteTypeManifests=System.Array.AsReadOnly((concreteTypeManifests??System.Array.Empty<CosmicConcreteTypeManifest>()).ToArray()); }
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -47,6 +48,6 @@ internal sealed partial class MongoCqlTranslator
         }));
         ValidatePipeline(pipeline);
         var membership = query.Predicates.Any(HasRelationships);
-        return new MongoCqlScalarCommand(pipeline.ToArray(), membership, membership || query.GraphOptions != null, query.Limit == 0, traverses);
+        return new MongoCqlScalarCommand(pipeline.ToArray(), membership, membership || query.GraphOptions != null, query.Limit == 0, traverses,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 }

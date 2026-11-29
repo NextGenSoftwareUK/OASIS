@@ -14,12 +14,18 @@ assert source==os.environ['GITHUB_SHA']
 manifest=(ROOT/'Docker/oasis-dependency-versions.env').read_text()
 assert 'OASIS_API_CORE_COMMIT='+core in manifest and git('rev-parse','HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')==core
 providers=[ROOT/'Providers/Storage'/('NextGenSoftware.OASIS.API.Providers.'+name) for name in ['MongoOASIS','SQLLiteDBOASIS','Neo4jOASIS']]
+capability_providers=set()
+registration_providers=set()
 for provider in providers:
     for file in provider.rglob('*.cs'):
         if any(part in ('bin','obj') for part in file.relative_to(provider).parts):continue
         text=file.read_text(encoding='utf-8-sig')
-        assert '.WithConcreteTypePartitions(' not in text, 'This compile-only slice must not enroll native TPC capabilities'
-        assert not re.search(r'class\s+(?:MongoDBOASIS|SQLLiteDBOASIS|Neo4jOASIS)\s*[^;{]*\bICosmicConcreteTypeStorageProvider\b',text)
+        if '.WithConcreteTypePartitions(' in text:
+            assert provider == providers[1] and file == provider/'SqliteCqlContract.cs'
+            capability_providers.add('SQLLiteDBOASIS')
+        if re.search(r'class\s+(?:MongoDBOASIS|SQLLiteDBOASIS|Neo4jOASIS)\s*[^;{]*\bICosmicConcreteTypeStorageProvider\b',text):
+            assert provider == providers[1] and file == provider/'SQLLiteDBOASIS.ConcreteTypes.cs'
+            registration_providers.add('SQLLiteDBOASIS')
 projects=[ROOT/'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',CORE,*providers,
     ROOT/'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage']
 assemblies={}
@@ -32,6 +38,7 @@ for directory in projects:
 receipt={'source':source,'core':core,'actualWeb4Compiled':True,'actualProviderAndSharedAssembliesCompiled':True,
     'assemblySha256':assemblies,'nativeQualified':False,'nativeProvidersDone':0,'nativeProvidersTotal':3,
     'managedTestsRun':0,'nativeTestsRun':0,'databaseProcessesStarted':0,'sharedDatabaseCalls':0,
-    'providerCapabilityEnrolled':False,'providerRegistrationSpiEnrolled':False,'deployed':False}
+    'providerCapabilityEnrolled':bool(capability_providers),'providerRegistrationSpiEnrolled':bool(registration_providers),
+    'capabilityProviders':sorted(capability_providers),'registrationProviders':sorted(registration_providers),'deployed':False}
 out=ROOT/'TestResults/SetContract/source-compile.json';out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')

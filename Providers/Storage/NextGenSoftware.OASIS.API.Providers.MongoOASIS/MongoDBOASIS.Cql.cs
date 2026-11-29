@@ -64,14 +64,21 @@ public partial class MongoDBOASIS:ICosmicQueryStorageProvider,ICosmicJoinFetchSt
                 return CqlFailure("COSMIC_TRANSACTION_SCOPE_INVALID","The held native owner no longer matches this read policy or storage instance.");
             if(plan.Query.GraphOptions!=null)
             {
-                var graph=await repository.ExecuteNativeCqlGraphAsync(command,maximumResults,plan.Query.GraphOptions,cancellationToken,plan.Query.ReadAccess,held?.Session,held?.Remaining()).ConfigureAwait(false);
+                var graph=await repository.ExecuteNativeCqlGraphAsync(command,maximumResults,plan.Query.GraphOptions,cancellationToken,plan.Query.ReadAccess,held?.Session,held?.Remaining(),plan.Query.ConcreteTypeManifests).ConfigureAwait(false);
                 graph.IsLoaded=!graph.IsError;
                 return graph;
             }
+            CosmicStorageIdentity concreteSource=null;
             var rows=held==null
-                ?await repository.ExecuteNativeCqlAsync(command,joinFetch==null?maximumResults:maximumResults+1,cancellationToken,joinFetch).ConfigureAwait(false)
-                :await repository.ExecuteNativeCqlWithinTransactionAsync(command,maximumResults,held.Session,held.Remaining,cancellationToken).ConfigureAwait(false);
-            return new OASISResult<IReadOnlyList<IHolon>>(rows){IsLoaded=true};
+                ?await repository.ExecuteNativeCqlAsync(command,joinFetch==null?maximumResults:maximumResults+1,cancellationToken,joinFetch,plan.Query.ConcreteTypeManifests,identity=>concreteSource=identity).ConfigureAwait(false)
+                :await repository.ExecuteNativeCqlWithinTransactionAsync(command,maximumResults,held.Session,held.Remaining,cancellationToken,plan.Query.ConcreteTypeManifests,identity=>concreteSource=identity).ConfigureAwait(false);
+            var loaded=new OASISResult<IReadOnlyList<IHolon>>(rows){IsLoaded=true};
+            if(concreteSource!=null)
+            {
+                loaded.MetaData??=new Dictionary<string,string>();
+                loaded.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]=concreteSource.BindingFingerprint;
+            }
+            return loaded;
         }
         catch(System.IO.InvalidDataException cause){return CqlFailure("CQL_DATA_INVALID",cause.Message,cause);}
         catch(MongoCqlLimitException cause){return CqlFailure("CQL_QUERY_LIMIT",cause.Message,cause);}

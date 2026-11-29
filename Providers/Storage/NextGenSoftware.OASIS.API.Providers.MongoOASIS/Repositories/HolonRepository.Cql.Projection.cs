@@ -31,7 +31,6 @@ public partial class HolonRepository
         IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (command.IsEmpty && !command.RequiresSnapshot) return Array.Empty<TRow>();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var maximumDuration=duration??TimeSpan.FromSeconds(30);
         if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
@@ -47,11 +46,12 @@ public partial class HolonRepository
         }
         try
         {
-            using var ownedSession = held==null&&command.RequiresSnapshot
+            using var ownedSession = held==null
                 ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
                 : null;
             var session=held??ownedSession;
-            var rows=await ReadNativeCqlSelectedRowsWithinOwnerAsync(command,maximumResults,maximumPayloadBytes,decode,session,Options,deadline.Token).ConfigureAwait(false);
+            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests).ConfigureAwait(false);
+            var rows=await ReadNativeCqlSelectedRowsWithinOwnerAsync(command,maximumResults,maximumPayloadBytes,decode,session,Options,deadline.Token,concreteOwner).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
             if(selectedContinuation!=null)
             {
@@ -74,9 +74,11 @@ public partial class HolonRepository
 
     private async Task<IReadOnlyList<TRow>> ReadNativeCqlSelectedRowsWithinOwnerAsync<TRow>(MongoCqlProjectionCommand command,
         int maximumResults,int maximumPayloadBytes,Func<BsonDocument,TRow> decode,
-        IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken token)
+        IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken token,ConcreteReadOwner concreteOwner=null)
     {
         token.ThrowIfCancellationRequested();
+        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,token,command.ConcreteTypeManifests).ConfigureAwait(false);
+        if(command.IsEmpty&&!command.RequiresSnapshot)return Array.Empty<TRow>();
         if(command.RequiresSnapshot&&session==null)
             throw new InvalidDataException("A guarded native projection requires its admitted snapshot owner.");
             if (command.RequiresMembership)
@@ -85,10 +87,8 @@ public partial class HolonRepository
                 await ValidateCqlMembershipAsync(session, options, token).ConfigureAwait(false);
             }
             if(command.EntityComposition!=null)
-                await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,token).ConfigureAwait(false);
-            using var cursor = session == null
-                ? await _dbContext.Holon.AggregateAsync<BsonDocument>(command.Pipeline, options(), token).ConfigureAwait(false)
-                : await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Pipeline, options(), token).ConfigureAwait(false);
+                await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,token,concreteOwner).ConfigureAwait(false);
+            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),options(),token).ConfigureAwait(false);
             var rows = new List<TRow>(); long bytes = 0;
             while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
                 foreach (var document in cursor.Current)

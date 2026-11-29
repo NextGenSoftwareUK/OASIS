@@ -13,11 +13,12 @@ internal sealed class MongoCqlCommand
     internal int FetchCount { get; }
     internal bool RequiresMembership { get; }
     internal bool HasTraversalEnvelope { get; }
-    internal bool RequiresSnapshot => RequiresMembership || HasTraversalEnvelope || EntityComposition != null;
+    internal bool RequiresSnapshot => RequiresMembership || HasTraversalEnvelope || EntityComposition != null || ConcreteTypeManifests.Count!=0;
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal MongoCqlCommand(BsonDocument[] pipeline,int fetchCount,bool requiresMembership=false,bool hasTraversalEnvelope=false,
-        MongoCqlEntityCompositionCommand entityComposition=null)
-    {Pipeline=pipeline;FetchCount=fetchCount;RequiresMembership=requiresMembership;HasTraversalEnvelope=hasTraversalEnvelope;EntityComposition=entityComposition;}
+        MongoCqlEntityCompositionCommand entityComposition=null,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    {Pipeline=pipeline;FetchCount=fetchCount;RequiresMembership=requiresMembership;HasTraversalEnvelope=hasTraversalEnvelope;EntityComposition=entityComposition;ConcreteTypeManifests=Array.AsReadOnly((concreteTypeManifests??Array.Empty<CosmicConcreteTypeManifest>()).ToArray());}
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -56,10 +57,11 @@ internal sealed partial class MongoCqlTranslator
         if(traverses)FinishDescendantEnvelope(source,pipeline);else source.AddRange(pipeline);
         pipeline=source;
         ValidatePipeline(pipeline);
-        return new MongoCqlCommand(pipeline.ToArray(),fetch,query.Predicates.Any(HasRelationships),traverses);
+        return new MongoCqlCommand(pipeline.ToArray(),fetch,query.Predicates.Any(HasRelationships),traverses,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
     private List<BsonDocument> CompileSource<T>(CosmicQuery<T> query,out bool traverses) where T:IHolon
     {
+        CaptureConcreteSourceIntent(query);
         if(query.Model?.UsesTypeFragments==true)
         {
             traverses=true;

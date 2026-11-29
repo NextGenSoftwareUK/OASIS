@@ -8,6 +8,7 @@ using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using Holon=NextGenSoftware.OASIS.API.Core.Holons.Holon;
@@ -22,7 +23,7 @@ public partial class MongoDBOASIS
     private async Task<OASISResult<IEnumerable<IHolon>>> ReadHolonCollectionGraphAsync(HolonType type,Guid? parent,string parentKey,
         Dictionary<string,string> metadata,MetaKeyValuePairMatchMode match,bool children,bool recursive,int depth,int initialDepth,bool fromProvider,int version,bool synchronous,Guid? owner=null)
     {
-        var result=new OASISResult<IEnumerable<IHolon>>();IClientSessionHandle session=null;
+        var result=new OASISResult<IEnumerable<IHolon>>();
         try
         {
             if(owner==Guid.Empty || owner.HasValue && (version>0 || children && fromProvider))
@@ -33,15 +34,17 @@ public partial class MongoDBOASIS
             if(metadata!=null && (metadata.Count==0 || metadata.Any(pair=>string.IsNullOrWhiteSpace(pair.Key) || pair.Value==null)))
                 throw new ArgumentException("Metadata query requires nonempty keys and nonnull values.");
             if(metadata!=null)metadata=new Dictionary<string,string>(metadata,StringComparer.Ordinal);
-            if(version>0 || children && fromProvider)
-                session=synchronous ? Database.MongoClient.StartSession(new ClientSessionOptions {Snapshot=true})
-                    :await Database.MongoClient.StartSessionAsync(new ClientSessionOptions {Snapshot=true}).ConfigureAwait(false);
-            async Task<List<NativeHolon>> Read(FilterDefinition<NativeHolon> filter,int limit=0)
+            if(_holonRepository is not Repository repository)throw new InvalidOperationException("The captured native holon repository is unavailable.");
+            return await repository.WithinCapturedHolonReadAsync(async nativeOwner=>
             {
-                var query=session==null ? Database.Holon.Find(filter):Database.Holon.Find(session,filter);
-                if(limit!=0) query=query.Limit(limit);
-                return synchronous ? query.ToList():await query.ToListAsync().ConfigureAwait(false);
+            if(nativeOwner.ConcreteStorageIdentity!=null)
+            {
+                result.MetaData??=new Dictionary<string,string>();
+                result.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]=nativeOwner.ConcreteStorageIdentity.BindingFingerprint;
             }
+            async Task<List<NativeHolon>> Read(FilterDefinition<NativeHolon> filter,int limit=0)
+                =>(await nativeOwner.ReadDocumentsAsync(filter,limit==0?10000:limit).ConfigureAwait(false))
+                    .Select(document=>BsonSerializer.Deserialize<NativeHolon>(document)).ToList();
             if(parentKey!=null)
             {
                 var parents=await Read(Builders<NativeHolon>.Filter.Where(row=>row.Id==parentKey && row.DeletedDate==DateTime.MinValue),2).ConfigureAwait(false);
@@ -51,9 +54,7 @@ public partial class MongoDBOASIS
             }
             if(version>0)
             {
-                var raw=Database.MongoDB.GetCollection<BsonDocument>(Database.Holon.CollectionNamespace.CollectionName,Database.Holon.Settings);
-                var cursor=raw.Find(session,FilterDefinition<BsonDocument>.Empty);
-                var documents=synchronous?cursor.ToList():await cursor.ToListAsync().ConfigureAwait(false);
+                var documents=await nativeOwner.ReadDocumentsAsync(FilterDefinition<NativeHolon>.Empty).ConfigureAwait(false);
                 var candidates=documents.SelectMany(document=>MongoNativeHolonHistory.Read(document,selectedVersion:version)).ToList();
                 if(candidates.GroupBy(row=>row.Id).Any(group=>group.Count()>1))throw new StorageIdentityAmbiguousException();
                 candidates=candidates.Where(row=>row.DeletedDate==DateTime.MinValue && (type==HolonType.All || row.HolonType==type)
@@ -83,6 +84,8 @@ public partial class MongoDBOASIS
             var project=HolonGraphProjection.Create(records,children,recursive,depth,initialDepth,fromProvider,
                 row=>OasisJson.Deserialize<Holon>(OasisJson.Serialize(row)),rootsAreChildren:parent.HasValue);
             result.Result=roots.Select(root=>project(byId[root.HolonId])).ToList();result.IsLoaded=true;result.LoadedCount=roots.Count;
+            return result;
+            }).ConfigureAwait(false);
         }
         catch(Exception cause)
         {
@@ -90,16 +93,6 @@ public partial class MongoDBOASIS
             if(cause is StorageIdentityAmbiguousException) result.ErrorCode=OASISResultErrorCodes.AmbiguousIdentity;
             else if(cause is InvalidDataException or FormatException) result.ErrorCode=Core.Helpers.StorageLifecycleConflictException.ErrorCode;
             else if(cause is ArgumentException) result.ErrorCode="HYPERDRIVE_PAYLOAD_INVALID";
-        }
-        finally
-        {
-            try {session?.Dispose();}
-            catch(Exception cleanup)
-            {
-                result.Exception=result.Exception==null ? cleanup:new AggregateException("Mongo graph read and snapshot cleanup failed.",result.Exception,cleanup);
-                if(result.IsLoaded) {result.IsWarning=true;result.WarningCount++;result.Message="Mongo graph loaded but snapshot cleanup failed.";}
-                else {result.IsError=true;result.Message="Mongo graph read/snapshot cleanup failed.";}
-            }
         }
         return result;
     }

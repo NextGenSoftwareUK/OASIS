@@ -31,7 +31,7 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
     public int MaxChildDepth {get;}
     public ConditionalHolonPropertyWriteRequest PropertyWrite {get;}
     private ConditionalHolonPlan(ConditionalHolonWriteRequest request,ProviderType authority,HolonReplicationEnrollment enrollment=null,
-        ConditionalHolonPropertyWriteRequest propertyWrite=null,CosmicConcreteTypeWriteCapture actualConcreteTypes=null)
+        ConditionalHolonPropertyWriteRequest propertyWrite=null,CosmicConcreteTypeWriteCapture actualConcreteTypes=null,bool fingerprintOnly=false)
     {
         ArgumentNullException.ThrowIfNull(request);
         if(propertyWrite!=null && !ReferenceEquals(propertyWrite.WriteRequest,request))
@@ -85,7 +85,7 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
         foreach(var node in graph.Nodes)
         {
             var marker=CosmicConcreteTypeRoute.ReadFrom(node.Snapshot);
-            if(marker.IsError||marker.Result!=null&&actualConcreteTypes==null)
+            if(marker.IsError||marker.Result!=null&&actualConcreteTypes==null&&!fingerprintOnly)
                 throw new ArgumentException("Metadata alone cannot introduce a native concrete write route.",marker.Exception);
             var valid=actualConcreteTypes?.ValidateSnapshot(node.Snapshot);
             if(valid?.IsError==true)throw new ArgumentException(valid.Message,valid.Exception);
@@ -210,6 +210,14 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
     {
         ArgumentNullException.ThrowIfNull(content);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(content).ToString(Formatting.None))));
+    }
+    /// <summary>Hash the supplied logical observation input. This returns NO apply
+    /// plan and supplies no native storage, permission, receipt or replica proof.</summary>
+    public static string ObservationFingerprint(ConditionalHolonWriteRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ConditionalHolonPlan(request,request.Write.Authority,request.Write.ReplicationEnrollment,
+            actualConcreteTypes:request.Write.ConcreteTypes,fingerprintOnly:true).Fingerprint;
     }
     public static ConditionalHolonPlan Create(ConditionalHolonWriteRequest request,ProviderType authority)=>new(request,authority);
     public static ConditionalHolonPlan Create(ConditionalHolonWriteRequest request,ProviderType authority,CosmicConcreteTypeWriteCapture actualConcreteTypes)

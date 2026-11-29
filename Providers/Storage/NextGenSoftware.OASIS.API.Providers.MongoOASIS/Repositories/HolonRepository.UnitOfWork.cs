@@ -17,13 +17,14 @@ public partial class HolonRepository
     /// A replay (parent receipt present) re-reads the part receipts and commits nothing.
     /// </summary>
     internal async Task<(bool Committed,string ErrorCode,Exception Cause)> ExecuteUnitOfWorkAsync(ConditionalHolonUnitOfWorkRequest request,
-        Func<IClientSessionHandle,MongoUnitOfWorkReceipt,Task<bool>> parts,CancellationToken token)
+        Func<IClientSessionHandle,MongoUnitOfWorkReceipt,Task<bool>> parts,CancellationToken token,
+        Func<IClientSessionHandle,bool,Task<ConditionalHolonUnitOfWorkRequest>> prepare=null)
     {
         using var session=await OpenHeldTransactionAsync(token).ConfigureAwait(false);
         var commitAttempted=false;var abortAttempted=false;Exception primary=null;
         try
         {
-            var outcome=await ExecuteUnitOfWorkWithinOwnerAsync(request,parts,session,token).ConfigureAwait(false);
+            var outcome=await ExecuteUnitOfWorkWithinOwnerAsync(request,parts,session,token,prepare:prepare).ConfigureAwait(false);
             primary=outcome.Cause;
             if(!outcome.Completed||outcome.Replay)
             {
@@ -48,7 +49,8 @@ public partial class HolonRepository
     /// <summary>Receipt, part and unique-key work under an existing native owner; never commits or aborts it.</summary>
     internal async Task<(bool Completed,bool Replay,string ErrorCode,Exception Cause)> ExecuteUnitOfWorkWithinOwnerAsync(
         ConditionalHolonUnitOfWorkRequest request,Func<IClientSessionHandle,MongoUnitOfWorkReceipt,Task<bool>> parts,
-        IClientSessionHandle session,CancellationToken token,bool allowReplay=true)
+        IClientSessionHandle session,CancellationToken token,bool allowReplay=true,
+        Func<IClientSessionHandle,bool,Task<ConditionalHolonUnitOfWorkRequest>> prepare=null)
     {
         try
         {
@@ -56,6 +58,13 @@ public partial class HolonRepository
             var database=_dbContext.MongoDB;var receipts=database.GetCollection<BsonDocument>("CosmicWriteReceipt");
             var parentId=request.Write.OperationId.ToString("D");
             var parent=await receipts.Find(session,new BsonDocument("_id",parentId)).SingleOrDefaultAsync(token).ConfigureAwait(false);
+            if(prepare!=null)
+            {
+                var operation=request.Write.OperationId;var actor=request.Write.ActorId;var authority=request.Write.Authority;
+                request=await prepare(session,parent!=null).ConfigureAwait(false);
+                if(request==null||request.Write.OperationId!=operation||request.Write.ActorId!=actor||request.Write.Authority!=authority)
+                    throw new InvalidOperationException("Native preparation changed its parent operation context.");
+            }
             if(parent!=null&&parent.GetValue("Fingerprint",BsonNull.Value)!=request.ParentFingerprint)
                 return(false,false,"COSMIC_OPERATION_ID_REUSED",null);
             if(parent!=null&&!allowReplay)return(false,false,"COSMIC_TRANSACTION_OPERATION_ALREADY_COMMITTED",null);

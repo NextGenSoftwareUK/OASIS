@@ -26,7 +26,7 @@ internal sealed class MongoConcreteTypeStorage
     private const string RootCollection="Holon";
     private static readonly string[] EnvelopeFields={"_id","_t","HolonId","HolonType","ParentHolonId",
         "CreatedByAvatarId","ModifiedByAvatarId","DeletedByAvatarId","CreatedDate","ModifiedDate","DeletedDate",
-        "CreatedDateExactUtcTicks","ModifiedDateExactUtcTicks","DeletedDateExactUtcTicks","Version","VersionId","PreviousVersionId",
+        "CreatedDateExactUtcTicks","ModifiedDateExactUtcTicks","DeletedDateExactUtcTicks","ProviderRevisionId","Version","VersionId","PreviousVersionId",
         "VersionSeal","PreviousVersionSeal","VersionSealKeyId","IsActive","IsDeleted","IsPublic",
         "ProviderUniqueStorageKey","PreviousVersionProviderUniqueStorageKey","CreatedProviderType","CreatedOASISType",
         "InstanceSavedOnProviderType","CosmicCqlMembership"};
