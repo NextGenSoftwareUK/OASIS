@@ -113,3 +113,6 @@ Ordinary Neo4j graph writes now preserve the route and discriminator from locked
 
 ### 2026-11-29 — SQLite and Neo4j bidirectional concrete replica accepted
 [Isolated CI 46271050910](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46271050910) passed at root 9ae202e0fd and Core f3e5e3aded. SQLite and Neo4j each accepted the other provider’s committed concrete row, preserved its route and returned the same native target revision on replay. Both fixture stores passed cleanup.
+
+### 2026-11-29 — Neo4j and MongoDB bidirectional concrete replica accepted
+[Isolated CI 46272568040](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46272568040) passed at root 61f1ce4af5 and Core 3cb02764b1. Neo4j and MongoDB each applied the other provider’s committed row at the bound target, preserved the concrete route and returned the same target revision on replay. Fixture cleanup passed. Bound apply and replay now have evidence for all six directions on the three native providers. Development rollout remains pending.
