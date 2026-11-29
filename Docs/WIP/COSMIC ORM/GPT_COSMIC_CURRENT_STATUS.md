@@ -214,3 +214,9 @@ The general Q55 SQL CASE and COALESCE candidate f361f902/Core 8f57af5d is on the
 The corrected WEB4 compiler and its native execution passed on MongoDB, SQLite and Neo4j in [CI 46291079623](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46291079623) at 87c47e37/Core 8f57af5d. The isolated fixtures verified branch order, path-valued results, typed nested COALESCE, caller isolation and exact cleanup. The initial run 46290196898 stopped at a missing predicate parameter. The exact WEB4 image is running in [CI 46291777781](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46291777781).
 
 The Ask scope fix also passed immutable package inspection [CI 46290570517](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46290570517) on 594d291d. Development and authenticated WEB6 acceptance remain pending. The ILIKE candidate first stopped on a SQLite comparison local-name conflict in CI 46291855704. The corrected 0f809fc3/Core de257b80 is in native qualification [CI 46292739348](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46292739348). Main parity 153/168 and extensions 4/13.
+
+### 2026-11-29 — verified ordinal ignore-case filters and stored-owner constraints
+
+ILIKE and NOT ILIKE passed native 3/3 plus WEB4 in 46292739348. The scoped stored-owner index passed native 3/3 plus WEB4 in 46292991093. The Q55 image and package inspection passed 46291777781 and 46293036482. The next proposed Development batch 4b697c28/Core 84468eaa combines those verified features and the Ask gate with peer Development e73e83f1. Its exact image is queued in 46294276809. The earlier narrower image run 46293733965 was cancelled while pending and had no jobs assigned.
+
+NHibernate XML union-subclass is staged separately on 42cafd9e/Core 640c0da5. Its focused isolated CI 46293922054 is running. Main parity 153/168, extensions 4/13. Live authenticated acceptance and public companion rollout remain pending.
