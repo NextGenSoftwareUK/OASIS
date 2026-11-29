@@ -689,7 +689,14 @@ async function main(){
   if(popupGroup==='map-places'){
    function safeVisitMessage(value){let text=String(value||'').replace(/(?:mongodb(?:\+srv)?|https?):\/\/[^\s]+/gi,'[URI]').replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[JWT]');return /password|secret|credential|connectionstring|refresh.?token/i.test(text)?'Sensitive detail withheld':text.slice(0,320);}
    stage='Real place catalogue';const [catalogueReply,catalogue]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/places/nearby'),page.evaluate(()=>window.oasisClient.places.nearby({category:'Mountain',latitude:46.98,longitude:8.25}))]);
-   httpFacts.push({path:'/api/places/nearby',status:catalogueReply.status(),isError:catalogue.isError,routingMessage:safeVisitMessage(catalogue.message)});assert.equal(catalogueReply.status(),200);
+   const catalogueRaw=await catalogueReply.json();
+   const catalogueMessage=String(catalogueRaw.message||'');
+   const catalogueUpstreamStatus=catalogueMessage.match(/response status code does not indicate success:\s*([45][0-9]{2})\b/i)?.[1];
+   const catalogueFailure=catalogueRaw.isError===true
+    ? (catalogueUpstreamStatus ? 'upstream-http' : /did not complete its query/i.test(catalogueMessage) ? 'incomplete-query' : /timeout|timed out|canceled/i.test(catalogueMessage) ? 'timeout-or-cancellation' : 'unclassified')
+    : null;
+   httpFacts.push({path:'/api/places/nearby',status:catalogueReply.status(),isError:catalogueRaw.isError===true,catalogueFailure,...(catalogueUpstreamStatus?{upstreamStatus:Number(catalogueUpstreamStatus)}:{})});assert.equal(catalogueReply.status(),200);
+   assert.equal(catalogueRaw.isError,false);
    assert.equal(catalogue.isError,false);assert.ok(Array.isArray(catalogue.result));
    const point=catalogue.result.find(row=>row.source==='OpenStreetMap'&&String(row.id).startsWith('osm:node:')&&Number.isFinite(row.latitude)&&Number.isFinite(row.longitude));
    assert.ok(point,'The real catalogue must supply a point venue; no synthetic place substitution');mapPlaceId=point.id;
