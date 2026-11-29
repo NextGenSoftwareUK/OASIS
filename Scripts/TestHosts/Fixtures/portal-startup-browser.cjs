@@ -532,6 +532,38 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='subscription-mcp'){
+   stage='MCP tab uses the current isolated avatar session';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   await modal.getByRole('button',{name:'MCP Server',exact:true}).click();
+   const copy=modal.locator('#sub-mcp-copy-btn');
+   await page.waitForFunction(()=>!document.getElementById('sub-mcp-copy-btn')?.disabled&&
+     Boolean(document.getElementById('sub-mcp-config-pre')?.textContent));
+   const configurationMatches=await page.evaluate(()=>{
+    const token=window.oasisClient.http.tokenStore.getToken();
+    const config=JSON.parse(document.getElementById('sub-mcp-config-pre').textContent).mcpServers.oasis;
+    return Boolean(token)&&config.command==='oasis-mcp'&&
+     document.getElementById('sub-mcp-key-value').textContent===token&&
+     config.env.OASIS_BEARER_TOKEN===token&&config.env.WEB4_API_BASE_URL===window.apiUrl&&
+     config.env.OASIS_MCP_URL===new URL('/mcp',window.web6ApiUrl).href;
+   });
+   assert.equal(configurationMatches,true,'MCP configuration matches the active session without emitting its values');
+   try {
+    await copy.click();
+    await modal.getByRole('button',{name:'Copied!',exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.evaluate(async()=>await navigator.clipboard.readText()===
+      window.oasisClient.http.tokenStore.getToken()),true,'Clipboard contains the session token without emitting it');
+   } finally {
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+   }
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: MCP config and clipboard matched the active isolated avatar session.');
+   return;
+  }
   if(popupGroup==='subscription-orders'){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
@@ -631,6 +663,38 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='subscription-mcp'){
+   stage='MCP tab uses the current isolated avatar session';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   await modal.getByRole('button',{name:'MCP Server',exact:true}).click();
+   const copy=modal.locator('#sub-mcp-copy-btn');
+   await page.waitForFunction(()=>!document.getElementById('sub-mcp-copy-btn')?.disabled&&
+     Boolean(document.getElementById('sub-mcp-config-pre')?.textContent));
+   const configurationMatches=await page.evaluate(()=>{
+    const token=window.oasisClient.http.tokenStore.getToken();
+    const config=JSON.parse(document.getElementById('sub-mcp-config-pre').textContent).mcpServers.oasis;
+    return Boolean(token)&&config.command==='oasis-mcp'&&
+     document.getElementById('sub-mcp-key-value').textContent===token&&
+     config.env.OASIS_BEARER_TOKEN===token&&config.env.WEB4_API_BASE_URL===window.apiUrl&&
+     config.env.OASIS_MCP_URL===new URL('/mcp',window.web6ApiUrl).href;
+   });
+   assert.equal(configurationMatches,true,'MCP configuration matches the active session without emitting its values');
+   try {
+    await copy.click();
+    await modal.getByRole('button',{name:'Copied!',exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.evaluate(async()=>await navigator.clipboard.readText()===
+      window.oasisClient.http.tokenStore.getToken()),true,'Clipboard contains the session token without emitting it');
+   } finally {
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+   }
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: MCP config and clipboard matched the active isolated avatar session.');
+   return;
+  }
   if(popupGroup==='subscription-orders'){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
