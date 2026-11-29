@@ -8,6 +8,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL;
 /// <summary>Identifies operations whose root selections can only reach the external places catalogue.</summary>
 public static class GraphQlPlacesCatalogueOperation
 {
+    // A persisted or batched request can resolve a different document or operation
+    // through the server's GraphQL transport. Only a single inline request is classified here.
+    public static bool IsCatalogueOnly(IReadOnlyList<GraphQLRequest> requests)
+    {
+        if (requests.Count != 1)
+            return false;
+
+        var request = requests[0];
+        return request.DocumentId is null && request.DocumentHash is null && request.Extensions is null
+            && request.Document is { } document && IsCatalogueOnly(document, request.OperationName);
+    }
+
     public static bool IsCatalogueOnly(DocumentNode document, string? operationName)
     {
         var selected = document.Definitions.OfType<OperationDefinitionNode>()
