@@ -34,9 +34,11 @@ jobs:
             --mount "type=bind,source=$owned,target=/input,readonly" \
             -e OVERPASS_MODE=init -e OVERPASS_STOP_AFTER_INIT=false -e OVERPASS_USE_AREAS=false \
             -e "OVERPASS_PLANET_URL=file:///input/$extract" \
+            -e 'OVERPASS_PLANET_PREPROCESS=osmium cat --input-format pbf /db/planet.osm.bz2 --output-format osm | bzip2 > /db/planet.xml.osm.bz2 && mv /db/planet.xml.osm.bz2 /db/planet.osm.bz2' \
             wiktorn/overpass-api@sha256:ae79749727001d5e17d0789382e67f8c03a33b92a8b5598f191414ee58c0848e)
           ready=false
           for attempt in $(seq 1 45); do
+            if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then break; fi
             if docker exec "$container" test -f /db/init_done &&
               docker exec "$container" curl --fail --silent --max-time 2 http://127.0.0.1/api/status >/dev/null; then
               ready=true
