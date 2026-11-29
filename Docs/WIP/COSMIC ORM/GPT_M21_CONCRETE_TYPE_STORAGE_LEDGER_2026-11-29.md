@@ -116,3 +116,9 @@ Ordinary Neo4j graph writes now preserve the route and discriminator from locked
 
 ### 2026-11-29 — Neo4j and MongoDB bidirectional concrete replica accepted
 [Isolated CI 46272568040](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46272568040) passed at root 61f1ce4af5 and Core 3cb02764b1. Neo4j and MongoDB each applied the other provider’s committed row at the bound target, preserved the concrete route and returned the same target revision on replay. Fixture cleanup passed. Bound apply and replay now have evidence for all six directions on the three native providers. Development rollout remains pending.
+
+### 2026-11-29 - Bound baseline initialization and recovery accepted
+[Neo4j/SQLite CI 46275593173](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46275593173) and [Neo4j/MongoDB CI 46275734769](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46275734769) passed at root b3679aad and Core 657c0c95. Artifacts 15315878822 and 15316505973 were verified in memory. Each suite covered both directions, observed an absent receipt before initialization, acknowledged the native write, matched the committed receipt to the reviewed route fingerprint, and read the target's routed payload. Both passed exact fixture cleanup. [Held-source completion CI 46276965360](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46276965360) is pending. Main parity remains 153/168, extensions 4/13.
+
+### 2026-11-29 - Development WEB4 deployment and health verified
+Development revision fc3fe433 and Core 3cb02764 passed [immutable package qualification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46274639539). Railway deployment 71d766b3-37f9-4362-88d5-0da3ababe604 reported SUCCESS. One public /api/health request returned HTTP 200 and healthy without querying a provider. Authenticated hosted SQL and Ask Your Data demos and Development promotion of the baseline changes remain open.
