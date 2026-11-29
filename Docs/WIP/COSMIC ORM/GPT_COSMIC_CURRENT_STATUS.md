@@ -181,3 +181,6 @@ Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38
 
 ### 2026-11-29 — Neo4j source compile accepted
 Actual WEB4 and provider assemblies compiled in CI 46256991155 at 26ebab1b7. The exact compile receipt in artifact 15309115434 was verified in memory and no archive was retained. Neo4j enrollment remains off, and no native operation or deployment was qualified. M21 native remains 1/3.
+
+### 2026-11-29 — MongoDB receiver source compile accepted
+Actual WEB4 and provider assemblies compiled in isolated CI 46257427183 at 1a14a20b9. The receipt in artifact 15308702214 was verified in memory with no archive retained. MongoDB enrollment is off and native replica apply and recovery remain unqualified. M21 native remains 1/3.
