@@ -66,12 +66,12 @@
     "rowsWithoutNativeBaseline": 35,
     "limits": "128/163historical scoped native baselines across storage/specialized project rows;238tracked projects include75non-storage. Aura is a tested compatibility entry with canonical Neo4j identity, not another admitted HyperDrive provider. Not128hosted/all-interface/current-graph certifications; remaining35include account-gated/covered/obsolete/specialized rows.",
     "retainedNativeRegistry": {
-      "asOfUtc": "2026-11-28T23:54:48.360Z",
+      "asOfUtc": "2026-11-29T00:13:44.417Z",
       "documentedNativeBaseline": 128,
-      "hashBoundNativeReports": 96,
-      "missingNativeRegistryEntries": 32,
-      "reconciledThisBatch": 5,
-      "reconciledTotal": 38,
+      "hashBoundNativeReports": 109,
+      "missingNativeRegistryEntries": 19,
+      "reconciledThisBatch": 13,
+      "reconciledTotal": 51,
       "reconciledTarget": 70,
       "backendReruns": 0,
       "newProviderCredit": 0,
@@ -766,7 +766,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-28T23:54:48.359Z",
+  "asOfUtc": "2026-11-29T00:13:44.417Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
