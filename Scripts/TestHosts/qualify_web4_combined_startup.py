@@ -261,10 +261,13 @@ def main():
                 migration_admission['routes'] += [{'method':'POST','path':path,'policy':dict(policy)}
                     for path in ('/api/data/save-holon','/api/data/load-holon','/api/data/copy-holon')]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(migration_admission,separators=(',',':'))
+            if isolated_catalogue:
+                fixture_env.update(Worldscape__OverpassEndpoint='http://overpass/api/interpreter', GEOAPIFY_API_KEY='')
             if catalogue_proxy:
                 fixture_env.update(HTTPS_PROXY=catalogue_proxy.url,https_proxy=catalogue_proxy.url,
                     HTTP_PROXY='',http_proxy='',NO_PROXY='localhost,127.0.0.1,::1,mongo,'+api,no_proxy='localhost,127.0.0.1,::1,mongo,'+api,
                     GEOAPIFY_API_KEY='')
+            if popup_group == 'map-places':
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                 admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':catalogue})
@@ -337,6 +340,8 @@ console.log(JSON.stringify(b));
             assert parsed_ip.version == 4 and parsed_ip.is_private, 'Owned internal API IPv4 required.'
             bridge=processes.enter_context(OwnedApiBridge(private_ip))
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url)
+            if isolated_catalogue:
+                browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
             if popup_group == 'map-search':
                 browser_env['OASIS_STARTUP_MAP_GRPC_URL']='http://'+private_ip+':5002'
             if web5_app:

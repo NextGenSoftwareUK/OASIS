@@ -688,7 +688,7 @@ async function main(){
   }
   if(popupGroup==='map-places'){
    function safeVisitMessage(value){let text=String(value||'').replace(/(?:mongodb(?:\+srv)?|https?):\/\/[^\s]+/gi,'[URI]').replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[JWT]');return /password|secret|credential|connectionstring|refresh.?token/i.test(text)?'Sensitive detail withheld':text.slice(0,320);}
-   stage='Real place catalogue';const [catalogueReply,catalogue]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/places/nearby'),page.evaluate(()=>window.oasisClient.places.nearby({category:'Mountain',latitude:46.98,longitude:8.25}))]);
+   stage='Real place catalogue';const [catalogueReply,catalogue]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/places/nearby'),page.evaluate(origin=>window.oasisClient.places.nearby({category:'Mountain',...origin}),process.env.OASIS_STARTUP_ISOLATED_CATALOGUE==='true'?{latitude:47.11,longitude:9.57}:{latitude:46.98,longitude:8.25})]);
    const catalogueRaw=await catalogueReply.json();
    const catalogueMessage=String(catalogueRaw.message||'');
    const catalogueUpstreamStatus=catalogueMessage.match(/response status code does not indicate success:\s*([45][0-9]{2})\b/i)?.[1];
