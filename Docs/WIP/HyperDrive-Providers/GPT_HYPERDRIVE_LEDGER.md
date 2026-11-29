@@ -514,6 +514,13 @@ Current peer Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb47007
 
 CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c225b4a87afb61149290fd0successfully emits Core.NET10, Core.netstandard2.1 and Unity.netstandard2.1 binaries while preserving Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062. Artifact15289537626(922B,SHA25619f56df52c9562437cd46707f58c894782ecaf5dfd9a76d04ee816860822e62a) verifies0backend calls/0native tests and owned build/cache cleanup. Actual Unity native52/52plus2keys remains the separate frozen46209140460receipt. All70missing old native receipts are recovered without backend replays;129/129registry matches129/163native project-row baselines. No full current-graph CQL/hosted/device/global reliability claim.
 
+## 2026-11-29 — subscription tariff contract repair in qualification
+
+Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI will rerun only these3failed cases; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
+
+
+CI46212056512on4596dffbcca00e9180a7645fed50674e7be1d2e8passes3/3targeted tariff cases,0skip40ms; artifact15290276706(397B,SHA256dceda77455bfae9ed27928c8b5a147fbd8d07abf6390c93ad535e029c2131c1c) verifies owned ignored-output/cache/TRX cleanup and0backend calls. No paid/subscription hosted acceptance inferred.
+
 ## 2026-11-29 — remaining34rows audited without backend replays
 
 All34family rows lacking native credit are enumerated in [the eligibility audit](REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json). They include non-record-stores, obsolete/covered/runtime components,2controlled-only targets, the real Nile protocol blocker and unverified product-native/account/record-contract paths. Existing Claude Farcaster/Loom classifications are linked; generic family labels are preserved, so129/163is unchanged rather than inflated. Managed-service owner actions no longer claim Deno/Fauna/Nile lack local engines; PLAN endpoint context corrected from current source. No new owner action/backend call. Global broader-provider/hosted WEB4 gates remain open; accepted routing proofs preserved.
