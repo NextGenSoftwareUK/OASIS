@@ -47,6 +47,7 @@ public sealed class SqlitePlaceVisitAttributionTests
 
             var collision = await manager.ObservePlaceVisitAsync(avatarId, Place("OPORTAL"), true, firstId);
             Assert.True(collision.IsError);
+            Assert.Contains("another place or source app", collision.Message);
             var stillInside = await manager.ObservePlaceVisitAsync(avatarId, Place("OPORTAL"), true, Guid.NewGuid());
             Assert.False(stillInside.IsError, stillInside.Message);
             Assert.Null(stillInside.Result);
