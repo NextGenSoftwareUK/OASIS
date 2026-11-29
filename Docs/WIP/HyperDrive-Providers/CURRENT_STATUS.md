@@ -37,6 +37,10 @@ Original Eclipse46101901966, Telos46101946563andSEEDS46101275004real-native succ
 
 Current peer Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062advances native type-fragment/XML mapping across23Core files and the three CQL providers. Merge Core15ee147ff6b0a2c10c225b4a87afb61149290fd0preserves that complete batch plus the5portable API corrections; no overlapping source conflict. Root preparation preserves every peer source/document change and only replaces the paired Core pin. Holo Unity provider/SDK/runtime source still matches native46209140460; that receipt remains frozen. The combined graph gets a compiler-only gate for Core.NET10/Core.netstandard2.1/Unity.netstandard2.1 with0backend calls and0native tests. The permanent compile guard also runs for future Development Core/Holo source changes. No full current-graph CQL/runtime/provider certification inferred.
 
+## 2026-11-29 — combined portable graph compiler accepted
+
+CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c225b4a87afb61149290fd0successfully emits Core.NET10, Core.netstandard2.1 and Unity.netstandard2.1 binaries while preserving Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062. Artifact15289537626(922B,SHA25619f56df52c9562437cd46707f58c894782ecaf5dfd9a76d04ee816860822e62a) verifies0backend calls/0native tests and owned build/cache cleanup. Actual Unity native52/52plus2keys remains the separate frozen46209140460receipt. All70missing old native receipts are recovered without backend replays;129/129registry matches129/163native project-row baselines. No full current-graph CQL/hosted/device/global reliability claim.
+
 ## Next work and release boundaries
 
 - Nile official first-party database image, actual constructor: CI46204722388and diagnostic46205454787failed before suite receipt with all owned cleanup verified; Npgsql9.0.3 receives ParseComplete while expecting RowDescriptionMessage. No Nile acceptance or plain-PostgreSQL substitute. Existing hosted-account gate remains separate.

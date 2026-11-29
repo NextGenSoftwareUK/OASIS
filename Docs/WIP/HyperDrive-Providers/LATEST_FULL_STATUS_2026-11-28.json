@@ -150,7 +150,15 @@
       "newProviderIdentity": false,
       "androidDeviceAccepted": false,
       "hostedAccepted": false,
-      "combinedCompiler": "pending"
+      "combinedCompiler": {
+        "run": 46210319022,
+        "source": "6cffaeee172cb8d192a4f51fc0c33007faa7dd13",
+        "core": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
+        "passed": true,
+        "backendCalls": 0,
+        "nativeTests": 0,
+        "cleanupVerified": true
+      }
     }
   },
   "portal": {
@@ -791,7 +799,7 @@
     }
   },
   "completedPendingIntegration": [],
-  "asOfUtc": "2026-11-29T01:11:44.740Z",
+  "asOfUtc": "2026-11-29T01:17:21.420Z",
   "sourceIntegration": {
     "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
     "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
