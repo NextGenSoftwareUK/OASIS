@@ -95,7 +95,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-mcp', 'startup-timing', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -242,7 +242,7 @@ def main():
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
-            if popup_group == 'app-owner-policy':
+            if popup_group in ('app-owner-policy', 'security-history'):
                 policy_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 policy_dna['OASIS']['VersionPurge']={'Enabled':False,'PurgeAfterDays':47}
                 policy_dna['OASIS']['HolonSeal']={'Enabled':False}
@@ -536,6 +536,15 @@ console.log(JSON.stringify(b));
                 safe_stage = re.search(r'PORTAL_STARTUP_BROWSER_FAILURE stage=([^;\n]+)', browser.stderr)
                 raise RuntimeError('Owned portal Startup browser failed at ' + (safe_stage.group(1) if safe_stage else 'unreported stage'))
             assert 'PORTAL_STARTUP_BROWSER_PROOF:' in browser.stdout
+            if popup_group == 'startup-timing':
+                match = re.search(r'PORTAL_STARTUP_TIMINGS:(\{[^\n]*\})', browser.stdout)
+                assert match, 'Startup phase timings missing.'
+                timings = json.loads(match.group(1))
+                assert set(timings) == {'documentReadyMs','submitToAuthResponseMs','authResponseToDashboardMs','sameOriginScriptRequests'}
+                assert all(type(value) is int and value >= 0 for value in timings.values())
+                assert timings['sameOriginScriptRequests'] > 0
+                (out/'portal-startup-timings.json').write_text(json.dumps(timings,indent=2))
+                print('PORTAL_STARTUP_TIMINGS:'+json.dumps(timings,separators=(',',':')),flush=True)
             if places_graphql_billing:
                 assert 'GraphQL catalogue POST and mixed storage settlement.' in browser.stdout
                 ids = re.search(r'PORTAL_STARTUP_GRAPHQL_BILLING_IDS:(\[[^\n]+\])', browser.stdout)
