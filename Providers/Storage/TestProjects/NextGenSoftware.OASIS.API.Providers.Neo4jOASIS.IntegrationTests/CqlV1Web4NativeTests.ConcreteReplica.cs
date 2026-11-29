@@ -36,6 +36,41 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(File.Exists(path));
         using var target = new SqliteProvider(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
             { DataSource = path, Pooling = false }.ToString());
+        return await VerifyConcreteReplicaPairAsync(source, target, timings, owned);
+    }
+
+    [TestMethod]
+    public Task NativeNeoMongoConcreteReplicaPreservesRoutesInBothDirections()
+        => RunGroupedDistinctNativeFixture("Neo4jOASIS", false, nativeJourneySuffix: "-concrete-replica-native.json",
+            nativeSourceJourney: VerifyConcreteReplicaWithMongoAsync);
+
+    private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaWithMongoAsync(
+        IOASISStorageProvider source, string work, string database, MongoClient? client,
+        Dictionary<string,long> timings, List<Guid> owned)
+    {
+        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        Assert.AreEqual(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
+        var ownedDatabase = "cosmic_distinct_" + Guid.NewGuid().ToString("N");
+        var mongo = new MongoClient(uri);
+        using (var names = await mongo.ListDatabaseNamesAsync())
+            Assert.IsFalse((await names.ToListAsync()).Contains(ownedDatabase));
+        var target = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(uri, ownedDatabase);
+        try
+        {
+            return await VerifyConcreteReplicaPairAsync(source, target, timings, owned);
+        }
+        finally
+        {
+            await mongo.DropDatabaseAsync(ownedDatabase);
+            using var names = await mongo.ListDatabaseNamesAsync();
+            Assert.IsFalse((await names.ToListAsync()).Contains(ownedDatabase));
+        }
+    }
+
+    private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaPairAsync(
+        IOASISStorageProvider source, IOASISStorageProvider target, Dictionary<string,long> timings, List<Guid> owned)
+    {
         var activated = await target.ActivateProviderAsync();
         Assert.IsFalse(activated.IsError, activated.Message + activated.Exception);
         var id = Guid.NewGuid();
