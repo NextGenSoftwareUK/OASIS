@@ -379,3 +379,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | FastlyOASIS native storage (Fastly Viceroy local KV store) | HyperDrive providers | cloud: cloud-hyperdrive-A | work/cloud-hd-fastly | 2026-11-29 | IN PROGRESS |
 | capability-v1 probes: CivicOASIS, SelfProtocolOASIS, ReclaimProtocolOASIS (keyless public reads) | HyperDrive providers (non-storage) | local: testharness-build-fix (Sonnet) | work/capability-batch3 | 2026-11-29 | IN PROGRESS |
 | Solution Integrity: add 7 new projects (Nile/DenoDeploy/FlyIO/NetlifyBlobs integration tests, 3 Scripts/TestHosts search probes) to both solutions | CI | cloud: cloud-cql-C | work/cloud-cql-C-solution2 | 2026-11-29 23:35 | IN PROGRESS |
+| COSMIC O06 ambient System.Transactions single-store enlistment (distributed promotion refused) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-o06 | 2026-11-29 23:50 | IN PROGRESS |
+| COSMIC Q59 stored procedures/functions with returned and out values | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-q59 | 2026-11-29 23:50 | IN PROGRESS |
