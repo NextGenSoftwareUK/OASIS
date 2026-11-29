@@ -67,6 +67,8 @@ public partial class Neo4jOASIS : ICosmicQueryStorageProvider, ICosmicJoinFetchS
                     new CosmicQueryTarget(Core.Enums.ProviderType.Neo4jOASIS,CqlCapabilities),SetQueryCapabilities,set.Options);
                 if(admitted.IsError)return Error(admitted.ErrorCode,admitted.Message);
             }
+            if(joinFetch!=null && plan.Query.Model?.UsesTypeFragments==true)
+                throw new NotSupportedException("Type-fragment roots do not yet admit join-fetch child scopes.");
             var compiled=CompileCqlSource(plan.Query);
             var translator=compiled.Translator;
             var descendantPredicate=compiled.DescendantPredicate;
@@ -79,7 +81,7 @@ public partial class Neo4jOASIS : ICosmicQueryStorageProvider, ICosmicJoinFetchS
             translator.Parameters.Add("limit", fetch);
             translator.Parameters.Add("offset",plan.Query.Offset);
             cancellationToken.ThrowIfCancellationRequested();
-            if(explain==null && composition == null && set == null && fetch==0 && !translator.HasRelationship)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
+            if(explain==null && composition == null && set == null && fetch==0 && !translator.HasRelationship && !compiled.RequiresSourceValidation)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
             if (!IsQuerySourceActivated || _driver == null) return Error("CQL_PROVIDER_INACTIVE", "Neo4j provider is not activated.");
             // Validation is outside the page branch: SKIP must never hide an invalid
             // projection. Both branches execute inside one native read query.

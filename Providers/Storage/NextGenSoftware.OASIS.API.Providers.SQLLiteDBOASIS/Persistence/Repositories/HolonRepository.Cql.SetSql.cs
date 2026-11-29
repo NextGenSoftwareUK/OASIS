@@ -13,6 +13,7 @@ public partial class HolonRepository
     }
     private static SetSql CompileSetSql<T>(CosmicSetQueryPlan<T> plan,List<SqliteParameter> parameters=null) where T:IHolon
     {
+        RequireTypeFragmentSetSources(plan);
         var anchor=plan.Query.Anchor;
         var translator=parameters==null?new CqlSqlTranslator(anchor.ReadAccess):new CqlSqlTranslator("Holon",parameters,anchor.ReadAccess);
         var predicate=translator.TranslateSource(anchor.Predicates);

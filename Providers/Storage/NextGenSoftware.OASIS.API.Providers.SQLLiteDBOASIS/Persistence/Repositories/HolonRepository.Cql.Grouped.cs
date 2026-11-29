@@ -28,6 +28,7 @@ public partial class HolonRepository
             var admission = CosmicGroupedPlanner.Admit(plan, ProviderType.SQLLiteDBOASIS, SqliteCqlContract.Capabilities, SQLLiteDBOASIS.CqlGroupedCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, IReadOnlyList<CosmicGroupedRow>>(admission);
             var query = plan.Query; var source = query.Source;
+            var typeFragments=RequireTypeFragmentSource(source);
             if (maximumGroups < 0 || maximumGroups > query.Grouping.Options.MaximumGroups
                 || maximumPayloadBytes < 0 || maximumPayloadBytes > query.Grouping.Options.MaximumPayloadBytes)
                 return GroupedCqlError("CQL_EXECUTION_INVALID", "Grouped remaining output bounds are invalid.");
@@ -53,7 +54,7 @@ public partial class HolonRepository
                 using var floating = query.Columns.Any(c => (c.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average) && FloatingNumeric(c.Selector?.ValueType))
                     ? new SqliteCqlFloatingAggregates(connection, budget.Check) : null;
                 using var traversal = translator.HasRelationship ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var snapshot = source.GraphOptions != null || translator.HasRelationship;
+                var snapshot = typeFragments || source.GraphOptions != null || translator.HasRelationship;
                 if (snapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return GroupedCqlError("CQL_CONSISTENCY_UNSUPPORTED", "SQLite grouped graph/traversal intent requires a serializable read owner.");
@@ -63,6 +64,7 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
                     // Mandatory protected scope validation precedes source paging.
                     await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
                     using var command = connection.CreateCommand();

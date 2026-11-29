@@ -43,6 +43,6 @@ internal static class MongoCqlContract
             |CosmicQueryFeatures.Metadata|CosmicQueryFeatures.NullLiteral|CosmicQueryFeatures.BooleanConstant
             |CosmicQueryFeatures.MetadataExists|CosmicQueryFeatures.MetadataNull|CosmicQueryFeatures.Membership
             |CosmicQueryFeatures.Ordering|CosmicQueryFeatures.Paging | CosmicQueryFeatures.TailPaging|CosmicQueryFeatures.FieldComparison|CosmicQueryFeatures.StringContains|CosmicQueryFeatures.StringStartsWith|CosmicQueryFeatures.StringEndsWith|CosmicQueryFeatures.GraphExpansion|CosmicQueryFeatures.GraphReadAccess|CosmicQueryFeatures.GraphSnapshot|CosmicQueryFeatures.ChildExists|CosmicQueryFeatures.ChildAggregate|CosmicQueryFeatures.DescendantExists|CosmicQueryFeatures.SourceRelationshipComposition | CosmicQueryFeatures.PostWindowElementPredicate,
-            fields.ToArray(),metadata,new CosmicQueryTraversalCapability(32,10000));
+            fields.ToArray(),metadata,new CosmicQueryTraversalCapability(32,10000)).WithTypeFragments();
     }
 }

@@ -29,6 +29,7 @@ public partial class HolonRepository
                 SqliteCqlContract.Capabilities,SQLLiteDBOASIS.CqlProjectionCapabilities,maximumRows,maximumPayloadBytes);
             if(admitted.IsError)
                 return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool,CosmicKeyedEntityBatch>(admitted);
+            RequireTypeFragmentSource(plan.Query);
             var translator=new CqlSqlTranslator(plan.Query.ReadAccess);
             var predicate=translator.TranslateSource(plan.Query.Predicates);
             var source=CompileKeyedSourceSql(translator,plan.Query,keys,Array.Empty<CosmicQueryPath>(),

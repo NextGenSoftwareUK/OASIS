@@ -13,6 +13,18 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 public partial class HolonRepository
 {
+    // Byte accounting uses the original native payload, including protected carriers.
+    // Remove compiler state only at final entity materialization, never before downstream stages.
+    private static byte[] CanonicalCqlEntityPayload(BsonDocument row,byte[] observedPayload)
+    {
+        if(!row.Names.Any(name=>name.StartsWith("__cosmicTypeFragment",StringComparison.Ordinal)))
+            return observedPayload;
+        var canonical=row.DeepClone().AsBsonDocument;
+        foreach(var name in canonical.Names.Where(name=>name.StartsWith("__cosmicTypeFragment",StringComparison.Ordinal)).ToArray())
+            canonical.Remove(name);
+        return canonical.ToBson();
+    }
+
     internal async Task<IReadOnlyList<IHolon>> ExecuteNativeCqlAsync(MongoCqlCommand command,int maximumResults,CancellationToken cancellationToken,
         MongoCqlJoinFetch joinFetch=null)
     {
@@ -28,7 +40,7 @@ public partial class HolonRepository
         }
         try
         {
-            using var session=command.RequiresMembership || command.EntityComposition != null
+            using var session=command.RequiresSnapshot
                 ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false)
                 : null;
             return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,deadline.Token,joinFetch:joinFetch).ConfigureAwait(false);
@@ -68,9 +80,11 @@ public partial class HolonRepository
         int maximumBytes,IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken,
         Action<int> reserveNativeBytes=null,MongoCqlJoinFetch joinFetch=null)
     {
+        if(command.RequiresSnapshot && session==null)
+            throw new InvalidOperationException("A guarded native row source requires its admitted snapshot owner.");
         if(command.EntityComposition != null)
             await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,cancellationToken).ConfigureAwait(false);
-        if(command.FetchCount==0 && !command.RequiresMembership && !command.HasTraversalEnvelope)return Array.Empty<IHolon>();
+        if(command.FetchCount==0 && !command.RequiresSnapshot)return Array.Empty<IHolon>();
         if(command.RequiresMembership)
         {
             if(session==null)throw new InvalidOperationException("Mongo relationship validation requires its native snapshot owner.");
@@ -115,7 +129,7 @@ public partial class HolonRepository
                 var payload=row.ToBson();bytes+=payload.Length;
                 if(bytes>maximumBytes)throw new MongoCqlLimitException();
                 reserveNativeBytes?.Invoke(payload.Length);
-                var native=BsonSerializer.Deserialize<Entities.Holon>(payload);
+                var native=BsonSerializer.Deserialize<Entities.Holon>(CanonicalCqlEntityPayload(row,payload));
                 rows.Add(DataHelper.ConvertMongoEntityToOASISHolon(native,mapChildren:false));
             }
         cancellationToken.ThrowIfCancellationRequested();return rows.AsReadOnly();

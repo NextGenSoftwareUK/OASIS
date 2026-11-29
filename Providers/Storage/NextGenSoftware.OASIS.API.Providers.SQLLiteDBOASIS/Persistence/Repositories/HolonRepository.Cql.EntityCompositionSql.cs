@@ -94,6 +94,7 @@ public partial class HolonRepository
     {
         if (plan == null) throw new ArgumentNullException(nameof(plan));
         var source = plan.Query.Source;
+        RequireTypeFragmentSource(source);
         var translator = new CqlSqlTranslator("Holon",sharedParameters??new List<SqliteParameter>(),source.ReadAccess);
         var predicate = translator.TranslateSource(source.Predicates);
         var ordering = translator.TranslateOrdering(source.Orderings);

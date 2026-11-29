@@ -151,11 +151,21 @@ internal sealed partial class MongoCqlTranslator
         }
         throw new NotSupportedException("MongoDB CQL path type is not admitted.");
     }
+    // Fragment carriers contain the native BSON record, not a synthetic metadata merge.
+    private static BsonValue MetadataDocumentField(CosmicQueryPath path,string field)
+        => path.Fragment==null ? "$"+field : "$__cosmicTypeFragments."+path.Fragment.Part.Name+"."+field;
+
+    private static BsonValue Metadata(CosmicQueryPath path,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
+        => Metadata(path.Segments,predicate,prefix,MetadataDocumentField(path,"MetaData"));
+
     private static BsonValue Metadata(IReadOnlyList<string> segments,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
+        => Metadata(segments,predicate,prefix,"$MetaData");
+
+    private static BsonValue Metadata(IReadOnlyList<string> segments,Func<BsonValue,BsonValue> predicate,string prefix,BsonValue metadata)
     {
         if(segments.Any(segment=>segment.IndexOf('\0')>=0))throw new NotSupportedException("MongoDB metadata field names cannot contain NUL.");
         // Both dictionary representations are already part of this provider's read contract.
-        BsonValue root=Choose(Op("$eq",Type("$MetaData"),Literal("array")),new BsonDocument("$arrayToObject","$MetaData"),"$MetaData");
+        BsonValue root=Choose(Op("$eq",Type(metadata),Literal("array")),new BsonDocument("$arrayToObject",metadata),metadata);
         BsonValue Walk(BsonValue input,int index)
         {
             if (index == segments.Count) return input;
@@ -174,11 +184,11 @@ internal sealed partial class MongoCqlTranslator
         return new BsonDocument("$let", new BsonDocument
             { { "vars", new BsonDocument(pathVariable, Walk(root, 0)) }, { "in", predicate("$$" + pathVariable) } });
     }
-    private static BsonValue MetadataDate(BsonValue value,IReadOnlyList<string> segments)
+    private static BsonValue MetadataDate(BsonValue value,CosmicQueryPath path)
     {
-        var pointer="/"+string.Join("/",segments.Select(segment=>segment.Replace("~","~0").Replace("/","~1")));
+        var pointer="/"+string.Join("/",path.Segments.Select(segment=>segment.Replace("~","~0").Replace("/","~1")));
         var matches=new BsonDocument("$filter",new BsonDocument{
-            {"input",Op("$ifNull","$MetaDataExactUtcTicks",Literal(new BsonArray()))},
+            {"input",Op("$ifNull",MetadataDocumentField(path,"MetaDataExactUtcTicks"),Literal(new BsonArray()))},
             {"as","cqldateentry"},{"cond",Op("$eq","$$cqldateentry.Path",Literal(pointer))}});
         // Legacy records have only their actual millisecond projection. New records
         // carry the exact ticks in the existing storage-owned precision companion.
@@ -192,7 +202,7 @@ internal sealed partial class MongoCqlTranslator
             Choose(Op("$eq",Type(value),Literal("null")),Literal(BsonNull.Value),Literal(new BsonDocument())));
     }
     private static BsonValue At(CosmicQueryPath path,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
-        =>path.IsMetadata?Metadata(path.Segments,value=>WithMetadataOperand(value,path,predicate,prefix),prefix):predicate(Canonical(path));
+        =>path.IsMetadata?Metadata(path,value=>WithMetadataOperand(value,path,predicate,prefix),prefix):predicate(Canonical(path));
     internal static BsonValue ComparableGuid(BsonValue value)
     {
         var text = new BsonDocument("$replaceAll", new BsonDocument {

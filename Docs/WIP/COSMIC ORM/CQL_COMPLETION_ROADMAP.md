@@ -1,6 +1,6 @@
 ## Next phases (set by David, 2026-11-26)
 
-Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **150/168** main rows verified, with **4/13** extension rows tracked separately (28 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **151/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
 
 ### Phase 2a: SQL-like and free-text queries as API endpoints — DONE
 
@@ -21,7 +21,7 @@ Both text endpoints accept `execute:false` for review without provider execution
 - Goal: every checklist feature works on all OASIS providers (238 tracked provider projects, including legacy variants), not just the three.
 - Native translation where the provider can express it; otherwise a clearly flagged fallback (OASIS reads the records through the provider and evaluates the query in memory). No silent emulation.
 - Providers that cannot store data (read-only chain adapters, "no record store" service providers) support the read-only query kinds only.
-- Tracked as a provider x feature matrix in done/total form. Priority providers first, breadth first. Depends on HyperDrive native storage (122/163 storage-role matrix rows have recorded native core-storage baselines;238tracked projects in total, not238eligible stores or hosted certifications).
+- Tracked as a provider x feature matrix in done/total form. Priority providers first, breadth first. Depends on HyperDrive native storage (128/163 storage-role matrix rows have recorded native core-storage baselines;238tracked projects in total, not238eligible stores or hosted certifications).
 
 ### Phase 2c: native data import and virtual holon mappings on every provider
 

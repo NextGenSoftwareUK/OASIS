@@ -31,7 +31,7 @@ public partial class HolonRepository
         IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (command.IsEmpty && !command.RequiresMembership && !command.HasTraversalEnvelope && command.EntityComposition==null) return Array.Empty<TRow>();
+        if (command.IsEmpty && !command.RequiresSnapshot) return Array.Empty<TRow>();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var maximumDuration=duration??TimeSpan.FromSeconds(30);
         if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();

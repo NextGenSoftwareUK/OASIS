@@ -97,6 +97,7 @@ public partial class HolonRepository
                 if(admitted.IsError)return Error(admitted.ErrorCode,admitted.Message);
             }
             // Translate completely before EF can open the connection. Never evaluate a predicate on fetched rows.
+            var typeFragments=RequireTypeFragmentSource(plan.Query) | RequireTypeFragmentSetSources(set);
             var translator = new CqlSqlTranslator(plan.Query.ReadAccess);
             var predicate = translator.TranslateSource(plan.Query.Predicates);
             var ordering=translator.TranslateOrdering(plan.Query.Orderings);
@@ -153,14 +154,15 @@ public partial class HolonRepository
             {
                 // Join fetch reuses this one root compiler; only a plain scalar root window joins in one statement.
                 if (plan.TailIndex.HasValue || plan.PostWindowPredicate != null || composition != null || set != null || countOnly
-                    || plan.Query.GraphOptions != null || hasRelationship)
+                    || plan.Query.GraphOptions != null || hasRelationship || typeFragments)
                     throw new NotSupportedException("SQLite join fetch requires a plain root window without relationship predicates.");
                 sql = joinFetch.Compile(translator, predicate, ordering);
                 joinFetch.Command = sql;
             }
+            if(typeFragments && hasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             cancellationToken.ThrowIfCancellationRequested();
             if(explain!=null){explain(sql,translator.Parameters.Select(parameter=>parameter.ParameterName));return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};}
-            if(composition == null && set == null && fetch==0 && !translator.HasRelationship)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
+            if(composition == null && set == null && fetch==0 && !translator.HasRelationship && !typeFragments)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
             // Own the EF concurrency scope before changing any connection-local
             // native hook/limit. Nested EF enumeration uses the same logical scope.
             using var exclusive=_dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
@@ -171,18 +173,20 @@ public partial class HolonRepository
             {
                 using var budget=new SqliteCqlReadBudget(connection,cancellationToken);
                 using var traversal=hasRelationship?new SqliteCqlTraversalGuard(connection,budget.Check):null;
-                if ((composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship) && _dbContext.Database.CurrentTransaction != null &&
+                if ((composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship || typeFragments) && _dbContext.Database.CurrentTransaction != null &&
                     _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return Error("CQL_CONSISTENCY_UNSUPPORTED", "SQLite graphs/traversals require a serializable native read owner.");
                 // A deferred read transaction supports read-only connections and
                 // holds the same SQLite snapshot for the root page and all children.
-                using var graphTransaction = (composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship) && _dbContext.Database.CurrentTransaction == null
+                using var graphTransaction = (composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship || typeFragments) && _dbContext.Database.CurrentTransaction == null
                     ? connection.BeginTransaction(IsolationLevel.Serializable, deferred: true) : null;
                 using var graphOwner = graphTransaction == null ? null : _dbContext.Database.UseTransaction(graphTransaction);
                 var rows=new List<IHolon>();long bytes=0;
                 try
                 {
                     budget.Check();
+                    if(set==null) await ValidateTypeFragmentSourceAsync(plan.Query,budget.Check,cancellationToken).ConfigureAwait(false);
+                    else await ValidateTypeFragmentSetSourcesAsync(set,budget.Check,cancellationToken).ConfigureAwait(false);
                     if(setSql==null)
                         await ValidateCqlRelationshipScopeAsync(translator,predicate,budget,traversal,cancellationToken).ConfigureAwait(false);
                     if (entitySql != null)
@@ -289,13 +293,13 @@ public partial class HolonRepository
         private string MetadataPredicate(IReadOnlyList<string> segments, Func<string, string> condition, string prefix = "m")
             => "EXISTS (" + MetadataSubquery(segments, _ => "1", condition, prefix) + ")";
         private string MetadataSubquery(IReadOnlyList<string> segments, Func<string,string> projection,
-            Func<string,string> condition, string prefix)
+            Func<string,string> condition, string prefix, string documentRoot=null)
         {
             var sources = new List<string>(); var conditions = new List<string>();
             for (var i = 0; i < segments.Count; i++)
             {
                 var alias = prefix + i;
-                var document = i == 0 ? CanonicalColumn("MetaDataJson") : "CASE WHEN " + prefix + (i - 1) + ".type = 'object' THEN " + prefix + (i - 1) + ".value ELSE json_object() END";
+                var document = i == 0 ? (documentRoot ?? CanonicalColumn("MetaDataJson")) : "CASE WHEN " + prefix + (i - 1) + ".type = 'object' THEN " + prefix + (i - 1) + ".value ELSE json_object() END";
                 sources.Add("json_each(" + document + ") AS " + alias);
                 conditions.Add(alias + ".key COLLATE BINARY = " + Bind(segments[i]));
             }
@@ -309,7 +313,7 @@ public partial class HolonRepository
         private string FieldOperand(CosmicQueryPath path, string prefix, Func<string, string, string> condition)
         {
             if (path.IsMetadata)
-                return MetadataPredicate(path.Segments, alias => {
+                return MetadataPredicate(path, alias => {
                     var guard = MetadataTypeGuard(path.ValueType, alias);
                     if (MetadataNullable(path.ValueType)) guard = "(" + guard + " OR " + alias + ".type = 'null')";
                     return condition(MetadataColumn(alias, path.ValueType), guard);
@@ -384,7 +388,7 @@ public partial class HolonRepository
             if (!SqliteCqlContract.MetadataTypes.TryGetValue(comparison.Path.ValueType, out var capability) || !capability.Comparisons.Contains(comparison.Operator)
                 || comparison.Literal.Kind != CosmicQueryScalarKind.Null && comparison.Literal.Kind != comparison.Path.ScalarKind)
                 throw new NotSupportedException("SQLite CQL metadata type/comparison semantics are unsupported.");
-            return MetadataPredicate(comparison.Path.Segments, alias => {
+            return MetadataPredicate(comparison.Path, alias => {
                 var guard = MetadataTypeGuard(comparison.Path.ValueType, alias);
                 if (comparison.Literal.Kind == CosmicQueryScalarKind.Null)
                 {
@@ -506,7 +510,7 @@ public partial class HolonRepository
                 {
                     if (!SqliteCqlContract.MetadataTypes.TryGetValue(membership.Path.ValueType, out var metadata) || !metadata.SupportsMembership)
                         throw new NotSupportedException("SQLite CQL metadata membership type is unsupported.");
-                    return MetadataPredicate(membership.Path.Segments, alias => {
+                    return MetadataPredicate(membership.Path, alias => {
                         var guard = MetadataTypeGuard(membership.Path.ValueType, alias);
                         if (MetadataNullable(membership.Path.ValueType)) guard = "(" + guard + ") OR " + alias + ".type = 'null'";
                         return "((" + guard + ") AND " + Membership(MetadataColumn(alias, membership.Path.ValueType), membership.Path.ValueType, membership.Values) + ")";
@@ -527,7 +531,7 @@ public partial class HolonRepository
             if (predicate is CosmicQueryStringLength length)
             {
                 if (length.Path.IsMetadata)
-                    return MetadataPredicate(length.Path.Segments, alias => "("
+                    return MetadataPredicate(length.Path, alias => "("
                         + MetadataTypeGuard(typeof(string), alias) + " AND "
                         + StringLength(alias + ".value", length) + ")");
                 if (length.Path.Segments.Count != 1
@@ -544,7 +548,7 @@ public partial class HolonRepository
                 string Applied(string operand) => "(" + CosmicQueryFunction.Substitute(userFunction.Function.SqliteTemplate, operand,
                     index => Bind(userFunction.Arguments[index])) + ")" + ComparisonSymbol(userFunction.Operator) + Bind(userFunction.Value);
                 if (userFunction.Path.IsMetadata)
-                    return MetadataPredicate(userFunction.Path.Segments, alias => "(" + MetadataTypeGuard(userFunction.Path.ValueType, alias) + " AND coalesce(" + Applied(alias + ".value") + ",0))");
+                    return MetadataPredicate(userFunction.Path, alias => "(" + MetadataTypeGuard(userFunction.Path.ValueType, alias) + " AND coalesce(" + Applied(alias + ".value") + ",0))");
                 if (userFunction.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(userFunction.Path.Segments[0], out var functionField))
                     throw new NotSupportedException("SQLite CQL user-defined function path is unsupported.");
                 var functionColumn = CanonicalColumn(functionField.Name);
@@ -555,7 +559,7 @@ public partial class HolonRepository
                 string Words(string operand) => "(" + string.Join(" AND ", fullText.Terms.Select(term =>
                     SqliteCqlReadBudget.FullTextWordFunction + "(" + operand + "," + Bind(term) + ") = 1")) + ")";
                 if (fullText.Path.IsMetadata)
-                    return MetadataPredicate(fullText.Path.Segments, alias => "(" + alias + ".type = 'text' AND " + Words(alias + ".value") + ")");
+                    return MetadataPredicate(fullText.Path, alias => "(" + alias + ".type = 'text' AND " + Words(alias + ".value") + ")");
                 if (fullText.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(fullText.Path.Segments[0], out var fullTextField)
                     || fullTextField.ValueType != typeof(string))
                     throw new NotSupportedException("SQLite CQL full-text path is unsupported.");
@@ -569,7 +573,7 @@ public partial class HolonRepository
                     : "trim(" + operand + "," + Bind(transform.First) + ")";
                 string Test(string operand) => "(" + Transformed(operand) + (transform.Equal ? " = " : " <> ") + Bind(transform.Value) + ")";
                 if (transform.Path.IsMetadata)
-                    return MetadataPredicate(transform.Path.Segments, alias => "(" + alias + ".type = 'text' AND " + Test(alias + ".value") + ")");
+                    return MetadataPredicate(transform.Path, alias => "(" + alias + ".type = 'text' AND " + Test(alias + ".value") + ")");
                 if (transform.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(transform.Path.Segments[0], out var transformField)
                     || transformField.ValueType != typeof(string))
                     throw new NotSupportedException("SQLite CQL string transform path is unsupported.");
@@ -582,7 +586,7 @@ public partial class HolonRepository
                 {
                     if (!SqliteCqlContract.MetadataTypes.TryGetValue(match.Path.ValueType, out var metadata) || !metadata.StringOperations.Contains(match.Operator))
                         throw new NotSupportedException("SQLite CQL metadata string operator is unsupported.");
-                    return MetadataPredicate(match.Path.Segments, alias => "(" + MetadataTypeGuard(match.Path.ValueType, alias) + " AND " + StringMatch(alias + ".value", match) + ")");
+                    return MetadataPredicate(match.Path, alias => "(" + MetadataTypeGuard(match.Path.ValueType, alias) + " AND " + StringMatch(alias + ".value", match) + ")");
                 }
                 if (match.Path.IsMetadata || match.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(match.Path.Segments[0], out var stringField)
                     || stringField.ValueType != typeof(string) || !stringField.StringOperations.Contains(match.Operator))
