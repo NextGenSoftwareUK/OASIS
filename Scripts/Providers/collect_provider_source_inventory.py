@@ -44,7 +44,9 @@ def run():
         audit_originals[path]=path.read_bytes()
         audit=json.loads(audit_originals[path])
         for entry in audit['providers']:
-            data=(ROOT/entry['path']).read_bytes()
+            source=ROOT/entry['path']
+            if not source.is_file():continue # Historical review; missing source cannot establish a current negative.
+            data=source.read_bytes()
             actual=hashlib.sha256(data).hexdigest()
             windows=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
             if actual!=entry['sha256'] and hashlib.sha256(windows).hexdigest()==entry['sha256']:
