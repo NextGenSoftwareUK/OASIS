@@ -121,3 +121,14 @@ Whenever you add, change or remove an endpoint, operation or tool in any OASIS A
 - Docs: `Docs/Devs/API Documentation`, the OASISDocsWebsite REST reference and SDK pages, the OASISLearnWebsite tutorials that use the endpoint, and the STAR CLI if it wraps the endpoint.
 
 List every surface you updated in your final report.
+
+## Testing MongoDB — owner instruction 2026-11-29
+
+Test MongoDB locally by default; changes to the Mongo provider or CQL read path also need the small Atlas smoke test to
+pass before deploying.
+
+This is the one standing exception to the shared Atlas isolation rule above, approved by David on 29 November 2026. It
+covers only `.github/workflows/mongo-atlas-smoke.yml` and `MongoAtlasSmokeTests`: three bounded reads against the
+dedicated database `oasis_ci_smoke`, one run at a time, with the repository secret `ATLAS_SMOKE_MONGODB_URI`. Do not
+widen it (more reads, writes, other databases, loops or local runs against Atlas) without his approval. A run that
+reports "NOT RUN" is not a pass. After deploying a change to the Mongo path, check the deployed logs for Mongo errors.
