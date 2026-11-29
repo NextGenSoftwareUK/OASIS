@@ -11812,3 +11812,6 @@ Retain GptM21SqlitePrivateOwnersCombinedPatch.json and compact source/compile re
 
 ### 2026-11-29 — focused SQLite CI source retention
 Retain the positive source stage, focused runner/fixture and compact qualification receipt through acceptance. No new local environment/build/database/download/artifact. Failed source compile is preserved; no accepted native suite replay or extra compile-only rerun.
+
+### 2026-11-29 — SQLite native M21 evidence accepted
+Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38d9f3c and Core f3e5e3aded5d27b380178a6dccf612798d507139. Verified actual WEB4 compile, one native SQLite test, 12 assertion groups, 19 timing samples, four durable acknowledgements and five mutations, and verified cleanup from artifact 15308024459 inspected in memory. The journey covered physical partition persistence, abstract queries, count and Take(0), ordinary and historical reads, actor scoping, deletion and detached saves. M21 native qualification is 1/3. Main parity remains 153/168 and extensions 4/13. MongoDB and Neo4j native qualification and Development promotion remain pending.
