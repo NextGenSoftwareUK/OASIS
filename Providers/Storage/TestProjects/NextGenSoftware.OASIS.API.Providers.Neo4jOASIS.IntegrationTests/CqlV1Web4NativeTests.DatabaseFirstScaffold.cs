@@ -70,15 +70,18 @@ public sealed partial class CqlV1Web4NativeTests
         return result.GetType().GetProperty("Result")!.GetValue(result)!;
     }
 
-    private static async Task<Assembly> CompileNativeScaffold(NativeDataScaffoldArtifact artifact,string work,string providerName,AssemblyLoadContext load,string? cohort=null)
+    private static Task<Assembly> CompileNativeScaffold(NativeDataScaffoldArtifact artifact,string work,string providerName,AssemblyLoadContext load,string? cohort=null)
+        =>CompileGeneratedNativeSources(artifact.Files,work,providerName,load,cohort);
+
+    private static async Task<Assembly> CompileGeneratedNativeSources(IReadOnlyDictionary<string,string> files,string work,string providerName,AssemblyLoadContext load,string? cohort=null,bool migrationBundle=false)
     {
         var compiler=Environment.GetEnvironmentVariable("OASIS_SCAFFOLD_CSC_PATH");
         Assert.IsFalse(string.IsNullOrWhiteSpace(compiler),"The CI runner must select the existing SDK compiler.");Assert.IsTrue(File.Exists(compiler));
-        var output=Path.Combine(work,"scaffold-compiler");Assert.IsFalse(Directory.Exists(output));Directory.CreateDirectory(output);
+        var output=Path.Combine(work,migrationBundle?"bundle-compiler":"scaffold-compiler");Assert.IsFalse(Directory.Exists(output));Directory.CreateDirectory(output);
         var sourceFiles=new List<string>();
-        foreach(var file in artifact.Files)
+        foreach(var file in files)
         {var path=Path.Combine(output,file.Key);await File.WriteAllTextAsync(path,file.Value,new UTF8Encoding(false));sourceFiles.Add(path);}
-        var assembly=Path.Combine(output,"GeneratedScaffold.dll");
+        var assembly=Path.Combine(output,migrationBundle?"GeneratedBundle.dll":"GeneratedScaffold.dll");
         static string Quote(string path){Assert.IsFalse(path.Any(char.IsControl)||path.Contains('"'));return "\""+path.Replace('\\','/')+"\"";}
         var references=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Concat(new[]{typeof(NativeDataScaffolder).Assembly.Location,typeof(NextGenSoftware.OASIS.Common.OASISResult<>).Assembly.Location})
@@ -93,12 +96,12 @@ public sealed partial class CqlV1Web4NativeTests
         try{await process.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){process.Kill(entireProcessTree:true);await process.WaitForExitAsync();throw;}
         var diagnostics=await stdout+await stderr;Assert.AreEqual(0,process.ExitCode,diagnostics);Assert.IsTrue(File.Exists(assembly));
         var root=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT")!);
-        var retained=Path.Combine(root,"TestResults","Neo4jCurrent","GeneratedScaffolds",providerName);if(cohort!=null)retained=Path.Combine(retained,cohort);Directory.CreateDirectory(retained);
-        foreach(var file in artifact.Files)await File.WriteAllTextAsync(Path.Combine(retained,file.Key),file.Value,new UTF8Encoding(false));
+        var retained=Path.Combine(root,"TestResults","Neo4jCurrent",migrationBundle?"GeneratedMigrationBundles":"GeneratedScaffolds",providerName);if(cohort!=null)retained=Path.Combine(retained,cohort);Directory.CreateDirectory(retained);
+        foreach(var file in files)await File.WriteAllTextAsync(Path.Combine(retained,file.Key),file.Value,new UTF8Encoding(false));
         var bytes=await File.ReadAllBytesAsync(assembly);var digest=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         await File.WriteAllTextAsync(Path.Combine(retained,"assembly.sha256"),digest+"\n");
         await File.WriteAllTextAsync(Path.Combine(retained,"compile.json"),JsonSerializer.Serialize(new{provider=providerName,compiled=true,assemblySha256=digest,
-            sourceFiles=artifact.Files.Keys.OrderBy(name=>name,StringComparer.Ordinal).ToArray(),directNativeQueryBinding=false,fullM28Complete=false}));
+            sourceFiles=files.Keys.OrderBy(name=>name,StringComparer.Ordinal).ToArray(),directNativeQueryBinding=false,fullM28Complete=false,fullM27Complete=false}));
         await using var stream=new MemoryStream(bytes,writable:false);return load.LoadFromStream(stream);
     }
 

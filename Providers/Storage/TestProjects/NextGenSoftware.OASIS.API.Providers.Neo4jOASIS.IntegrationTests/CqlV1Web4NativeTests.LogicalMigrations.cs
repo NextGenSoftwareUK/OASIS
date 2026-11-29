@@ -99,6 +99,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MIGRATION_WRITE_DENIED",denied.ErrorCode);Assert.IsFalse(denied.IsSaved);
         var up=await Migrate("migration-up",CosmicModelMigrationDirection.Up,initial,unversioned:true);
         Assert.IsFalse(up.IsError,up.Message+up.Exception);Assert.IsTrue(up.IsSaved);Assert.AreEqual(2,up.Result.Revisions.Count);
+        Assert.IsNull(up.Result.HistoryRecordId);Assert.AreEqual(2,up.SavedCount,"Ordinary M26 must not add a bundle history row.");
         using(var read=CosmicSession.Create(manager,adapter,access,afterModel).Result)
         {
             var ids=rows.Select(r=>r.Id).ToArray();
@@ -125,6 +126,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(stale.IsError);Assert.AreEqual("COSMIC_MIGRATION_REVISION_CONFLICT",stale.ErrorCode);Assert.IsFalse(stale.IsSaved);
         var down=await Migrate("migration-down",CosmicModelMigrationDirection.Down,initial);
         Assert.IsFalse(down.IsError,down.Message+down.Exception);Assert.IsTrue(down.IsSaved);
+        Assert.IsNull(down.Result.HistoryRecordId);Assert.AreEqual(2,down.SavedCount);
         using(var read=CosmicSession.Create(manager,adapter,access,beforeModel).Result)
         {
             var ids=rows.Select(r=>r.Id).ToArray();

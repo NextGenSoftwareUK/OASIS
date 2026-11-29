@@ -18,6 +18,8 @@ internal sealed partial class NeoCqlTranslator
     internal (string State, string Value) TranslateProjectionColumn(CosmicProjectionColumn column)
     {
         if (column == null) throw new System.ArgumentNullException(nameof(column));
+        if(column.Function==CosmicProjectionFunction.TypedExpression)
+            return TranslateTypedExpression(column.Expression);
         if (column.Function == CosmicProjectionFunction.None) return TranslateProjectionPath(column.Path);
         if(column.IsUtcDatePart)
         {

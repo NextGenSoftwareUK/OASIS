@@ -116,6 +116,7 @@ internal sealed partial class MongoCqlTranslator
     private static BsonValue ProjectionCell(CosmicProjectionColumn column, string prefix)
     {
         if (column == null) throw new ArgumentNullException(nameof(column));
+        if (column.Function == CosmicProjectionFunction.TypedExpression) return TypedExpressionCell(column.Expression, prefix + "typed");
         if (column.Function == CosmicProjectionFunction.None) return ProjectionCell(column.Path, prefix);
         if (column.IsUtcDatePart)
         {

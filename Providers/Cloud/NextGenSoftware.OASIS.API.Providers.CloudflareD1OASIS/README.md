@@ -10,6 +10,6 @@ Canonical records use oasis_records_v2(record_key TEXT PRIMARY KEY,record_value 
 
 Activation checks the former oasis_avatars/oasis_avatar_details/oasis_holons tables. Populated legacy tables cause CLOUDFLARE_D1_LEGACY_MIGRATION_REQUIRED before the canonical catalogue is created; their data is preserved. A reviewed explicit migration is required before deploying this record policy over populated legacy stores. It does not silently conceal existing records or fabricate converted values.
 
-Native qualification is in progress against unmodified Miniflare4.20260730.0/workerd and its official Explorer API. No native or hosted pass is claimed yet. Managed API/authentication/durability, legacy migration, other interfaces and global HyperDrive admission remain separate gates.
+Native core-storage-v2 passes26sync+26async plus2fresh-provider key modes against unmodified Miniflare4.20260730.0/workerd and its official Explorer API in CI46241178097, with independent native count0 and all owned cleanup. The unchanged populated-legacy refusal/preservation proof is retained from46240324621. This is a local native baseline, not hosted acceptance. Managed API/authentication/durability, legacy migration, other interfaces and global HyperDrive admission remain separate gates.
 
 [Cloudflare local D1](https://developers.cloudflare.com/workers/testing/miniflare/storage/d1/). [Official Explorer API](https://developers.cloudflare.com/workers/local-development/local-explorer/). [Scoped progress](../../../Docs/WIP/HyperDrive-Providers/CLOUDFLARE_D1_NATIVE_2026-11-29.md).

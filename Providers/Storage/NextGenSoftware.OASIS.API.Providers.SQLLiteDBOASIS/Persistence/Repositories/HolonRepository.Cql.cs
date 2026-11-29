@@ -274,7 +274,7 @@ public partial class HolonRepository
         => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = cause };
 
     private sealed class CqlTranslationLimitException : Exception
-    { internal CqlTranslationLimitException() : base("SQLite CQL exceeds its 900-bound-parameter translation budget.") { } }
+    { internal CqlTranslationLimitException(string message = "SQLite CQL exceeds its 900-bound-parameter translation budget.") : base(message) { } }
 
     private sealed partial class CqlSqlTranslator
     {

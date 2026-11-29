@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch]
         default: all-xml
 
 permissions:
@@ -93,6 +93,18 @@ jobs:
         run: |
           if [ "$CQL_XML_SUITE" = "model-batch" ] || [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
+          elif [ "$CQL_XML_SUITE" = "typed-relational-batch" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_typed_relational_batch_native.py
+          elif [ "$CQL_XML_SUITE" = "typed-scalar-expressions" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_typed_scalar_expressions_native.py
+          elif [ "$CQL_XML_SUITE" = "inverse-collections" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_xml_inverse_collections_native.py
+          elif [ "$CQL_XML_SUITE" = "unique-indexes" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_m25_unique_indexes_native.py
+          elif [ "$CQL_XML_SUITE" = "relational-migration-batch" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_relational_migration_batch_native.py
+          elif [ "$CQL_XML_SUITE" = "migration-bundles" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_migration_bundles_native.py
           elif [ "$CQL_XML_SUITE" = "typed-references" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
           else
@@ -112,13 +124,27 @@ jobs:
         with:
           name: cql-xml-version-native
           path: |
+            OASIS/TestResults/Neo4jCurrent/typed-scalar-expression-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-typed-scalar-expression-native.json
+            OASIS/TestResults/Neo4jCurrent/source-typed-scalar-expression.json
             OASIS/TestResults/Neo4jCurrent/xml-version-native.trx
             OASIS/TestResults/Neo4jCurrent/xml-fixed-reference-native.trx
+            OASIS/TestResults/Neo4jCurrent/xml-inverse-collection-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-xml-inverse-collection-native.json
+            OASIS/TestResults/Neo4jCurrent/source-inverse-collection.json
             OASIS/TestResults/Neo4jCurrent/*-xml-fixed-reference-native.json
             OASIS/TestResults/Neo4jCurrent/logical-migrations-native.trx
             OASIS/TestResults/Neo4jCurrent/*-logical-migrations-native.json
             OASIS/TestResults/Neo4jCurrent/source-logical-migrations.json
             OASIS/TestResults/Neo4jCurrent/source-fixed-references.json
+            OASIS/TestResults/Neo4jCurrent/unique-model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/source-unique-model-index.json
+            OASIS/TestResults/Neo4jCurrent/migration-bundles-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-migration-bundle-native.json
+            OASIS/TestResults/Neo4jCurrent/source-migration-bundles.json
+            OASIS/TestResults/Neo4jCurrent/GeneratedMigrationBundles/*/Bundle.cs
+            OASIS/TestResults/Neo4jCurrent/GeneratedMigrationBundles/*/compile.json
+            OASIS/TestResults/Neo4jCurrent/GeneratedMigrationBundles/*/assembly.sha256
             OASIS/TestResults/Neo4jCurrent/model-index-native.trx
             OASIS/TestResults/Neo4jCurrent/metadata-model-index-native.trx
             OASIS/TestResults/Neo4jCurrent/*-model-index-native.json

@@ -1,14 +1,18 @@
 # HyperDrive/provider current status
 
-## 2026-11-29 — Cloudflare D1 real local runtime in progress
+## 2026-11-29 — D1 native qualified;133/163, combined peer compile pending
 
-Unclaimed official Miniflare/workerd D1 work started after refreshing claims/COSMIC status. Existing duplicated record/children/serialization logic moves to the shared canonical policy; populated legacy tables are protected by explicit activation refusal. New native52/fresh-key/legacy-preservation checks run only in owned CI; no native credit yet. Hosted account/API and legacy migration gates remain open. Baseline132/163, no local build/download/env/results. [Design and resource ledger](CLOUDFLARE_D1_NATIVE_2026-11-29.md).
+Actual public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd passes26sync+26async plus2fresh-provider key modes in final coupled CI46241178097/source214e9e94. SDK independent native record count0/public disposal and all owned server/cache/store/build cleanup true. The unchanged legacy-refusal/preservation case is retained from46240324621 without replay. Registry133/133;30storage/specialized rows remain within238tracked projects/non-storage75. Hosted API/authentication/global durability, populated legacy migration, other interfaces/current runtime remain separate.
+
+Shared canonical record/graph/index/version policy replaces duplicated child/serialization/false-empty logic. D1 legacy tables with data are preserved by activation refusal; no hidden empty catalogue or automatic migration. Test-host fixes use the pinned explicit API root and owned request/public disposal before Miniflare's synchronous exit hook. Unsupported sqlite_version diagnostic removed; no alternate query workaround or vendor patch. [Exact source/evidence/resource ledger](CLOUDFLARE_D1_NATIVE_2026-11-29.md).
+
+Development advanced12peer commits to5013a54e/Core7be9563b. All12D1 paths are disjoint; preserve the peer CQL model/scalar/index batch, paired manifest and SDK packaging executable/lock fixes. Core changes affect CQL projection/model code; the sole HolonManager metadata change excludes inverse collections from scalar projection, not this provider's storage/serializer path. A combined shipping compiler check is required; accepted peer/other-provider backend suites are not replayed. No source DNA/deployed settings, shared Atlas calls, local runtime/build/download/env/results or new owner action.
 
 ## 2026-11-29 — Netlify runtime native accepted; baseline132/163
 
 Actual public FromRuntime on unmodified official @netlify/blobs11.1.12 BlobsServer passes26sync+26async plus2provider-key modes in CI46238679086/source6eb2976e. Independent native data/metadata files0; server stopped and owned runtime/caches/build outputs removed. Native registry132/132;31storage/specialized rows remain within238tracked projects/non-storage75. This qualifies the explicit uncached runtime transport, not the original API constructor, managed global consistency/durability/IAM, current deployment, other interfaces or global HyperDrive behavior.
 
-The API-prefix defect remains recorded in the original failed46213236778 receipt. Official runtime selection is explicit and requires a platform-provided uncached origin/token; there is no error-driven alternate path, client-side list filtering or patched vendor package. Direct runtime requests avoid the API signing hop, and final disposal closes owned clients. No source DNA setting/deployed config/credential was changed. [Exact evidence and design](NETLIFY_RUNTIME_TRANSPORT_2026-11-29.md). Accepted other suites were not replayed. Integrated in Developmentfbab623d; loaded deployment acceptance remains separate.
+The API-prefix defect remains recorded in the original failed46213236778 receipt. Official runtime selection is explicit and requires a platform-provided uncached origin/token; there is no error-driven alternate path, client-side list filtering or patched vendor package. Direct runtime requests avoid the API signing hop, and final disposal closes owned clients. No source DNA setting/deployed config/credential was changed. [Exact evidence and design](NETLIFY_RUNTIME_TRANSPORT_2026-11-29.md). Accepted other suites were not replayed. Integrated Developmentfbab623d; running deployment acceptance remains separate.
 
 ## 2026-11-29 — map/alias SDK inventory corrected; native131/163 unchanged
 
