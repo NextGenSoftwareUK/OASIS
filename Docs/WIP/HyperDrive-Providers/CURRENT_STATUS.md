@@ -6,7 +6,7 @@ WEB4 preserves outer and inner rings when projecting nearby place results. The f
 
 ## 2026-11-29: SQLite canonical holon metadata
 
-Native [CI 46258304181](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46258304181) passed 1/1 with zero skips on the current Core pin. A fresh SQLite provider instance read the exact 64-bit scalar and typed nested metadata after restart. Place attribution and live catalogue acceptance remain separate.
+Native [CI 46258304181](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46258304181) passed 1/1 with zero skips on the current Core pin. A fresh SQLite provider instance read the exact 64-bit scalar and typed nested metadata after restart. Railway commit statuses reported success for all seven Development services at `9862e2ce0d668ef230ab76a8cef01524c0cf82c1`. This verifies the deployment statuses. Hosted data behavior and place attribution still require separate evidence.
 
 ## 2026-11-29 — Data detail clipboard and JSON download accepted
 
