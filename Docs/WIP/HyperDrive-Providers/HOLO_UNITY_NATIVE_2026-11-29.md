@@ -1,0 +1,7 @@
+# Holo Unity native storage acceptance
+
+## 2026-11-29 — Holo Unity actual constructor native acceptance started
+
+Claim3a46d443 preserves peer473c0d0e. The portable wrapper now exposes canonical admin-discovered app-interface construction, preserving existing supplied-client/explicit-app constructors and HoloOASIS identity. A dedicated CI mode selects only two Unity wrapper native modes (26checks each plus key round trips), excludes accepted canonical/obsolete Desktop tests and the Desktop reference, and uses official pinned Holochain0.7.1 plus the provenance-verified shipped hApp. Android/player/device, multi-device gossip and all-interface gates remain separate. No acceptance credit until CI; baseline128/163, hash-bound registry109/128, retained recovery51/70.
+
+Owned CI cleanup checks conductor teardown/closed admin port, removes exact fixture/native database/cache/ignored builds, uploads compact JSON only and removes the uploaded local receipt. Tracked bundled source executables remain in the hosted checkout until runner disposal; no laptop runtime/build/download/env/database/test output. The laptop ignored-output audit timed out before enumerating targets and deleted nothing; free space13.5GiB at last observation, temporary indexes0. Protected retained data/keys, shared caches and foreign builds were not removed. No shared Atlas operations,535/543/DNA/worker changes or new David action.

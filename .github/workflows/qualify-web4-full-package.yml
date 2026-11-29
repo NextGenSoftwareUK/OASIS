@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      holo_unity_native:
+        description: Verify actual portable Unity Holo constructor on a real official conductor
+        required: false
+        type: boolean
+        default: false
       zilliz_native:
         description: Verify actual Zilliz constructor against the first-party isolated Milvus engine
         required: false
@@ -139,7 +144,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -360,7 +365,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -515,6 +520,13 @@ jobs:
   zilliz-native:
     if: github.event_name == 'workflow_dispatch' && inputs.zilliz_native
     uses: ./.github/workflows/zilliz-native-storage.yml
+    with:
+      source: ${{ inputs.source }}
+    secrets: inherit
+
+  holo-unity-native:
+    if: github.event_name == 'workflow_dispatch' && inputs.holo_unity_native
+    uses: ./.github/workflows/holo-unity-native-storage.yml
     with:
       source: ${{ inputs.source }}
     secrets: inherit
