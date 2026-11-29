@@ -14,7 +14,7 @@ project = 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Ne
 trx = 'concrete-replica-native.trx'
 suite = sys.argv[1] if len(sys.argv)>1 else 'neo-sqlite'
 provider,test,count = {
-    'neo-sqlite': ('Neo4jOASIS','NativeNeoConcreteReplicaPreservesRouteOnSqlite',1),
+    'neo-sqlite': ('Neo4jOASIS','NativeNeoConcreteReplicaPreservesRoutesInBothDirections',2),
     'mongo-sqlite': ('MongoDBOASIS','NativeMongoConcreteReplicaPreservesRoutesInBothDirections',2),
 }[suite]
 subprocess.run(['dotnet', 'test', project, '-m:2', '-nr:false', '-p:UseSharedCompilation=false',
