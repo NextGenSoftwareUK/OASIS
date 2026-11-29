@@ -563,8 +563,8 @@ async function main(){
    assert.equal(sealed.status(),200);
    const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
    assert.equal(purged.status(),200);
-   await settings.locator('#settings-seal-badge').getByText('On',{exact:true}).waitFor({state:'visible'});
-   await settings.locator('#settings-purge-badge').getByText('Never',{exact:true}).waitFor({state:'visible'});
+   await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
+    document.getElementById('settings-purge-badge')?.textContent==='Never');
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    stage='Fresh Security read confirms stored preferences';
@@ -753,8 +753,8 @@ async function main(){
    assert.equal(sealed.status(),200);
    const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
    assert.equal(purged.status(),200);
-   await settings.locator('#settings-seal-badge').getByText('On',{exact:true}).waitFor({state:'visible'});
-   await settings.locator('#settings-purge-badge').getByText('Never',{exact:true}).waitFor({state:'visible'});
+   await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
+    document.getElementById('settings-purge-badge')?.textContent==='Never');
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    stage='Fresh Security read confirms stored preferences';
