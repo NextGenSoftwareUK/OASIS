@@ -46,6 +46,7 @@ public sealed partial class CqlV1Web4NativeTests
             var read=await source.Result.ToCosmicListAsync();Assert.IsFalse(read.IsError,read.Message+read.Exception);return read.Result;
         }
         Assert.IsTrue(provider is ICosmicNativeTransactionStorageProvider);
+        var savepointVerified=false;
         var first=New("held-create");var second=New("held-rollback");
         var opened=await CosmicNativeTransaction.BeginAsync(manager,adapter,access,new CosmicNativeTransactionOptions(maximumRows:32));
         Assert.IsFalse(opened.IsError,opened.Message+opened.Exception);
@@ -67,6 +68,33 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(updated.IsError,updated.Message+updated.Exception);Assert.IsFalse(updated.IsSaved);
             var ownUpdate=await Timed("held-read-own-update",()=>transaction.ReadAsync(Query(first.Id,access),4));
             Assert.IsFalse(ownUpdate.IsError,ownUpdate.Message+ownUpdate.Exception);Assert.AreEqual("held-updated",ownUpdate.Result.Single().Name);
+            if (authority == ProviderType.SQLLiteDBOASIS)
+            {
+                Assert.IsTrue(transaction.SupportsSavepoints);
+                var checkpoint = await transaction.CreateSavepointAsync();
+                Assert.IsFalse(checkpoint.IsError, checkpoint.Message + checkpoint.Exception);
+                var abandoned = Write(second);
+                var inner = await transaction.StageAsync(abandoned);
+                Assert.IsFalse(inner.IsError, inner.Message + inner.Exception);
+                Assert.AreEqual(3, transaction.OperationIds.Count);
+                var visible = await transaction.ReadAsync(Query(second.Id, access), 4);
+                Assert.IsFalse(visible.IsError, visible.Message + visible.Exception);
+                Assert.AreEqual(second.Id, visible.Result.Single().Id);
+                var rewound = await transaction.RollbackSavepointAsync(checkpoint.Result);
+                Assert.IsFalse(rewound.IsError, rewound.Message + rewound.Exception);
+                Assert.AreEqual(2, transaction.OperationIds.Count);
+                Assert.IsTrue((await transaction.ReleaseSavepointAsync(checkpoint.Result)).IsError);
+                Assert.IsTrue((await transaction.StageAsync(abandoned)).IsError);
+                var absent = await transaction.ReadAsync(Query(second.Id, access), 4);
+                Assert.IsFalse(absent.IsError, absent.Message + absent.Exception);
+                Assert.AreEqual(0, absent.Result.Count);
+                savepointVerified = true;
+            }
+            else
+            {
+                Assert.IsFalse(transaction.SupportsSavepoints);
+                Assert.IsTrue((await transaction.CreateSavepointAsync()).IsError);
+            }
             var committed=await Timed("held-commit",()=>transaction.CommitAsync());
             Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);
             Assert.AreEqual(2,committed.Result.Operations.Count);Assert.AreEqual(CosmicNativeTransactionState.Committed,transaction.State);
@@ -116,8 +144,10 @@ public sealed partial class CqlV1Web4NativeTests
         }
         var released=await Timed("held-key-after-delete",()=>nativeKeys.FindUniqueKeyHolderAsync(keyScope,first.Id.ToString("N")));
         Assert.IsFalse(released.IsError,released.Message+released.Exception);Assert.AreEqual(Guid.Empty,released.Result);
-        return new NativeFixtureJourneyProof(11,3,new Dictionary<string,bool>{["privateAuthorityReadsEnlistedWithoutGrant"]=true,["nativeUniqueClaimsShareTransaction"]=true,["heldNativeOwner"]=true,["provisionalWriteWithoutSavedAcknowledgement"]=true,
+        var evidence=new Dictionary<string,bool>{["privateAuthorityReadsEnlistedWithoutGrant"]=true,["nativeUniqueClaimsShareTransaction"]=true,["heldNativeOwner"]=true,["provisionalWriteWithoutSavedAcknowledgement"]=true,
             ["readOwnUncommittedWrites"]=true,["outsideReadCannotSeeProvisionalWrites"]=true,["sequentialNativeRevisionUpdate"]=true,
-            ["immutableProvisionalSnapshots"]=true,["acknowledgedCommitAndRollback"]=true,["capturedCallerPolicy"]=true,["cancelBeforeCommitDoesNotDispatch"]=true});
+            ["immutableProvisionalSnapshots"]=true,["acknowledgedCommitAndRollback"]=true,["capturedCallerPolicy"]=true,["cancelBeforeCommitDoesNotDispatch"]=true};
+        if (savepointVerified) evidence.Add("sqliteNativeSavepointRollbackKeepsReceiptsAligned", true);
+        return new NativeFixtureJourneyProof(evidence.Count,3,evidence);
     }
 }
