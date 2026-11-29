@@ -65,7 +65,8 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
         private async Task<string> GetSignedUrlAsync(HttpMethod method, string key, CancellationToken ct)
         {
             using var request = new HttpRequestMessage(method, BlobPath(key));
-            request.Headers.Accept.ParseAdd(SignedUrlAccept);
+            // Netlify selects signed URL responses by the exact official client header value.
+            request.Headers.TryAddWithoutValidation("Accept", SignedUrlAccept);
             using var response = await _api.SendAsync(request, ct);
             if (response.StatusCode == HttpStatusCode.NotFound) return null;
             await EnsureSuccessAsync(response, $"sign {method}", key);

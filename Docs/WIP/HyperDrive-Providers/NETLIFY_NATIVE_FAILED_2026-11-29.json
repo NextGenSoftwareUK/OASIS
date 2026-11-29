@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "source": "5f3435499ef708ea80579b264a5072aeff3e01d9",
+  "run": 46212818512,
+  "job": 141190110155,
+  "artifact": {
+    "id": 15289579903,
+    "bytes": 1666,
+    "sha256": "bcb0410337296c17f3de86aefab18f947d9bcbe371612075556d3ed01b27e46f"
+  },
+  "native": {
+    "async.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "NetlifyBlobsOASIS",
+      "Mode": "native",
+      "Synchronous": false,
+      "OwnerId": "a546bc99-cfa4-4864-8728-69cd6eb5a085",
+      "RootId": "0bfa4c61-2287-4109-99b9-571535e797f6",
+      "ChildId": "623f9c75-a6f8-4b3e-986b-1afefbdabbdc",
+      "BatchIds": [
+        "33e9015f-630f-4c18-abc3-d4c1be311832",
+        "69730858-f2ac-4dec-afa4-ba16ca2d6917"
+      ],
+      "ImportId": "552f40d1-101d-4ff5-989f-91f9e776cacb",
+      "Passed": [
+        "activate",
+        "avatar-save"
+      ],
+      "CurrentCase": "avatar-id",
+      "FailureType": "System.InvalidOperationException",
+      "FailureContract": "single read acknowledgement/count",
+      "DeletionKinds": {},
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": false,
+      "Succeeded": false
+    },
+    "cleanup.json": {
+      "ownedOfficialServerStopped": true,
+      "ownedFixtureAndCachesAbsent": true,
+      "ownedIgnoredBuildOutputsCleaned": true,
+      "localLaptopRuntimeCreated": false
+    },
+    "server-stopped.json": {
+      "gracefulStop": true,
+      "operations": {
+        "list": 2,
+        "get": 8,
+        "set": 12
+      }
+    },
+    "sync.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "NetlifyBlobsOASIS",
+      "Mode": "native",
+      "Synchronous": true,
+      "OwnerId": "c9d09f6d-d85c-449f-a276-fa915b562de2",
+      "RootId": "af6db52b-532c-43aa-8085-8eee5e7f5838",
+      "ChildId": "caa32168-aafb-42b7-9790-edff0a5457e1",
+      "BatchIds": [
+        "5563ea5b-283a-49c8-8b28-9a853284db14",
+        "d9d20cb9-5340-4aaf-9e75-8f3c2a9e602b"
+      ],
+      "ImportId": "8e6ea5f0-574f-4b46-91fd-fe0919f4b1cf",
+      "Passed": [
+        "activate",
+        "avatar-save"
+      ],
+      "CurrentCase": "avatar-id",
+      "FailureType": "System.InvalidOperationException",
+      "FailureContract": "single read acknowledgement/count",
+      "DeletionKinds": {},
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": false,
+      "Succeeded": false
+    }
+  },
+  "rootCause": "Typed Accept.ParseAdd serializes application/json; type=signed-url with a space. Official Netlify server compares the header to its exact client constant application/json;type=signed-url. PUT signs regardless, but GET returns record bytes instead of a signed URL. Existing protocol test removed spaces and masked the wire mismatch.",
+  "fix": "Preserve exact official vendor header with TryAddWithoutValidation; protocol assertion must preserve raw header. No alternate endpoint, retry, sleep, server patch or test weakening.",
+  "sourceEvidence": {
+    "officialCommit": "9aaef511171ed36ef22e802f51baec04b5f9e143",
+    "client": "packages/blobs/src/client.ts",
+    "server": "packages/blobs/src/server.ts"
+  },
+  "cleanup": "Official server gracefully stopped, owned fixture/npm/NuGet/results/ignored outputs removed; logical suite cleanup failed and is not claimed. Disposable server storage removed after stop."
+}
