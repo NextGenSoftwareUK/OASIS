@@ -321,8 +321,11 @@ public sealed partial class CqlV1Web4NativeTests
             var rankByName=ranked.Result.ToDictionary(row=>row.Name,row=>row.Rank);
             Assert.AreEqual(3,rankByName["tier-gold"]);Assert.AreEqual(2,rankByName["tier-silver"]);Assert.AreEqual(1,rankByName["tier-other"]);
             Assert.AreEqual("Gold",byName["tier-gold"]);Assert.AreEqual("Silver",byName["tier-silver"]);Assert.AreEqual("Standard",byName["tier-other"]);
-            Assert.ThrowsException<CosmicLinqException>(()=>cases.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result
-                .Select(row=>row.Name=="a"?"A":row.Description=="b"?"B":"C"),"Branches over different paths are refused.");
+            var mixedPaths=await cases.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>tiers.Contains(row.Id))
+                .Select(row=>new{row.Name,Label=row.Name=="tier-gold"?"Gold"
+                    :CosmicQueryMetadata.Value<string>(row,"tier")=="s"?"Silver":"Standard"}).ToCosmicListAsync();
+            Assert.IsFalse(mixedPaths.IsError,mixedPaths.ErrorCode+": "+mixedPaths.Message);
+            CollectionAssert.AreEquivalent(new[]{"Gold","Silver","Standard"},mixedPaths.Result.Select(row=>row.Label).ToArray());
         }
         checks++;
         // O16 full-text: every term is a whole word (letters/digits), case-insensitive, natively evaluated.

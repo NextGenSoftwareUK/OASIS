@@ -135,13 +135,31 @@ public sealed partial class CqlV1Web4NativeTests
         var projectedVersions=precreated.Select(row=>row.Version);
         var projectedSetSum=await Timed("session-held-projected-set-sum",()=>projectedVersions.Union(projectedVersions).ToCosmicSumAsync());
         Assert.IsFalse(projectedSetSum.IsError,projectedSetSum.Message+projectedSetSum.Exception);Assert.AreEqual(expectedVersion,projectedSetSum.Result);
+        if (authority == ProviderType.SQLLiteDBOASIS)
+        {
+            var checkpoint = await session.CreateSavepointAsync();
+            Assert.IsFalse(checkpoint.IsError, checkpoint.Message + checkpoint.Exception);
+            entity.Name = "session-discarded-continuation";
+            var transient = await session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsFalse(transient.IsError, transient.Message + transient.Exception);
+            Assert.AreEqual(2, session.TransactionOperationIds.Count);
+            var rewound = await session.RollbackSavepointAsync(checkpoint.Result);
+            Assert.IsFalse(rewound.IsError, rewound.Message + rewound.Exception);
+            Assert.AreEqual(1, session.TransactionOperationIds.Count);
+            Assert.AreEqual("session-discarded-continuation", entity.Name);
+            var restored = await session.GetDatabaseValuesAsync(entity);
+            Assert.IsFalse(restored.IsError, restored.Message + restored.Exception);
+            Assert.AreEqual(name, restored.Result.Name);
+            Assert.AreEqual(Guid.Empty, entity.Id);
+            Assert.AreEqual(0, after);
+        }
         entity.Name=name="session-second";
         var second=await Timed("session-second-flush",()=>session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(second.IsError,second.Message+second.Exception);Assert.IsFalse(second.IsSaved);Assert.AreEqual(Guid.Empty,entity.Id);
         entity.Name="session-unflushed-edit";
         var committed=await Timed("session-commit",()=>session.CommitTransactionAsync());
         Assert.IsFalse(committed.IsError,committed.Message+committed.Exception);Assert.IsTrue(committed.IsSaved);Assert.AreEqual(planned,entity.Id);Assert.AreEqual(actor,entity.ParentHolonId);
-        Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(2,before);Assert.AreEqual(2,after);
+        Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(authority == ProviderType.SQLLiteDBOASIS ? 3 : 2,before);Assert.AreEqual(2,after);
         Assert.IsTrue(HolonChangeTracking.TryGetAcceptedRevision(entity,authority,out var accepted));
         var outside=await Timed("session-outside-committed",()=>Outside(planned));Assert.AreEqual("session-second",outside.Single().Name);
         Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(outside.Single(),authority),accepted);
@@ -158,7 +176,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(abandonedRead.IsError,abandonedRead.Message+abandonedRead.Exception);var abandonedId=abandonedRead.Result.Single().Id;owned.Add(abandonedId);
         Assert.AreEqual(Guid.Empty,abandoned.Id);Assert.IsFalse(HolonChangeTracking.TryGetAcceptedRevision(abandoned,authority,out _));
         var rolled=await Timed("session-rollback",()=>session.RollbackTransactionAsync());Assert.IsFalse(rolled.IsError,rolled.Message+rolled.Exception);
-        Assert.AreEqual(Guid.Empty,abandoned.Id);Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(2,after);Assert.AreEqual(3,before);
+        Assert.AreEqual(Guid.Empty,abandoned.Id);Assert.AreEqual("session-unflushed-edit",entity.Name);Assert.AreEqual(2,after);Assert.AreEqual(authority == ProviderType.SQLLiteDBOASIS ? 4 : 3,before);
         Assert.AreEqual("session-second",(await Timed("session-outside-rollback-existing",()=>Outside(planned))).Single().Name);
         Assert.AreEqual(0,(await Timed("session-outside-rollback-new",()=>Outside(abandonedId))).Count);
         await using var foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result;
@@ -400,8 +418,21 @@ public sealed partial class CqlV1Web4NativeTests
         plainEntity.Name="plain-second";plainEntity.Score=20;
         var plainSecond=await Timed("session-poco-second",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainSecond.IsError,plainSecond.Message+plainSecond.Exception);Assert.IsFalse(plainSecond.IsSaved);
         var plainNoop=await Timed("session-poco-noop",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainNoop.IsError,plainNoop.Message+plainNoop.Exception);Assert.IsFalse(plainNoop.IsSaved);Assert.AreEqual(2,plainHeld.TransactionOperationIds.Count);
+        if (authority == ProviderType.SQLLiteDBOASIS)
+        {
+            var checkpoint = await plainHeld.CreateSavepointAsync();
+            Assert.IsFalse(checkpoint.IsError, checkpoint.Message + checkpoint.Exception);
+            Assert.IsFalse(plainHeld.Remove(plainEntity).IsError);
+            var discardedDelete = await plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsFalse(discardedDelete.IsError, discardedDelete.Message + discardedDelete.Exception);
+            Assert.AreEqual(3, plainHeld.TransactionOperationIds.Count);
+            var rolledBack = await plainHeld.RollbackSavepointAsync(checkpoint.Result);
+            Assert.IsFalse(rolledBack.IsError, rolledBack.Message + rolledBack.Exception);
+            Assert.AreEqual(2, plainHeld.TransactionOperationIds.Count);
+            Assert.AreEqual(Guid.Empty, plainEntity.Id);
+        }
         plainEntity.Score=99;
-        var plainCommit=await Timed("session-poco-commit",()=>plainHeld.CommitTransactionAsync());Assert.IsFalse(plainCommit.IsError,plainCommit.Message+plainCommit.Exception);Assert.IsTrue(plainCommit.IsSaved);Assert.AreEqual(plainId,plainEntity.Id);Assert.AreEqual(99,plainEntity.Score);
+        var plainCommit=await Timed("session-poco-commit",()=>plainHeld.CommitTransactionAsync());Assert.IsFalse(plainCommit.IsError,plainCommit.Message+plainCommit.Exception);Assert.IsTrue(plainCommit.IsSaved);Assert.IsFalse(plainCommit.IsDeleted);Assert.AreEqual(1,plainCommit.SavedCount);Assert.AreEqual(plainId,plainHeld.Identity(plainEntity).Result);Assert.AreEqual(plainId,plainEntity.Id);Assert.AreEqual(99,plainEntity.Score);
         var plainWinner=await Timed("session-poco-outside",()=>plainOutside.Linq(trackingMode:CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==plainId).ToCosmicSingleAsync());Assert.IsFalse(plainWinner.IsError,plainWinner.Message+plainWinner.Exception);Assert.AreEqual("plain-second",plainWinner.Result.Name);Assert.AreEqual(20,plainWinner.Result.Score);
         Assert.IsFalse((await Timed("session-poco-delete-begin",()=>plainHeld.BeginTransactionAsync())).IsError);Assert.IsFalse(plainHeld.Remove(plainEntity).IsError);
         var plainDelete=await Timed("session-poco-delete-stage",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainDelete.IsError,plainDelete.Message+plainDelete.Exception);Assert.IsFalse(plainDelete.IsSaved);
@@ -430,6 +461,23 @@ public sealed partial class CqlV1Web4NativeTests
         var statelessFuture=explicitStateless.Linq<Holon>(16).Result.Where(row=>row.Name==statelessName).Take(2);
         var statelessInput=new Holon{Id=Guid.Empty,Name=statelessName,Description="stored-stateless",IsActive=true,IsPublic=false,IsNewHolon=true};
         Assert.IsFalse((await Timed("session-stateless-begin",()=>explicitStateless.BeginTransactionAsync(new CosmicNativeTransactionOptions(32,256)))).IsError);
+        if (authority == ProviderType.SQLLiteDBOASIS)
+        {
+            var checkpoint = await explicitStateless.CreateSavepointAsync();
+            Assert.IsFalse(checkpoint.IsError, checkpoint.Message + checkpoint.Exception);
+            var discarded = await explicitStateless.InsertAsync(new[]{statelessInput}, new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsFalse(discarded.IsError, discarded.Message + discarded.Exception);
+            Assert.AreEqual(1, explicitStateless.TransactionOperationIds.Count);
+            Assert.IsFalse(discarded.IsSaved);
+            var rewound = await explicitStateless.RollbackSavepointAsync(checkpoint.Result);
+            Assert.IsFalse(rewound.IsError, rewound.Message + rewound.Exception);
+            Assert.AreEqual(0, explicitStateless.TransactionOperationIds.Count);
+            Assert.AreEqual(Guid.Empty, statelessInput.Id);
+            var absent = await statelessFuture.ToCosmicListAsync();
+            Assert.IsFalse(absent.IsError, absent.Message + absent.Exception);
+            Assert.AreEqual(0, absent.Result.Count);
+            // The next insert must accept this same source under a fresh operation ID.
+        }
         var statelessInsert=await Timed("session-stateless-insert",()=>explicitStateless.InsertAsync(new[]{statelessInput},new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(statelessInsert.IsError,statelessInsert.Message+statelessInsert.Exception);Assert.IsFalse(statelessInsert.IsSaved);Assert.AreEqual(Guid.Empty,statelessInput.Id);
         var reusedSource=await Timed("session-stateless-source-lease",()=>explicitStateless.InsertAsync(new[]{statelessInput},new CosmicWriteOptions(Guid.NewGuid())));Assert.IsTrue(reusedSource.IsError);Assert.AreEqual("COSMIC_TRANSACTION_SOURCE_BUSY",reusedSource.ErrorCode);Assert.AreEqual(1,explicitStateless.TransactionOperationIds.Count);
@@ -486,8 +534,14 @@ public sealed partial class CqlV1Web4NativeTests
             var refusedCommit=await Timed("session-publication-refusal-commit",()=>publicationRefusal.CommitTransactionAsync());Assert.IsTrue(refusedCommit.IsError);Assert.IsTrue(refusedCommit.IsSaved);Assert.IsTrue(refusedCommit.HasAnyHolonsChanged);Assert.AreEqual(1,refusedCommit.SavedCount);Assert.AreEqual("HOLON_SAVE_PUBLICATION_RECONCILIATION_REQUIRED",refusedCommit.ErrorCode);Assert.AreEqual(CosmicNativeTransactionState.Committed,publicationRefusal.TransactionState.Value);Assert.AreEqual(1,publicationRefusal.TransactionOperationIds.Count);
         }
         var refusedOutside=await Timed("session-publication-refusal-outside",()=>Outside(refusedPublicationId));Assert.AreEqual(1,refusedOutside.Count);Assert.AreEqual("7",refusedOutside.Single().MetaData["Quantity"].ToString());
-        return new NativeFixtureJourneyProof(91,23,new Dictionary<string,bool>{["knownCommitSurvivesLocalPublicationFailure"]=true,["statelessHeldFreshUntrackedReads"]=true,["statelessPrecreatedLinqAndScalarEnlisted"]=true,["statelessExplicitConditionalUpdate"]=true,["statelessCompoundStatementsEnlisted"]=true,["statelessProvisionalFlagsWaitForCommit"]=true,["statelessIndependentOperationPublication"]=true,["statelessSourceLeaseRequiresFreshSnapshot"]=true,["statelessRollbackLeavesSourcesUnpublished"]=true,["statelessForeignWritesDenied"]=true,["statelessAsyncDisposeRollsBack"]=true,["statelessStatementCannotEscapeOwner"]=true,["plainClassHeldRowsAndScalars"]=true,["plainClassTrackingPreservesCaller"]=true,["plainClassKeysWaitForCommit"]=true,["plainClassPostFlushEditsPreserved"]=true,["plainClassRollbackRetainsPendingObjects"]=true,["plainClassOrdinarySaveAfterRollback"]=true,["plainClassHeldDeleteAcknowledged"]=true,["plainClassAsyncDisposeRollsBack"]=true,["cachedSplitFragmentsReauthorizeCurrentGrant"]=true,["explicitRefreshNeverAutoFlushes"]=true,["stagedReloadKeepsIdentityAndRevisionPrivate"]=true,["splitReloadDiscardsUnstagedDeleteAndEdits"]=true,["generatedParentsSamePrivatePlan"]=true,["earlierFlushParentIdentityResolved"]=true,["generatedParentIdsWaitForCommit"]=true,["generatedParentRollbackPreservesReferences"]=true,["generatedReferenceCyclesRefused"]=true,["generatedMixedCyclesRefused"]=true,["explicitParentConflictRefused"]=true,["heldSplitNativeReadYourWrites"]=true,["heldSplitTrackingNeverAcceptsProvisional"]=true,["heldSplitRepeatedFlushSameCommit"]=true,["heldSplitPostFlushEditsPreserved"]=true,["heldSplitStagedDeleteIncludesFragments"]=true,["heldSplitRollbackPreservesCallers"]=true,["stagedGeneratedDatabaseValuesDetached"]=true,["synchronousSplitDefaultsRefused"]=true,["synchronousSplitScalarRemainsNative"]=true,["detachedSplitHydrationNative"]=true,["detachedSplitDoesNotTrackOrRewrite"]=true,["pendingSplitValuesPreserved"]=true,["splitUpdateSameNativeUnitOfWork"]=true,["temporalSplitDefaultsRefused"]=true,["temporalUnrelatedModelsRemainAdmitted"]=true,["heldTemporalNativeArchive"]=true,["ordinaryTemporalIgnoresPendingEdits"]=true,["heldTemporalIgnoresUnflushedEdits"]=true,["heldTemporalCurrentGrantEnforced"]=true,["heldTemporalRollbackPreservesCaller"]=true,["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
+        var heldEvidence=new Dictionary<string,bool>{["knownCommitSurvivesLocalPublicationFailure"]=true,["statelessHeldFreshUntrackedReads"]=true,["statelessPrecreatedLinqAndScalarEnlisted"]=true,["statelessExplicitConditionalUpdate"]=true,["statelessCompoundStatementsEnlisted"]=true,["statelessProvisionalFlagsWaitForCommit"]=true,["statelessIndependentOperationPublication"]=true,["statelessSourceLeaseRequiresFreshSnapshot"]=true,["statelessRollbackLeavesSourcesUnpublished"]=true,["statelessForeignWritesDenied"]=true,["statelessAsyncDisposeRollsBack"]=true,["statelessStatementCannotEscapeOwner"]=true,["plainClassHeldRowsAndScalars"]=true,["plainClassTrackingPreservesCaller"]=true,["plainClassKeysWaitForCommit"]=true,["plainClassPostFlushEditsPreserved"]=true,["plainClassRollbackRetainsPendingObjects"]=true,["plainClassOrdinarySaveAfterRollback"]=true,["plainClassHeldDeleteAcknowledged"]=true,["plainClassAsyncDisposeRollsBack"]=true,["cachedSplitFragmentsReauthorizeCurrentGrant"]=true,["explicitRefreshNeverAutoFlushes"]=true,["stagedReloadKeepsIdentityAndRevisionPrivate"]=true,["splitReloadDiscardsUnstagedDeleteAndEdits"]=true,["generatedParentsSamePrivatePlan"]=true,["earlierFlushParentIdentityResolved"]=true,["generatedParentIdsWaitForCommit"]=true,["generatedParentRollbackPreservesReferences"]=true,["generatedReferenceCyclesRefused"]=true,["generatedMixedCyclesRefused"]=true,["explicitParentConflictRefused"]=true,["heldSplitNativeReadYourWrites"]=true,["heldSplitTrackingNeverAcceptsProvisional"]=true,["heldSplitRepeatedFlushSameCommit"]=true,["heldSplitPostFlushEditsPreserved"]=true,["heldSplitStagedDeleteIncludesFragments"]=true,["heldSplitRollbackPreservesCallers"]=true,["stagedGeneratedDatabaseValuesDetached"]=true,["synchronousSplitDefaultsRefused"]=true,["synchronousSplitScalarRemainsNative"]=true,["detachedSplitHydrationNative"]=true,["detachedSplitDoesNotTrackOrRewrite"]=true,["pendingSplitValuesPreserved"]=true,["splitUpdateSameNativeUnitOfWork"]=true,["temporalSplitDefaultsRefused"]=true,["temporalUnrelatedModelsRemainAdmitted"]=true,["heldTemporalNativeArchive"]=true,["ordinaryTemporalIgnoresPendingEdits"]=true,["heldTemporalIgnoresUnflushedEdits"]=true,["heldTemporalCurrentGrantEnforced"]=true,["heldTemporalRollbackPreservesCaller"]=true,["heldGraphReadYourWrites"]=true,["heldGraphNodesChargeTotalBudget"]=true,["heldGraphRollbackPreservesCallers"]=true,["ordinaryUniqueKeyOwnerPreserved"]=true,["heldUniqueKeyReadYourWritesEnlisted"]=true,["heldUniqueKeyForeignHolderHidden"]=true,["stagedSaveThenDeletePublishesFinalState"]=true,["heldProjectedSetRowsEnlisted"]=true,["heldProjectedSetCountEnlisted"]=true,["heldProjectedSetNumericEnlisted"]=true,["heldSetSelectedCompositionEnlisted"]=true,["heldEntitySelectedCompositionEnlisted"]=true,["heldEntitySelectedCardinalityEnlisted"]=true,["heldEntitySelectedNumericEnlisted"]=true,["heldEntitySelectedAllEnlisted"]=true,["heldSelectedCompositionEnlisted"]=true,["heldSelectedCardinalityEnlisted"]=true,["heldSelectedNumericEnlisted"]=true,["heldSelectedAllEnlisted"]=true,["heldEntityCompositionEnlisted"]=true,["heldEntityProjectionEnlisted"]=true,["heldEntityCountEnlisted"]=true,["heldSetCountEnlisted"]=true,["heldSetProjectionEnlisted"]=true,["heldEntitySetsEnlisted"]=true,["heldJoinEnlisted"]=true,["heldProjectionEnlisted"]=true,["heldGroupingEnlisted"]=true,["heldEntityElementEnlisted"]=true,["heldSelectedScalarEnlisted"]=true,["heldCardinalityEnlisted"]=true,["publicHeldSession"]=true,["deferredIdentityAndRevisionAcceptance"]=true,
             ["precreatedFutureEnlists"]=true,["trackingResolvesOriginalWithoutAcceptance"]=true,["multipleFlushesOneNativeCommit"]=true,
-            ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true});
+            ["postFlushEditsPreserved"]=true,["lifecycleWaitsForCommit"]=true,["autoFlushAndRollbackPreservePendingEdits"]=true,["foreignWriteDenied"]=true};
+        if (authority == ProviderType.SQLLiteDBOASIS) {
+            heldEvidence.Add("sqliteManagedSavepointRestoresPrivatePublication", true);
+            heldEvidence.Add("sqliteStatelessSavepointReleasesWriteLease", true);
+            heldEvidence.Add("sqlitePocoSavepointKeepsRolledBackDeletePending", true);
+        }
+        return new NativeFixtureJourneyProof(heldEvidence.Count,23,heldEvidence);
     }
 }
