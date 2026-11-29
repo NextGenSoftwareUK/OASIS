@@ -70,7 +70,7 @@ public sealed partial class CqlV1Web4NativeTests
         return result.GetType().GetProperty("Result")!.GetValue(result)!;
     }
 
-    private static async Task<Assembly> CompileNativeScaffold(NativeDataScaffoldArtifact artifact,string work,string providerName,AssemblyLoadContext load)
+    private static async Task<Assembly> CompileNativeScaffold(NativeDataScaffoldArtifact artifact,string work,string providerName,AssemblyLoadContext load,string? cohort=null)
     {
         var compiler=Environment.GetEnvironmentVariable("OASIS_SCAFFOLD_CSC_PATH");
         Assert.IsFalse(string.IsNullOrWhiteSpace(compiler),"The CI runner must select the existing SDK compiler.");Assert.IsTrue(File.Exists(compiler));
@@ -93,7 +93,7 @@ public sealed partial class CqlV1Web4NativeTests
         try{await process.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){process.Kill(entireProcessTree:true);await process.WaitForExitAsync();throw;}
         var diagnostics=await stdout+await stderr;Assert.AreEqual(0,process.ExitCode,diagnostics);Assert.IsTrue(File.Exists(assembly));
         var root=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT")!);
-        var retained=Path.Combine(root,"TestResults","Neo4jCurrent","GeneratedScaffolds",providerName);Directory.CreateDirectory(retained);
+        var retained=Path.Combine(root,"TestResults","Neo4jCurrent","GeneratedScaffolds",providerName);if(cohort!=null)retained=Path.Combine(retained,cohort);Directory.CreateDirectory(retained);
         foreach(var file in artifact.Files)await File.WriteAllTextAsync(Path.Combine(retained,file.Key),file.Value,new UTF8Encoding(false));
         var bytes=await File.ReadAllBytesAsync(assembly);var digest=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         await File.WriteAllTextAsync(Path.Combine(retained,"assembly.sha256"),digest+"\n");
@@ -102,8 +102,12 @@ public sealed partial class CqlV1Web4NativeTests
         await using var stream=new MemoryStream(bytes,writable:false);return load.LoadFromStream(stream);
     }
 
-    private static async Task<NativeFixtureJourneyProof> VerifyDatabaseFirstScaffold(IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
+    private static Task<NativeFixtureJourneyProof> VerifyDatabaseFirstScaffold(IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
         Dictionary<string,long> timings,List<Guid> holons)
+        =>VerifyDatabaseFirstScaffoldCore(provider,work,database,mongo,timings,holons,false);
+
+    private static async Task<NativeFixtureJourneyProof> VerifyDatabaseFirstScaffoldCore(IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
+        Dictionary<string,long> timings,List<Guid> holons,bool typedImport)
     {
         var reader=(INativeDataSchemaProvider)provider;var mp=provider as MongoProvider;var sp=provider as SqliteProvider;var np=provider as Neo4jOASIS;
         var priorMongo=mp?.NativeImportDatabaseName;var priorSqlite=sp?.NativeImportConnectionString;var priorLabels=np?.NativeImportLabels;
@@ -157,11 +161,12 @@ public sealed partial class CqlV1Web4NativeTests
             var reordered=new NativeDataSchema(schema.Provider,schema.SourceName,schema.SourceKind,schema.Fields.Reverse(),schema.Evidence,schema.SampledRecords,schema.SampleTruncated,schema.ConnectionIdentity);
             var repeat=NativeDataScaffolder.Generate(reordered,namespaceName,"Record",contract,names);Assert.IsFalse(repeat.IsError,repeat.Message);
             foreach(var file in artifact.Files)Assert.AreEqual(file.Value,repeat.Result.Files[file.Key]);
+            var typedWrites=0;
             var load=new AssemblyLoadContext("dbfirst_"+Guid.NewGuid().ToString("N"),isCollectible:true);
             load.Resolving+=(_,name)=>AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly=>!assembly.IsDynamic&&assembly.GetName().Name==name.Name);
             try
             {
-                var compiled=await Timed("dbfirst-compile",()=>CompileNativeScaffold(artifact,work,reader.NativeDataProviderType.ToString(),load));
+                var compiled=await Timed("dbfirst-compile",()=>CompileNativeScaffold(artifact,work,reader.NativeDataProviderType.ToString(),load,typedImport?"typed-import":null));
                 var mapping=compiled.GetType(namespaceName+".RecordMapping",throwOnError:true)!;var entity=compiled.GetType(namespaceName+".Record",throwOnError:true)!;
                 Assert.IsNull(entity.GetProperty("Id"),"Opaque source keys must not be replaced by a generated Guid property.");
                 var records=await Timed("dbfirst-native-read",()=>reader.ReadNativeRecordsAsync(sourceName,null,2));Assert.IsFalse(records.IsError,records.Message+records.Exception);
@@ -180,10 +185,21 @@ public sealed partial class CqlV1Web4NativeTests
                 foreach(var field in artifact.Fields)Assert.AreEqual(field.MetadataKey,import.FieldRenames[field.NativeField.Name]);
                 var count=await Timed("dbfirst-model-use",()=>Task.FromResult(CountGeneratedScaffoldContext(provider,entity,model)));
                 Assert.AreEqual(0,count,"A generated OASIS model must not falsely claim direct binding to two original native rows.");
+                if(typedImport)typedWrites=await VerifyGeneratedTypedImport(provider,reader,sourceName,entity,model,import,records.Result.Records,timings,holons);
             }
             finally{load.Unload();}
             var after=await Timed("dbfirst-source-preserved",fingerprint);Assert.AreEqual(before.Length,after.Length);
             for(var index=0;index<before.Length;index++)CollectionAssert.AreEqual(before[index],after[index]);
+            if(typedImport)
+            {
+                Assert.AreEqual(2,holons.Count);
+                return new NativeFixtureJourneyProof(12,typedWrites,new Dictionary<string,bool>{
+                    ["realNativeSchemaEvidence"]=true,["deterministicSafeSourceGeneration"]=true,["generatedCSharpCompiled"]=true,
+                    ["readonlyNativeRecordMaterialization"]=true,["opaqueNativeIdentityPreserved"]=true,["generatedOrdinaryModelBuildAndUse"]=true,
+                    ["directSourceBindingExplicitlyUnclaimed"]=true,["nativeSourcePreservedAndCleaned"]=true,
+                    ["typedContractBeforeAuthorizedImport"]=true,["generatedPopulatedNativeQuery"]=true,
+                    ["stableReimportAndStoredContractDecode"]=true,["typedCallerVisibilityPreserved"]=true});
+            }
             Assert.AreEqual(0,holons.Count);
             return new NativeFixtureJourneyProof(8,0,new Dictionary<string,bool>{["realNativeSchemaEvidence"]=true,["deterministicSafeSourceGeneration"]=true,
                 ["generatedCSharpCompiled"]=true,["readonlyNativeRecordMaterialization"]=true,["opaqueNativeIdentityPreserved"]=true,

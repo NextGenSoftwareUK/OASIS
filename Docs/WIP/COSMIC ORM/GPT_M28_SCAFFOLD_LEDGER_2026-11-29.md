@@ -13,3 +13,6 @@ Added two managed controls and three isolated real-provider journeys: bounded sc
 
 ### Explicit generated-model import binding
 Generated CreateImportMapping now supplies a frozen host-only scalar contract. The shared authorized import validates provider/source, aliases and normalized domains before mutation and stamps the existing POCO contract before saving. Reserved metadata and cross-contract overwrite are refused; stored SQLite string tags use the canonical decoder. No transport changes or direct raw-source query claim. Native typed import/query/reimport cohort pending; full M28 remains open, 152/168.
+
+### Populated generated-model native journey
+Added one managed contract/atomicity/serialization control and three native typed import journeys. Existing shared importer saves two private source rows via authorized HolonManager, generated POCO native queries return filtered/ordered values, fresh reimport retains both stable IDs and stored contract decode, foreign actor sees none, source fingerprints remain unchanged. Actual acknowledged saves counted; private Holon IDs removed by existing fixture cleanup. New cohort3managed6native pending; no fullM28 credit or raw-source binding claim.

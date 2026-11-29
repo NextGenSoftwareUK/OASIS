@@ -117,7 +117,9 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/*-joined-subclass-xml-native.json
             OASIS/TestResults/Neo4jCurrent/dbfirst-scaffold-managed.trx
             OASIS/TestResults/Neo4jCurrent/dbfirst-scaffold-native.trx
+            OASIS/TestResults/Neo4jCurrent/dbfirst-typed-import-native.trx
             OASIS/TestResults/Neo4jCurrent/*-database-first-scaffold-native.json
+            OASIS/TestResults/Neo4jCurrent/*-database-first-typed-import-native.json
             OASIS/TestResults/Neo4jCurrent/GeneratedScaffolds/**/*.cs
             OASIS/TestResults/Neo4jCurrent/GeneratedScaffolds/**/compile.json
             OASIS/TestResults/Neo4jCurrent/GeneratedScaffolds/**/assembly.sha256

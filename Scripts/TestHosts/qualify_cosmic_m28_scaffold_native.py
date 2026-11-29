@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Only the changed M28 read-only scaffold slice; caller owns the provider build lease."""
+"""M28 discovery plus explicit typed import/query slices; caller owns the provider build lease."""
 import json, os, re, subprocess, xml.etree.ElementTree as ET
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
@@ -15,13 +15,13 @@ assert compiler.is_file(), 'Selected SDK compiler is unavailable.'
 os.environ['OASIS_SCAFFOLD_CSC_PATH']=str(compiler.resolve())
 bounds=['-m:2','-nr:false','-p:UseSharedCompilation=false']
 project='Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests'
-managed=['DatabaseFirstScaffoldIsDeterministicAndPreservesSafeAliases','DatabaseFirstScaffoldRefusesUnsafeNamesAndWrongScalarDomains']
+managed=['DatabaseFirstScaffoldIsDeterministicAndPreservesSafeAliases','DatabaseFirstScaffoldRefusesUnsafeNamesAndWrongScalarDomains','DatabaseFirstTypedImportBindingPreservesContractAndAtomicAdmission']
 subprocess.run(['dotnet','test',project,*bounds,'--filter','|'.join('FullyQualifiedName~'+name for name in managed),
  '--results-directory',str(RESULTS),'--logger','trx;LogFileName=dbfirst-scaffold-managed.trx'],cwd=ROOT,check=True)
 def passed(file,total):
  counters=ET.parse(RESULTS/file).find('.//{*}Counters')
  assert counters is not None and counters.attrib['total']==str(total) and counters.attrib['passed']==str(total) and counters.attrib['failed']=='0'
-passed('dbfirst-scaffold-managed.trx',2)
+passed('dbfirst-scaffold-managed.trx',3)
 subprocess.run(['dotnet','test',project,*bounds,'--no-build','--filter',
  'FullyQualifiedName~NativeDatabaseFirstScaffoldCompilesAndMaterializesReadOnlySources',
  '--results-directory',str(RESULTS),'--logger','trx;LogFileName=dbfirst-scaffold-native.trx'],cwd=ROOT,check=True)
@@ -39,10 +39,30 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert re.fullmatch('[0-9a-f]{64}',proof['assemblySha256']) and set(proof['sourceFiles'])=={'Record.cs','Record.Mapping.cs'}
  assert all((compiled/file).is_file() for file in proof['sourceFiles'])
  assert (compiled/'assembly.sha256').read_text(encoding='utf-8-sig').strip()==proof['assemblySha256']
+subprocess.run(['dotnet','test',project,*bounds,'--no-build','--filter',
+ 'FullyQualifiedName~NativeDatabaseFirstTypedImportQueriesAndReimportsGeneratedModel',
+ '--results-directory',str(RESULTS),'--logger','trx;LogFileName=dbfirst-typed-import-native.trx'],cwd=ROOT,check=True)
+passed('dbfirst-typed-import-native.trx',3)
+typed_groups=groups|{'typedContractBeforeAuthorizedImport','generatedPopulatedNativeQuery',
+ 'stableReimportAndStoredContractDecode','typedCallerVisibilityPreserved'}
+typed_writes=0
+for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
+ report=json.loads((RESULTS/(store+'-database-first-typed-import-native.json')).read_text(encoding='utf-8-sig'))
+ assert report['provider']==store and report['checks']==12 and report['ownedCleanupIds']==2
+ assert 2<=report['successfulHolonWrites']<=4
+ typed_writes+=report['successfulHolonWrites']
+ assert report['nativeProviderVerified'] is True and report['exactCleanupVerified'] is True
+ assert set(report['evidence'])==typed_groups and all(report['evidence'].values()) and len(report['queryElapsedMilliseconds'])==14
+ compiled=RESULTS/'GeneratedScaffolds'/store/'typed-import'
+ proof=json.loads((compiled/'compile.json').read_text(encoding='utf-8-sig'))
+ assert proof['provider']==store and proof['compiled'] is True and proof['fullM28Complete'] is False and proof['directNativeQueryBinding'] is False
+ assert re.fullmatch('[0-9a-f]{64}',proof['assemblySha256']) and set(proof['sourceFiles'])=={'Record.cs','Record.Mapping.cs'}
+ assert all((compiled/file).is_file() for file in proof['sourceFiles'])
+ assert (compiled/'assembly.sha256').read_text(encoding='utf-8-sig').strip()==proof['assemblySha256']
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'dbfirst-scaffold-source.json').write_text(json.dumps({'source':source,
  'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
- 'managedControlsPassed':2,'nativeProvidersPassed':3,'generatedSourcesCompiled':3,'readonlyNativeMaterializationVerified':True,
- 'sourcePreservationVerified':True,'sourceFixtureRowsPerProvider':2,'holonWrites':0,'dataImports':0,
+ 'managedControlsPassed':3,'nativeProvidersPassed':3,'nativeCasesPassed':6,'generatedSourcesCompiled':6,'readonlyNativeMaterializationVerified':True,
+ 'sourcePreservationVerified':True,'sourceFixtureRowsPerProvider':2,'holonWrites':typed_writes,'dataImports':6,'typedImportProvidersPassed':3,'typedReimportPreservesIdentity':True,
  'directNativeQueryBinding':False,'fullM28Complete':False,'deployed':False},indent=2)+'\n',encoding='utf-8')
