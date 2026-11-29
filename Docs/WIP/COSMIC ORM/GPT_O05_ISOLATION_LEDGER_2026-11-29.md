@@ -1,0 +1,5 @@
+# Explicit native transaction isolation - 29 November 2026 UTC
+
+Claim gpt-cosmic; existing work/gpt-q50. Core685be92135e266268875edd8163b9caacea697c4 adds immutable explicit options, pure pre-open admission, owner/profile verification and session metadata. Shipping native profiles are Mongo Snapshot (snapshot read concern/majority writes), SQLite Serializable IMMEDIATE and Neo ReadCommitted. Existing transaction lifecycles, caller access and bounded snapshots remain shared.
+
+Native verification pending: managed pre-open refusal and bounded options; three actual native visibility/release journeys, 7 groups/10 timings/1 owned cleanup ID per store. Existing held-owner/permission/publication gate retained in one cohort. Full universal isolation-level support and cross-store repeatable-read are not claimed. Main153/168, extensions4/13; no new row credit from source presence. No endpoint/browser/DNA/Atlas/PIPER/535/543 changes, local installs, environments or builds. Temporary source blob spool and alternate index self-remove; compact source handoffs retained until native acceptance.

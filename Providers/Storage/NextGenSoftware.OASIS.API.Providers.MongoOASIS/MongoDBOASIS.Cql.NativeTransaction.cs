@@ -10,8 +10,10 @@ using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 using NextGenSoftware.OASIS.Common;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
+public partial class MongoDBOASIS:ICosmicNativeTransactionIsolationStorageProvider
 {
+
+    public CosmicNativeTransactionIsolationLevel NativeIsolationLevel=>CosmicNativeTransactionIsolationLevel.Snapshot;
 
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
@@ -21,6 +23,8 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             if(access==null||access.ActorId==Guid.Empty||options==null
                 ||access.Authority.HasValue&&access.Authority.Value!=NativeProviderType.MongoDBOASIS)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="Bind one native MongoDB actor and transaction bounds."};
+            var isolation=CosmicNativeTransactionIsolationAdmission.Admit(options,NativeIsolationLevel);
+            if(isolation.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=isolation.ErrorCode,Message=isolation.Message};
             if(!IsProviderActivated||_holonRepository is not HolonRepository repository)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="CQL_PROVIDER_NOT_READY",Message="Activate MongoDB before opening a held transaction."};
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);deadline.CancelAfter(options.Duration);
@@ -32,7 +36,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -42,6 +46,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
         internal IClientSessionHandle Session {get;}
         public CosmicQueryReadAccess Access {get;}
         public NativeProviderType Authority=>NativeProviderType.MongoDBOASIS;
+        public CosmicNativeTransactionIsolationLevel IsolationLevel=>provider.NativeIsolationLevel;
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;

@@ -9,8 +9,10 @@ using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
-public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
+public partial class Neo4jOASIS:ICosmicNativeTransactionIsolationStorageProvider
 {
+
+    public CosmicNativeTransactionIsolationLevel NativeIsolationLevel=>CosmicNativeTransactionIsolationLevel.ReadCommitted;
 
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
@@ -21,6 +23,8 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
             if(access==null||access.ActorId==Guid.Empty||options==null
                 ||access.Authority.HasValue&&access.Authority.Value!=NativeProviderType.Neo4jOASIS)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="Bind one Neo4j actor and transaction bounds."};
+            var isolation=CosmicNativeTransactionIsolationAdmission.Admit(options,NativeIsolationLevel);
+            if(isolation.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=isolation.ErrorCode,Message=isolation.Message};
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);deadline.CancelAfter(options.Duration);
             await _lifecycleGate.WaitAsync(deadline.Token).ConfigureAwait(false);gateHeld=true;
             if(!IsProviderActivated||_driver==null)
@@ -43,7 +47,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
@@ -54,6 +58,7 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionStorageProvider
         internal IAsyncTransaction Transaction {get;}
         public CosmicQueryReadAccess Access {get;}
         public NativeProviderType Authority=>NativeProviderType.Neo4jOASIS;
+        public CosmicNativeTransactionIsolationLevel IsolationLevel=>provider.NativeIsolationLevel;
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;

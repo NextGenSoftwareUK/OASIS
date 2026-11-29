@@ -103,6 +103,7 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/held-transaction-native.trx
             OASIS/TestResults/Neo4jCurrent/write-lock-controls.trx
             OASIS/TestResults/Neo4jCurrent/*-pessimistic-write-lock-native.json
+            OASIS/TestResults/Neo4jCurrent/*-isolation-native.json
             OASIS/TestResults/Neo4jCurrent/*-held-transaction-native.json
             OASIS/TestResults/Neo4jCurrent/*-held-owner-mixed-uow-native.json
             OASIS/TestResults/Neo4jCurrent/*-held-owned-preparation-native.json
