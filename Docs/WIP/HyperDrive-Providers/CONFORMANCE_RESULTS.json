@@ -1589,6 +1589,18 @@
       "blockers": [
         "Official embedded SDK0.41.0: native46230679032 passes26sync+26async and2persisted-key modes; green46231538878 verifies derived fields/exact decimal/fresh instance plus14ownership controls and owned cleanup. Original enclosing run failed obsolete cloud examples, now removed; native checks retained without replay. Managed cloud, legacy migration, hosted durability/other interfaces remain separate."
       ]
+    },
+    {
+      "provider": "NileOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nileoasis-native-2026-11-29.json",
+      "sha256": "de5db3078ae5f911a6cde3ffa394d62cea305b3e2782f8c97222f8798d6ed588",
+      "blockers": [
+        "Official Nile engine CI46234560520 on b16869c2 passes26sync+26async plus2Nile-key modes; independent native tables0 and all owned cleanup. Builtin-type/fresh-session profile retains Serializable isolation; ordinary suite elapsed1218ms sync/2214ms async, not a hosted benchmark. Managed account/TLS/tenant isolation/retained data/other interfaces/global routing remain separate."
+      ]
     }
   ],
   "providerBlockers": {
@@ -1788,9 +1800,7 @@
     "LoomOASIS": [
       "Source/evidence audit2026-11-29: actual Loom video REST, not Loomchain; existing PLAN_LOOM_CLASSIFICATION_2026-11-25.md classifies non-record-store. Capability/category correction open; no native pass."
     ],
-    "NileOASIS": [
-      "Official local first-party engine qualification46204722388/46205454787 blocked before suite by shipping Npgsql9.0.3 ParseComplete/RowDescriptionMessage mismatch.0/52; owned cleanup verified; hosted action separate. See NILE_NATIVE_2026-11-29.json."
-    ],
+    "NileOASIS": [],
     "PLANOASIS": [
       "Current constructor default https://api.plan-systems.org/v1 differs from old audit api.plan.network. Backend/API identity remains unverified; existing owner decision retained. No native pass."
     ]

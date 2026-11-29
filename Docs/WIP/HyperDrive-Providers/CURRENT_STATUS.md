@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — Nile native accepted; baseline131/163
+
+Actual public constructor on official Nile image83735c90 passes26sync+26async plus2Nile-key modes in CI46234560520/sourceb16869c2. Independent tenant-relation/product identity and all three raw native tables0 verified; owned container/volumes/image-if-new/cache/fixture/build outputs removed. Ordinary suite1218ms sync/2214ms async includes normal storage/key work, not hosted latency. Native registry131/131;32storage/specialized rows remain within238tracked projects/non-storage75. This verified source batch follows the30minute cadence; deployed/running revision is tracked separately, with no hosted/global/full-interface certification.
+
+Two real protocol causes are fixed at one connection boundary: unsupported catalogue discovery and pooled-session reset(SQLState0A000). Nile uses builtin type loading and clean fresh sessions; Serializable transactions remain unchanged. All12PostgreSQL acquisitions use one protected factory whose default behavior is unchanged for other providers. No error-driven alternate transport, skipped reset on reused sessions, weaker isolation, DNA/deployed setting/shared Atlas/535/543/worker change or new owner action. Earlier failed and successful diagnostic receipts are retained; accepted other backends were not replayed. [Native receipt](NativeEvidence/nileoasis-native-2026-11-29.json), [diagnostic decisions](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
+Disk cleanup remains5/5removed old worktrees after integration/preservation, latest34.87GiBfree with only2active checkouts; no local runtime/SDK/env/build/database/results created. OPORTAL23/23selected journeys/45source surfaces stays scoped; its dev/main docs and current demo/progress rollups are synchronized. Managed AI/paid/device/public-catalogue/global HyperDrive gates remain open.
+
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
 Official SDK0.41.0 passes26sync+26async plus2persisted provider-key/fresh-instance modes on actual Lance datasets in CI46230679032. That enclosing job failed obsolete unconfigured cloud examples; both real SDK native cases passed and those examples are removed. Green CI46231538878 adds one real custom-record round trip/type/exact-decimal/empty-table/worker check and14affected ownership controls. Accepted52baseline checks were not replayed. All owned fixture/process/cache/build cleanup true; both small artifacts verified in memory without local files. Registry130/130;33storage/specialized rows still lack native baseline;238tracked projects/non-storage75unchanged. Managed cloud/legacy-table migration/other-interface/current merged-graph/global HyperDrive gates remain separate.

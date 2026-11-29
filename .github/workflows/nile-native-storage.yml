@@ -1,0 +1,94 @@
+name: Nile first-party engine native storage / driver diagnosis
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      protocol_only:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED_SOURCE: ${{ inputs.source }}
+      NILE_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired source and read sibling pins
+        id: pins
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$(git rev-parse HEAD)"
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Run shipping Nile PostgreSQL engine provider through the real 52-check suite
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner nile-native-ci -Operation {
+            if ($env:NILE_PROTOCOL_ONLY -eq 'true') {
+              python3 -B Scripts/TestHosts/run_nile_native.py --protocol
+            } else {
+              python3 -B Scripts/TestHosts/run_nile_native.py
+            }
+            if ($LASTEXITCODE) { throw 'Real Nile PostgreSQL engine native storage failed.' }
+          }
+      - name: Clean exact owned native runtime and build outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner nile-native-cleanup -Operation {
+            python3 -B Scripts/TestHosts/run_nile_native.py --cleanup
+            if ($LASTEXITCODE) { throw 'Nile owned cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nile-native-storage
+          path: nile-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded compact receipt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$GITHUB_WORKSPACE/nile-native-receipt"
+          test "$(realpath -m "$target")" = "$(realpath "$GITHUB_WORKSPACE")/nile-native-receipt"
+          test ! -L "$target"
+          if test -d "$target"; then rm -r -- "$target"; fi
+          test ! -e "$target"
