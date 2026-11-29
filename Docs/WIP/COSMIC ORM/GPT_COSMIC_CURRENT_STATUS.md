@@ -134,3 +134,6 @@ Preserve qualified D1 official Miniflare/workerd local explorer native52/52 run4
 
 ### WEB4 bundled SDK Git prerequisite — 29 November 2026 UTC
 Removed only redundant SDK-stage apt bootstrap after actual same-digest successful logs proved Git already installed (0 packages added) and Microsoft SDK source confirmed that contract. Hard git --version admission precedes unchanged pinned clones. Required runtime apt stages stay byte-identical/strict; no retry/mirror/protocol/security change. Native/Core23f3 sources and original proof scopes unchanged; fresh exact image/package pending. No new parity or hosted acceptance credit. See GPT_WEB4_SDK_GIT_BOOTSTRAP_FIX_2026-11-29.md.
+
+### 2026-11-29 — latest verified D1/Vercel peer integration
+Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.

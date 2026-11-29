@@ -36,7 +36,10 @@ public sealed class CloudflareD1NativeCoreStorageConformanceTests
                 Assert.IsFalse(keyed.IsError);Assert.IsTrue(keyed.IsLoaded);Assert.AreEqual(checkpoint.RootId,keyed.Result.Id);
                 identityVerified=true;
             }
-        },expectedDefaultDeletion:"absent");
+        },cleanupSoftDeletedFixture:async (id,sync)=>{
+            var cleaned=sync?provider.DeleteHolon(id,softDelete:false):await provider.DeleteHolonAsync(id,softDelete:false);
+            return new NextGenSoftware.OASIS.Common.OASISResult<bool>(!cleaned.IsError&&cleaned.IsDeleted){IsError=cleaned.IsError,IsDeleted=cleaned.IsDeleted,Message=cleaned.Message};
+        },expectedDefaultDeletion:"soft");
         Console.WriteLine("D1_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);

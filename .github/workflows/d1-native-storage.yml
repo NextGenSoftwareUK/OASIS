@@ -13,6 +13,10 @@ on:
         required: false
         type: boolean
         default: false
+      deletion_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -65,6 +69,8 @@ jobs:
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner d1-native-ci -Operation {
             if ('${{ inputs.lifecycle_only }}' -eq 'true') {
               python3 -B Scripts/TestHosts/run_d1_native.py --lifecycle-only
+            } elseif ('${{ inputs.deletion_only }}' -eq 'true') {
+              python3 -B Scripts/TestHosts/run_d1_native.py --deletion-only
             } elseif ('${{ inputs.core_only }}' -eq 'true') {
               python3 -B Scripts/TestHosts/run_d1_native.py --core-only
             } else {

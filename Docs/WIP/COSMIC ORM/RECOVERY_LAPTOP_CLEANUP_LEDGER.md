@@ -11786,3 +11786,6 @@ Retained: unpublished M21 source and active qualification evidence/helpers; the 
 
 ### WEB4 bundled SDK Git prerequisite — 29 November 2026 UTC
 Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact selected SDK-bootstrap evidence through exact combined image/package/publication. Existing diagnostic artifacts remain source/proof only. Failed remote CI images and the single failed Railway rebuild are recorded, not retried here. No local binaries/downloads/environments/archives or additional reclaim; prior cleanup facts remain intact.
+
+### 2026-11-29 — latest verified D1/Vercel peer integration
+Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.

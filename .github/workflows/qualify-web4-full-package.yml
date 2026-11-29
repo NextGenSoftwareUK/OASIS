@@ -11,10 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       lancedb_mode:
-        description: LanceDB real SDK acceptance or changed controlled protocol checks
+        description: LanceDB SDK acceptance or scoped provider ownership checks
         required: false
         type: choice
-        options: [none, native, protocol, derived]
+        options: [none, native, protocol, derived, vercel-kv-ownership]
         default: none
       subscription_tariff_contract:
         description: Verify only the three failed ordinary storage tariff matrix cases
@@ -577,4 +577,11 @@ jobs:
       source: ${{ inputs.source }}
       protocol_only: ${{ inputs.lancedb_mode == 'protocol' }}
       derived_only: ${{ inputs.lancedb_mode == 'derived' }}
+    secrets: inherit
+
+  vercel-kv-ownership:
+    if: github.event_name == 'workflow_dispatch' && inputs.lancedb_mode == 'vercel-kv-ownership'
+    uses: ./.github/workflows/vercel-kv-ownership.yml
+    with:
+      source: ${{ inputs.source }}
     secrets: inherit

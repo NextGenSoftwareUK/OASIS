@@ -1623,7 +1623,8 @@
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cloudflared1oasis-native-2026-11-29.json",
       "sha256": "8917f16a26a0f698ceaa32a2852656c660300faa5d04614c2dfa7aa1d84824bf",
       "blockers": [
-        "Public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd: final coupled CI46241178097 passes26sync+26async and2fresh-provider key modes with independent native records0/public SDK disposal/all owned cleanup true. Unchanged populated-legacy refusal/preservation case retained from46240324621. Hosted API/authentication/global durability, populated legacy migration, other interfaces and current-runtime admission remain separate."
+        "Public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd: final coupled CI46241178097 passes26sync+26async and2fresh-provider key modes with independent native records0/public SDK disposal/all owned cleanup true. Unchanged populated-legacy refusal/preservation case retained from46240324621. Hosted API/authentication/global durability, populated legacy migration, other interfaces and current-runtime admission remain separate.",
+        "Original default soft deletion restored through the shared lifecycle; native46243576954 passes2sync/async modes for Guid/key retention, fresh tombstone/owner/child membership and explicit hard purge, SDK count0/all cleanup. Original52baseline is retained without replay. [Deletion compatibility](NativeEvidence/cloudflared1oasis-delete-compatibility-2026-11-29.json), SHA2569b8d5ea298e902d170344aadf32afc4393308ecb698b4fc8592a7e99903533ee."
       ]
     }
   ],

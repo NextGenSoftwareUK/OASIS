@@ -10,7 +10,7 @@ Provider implementation and native capability verification precede global routin
 
 | Gate | Current blocker / next action |
 |---|---|
-| Cloudflare D1 | Explicit local Explorer factory passes52/52+2fresh-key modes on unmodified Miniflare/workerd in final coupled46241178097; independent native records0/public SDK disposal/all cleanup true. Existing legacy rows are preserved/refused; migration and hosted API/authentication/global durability/other-interface/current-runtime gates remain open. Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. |
+| Cloudflare D1 | Explicit local Explorer factory passes52/52+2fresh-key modes on unmodified Miniflare/workerd in final coupled46241178097; independent native records0/public SDK disposal/all cleanup true. Default soft Guid/key retention and explicit purge also pass2native modes46243576954, SDK count0/cleanup without replaying52. Existing legacy rows are preserved/refused; migration and hosted API/authentication/global durability/other-interface/current-runtime gates remain open. Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. |
 | LanceDB embedded / managed cloud | Embedded SDK0.41.0 passes52native checks and2provider-key modes; green46231538878 verifies derived record/type/exact decimal and14ownership controls, cleanup true. Legacy unconfigured cloud examples removed. Managed key/value table provisioning, legacy-table migration, hosted durability and other interfaces remain open. |
 | Netlify Blobs | Explicit public uncached runtime factory passes52/52+2key modes on unmodified official11.1.12 server in CI46238679086; independent native files0/all cleanup true. Original API discards prefix parameters and its46213236778failure is retained. No failure fallback/client filtering/vendor patch. Managed global consistency/durability/IAM/current runtime and other interfaces remain separate. |
 | Nile | Official Nile CI46234560520passes52/52plus2Nile-key modes, independently empty native tables and all owned cleanup. Mandatory builtin/fresh-session profile fixes unsupported discovery/reset while keeping Serializable.1218ms sync/2214ms async ordinary suite time; hosted/TLS/tenant isolation/other interfaces/global routing remain separate. |
@@ -51,7 +51,7 @@ Provider implementation and native capability verification precede global routin
 
 ## Remaining verification
 
-Storage/specialized project baseline129/163within238tracked provider projects (75non-storage). These are historical scoped native receipts, not129current hosted/all-interface certifications. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
+Storage/specialized project baseline133/163within238tracked provider projects (75non-storage). These are scoped native receipts, not133current hosted/all-interface certifications. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
 
 - All relevant provider interfaces, hosted credentials/IAM/durability and federation/authenticated social actions need their own evidence.
 - Global V2 failover, load balancing and replication follow acceptance of the eligible providers.
