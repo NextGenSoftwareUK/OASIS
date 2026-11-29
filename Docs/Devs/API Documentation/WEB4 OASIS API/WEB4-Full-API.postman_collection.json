@@ -17475,6 +17475,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Subscription/checkout/operations/{{operationId}}/cancel",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -17505,6 +17506,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Subscription/checkout/operations/{{operationId}}/reconcile",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -17577,7 +17579,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Subscription/checkout/session/{{sessionId}}"
+            "url": "{{web4BaseUrl}}/api/Subscription/checkout/session/{{sessionId}}",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
           }
         },
         {

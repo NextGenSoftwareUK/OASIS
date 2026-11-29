@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -140,7 +140,7 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   let checkoutOperation, checkoutForeignToken;
-  if(popupGroup==='checkout-journal'){
+  if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Seed unfinished checkout in isolated native journal';
    ownedToken=await admitFree(account);
    const foreign=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -219,6 +219,8 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
+     url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
      assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
      assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
@@ -511,7 +513,7 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
-  if(popupGroup==='checkout-journal'){
+  if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Review unfinished checkout from My Subscription';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
@@ -527,6 +529,34 @@ async function main(){
    assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
    await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
    assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   if(popupGroup==='checkout-unavailable'){
+    stage='Original checkout retained when Stripe is unavailable';
+    const reconcilePath='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile';
+    const [unavailable]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST'),
+     modal.getByRole('button',{name:'Check original checkout',exact:true}).click()]);
+    assert.equal(unavailable.status(),503);
+    const result=await unavailable.json();
+    assert.equal(result.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    await modal.getByText(/Checkout verification is temporarily unavailable.*No replacement payment was started/).waitFor({state:'visible'});
+    assert.equal(await modal.locator('[data-resume-checkout], [data-cancel-checkout]').count(),0);
+    const stillPending=await context.request.get(proxyOrigin+pendingPath,{headers:{Authorization:'Bearer '+ownedToken}});
+    assert.equal(stillPending.status(),200);
+    assert.deepEqual((await stillPending.json()).result.map(a=>a.operationId),[checkoutOperation]);
+    const headers={Authorization:'Bearer '+ownedToken};
+    const statusPath='/api/subscription/checkout/session/cs_test_isolated_'+checkoutOperation;
+    const status=await context.request.get(proxyOrigin+statusPath,{headers});
+    assert.equal(status.status(),503);
+    assert.equal((await status.json()).code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    const cancelPath='/api/subscription/checkout/operations/'+checkoutOperation+'/cancel';
+    const cancel=await context.request.post(proxyOrigin+cancelPath,{headers});
+    assert.equal(cancel.status(),409,'Unacknowledged checkout must be reconciled before cancellation');
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Stripe configuration is unavailable and the native original attempt remains pending.');
+    return;
+   }
    stage='Foreign checkout is absent';
    const headers={Authorization:'Bearer '+checkoutForeignToken};
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
@@ -557,7 +587,7 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
-  if(popupGroup==='checkout-journal'){
+  if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Review unfinished checkout from My Subscription';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
@@ -573,6 +603,34 @@ async function main(){
    assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
    await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
    assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   if(popupGroup==='checkout-unavailable'){
+    stage='Original checkout retained when Stripe is unavailable';
+    const reconcilePath='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile';
+    const [unavailable]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST'),
+     modal.getByRole('button',{name:'Check original checkout',exact:true}).click()]);
+    assert.equal(unavailable.status(),503);
+    const result=await unavailable.json();
+    assert.equal(result.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    await modal.getByText(/Checkout verification is temporarily unavailable.*No replacement payment was started/).waitFor({state:'visible'});
+    assert.equal(await modal.locator('[data-resume-checkout], [data-cancel-checkout]').count(),0);
+    const stillPending=await context.request.get(proxyOrigin+pendingPath,{headers:{Authorization:'Bearer '+ownedToken}});
+    assert.equal(stillPending.status(),200);
+    assert.deepEqual((await stillPending.json()).result.map(a=>a.operationId),[checkoutOperation]);
+    const headers={Authorization:'Bearer '+ownedToken};
+    const statusPath='/api/subscription/checkout/session/cs_test_isolated_'+checkoutOperation;
+    const status=await context.request.get(proxyOrigin+statusPath,{headers});
+    assert.equal(status.status(),503);
+    assert.equal((await status.json()).code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    const cancelPath='/api/subscription/checkout/operations/'+checkoutOperation+'/cancel';
+    const cancel=await context.request.post(proxyOrigin+cancelPath,{headers});
+    assert.equal(cancel.status(),409,'Unacknowledged checkout must be reconciled before cancellation');
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Stripe configuration is unavailable and the native original attempt remains pending.');
+    return;
+   }
    stage='Foreign checkout is absent';
    const headers={Authorization:'Bearer '+checkoutForeignToken};
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
