@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 root = Path(__file__).resolve().parents[2]
+os.environ['OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT'] = str(root)
 results = root / 'TestResults/Neo4jCurrent'
 results.mkdir(parents=True, exist_ok=True)
 assert os.environ.get('GITHUB_ACTIONS') == 'true'

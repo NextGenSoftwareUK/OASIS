@@ -71,3 +71,6 @@ The feature branch shares the existing Neo4j concrete transaction owner for boun
 
 ### 2026-11-29 — Neo4j concrete historical receipt source
 Concrete receipt verification now binds the original transport to the actual target catalogue inside the existing read-only transaction. The provider continues to require explicit read-committed consistency and never reads current business payloads to verify a historical receipt. WEB4 and native verification are pending. Native M21 remains 1/3.
+
+### 2026-11-29 — Catalogue native fixture root correction
+MongoDB CI 46259314160 and Neo4j CI 46259455073 reached the fixture cleanup path and failed because their runners did not populate the required checkout root. Both runners now use the same explicit root as the accepted SQLite fixture. Prior test failures are retained and no native catalogue acceptance is claimed. Native M21 remains 1/3.
