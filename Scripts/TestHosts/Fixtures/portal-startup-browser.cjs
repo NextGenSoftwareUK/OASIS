@@ -504,6 +504,37 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='app-owner-startup'){
+   stage='Normal OPORTAL app-owner subscription panel';
+   const prefix='/api/subscription/app-owner/';
+   const ownerRead=path=>page.waitForResponse(r=>new URL(r.url()).pathname===prefix+path&&r.request().method()==='GET');
+   const appList=ownerRead('apps');
+   await page.locator('#dash-card-plan').click();
+   const modal=page.locator('#subscription-modal-block');
+   await modal.locator('[data-tab="usage"]').click();
+   const list=await appList;
+   assert.equal(list.status(),200);
+   const apps=(await list.json()).result;
+   assert.deepEqual(apps.map(app=>app.appId),[billingAppId]);
+   await modal.getByText(billingAppName,{exact:false}).waitFor({state:'visible'});
+   const panels=Promise.all(['usage','settings','payg'].map(suffix=>ownerRead(billingAppId+'/'+suffix)));
+   await modal.locator('.uo-open[data-app="'+billingAppId+'"]').click();
+   for(const reply of await panels)assert.equal(reply.status(),200);
+   const detail=modal.locator('.uo-detail[data-detail="'+billingAppId+'"]');
+   await detail.getByRole('heading',{name:'Pay-as-you-go for this app'}).waitFor({state:'visible'});
+   await detail.getByRole('button',{name:'Save app settings'}).waitFor({state:'visible'});
+   stage='Ordinary non-owner isolation';
+   const headers={Authorization:'Bearer '+billingForeignToken};
+   const foreignApps=await context.request.get(proxyOrigin+prefix+'apps',{headers});
+   assert.equal(foreignApps.status(),200);assert.deepEqual((await foreignApps.json()).result,[]);
+   const refused=await context.request.get(proxyOrigin+prefix+billingAppId+'/payg',{headers});
+   assert.equal(refused.status(),403);
+   await modal.locator('#subscription-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: normal subscription Startup delivered app-owner usage, settings and billing with non-owner isolation and close.');
+   return;
+  }
   if(popupGroup==='data-export'){
    stage='Data export actual record provision';
    dataExportRecordId=require('node:crypto').randomUUID();const operationId=require('node:crypto').randomUUID();
