@@ -1,0 +1,46 @@
+"""Collect immutable provider source inventory without builds, SDK installs or backend calls."""
+import argparse,json,os,pathlib,shutil,subprocess,sys
+sys.dont_write_bytecode=True
+import update_provider_matrix as matrix
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+def output():
+    assert os.environ.get('GITHUB_ACTIONS')=='true'
+    base=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+    run=os.environ['GITHUB_RUN_ID'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+    assert run.isdecimal() and attempt.isdecimal()
+    return base/('oasis-provider-inventory-'+run+'-'+attempt)
+def rows(text):
+    result={}
+    for line in text.splitlines():
+        if not line.startswith('| ['):continue
+        parts=[p.strip() for p in line.strip().strip('|').split('|',4)]
+        assert len(parts)==5
+        name=parts[0].split(']',1)[0][1:]
+        assert name not in result
+        result[name]=dict(zip(['family','sdk','status','blockers'],parts[1:]))
+    return result
+def run():
+    target=output();assert not target.exists() and not target.is_symlink()
+    target.mkdir();(target/'.owner').write_text(os.environ['GITHUB_RUN_ID'])
+    current=(ROOT/'Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md').read_text(encoding='utf-8-sig')
+    generated=matrix.build()
+    (target/'generated_matrix.md').write_text(generated,encoding='utf-8')
+    before=rows(current);after=rows(generated)
+    changes=[{'provider':name,'before':before.get(name),'generated':after.get(name)}
+        for name in sorted(before.keys()|after.keys()) if before.get(name)!=after.get(name)]
+    source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    summary={'source':source,'trackedRows':len(after),'nonStorageRows':sum(r['family']=='Non-storage' for r in after.values()),
+        'changedRows':len(changes),'differences':changes,'backendCalls':0,'nativeAcceptanceAdded':0,
+        'sdkRuntimeInstalled':False,'localLaptopFilesCreated':False}
+    (target/'source_inventory.json').write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({k:v for k,v in summary.items() if k!='differences'}))
+def cleanup():
+    target=output()
+    if target.exists():
+        assert not target.is_symlink() and target.parent==pathlib.Path(os.environ['RUNNER_TEMP']).resolve()
+        assert (target/'.owner').read_text()==os.environ['GITHUB_RUN_ID']
+        shutil.rmtree(target)
+    assert not target.exists()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
+    cleanup() if args.cleanup else run()
