@@ -153,9 +153,9 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(NativeDataSchemaEvidence.Sampled,schema.Evidence);Assert.AreEqual(2,schema.SampledRecords);Assert.IsFalse(schema.SampleTruncated);
             Assert.AreEqual(typeof(long),schema.Fields.Single(field=>field.Name=="quantity").ValueType);Assert.IsTrue(schema.Fields.Single(field=>field.Name=="optional_text").Nullable);
             CollectionAssert.AreEquivalent(new[]{"business_key","quantity","optional_text"},schema.Fields.Select(field=>field.Name).ToArray());
-            var names=new Dictionary<string,string>{{"business_key","BusinessKey"},{"quantity","Quantity"},{"optional_text","OptionalText"}};
+            var fieldAliases=new Dictionary<string,string>{{"business_key","BusinessKey"},{"quantity","Quantity"},{"optional_text","OptionalText"}};
             var namespaceName="Generated.NativeFixtures."+reader.NativeDataProviderType+"_"+Guid.NewGuid().ToString("N");var contract="dbfirst_"+Guid.NewGuid().ToString("N");
-            var generated=await Timed("dbfirst-generate",()=>Task.FromResult(NativeDataScaffolder.Generate(schema,namespaceName,"Record",contract,names)));
+            var generated=await Timed("dbfirst-generate",()=>Task.FromResult(NativeDataScaffolder.Generate(schema,namespaceName,"Record",contract,fieldAliases)));
             Assert.IsFalse(generated.IsError,generated.Message+generated.Exception);var artifact=generated.Result;
             Assert.IsFalse(artifact.DirectNativeQueryBinding);Assert.IsTrue(artifact.RequiresImportedContractBinding);
             var reordered=new NativeDataSchema(schema.Provider,schema.SourceName,schema.SourceKind,schema.Fields.Reverse(),schema.Evidence,schema.SampledRecords,schema.SampleTruncated,schema.ConnectionIdentity);

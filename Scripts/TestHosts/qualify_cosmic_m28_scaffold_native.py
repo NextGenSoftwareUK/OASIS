@@ -59,10 +59,11 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert re.fullmatch('[0-9a-f]{64}',proof['assemblySha256']) and set(proof['sourceFiles'])=={'Record.cs','Record.Mapping.cs'}
  assert all((compiled/file).is_file() for file in proof['sourceFiles'])
  assert (compiled/'assembly.sha256').read_text(encoding='utf-8-sig').strip()==proof['assemblySha256']
+subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*bounds],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'dbfirst-scaffold-source.json').write_text(json.dumps({'source':source,
  'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
  'managedControlsPassed':3,'nativeProvidersPassed':3,'nativeCasesPassed':6,'generatedSourcesCompiled':6,'readonlyNativeMaterializationVerified':True,
  'sourcePreservationVerified':True,'sourceFixtureRowsPerProvider':2,'holonWrites':typed_writes,'dataImports':6,'typedImportProvidersPassed':3,'typedReimportPreservesIdentity':True,
- 'directNativeQueryBinding':False,'fullM28Complete':False,'deployed':False},indent=2)+'\n',encoding='utf-8')
+ 'directNativeQueryBinding':False,'fullM28Complete':False,'actualWeb4Compiled':True,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
