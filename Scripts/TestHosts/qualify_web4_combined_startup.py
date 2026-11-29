@@ -107,7 +107,38 @@ def main():
     for kind,name in [('network',network),('container',mongo),('container',api)]: assert absent(kind,name)
     try:
         docker('network','create','--internal','--label','oasis.startup.owner='+marker,network);created.append(('network',network))
-        if popup_group == 'map-places':
+        if isolated_catalogue:
+            overpass = marker + '_overpass'
+            assert absent('container', overpass)
+            extract_dir = Path(processes.enter_context(tempfile.TemporaryDirectory(
+                prefix='oasis-overpass-', dir=os.environ['RUNNER_TEMP'])))
+            source = 'https://download.geofabrik.de/europe/liechtenstein/liechtenstein-261101.osm.pbf'
+            with urllib.request.urlopen(source, timeout=20) as response:
+                extract = response.read(4_000_001)
+            if hashlib.sha256(extract).hexdigest() != 'a2b39f601f22f8f9fb76a1f6d134ac64a97a919036767ac30e1e14a0e144df2e':
+                raise RuntimeError('Unexpected OSM extract identity.')
+            (extract_dir/'region.osm.pbf').write_bytes(extract)
+            docker('create','--name',overpass,'--label','oasis.startup.owner='+marker,
+                '--network',network,'--network-alias','overpass','--memory','2g','--cpus','2',
+                '--mount',f'type=bind,source={extract_dir},target=/input,readonly',
+                '-e','OVERPASS_MODE=init','-e','OVERPASS_STOP_AFTER_INIT=false','-e','OVERPASS_USE_AREAS=false',
+                '-e','OVERPASS_PLANET_URL=file:///input/region.osm.pbf',
+                '-e','OVERPASS_PLANET_PREPROCESS=osmium cat --input-format pbf /db/planet.osm.bz2 --output-format osm | bzip2 > /db/planet.xml.osm.bz2 && mv /db/planet.xml.osm.bz2 /db/planet.osm.bz2',
+                'wiktorn/overpass-api@sha256:ae79749727001d5e17d0789382e67f8c03a33b92a8b5598f191414ee58c0848e',timeout=180)
+            created.append(('container',overpass))
+            docker('start',overpass)
+            deadline=time.monotonic()+90
+            while True:
+                if docker('inspect','--format','{{.State.Running}}',overpass).stdout.strip() != 'true':
+                    raise RuntimeError('Owned Overpass exited before readiness.')
+                if docker('exec',overpass,'test','-f','/db/init_done',check=False).returncode==0 and docker(
+                        'exec',overpass,'curl','--fail','--silent','--max-time','2','http://127.0.0.1/api/status',check=False,
+                        timeout=5).returncode==0:
+                    break
+                if time.monotonic()>deadline:
+                    raise RuntimeError('Owned Overpass readiness deadline.')
+                time.sleep(2)
+        elif popup_group == 'map-places':
             from owned_overpass_proxy import OwnedOverpassProxy
             selected_network=json.loads(docker('network','inspect',network).stdout)[0]
             assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
