@@ -374,3 +374,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC Q55 TypedExpression capture regression (Core 7be9563) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | Core Development emergency fix | 2026-11-29 | IN PROGRESS |
 | Generated gRPC and GraphQL parity for REST operations, WEB4-WEB10 (generator + shared dispatcher) | Scripts, */Protos, */GraphQL, */Services | local: api-surface-sync (Claude) | claude/api-grpc-graphql | 2026-11-29T22:54+00:00 | IN PROGRESS |
 | HyperDrive load balancing: weighted round-robin never rotates for request/avatar-scoped candidates; fix and test (Core) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | Core Development | 2026-11-29 22:40 UTC | IN PROGRESS |
+| COSMIC O09/O10 Redis second-level entity cache and query cache (opt-in, permission re-checked) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-o09 | 2026-11-29 | IN PROGRESS |
