@@ -16,10 +16,18 @@ public sealed partial class CqlV1Web4NativeTests
     public Task NativeSqliteConcretePartitionsPreserveGlobalIdentityAndBaseQueries()
         =>RunGroupedDistinctNativeFixture("SQLLiteDBOASIS",false,nativeJourney:VerifySqliteConcretePartitions,
             nativeJourneySuffix:"-concrete-partitions-native.json");
-    private static async Task<NativeFixtureJourneyProof> VerifySqliteConcretePartitions(
+    private static Task<NativeFixtureJourneyProof> VerifySqliteConcretePartitions(
         IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
     {
         ((SqliteProvider)provider).IsVersionControlEnabled = true;
+        return VerifyConcretePartitions(provider, owned, timings,
+            (model, expectedLocators, textId, flagId) => VerifySqlitePhysicalPartitions(provider, model, expectedLocators, textId, flagId));
+    }
+
+    private static async Task<NativeFixtureJourneyProof> VerifyConcretePartitions(
+        IOASISStorageProvider provider, List<Guid> owned, Dictionary<string,long> timings,
+        Func<CosmicModel,int,Guid,Guid,Task<bool>> physicalCheckpoint)
+    {
         var adapter=(ICosmicQueryStorageProvider)provider;
         var schema=provider as ICosmicConcreteTypeStorageProvider;
         Assert.IsNotNull(schema,"The positive journey requires deliberate complete-owner SPI enrollment.");
@@ -36,28 +44,6 @@ public sealed partial class CqlV1Web4NativeTests
         var built=builder.Build();Assert.IsFalse(built.IsError,built.Message+built.Exception);var model=built.Result;
         async Task<T> Timed<T>(string key,Func<Task<T>> action)
         {var watch=System.Diagnostics.Stopwatch.StartNew();try{return await action();}finally{timings.Add(key,watch.ElapsedMilliseconds);}}
-        async Task<bool> PhysicalCheckpoint(int expectedLocators,Guid textId,Guid flagId)
-        {
-            // The existing outer fixture owns the isolated SQLite file. Inspect
-            // actual SDK tables, not a mocked provider or query-plan string.
-            var field=provider.GetType().GetField("_ownConnectionString",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
-            Assert.IsNotNull(field);var configured=(string)field!.GetValue(provider)!;
-            var settings=new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(configured)
-                {Mode=Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,Pooling=false};
-            using var connection=new Microsoft.Data.Sqlite.SqliteConnection(settings.ToString());await connection.OpenAsync();
-            using var transaction=connection.BeginTransaction(deferred:true);
-            using var command=connection.CreateCommand();command.Transaction=transaction;
-            command.CommandText="SELECT count(*) FROM Holon WHERE Id IN ($text,$flag) AND Name IS NULL AND Description IS NULL AND CustomHolonType IS NULL AND PersistentValueJson='{}' AND (SELECT count(*) FROM json_each(MetaDataJson))=1";
-            command.Parameters.AddWithValue("$text",textId.ToString("D"));command.Parameters.AddWithValue("$flag",flagId.ToString("D"));
-            Assert.AreEqual((long)expectedLocators,(long)command.ExecuteScalar()!);
-            long physical=0;
-            foreach(var partition in model.ConcreteTypeHierarchies.Single().Manifest.Partitions)
-            {
-                command.CommandText="SELECT count(*) FROM \""+partition.Name+"\" WHERE Id IN ($text,$flag) AND Name IS NOT NULL AND (SELECT count(*) FROM json_each(MetaDataJson))>1";
-                physical+=(long)command.ExecuteScalar()!;
-            }
-            Assert.AreEqual((long)expectedLocators,physical);return true;
-        }
         var registered=await Timed("tpc-register",()=>schema!.RegisterConcreteTypeManifestAsync(model.ConcreteTypeHierarchies.Single().Manifest));
         Assert.IsFalse(registered.IsError,registered.Message+registered.Exception);Assert.IsTrue(registered.IsLoaded);
         var text=new ConcreteJourneyText{Id=Guid.NewGuid(),ParentHolonId=parent,Name="physical-text",Score=31,Code="native-business-text",IsActive=true,IsPublic=true};
@@ -69,7 +55,7 @@ public sealed partial class CqlV1Web4NativeTests
             var saved=await Timed("tpc-seed",()=>writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
         }
-        await Timed("tpc-native-physical-seed",()=>PhysicalCheckpoint(2,text.Id,flag.Id));
+        await Timed("tpc-native-physical-seed",()=>physicalCheckpoint(model, 2,text.Id,flag.Id));
         var oldRevision=CosmicConcurrency.GetProviderRevisionId(text,adapter.QueryProviderType);var oldVersion=text.Version;
         using var reader=CosmicSession.Create(manager,adapter,access,model).Result;
         var rows=await Timed("tpc-abstract-base",()=>reader.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).OrderBy(row=>row.Score).ToCosmicListAsync());
@@ -104,7 +90,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(reader.Remove(selected,softDelete:false).IsError);
         var deleted=await Timed("tpc-hard-delete",()=>reader.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(deleted.IsError,deleted.Message+deleted.Exception);Assert.IsTrue(deleted.IsSaved);
-        await Timed("tpc-native-physical-delete",()=>PhysicalCheckpoint(1,text.Id,flag.Id));
+        await Timed("tpc-native-physical-delete",()=>physicalCheckpoint(model, 1,text.Id,flag.Id));
         using(var fresh=CosmicSession.Create(manager,adapter,access,model).Result)
         {
             var remaining=await Timed("tpc-after-hard-delete",()=>fresh.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).ToCosmicListAsync());
@@ -136,7 +122,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(detached.Name,protectedPoint.Result.Name);
         Assert.AreEqual("flag",protectedPoint.Result.MetaData["tpc_kind"]?.ToString());
         Assert.AreEqual(afterOrdinary,CosmicConcurrency.GetProviderRevisionId(protectedPoint.Result,adapter.QueryProviderType));
-        await Timed("tpc-native-physical-ordinary",()=>PhysicalCheckpoint(1,Guid.Empty,flag.Id));
+        await Timed("tpc-native-physical-ordinary",()=>physicalCheckpoint(model, 1,Guid.Empty,flag.Id));
         return new NativeFixtureJourneyProof(12,4,new Dictionary<string,bool>{
             ["realPhysicalPartitionsRegistered"]=true,["abstractBaseReturnsActualLeafTypes"]=true,
             ["nativePayloadSeparateFromMinimalLocator"]=true,
@@ -144,5 +130,29 @@ public sealed partial class CqlV1Web4NativeTests
             ["nativeBaseCountAndTakeZero"]=true,["legacyIdAndParentReturnFullPayload"]=true,
             ["actualStorageFencePublished"]=true,["nativeUpdateChangesRevision"]=true,
             ["archivedFullPayloadUnchanged"]=true,["actorReadPolicyPreserved"]=true,["hardDeleteRemovesGlobalRoute"]=true});
+    }
+
+    private static async Task<bool> VerifySqlitePhysicalPartitions(
+        IOASISStorageProvider provider, CosmicModel model, int expectedLocators, Guid textId, Guid flagId)
+    {
+        // The existing outer fixture owns the isolated SQLite file. Inspect
+        // actual SDK tables, not a mocked provider or query-plan string.
+        var field=provider.GetType().GetField("_ownConnectionString",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(field);var configured=(string)field!.GetValue(provider)!;
+        var settings=new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(configured)
+            {Mode=Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,Pooling=false};
+        using var connection=new Microsoft.Data.Sqlite.SqliteConnection(settings.ToString());await connection.OpenAsync();
+        using var transaction=connection.BeginTransaction(deferred:true);
+        using var command=connection.CreateCommand();command.Transaction=transaction;
+        command.CommandText="SELECT count(*) FROM Holon WHERE Id IN ($text,$flag) AND Name IS NULL AND Description IS NULL AND CustomHolonType IS NULL AND PersistentValueJson='{}' AND (SELECT count(*) FROM json_each(MetaDataJson))=1";
+        command.Parameters.AddWithValue("$text",textId.ToString("D"));command.Parameters.AddWithValue("$flag",flagId.ToString("D"));
+        Assert.AreEqual((long)expectedLocators,(long)command.ExecuteScalar()!);
+        long physical=0;
+        foreach(var partition in model.ConcreteTypeHierarchies.Single().Manifest.Partitions)
+        {
+            command.CommandText="SELECT count(*) FROM \""+partition.Name+"\" WHERE Id IN ($text,$flag) AND Name IS NOT NULL AND (SELECT count(*) FROM json_each(MetaDataJson))>1";
+            physical+=(long)command.ExecuteScalar()!;
+        }
+        Assert.AreEqual((long)expectedLocators,physical);return true;
     }
 }
