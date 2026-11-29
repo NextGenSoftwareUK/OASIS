@@ -510,7 +510,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 Name = holonEntity.Name,
                 Version = holonEntity.Version,
                 HolonType = holonEntity.HolonType,
-                MetaData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,object>>(holonEntity.MetaDataJson)
+                MetaData = NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStored<Dictionary<string,object>>(holonEntity.MetaDataJson)
                     ?? throw new System.IO.InvalidDataException("Stored holon metadata must be a JSON object."),
                 ProviderUniqueStorageKey = System.Text.Json.JsonSerializer.Deserialize<Dictionary<ProviderType,string>>(holonEntity.ProviderKeysJson)
                     ?? throw new System.IO.InvalidDataException("Stored provider keys must be a JSON object.")
