@@ -1,15 +1,10 @@
 {
   "scope": "onode",
   "status": "registered-service-lifecycle-prepared",
-  "candidate": "8d287301e68d15b1c3b4f98492586b1408e5bc17",
-  "base": "b43ea369f939a0f00053d38e209e39aeda453b37",
+  "candidate": "35ead2885492e86be867fb19ee2047aca94bc5c0",
+  "base": "8d287301e68d15b1c3b4f98492586b1408e5bc17",
   "allowedPaths": [
-    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.ConcreteReadOwner.cs",
-    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Graph.cs",
-    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Projection.cs",
-    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Scalar.cs",
-    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.cs",
-    "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoNativeMetadataQueryTests.cs"
+    "Docs/WIP/HyperDrive-Providers/HYPERDRIVE_V2_PUBLIC_MANAGER_METHOD_MANIFEST.csv"
   ],
   "buildProjects": [
     "WEB4"
@@ -18,5 +13,11 @@
   "nativeMode": "onode-bridge",
   "onodeBrowser": true,
   "onodeLifecycle": true,
-  "portal": "8e598c8818a0fa5018d4c839a48128d64841b321"
+  "portal": "8e598c8818a0fa5018d4c839a48128d64841b321",
+  "inventoryReview": {
+    "run": 46318589593,
+    "artifact": 15332712855,
+    "managerRecords": 955,
+    "routeRecords": 850
+  }
 }
