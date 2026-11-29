@@ -41,3 +41,8 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
   federation preset while it is down.
 - `POST /ask`: reaches WEB6 but cannot draft (no free model route; daily-allowance refusal for a new demo avatar). Waits
   on the WEB6 free-route key already in ACTIONS-FOR-DAVID.
+
+- RESOLVED 29 Nov: MongoDB CQL outage fixed by Development 8d287301 (unenrolled reads skip the concrete-catalogue
+  capture; profiler regression test on a local replica set, which fails without the fix). Verified on dev 4aa724d68: rows,
+  COUNT, projection and federation reads return 200, no Mongo errors in logs. Follow-up cb6f4a6d6b7: cancellation is reported
+  as cancelled again, and MongoDBOASIS unit tests are 647 passed, 1 skipped (were 18 failing).
