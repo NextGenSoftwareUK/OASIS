@@ -595,8 +595,8 @@ public partial class HolonRepository
                 if (like.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(like.Path.Segments[0], out var likeField)
                     || likeField.ValueType != typeof(string))
                     throw new NotSupportedException("SQLite CQL LIKE path is unsupported.");
-                var column=CanonicalColumn(likeField.Name);
-                return "CASE WHEN typeof(" + column + ") = 'text' THEN " + Evaluate(column) + " ELSE 0 END";
+                var likeColumn=CanonicalColumn(likeField.Name);
+                return "CASE WHEN typeof(" + likeColumn + ") = 'text' THEN " + Evaluate(likeColumn) + " ELSE 0 END";
             }
             if (predicate is CosmicQueryStringMatch match)
             {
