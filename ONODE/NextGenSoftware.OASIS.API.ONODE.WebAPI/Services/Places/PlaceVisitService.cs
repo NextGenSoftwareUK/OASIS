@@ -23,7 +23,7 @@ public sealed class PlaceVisitService
         if(offset<0||limit<1||limit>100)return new(){IsError=true,Message="Invalid visit page."};
         var history=await KarmaManager.Instance.GetPlaceVisitsAsync(avatarId);
         if(history.IsError)return new(){IsError=true,Message=history.Message};
-        return new(){Result=new{Items=history.Result.Skip(offset).Take(limit),Total=history.Result.Count,NextOffset=offset+limit<history.Result.Count?(int?)(offset+limit):null}};
+        return new(){IsWarning=history.IsWarning,Message=history.Message,Result=new{Items=history.Result.Skip(offset).Take(limit),Total=history.Result.Count,NextOffset=offset+limit<history.Result.Count?(int?)(offset+limit):null}};
     }
     public async Task<OASISResult<PlaceVisitRecord>> Observe(Guid avatarId, PlaceObservation observation, CancellationToken token)
     {

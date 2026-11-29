@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Microsoft.AspNetCore.Http;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 using System.Threading.Tasks;
 using HotChocolate;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -19,6 +22,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Mutation
     {
+        [GraphQLName("observePlace")]
+        public async Task<PlacesGraphQlResult> ObservePlace(Guid id, string placeId, double latitude, double longitude,
+            DateTime observedUtc, [Service] PlaceVisitService places, [Service] IHttpContextAccessor http,
+            CancellationToken token, string sourceApp = "Our World")
+            => PlacesGraphQlResult.From(await places.Observe(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),
+                new PlaceObservation
+                {
+                    Id = id,
+                    PlaceId = placeId,
+                    Latitude = latitude,
+                    Longitude = longitude,
+                    ObservedUtc = observedUtc,
+                    SourceApp = sourceApp
+                }, token));
+
         private static AvatarManager AvatarManager => Program.AvatarManager;
 
         private static HolonManager CreateHolonManager()
