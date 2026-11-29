@@ -1,5 +1,5 @@
 """Collect immutable provider source inventory without builds, SDK installs or backend calls."""
-import argparse,json,os,pathlib,shutil,subprocess,sys
+import argparse,hashlib,json,os,pathlib,shutil,subprocess,sys
 sys.dont_write_bytecode=True
 import update_provider_matrix as matrix
 ROOT=pathlib.Path(__file__).resolve().parents[2]
@@ -23,7 +23,29 @@ def run():
     target=output();assert not target.exists() and not target.is_symlink()
     target.mkdir();(target/'.owner').write_text(os.environ['GITHUB_RUN_ID'])
     current=(ROOT/'Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md').read_text(encoding='utf-8-sig')
-    generated=matrix.build()
+    registry_path=ROOT/'Docs/WIP/HyperDrive-Providers/CONFORMANCE_RESULTS.json'
+    original=registry_path.read_bytes()
+    registry=json.loads(original)
+    migrations=[]
+    for entry in registry['results']:
+        report=ROOT/entry['report']
+        data=report.read_bytes()
+        actual=hashlib.sha256(data).hexdigest()
+        if actual==entry['sha256']:continue
+        windows=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
+        if hashlib.sha256(windows).hexdigest()!=entry['sha256']:
+            raise ValueError('Evidence differs beyond line endings: '+entry['provider'])
+        migrations.append({'provider':entry['provider'],'report':entry['report'],
+            'previousSha256':entry['sha256'],'trackedSha256':actual,'onlyLineEndings':True})
+        entry['sha256']=actual
+    proposal=json.dumps(registry,indent=2)+'\n'
+    (target/'proposed_CONFORMANCE_RESULTS.json').write_text(proposal,encoding='utf-8')
+    (target/'evidence_line_endings.json').write_text(json.dumps(migrations,indent=2)+'\n',encoding='utf-8')
+    try:
+        registry_path.write_text(proposal,encoding='utf-8')
+        generated=matrix.build()
+    finally:
+        registry_path.write_bytes(original)
     (target/'generated_matrix.md').write_text(generated,encoding='utf-8')
     before=rows(current);after=rows(generated)
     changes=[{'provider':name,'before':before.get(name),'generated':after.get(name)}
