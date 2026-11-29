@@ -418,8 +418,21 @@ public sealed partial class CqlV1Web4NativeTests
         plainEntity.Name="plain-second";plainEntity.Score=20;
         var plainSecond=await Timed("session-poco-second",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainSecond.IsError,plainSecond.Message+plainSecond.Exception);Assert.IsFalse(plainSecond.IsSaved);
         var plainNoop=await Timed("session-poco-noop",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainNoop.IsError,plainNoop.Message+plainNoop.Exception);Assert.IsFalse(plainNoop.IsSaved);Assert.AreEqual(2,plainHeld.TransactionOperationIds.Count);
+        if (authority == ProviderType.SQLLiteDBOASIS)
+        {
+            var checkpoint = await plainHeld.CreateSavepointAsync();
+            Assert.IsFalse(checkpoint.IsError, checkpoint.Message + checkpoint.Exception);
+            Assert.IsFalse(plainHeld.Remove(plainEntity).IsError);
+            var discardedDelete = await plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsFalse(discardedDelete.IsError, discardedDelete.Message + discardedDelete.Exception);
+            Assert.AreEqual(3, plainHeld.TransactionOperationIds.Count);
+            var rolledBack = await plainHeld.RollbackSavepointAsync(checkpoint.Result);
+            Assert.IsFalse(rolledBack.IsError, rolledBack.Message + rolledBack.Exception);
+            Assert.AreEqual(2, plainHeld.TransactionOperationIds.Count);
+            Assert.AreEqual(Guid.Empty, plainEntity.Id);
+        }
         plainEntity.Score=99;
-        var plainCommit=await Timed("session-poco-commit",()=>plainHeld.CommitTransactionAsync());Assert.IsFalse(plainCommit.IsError,plainCommit.Message+plainCommit.Exception);Assert.IsTrue(plainCommit.IsSaved);Assert.AreEqual(plainId,plainEntity.Id);Assert.AreEqual(99,plainEntity.Score);
+        var plainCommit=await Timed("session-poco-commit",()=>plainHeld.CommitTransactionAsync());Assert.IsFalse(plainCommit.IsError,plainCommit.Message+plainCommit.Exception);Assert.IsTrue(plainCommit.IsSaved);Assert.IsFalse(plainCommit.IsDeleted);Assert.AreEqual(1,plainCommit.SavedCount);Assert.AreEqual(plainId,plainHeld.Identity(plainEntity).Result);Assert.AreEqual(plainId,plainEntity.Id);Assert.AreEqual(99,plainEntity.Score);
         var plainWinner=await Timed("session-poco-outside",()=>plainOutside.Linq(trackingMode:CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==plainId).ToCosmicSingleAsync());Assert.IsFalse(plainWinner.IsError,plainWinner.Message+plainWinner.Exception);Assert.AreEqual("plain-second",plainWinner.Result.Name);Assert.AreEqual(20,plainWinner.Result.Score);
         Assert.IsFalse((await Timed("session-poco-delete-begin",()=>plainHeld.BeginTransactionAsync())).IsError);Assert.IsFalse(plainHeld.Remove(plainEntity).IsError);
         var plainDelete=await Timed("session-poco-delete-stage",()=>plainHeld.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));Assert.IsFalse(plainDelete.IsError,plainDelete.Message+plainDelete.Exception);Assert.IsFalse(plainDelete.IsSaved);
@@ -527,6 +540,7 @@ public sealed partial class CqlV1Web4NativeTests
         if (authority == ProviderType.SQLLiteDBOASIS) {
             heldEvidence.Add("sqliteManagedSavepointRestoresPrivatePublication", true);
             heldEvidence.Add("sqliteStatelessSavepointReleasesWriteLease", true);
+            heldEvidence.Add("sqlitePocoSavepointKeepsRolledBackDeletePending", true);
         }
         return new NativeFixtureJourneyProof(heldEvidence.Count,23,heldEvidence);
     }
