@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — Nile feature qualification continues; published baseline130/163
+
+Featurework/gpt-nile-native retains all unaccepted application changes. Driver diagnostic46232593279passes actual explicit-profile open/parameterized reads; public-constructor probe46233678970passes one real write/native row read and serializable transaction/isolation readback/rollback, all owned cleanup true. Full suite46233119612still fails avatar-save after activation(1/26each). The passing control used Poolingfalse and a different payload shape, so a single controlled-profile diagnostic0e1a70c4now holds the conformance payload constant across explicit pooling/reset choices. No isolation downgrade, same-operation retry,52-case replay or new native credit. [Evidence/feature boundary](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
+OPORTAL documentation checkpoints are synchronized on dev4fb5d66e/main8a32e835; runtime assets/accepted23journeys remain unchanged. Latest verified laptop free34.87GiB; only the two active worktrees remain registered. No local runtime/build/env/test output, shared Atlas/535/543/worker/DNA change or new owner action.
+
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
 Official SDK0.41.0 passes26sync+26async plus2persisted provider-key/fresh-instance modes on actual Lance datasets in CI46230679032. That enclosing job failed obsolete unconfigured cloud examples; both real SDK native cases passed and those examples are removed. Green CI46231538878 adds one real custom-record round trip/type/exact-decimal/empty-table/worker check and14affected ownership controls. Accepted52baseline checks were not replayed. All owned fixture/process/cache/build cleanup true; both small artifacts verified in memory without local files. Registry130/130;33storage/specialized rows still lack native baseline;238tracked projects/non-storage75unchanged. Managed cloud/legacy-table migration/other-interface/current merged-graph/global HyperDrive gates remain separate.

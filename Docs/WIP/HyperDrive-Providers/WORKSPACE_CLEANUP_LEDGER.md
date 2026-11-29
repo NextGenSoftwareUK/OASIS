@@ -1,6 +1,10 @@
 # HyperDrive workspace cleanup ledger
 
-Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.92GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.87GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+
+## Subsequent isolated Nile diagnostics
+
+Current disk verification:34.87GiBfree; Git registers only C:/Source/OASIS2(active COSMIC) and C:/Source/OASIS2-hyperdrive(designated task checkout). No additional worktree, local runtime/SDK/environment/build/database/test output was created. Diagnostic46232593279(642Bartifact) and46233678970(634Bartifact) were hash-verified in RAM; each actual cleanup receipt confirms removed owned container/volume/image-if-new/cache/fixture/ignored outputs. The failing full storage cohort remains unaccepted. Current session-profile diagnostic resources are still pending cleanup verification and are not credited. All private retained cleanup backups remain needed and protected; no shared Atlas operation.
 
 ## LanceDB CI continuation — 29 November2026
 
