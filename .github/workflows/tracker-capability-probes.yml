@@ -2,7 +2,7 @@ name: Cross-chain tracker capability probes
 
 on:
   push:
-    branches: [work/tracker-capability-probes]
+    branches: [work/capability-batch2]
     paths:
       - '.github/workflows/tracker-capability-probes.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AxelarOASIS/**'
@@ -17,6 +17,10 @@ on:
       - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SafeOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/**'
+      - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS/**'
       - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests/**'
   schedule:
@@ -74,7 +78,7 @@ jobs:
           export OASIS_TRACKER_PUBLIC_LIVE=1 OASIS_CAPABILITY_REPORTS="$reports"
           export NUGET_PACKAGES="$reports/nuget" DOTNET_CLI_HOME="$reports/dotnet"
           export TRACKER_FILTER='FullyQualifiedName~CrossChainTrackerCapabilityTests'
-          providers=(AxelarOASIS HyperlaneOASIS LayerZeroV2OASIS deBridgeOASIS ChainflipOASIS ChainlinkFunctionsOASIS EigenLayerOASIS RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS)
+          providers=(AxelarOASIS HyperlaneOASIS LayerZeroV2OASIS deBridgeOASIS ChainflipOASIS ChainlinkFunctionsOASIS EigenLayerOASIS RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS SafeOASIS PushProtocolOASIS ProofOfHumanityOASIS HolonymOASIS)
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$COHORT" == preserved ]]; then
             providers=(RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS)
             export TRACKER_FILTER='FullyQualifiedName~RitualReads|FullyQualifiedName~BittensorReads|FullyQualifiedName~BlockscoutReads|FullyQualifiedName~EnsResolves|FullyQualifiedName~DecentralandReads'

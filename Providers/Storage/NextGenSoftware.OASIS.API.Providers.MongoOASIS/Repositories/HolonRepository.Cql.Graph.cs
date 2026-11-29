@@ -54,7 +54,7 @@ public partial class HolonRepository
             using var owned=heldSession==null?await _dbContext.MongoClient.StartSessionAsync(
                 new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false):null;
             var session=heldSession??owned;
-            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,requiredConcreteTypes).ConfigureAwait(false);
+            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,requiredConcreteTypes,skipWhenUnenrolled:true).ConfigureAwait(false);
             var roots=await ReadNativeCqlRowsAsync(command,Math.Min(maximumResults,graph.MaximumNodes),
                 graph.MaximumPayloadBytes,session,Options,deadline.Token,Reserve,concreteOwner:concreteOwner).ConfigureAwait(false);
             Task<IReadOnlyList<IHolon>> ReadChildren(CosmicQueryChildSelection selection,CancellationToken token)
@@ -63,7 +63,7 @@ public partial class HolonRepository
                 ? await HolonGraphQueryExpansion.ExpandAsync(roots,graph,ReadChildren,deadline.Token,Check).ConfigureAwait(false)
                 : await HolonGraphQueryExpansion.ExpandAsync(roots,graph,readAccess,ReadChildren,deadline.Token,Check).ConfigureAwait(false);
             Check();
-            if(!result.IsError&&concreteOwner.Catalog.Manifests.Count!=0)
+            if(!result.IsError&&concreteOwner.HasManifests)
             {
                 result.MetaData??=new Dictionary<string,string>();
                 result.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]=concreteOwner.Catalog.StorageIdentity.BindingFingerprint;

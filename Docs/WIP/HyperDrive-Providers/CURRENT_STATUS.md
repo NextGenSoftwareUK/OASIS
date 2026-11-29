@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 - Farcaster and Loom no longer advertised as storage
+
+Both were already classified as non-record-stores. Their `ProviderCategory` is now `Social` (Network stays a capability),
+so they are no longer offered as storage. Both providers build; 3/3 identity unit tests pass for each, now asserting the
+exact category. No native storage credit; the baseline is unchanged. No DNA, deployment or hosted calls.
+
 ## 2026-11-29 - Places development composition qualified
 
 Places is qualified on the COSMIC M21 Development composition be8206fa2a. The parent retains fc3fe43345 and pairs Core 4f2fcd877e and WEB6 a942e945a8 with the deployment manifest. Exact WEB4 image build 46275795357 and isolated runtime 46276930844 passed. Signed-in GraphQL and gRPC, anonymous rejection and REST readback succeeded with real Overpass and owned Mongo. Archive 15315969450 verified in RAM (3925 bytes, SHA256 1821e066d132dc9bcd948756faed900334a4f8c2bb19673af02822261e5b3aab). All five cleanup flags passed. The focused tariff matrix passed 3/3 in 46275674385. Prior isolated WEB6 MCP 46275212349 passed all four settled operations. GraphQL POST catalogue metering, public catalogue, Unity/device, and hosted rollout verification remain open. OPORTAL remains 26/26 selected journeys across 45 inventoried surfaces. Native provider matrix remains 133/163.
@@ -153,3 +159,8 @@ CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c22
 Read [provider matrix](PROVIDER_MATRIX.md), [release gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md), [full status](LATEST_FULL_STATUS_2026-11-28.json), [engineering ledger](GPT_HYPERDRIVE_LEDGER.md), [cleanup ledger](WORKSPACE_CLEANUP_LEDGER.md) and the single [owner list](../Release%20and%20Status/ACTIONS-FOR-DAVID.md). Claims live only on the claims branch. Current COSMIC claims/status are checked before each provider.
 
 Previous status entries are preserved verbatim in [29November checkpoint](Archive/CURRENT_STATUS_CHECKPOINT_2026-11-29.md), including earlier pending and superseded counts. Do not rerun accepted suites based on historical pending notes.
+
+## Work log 2026-11-29 (provider capability probes)
+
+- Safe, Push Protocol, Proof of Humanity and Holonym pass capability-v1 5/5 (run 46313272806, Development b50b0bfe). Safe and Push default endpoints fixed (old Safe host only redirects; api.push.org certificate names another host).
+- Still open from this stream: Connext/Everclear API origin down; Gelato needs David's API key; Galadriel devnet retired; MapLibre needs a maps-specific probe; Akash and Ready Player Me API hosts no longer resolve; Ankr needs a key.

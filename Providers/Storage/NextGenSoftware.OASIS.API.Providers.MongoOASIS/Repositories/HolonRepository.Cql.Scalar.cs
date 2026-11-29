@@ -34,10 +34,10 @@ public partial class HolonRepository
         try
         {
             using var ownedSession = held==null
-                ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
+                ? await OpenCqlReadSessionAsync(command.RequiresSnapshot,command.ConcreteTypeManifests,deadline.Token).ConfigureAwait(false)
                 : null;
             var session=held??ownedSession;
-            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests).ConfigureAwait(false);
+            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests,skipWhenUnenrolled:true).ConfigureAwait(false);
             if(command.IsEmpty&&!command.RequiresSnapshot)return empty;
             if (command.EntityComposition != null)
                 await ValidateNativeEntityStagesAsync(command.EntityComposition,session,Options,deadline.Token,concreteOwner).ConfigureAwait(false);

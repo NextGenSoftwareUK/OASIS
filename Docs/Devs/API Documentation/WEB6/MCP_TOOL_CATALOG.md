@@ -15,11 +15,13 @@ This catalog is generated from the `[McpServerTool]` registrations in the OASIS 
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
-## WEB4 commands (363)
+## WEB4 commands (365)
 
 | Command | Description |
 |---|---|
 | `web4_admin_cql_sidecars` | WEB4 (Wizard only): state, last use, uptime and memory of the on-demand CQL sandbox sidecars. |
+| `web4_api_call` | WEB4: calls one REST route listed by web4_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web4_api_routes` | WEB4: lists the REST routes that web4_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web4 tool fits. |
 | `web4_avatar_add_karma` | WEB4: adds positive karma to an avatar via AvatarManager. karmaType is KarmaTypePositive (e.g. 'JoinOASIS'), sourceType is KarmaSourceType (e.g. 'API'). |
 | `web4_avatar_add_karma_to_avatar` | WEB4: adds positive karma to an avatar. karmaType is a KarmaTypePositive value (e.g. 'JoinOASIS'). karmaSourceType is a KarmaSourceType value (e.g. 'API'). karmaSourceTitle and karmaSourceDesc are free-text labels. |
 | `web4_avatar_add_xp` | WEB4: adds experience points (XP) to an avatar. avatarId is the GUID of the avatar. amount must be >= 0 (0 returns current XP without changing it). |
@@ -108,7 +110,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_competition_stats` | WEB4: gets competition statistics for an avatar — their rank entry plus their league for a given competition and season. |
 | `web4_competition_tournaments` | WEB4: gets active tournaments for a competition type. competitionType defaults to Karma. |
 | `web4_cql_ask` | WEB4 COSMIC: drafts CQL from a plain-language question using WEB6 and runs it unless execute is false. provider and virtualMappingId optionally scope the question. |
-| `web4_cql_sql` | WEB4 COSMIC: runs a SQL-like CQL statement. On enrolled MongoDB, SQLite and Neo4j native row sources, SQL accepts CASE, COALESCE, LIKE and ILIKE. parametersJson binds named parameters. Set execute to false to review the compiled request. |
+| `web4_cql_sql` | WEB4 COSMIC: runs a SQL-like CQL statement, e.g. SELECT * FROM MongoDBOASIS LIMIT 5. parametersJson is an optional JSON object of named parameters. Set execute to false to return the compiled query without running it. |
 | `web4_data_get_provider_key` | WEB4: loads a holon by its provider-specific storage key (e.g. a Holochain DNA hash). Returns the holon or an error. |
 | `web4_data_load` | WEB4: loads a custom value by key from the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_load_all_holons` | WEB4 COSMIC ORM: loads every holon of a given type from the OASIS network. holonType defaults to 'All'. loadChildren and recursive control child loading. |
@@ -383,10 +385,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. |
 | `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. |
 
-## WEB5 commands (95)
+## WEB5 commands (97)
 
 | Command | Description |
 |---|---|
+| `web5_api_call` | WEB5: calls one REST route listed by web5_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web5_api_routes` | WEB5: lists the REST routes that web5_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web5 tool fits. |
 | `web5_celestial_body_download` | WEB5 STARNET: downloads a celestial body package from STARNET to a local path. |
 | `web5_celestial_body_load` | WEB5 STARNET: loads a single celestial body (planet, moon, star, galaxy, dimension, etc.) by its GUID id. |
 | `web5_celestial_body_load_all_for_avatar` | WEB5 STARNET: loads every celestial body published by or visible to an avatar. |
@@ -483,10 +487,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_star_zome_load_all_for_avatar` | WEB5 STARNET: loads every STAR Zome published by or accessible to an avatar. |
 | `web5_star_zome_search` | WEB5 STARNET: searches STAR Zomes on STARNET by a free-text search term. |
 
-## WEB6 commands (40)
+## WEB6 commands (42)
 
 | Command | Description |
 |---|---|
+| `web6_api_call` | WEB6: calls one REST route listed by web6_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web6_api_routes` | WEB6: lists the REST routes that web6_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web6 tool fits. |
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
@@ -528,10 +534,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_orchestrator_list` | WEB6: lists every registered orchestrator adapter. |
 | `web6_orchestrator_register` | WEB6: registers an external agent/orchestrator endpoint (MCP server, A2A agent, LangChain/AutoGen/CrewAI/Semantic Kernel deployment, or generic webhook). |
 
-## WEB7 commands (7)
+## WEB7 commands (9)
 
 | Command | Description |
 |---|---|
+| `web7_api_call` | WEB7: calls one REST route listed by web7_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web7_api_routes` | WEB7: lists the REST routes that web7_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web7 tool fits. |
 | `web7_create_space` | WEB7: creates a collective consciousness space - a shared intention field where multiple consenting sessions co-create. |
 | `web7_end_session` | WEB7: ends a session instantly - with Ephemeral retention (the default), all signal-derived data is wiped immediately, leaving no trace. |
 | `web7_get_aggregate_field` | WEB7: recomputes and returns the aggregate (mean) intention field across every participating session in a collective consciousness space - never any individual's raw signal. |
@@ -540,11 +548,13 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web7_start_session` | WEB7: starts a new symbiosis session. consentGranted must be explicitly true - the connection is always voluntary. |
 | `web7_submit_signals` | WEB7: submits a batch of raw bio-signal samples (EEG/HRV/GSR/EyeTracking/VocalHarmonics) for an active, consenting session and returns the freshly computed intention state (focus, arousal, emotional valence, cognitive load) via real FFT/HRV/GSR DSP. Rejects any channel name implying an invasive/implanted source (Borg-Free pledge). |
 
-## WEB8 commands (8)
+## WEB8 commands (10)
 
 | Command | Description |
 |---|---|
 | `web8_add_link` | WEB8: declares a bidirectional weighted link (mesh edge) between two nodes, carrying its latency for shortest-path routing. |
+| `web8_api_call` | WEB8: calls one REST route listed by web8_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web8_api_routes` | WEB8: lists the REST routes that web8_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web8 tool fits. |
 | `web8_compute_route` | WEB8: computes the shortest (lowest cumulative latency) path between two nodes via Dijkstra's algorithm, excluding any node outside the liveness window (self-healing). |
 | `web8_get_nodes` | WEB8: lists every node currently registered in the mesh. |
 | `web8_heartbeat` | WEB8: records a heartbeat for a node, keeping it inside the liveness window so routing continues to consider it healthy. |
@@ -553,14 +563,18 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web8_translate_inbound` | WEB8 protocol bridge: translates an external system's raw payload (Json, FormUrlEncoded or PlainText) into the unified MeshMessage envelope. |
 | `web8_translate_outbound` | WEB8 protocol bridge: translates a MeshMessage's payload back into a target external wire format (Json, FormUrlEncoded or PlainText). |
 
-## WEB9 commands (1)
+## WEB9 commands (3)
 
 | Command | Description |
 |---|---|
+| `web9_api_call` | WEB9: calls one REST route listed by web9_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web9_api_routes` | WEB9: lists the REST routes that web9_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web9 tool fits. |
 | `web9_get_unified_status` | WEB9: probes WEB4-WEB8 in parallel and returns one unified status report - "the network observing itself" implemented as real cross-service health aggregation and live metric collection. |
 
-## WEB10 commands (1)
+## WEB10 commands (3)
 
 | Command | Description |
 |---|---|
+| `web10_api_call` | WEB10: calls one REST route listed by web10_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
+| `web10_api_routes` | WEB10: lists the REST routes that web10_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web10 tool fits. |
 | `web10_get_source` | WEB10: returns the foundational OASIS runtime/version identity (the Alpha) together with WEB9's live unified status across WEB4-WEB8 (the Omega) - "WEB10 = WEB0" as one real, queryable endpoint. |

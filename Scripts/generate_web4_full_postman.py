@@ -182,6 +182,8 @@ def build():
                 request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
             if key in CHECKOUT_PROVIDER_ROUTES:
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
+            if path.lower() == "/api/avatar/version-purge":
+                request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()

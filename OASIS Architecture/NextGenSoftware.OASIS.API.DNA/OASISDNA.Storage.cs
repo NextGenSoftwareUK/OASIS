@@ -123,9 +123,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string OASISWebSiteURL { get; set; }
     }
 
-    public class ProviderSettingsBase
+    public class ProviderSettingsBase : IHostedProviderSettings
     {
         public string ConnectionString { get; set; }
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
     }
 
     public class OracleDBOASISSettings : ProviderSettingsBase
@@ -161,8 +165,12 @@ namespace NextGenSoftware.OASIS.API.DNA
     }
 
     //public class HoloOASISProviderSettings : ProviderSettingsBase
-    public class HoloOASISProviderSettings
+    public class HoloOASISProviderSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         //public HolochainVersion HolochainVersion { get; set; }
         //public string HolochainVersion { get; set; }
         public bool UseLocalNode { get; set; }
@@ -280,14 +288,22 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string NativeImportLabels { get; set; }
     }
 
-    public class LocalFileOASISSettings
+    public class LocalFileOASISSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         public string FilePath { get; set; }
         public string StorageDirectory { get; set; }
     }
 
-    public class AzureOASISProviderSettings
+    public class AzureOASISProviderSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         /// <summary>Retain record versions in the same Cosmos item. Existing archives remain retained when disabled.</summary>
         public bool IsVersionControlEnabled { get; set; }
         public string ServiceEndpoint { get; set; }

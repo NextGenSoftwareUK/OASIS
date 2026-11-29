@@ -24,6 +24,10 @@
     <ProjectReference Include="..\..\..\Network\NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS\NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.csproj" />
     <ProjectReference Include="..\..\..\Network\NextGenSoftware.OASIS.API.Providers.ENSOASIS\NextGenSoftware.OASIS.API.Providers.ENSOASIS.csproj" />
     <ProjectReference Include="..\..\..\Maps\NextGenSoftware.OASIS.API.Providers.DecentralandOASIS\NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.csproj" />
+    <ProjectReference Include="..\..\..\Network\NextGenSoftware.OASIS.API.Providers.SafeOASIS\NextGenSoftware.OASIS.API.Providers.SafeOASIS.csproj" />
+    <ProjectReference Include="..\..\..\Network\NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS\NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.csproj" />
+    <ProjectReference Include="..\..\..\Identity\NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS\NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS.csproj" />
+    <ProjectReference Include="..\..\..\Identity\NextGenSoftware.OASIS.API.Providers.HolonymOASIS\NextGenSoftware.OASIS.API.Providers.HolonymOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
     <Compile Include="../../../Shared/TestSupport/NonStorageConformance.cs" Link="TestSupport/NonStorageConformance.cs" />
   </ItemGroup>

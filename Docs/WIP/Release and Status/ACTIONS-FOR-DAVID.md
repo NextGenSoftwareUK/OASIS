@@ -107,7 +107,7 @@ Last updated 31 October 2026. This file replaces `OWNER_SETUP_CHECKLIST.md` (mer
 | 12 | **Post-release 2026-11-24: production SQLite replication held (BINDING_MISMATCH), WEB9 fix to release, test records left on prod/dev** | POST-RELEASE-2026-11-24 |
 | 11 | **WEB6 model catalogue (G1, G2)** (v12 live on Development; prices reviewed, OpenRouter bills reported cost; nothing needed) | G |
 | 12 | HyperDrive on dev: Neo4j to SQLite hold at sequence 14 — repair ran once and was refused (no write); **decision pending**: the same holon reaches SQLite from both Mongo and Neo4j | I |
-| 13 | **Railway dev: add one DNA key so IPFS keeps its catalogue across restarts** (`IPFSOASIS.CatalogueRootPointerPath`) | I |
+| 13 | Railway dev: IPFS catalogue pointer key — **DONE 26 November** (set by the agent; nothing needed from David) | I |
 
 ---
 
@@ -1697,6 +1697,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 
 ### I2. Add the IPFS catalogue pointer key to Railway dev
 
+- **DONE, 26 November 2026. Nothing is needed from David; ignore the older entries below.** The HyperDrive session set the key on
+  dev only through the Railway API with Git Bash path rewriting off; the read-back is exactly `/data/IPFS/catalogue-root`.
+  "The IPFS catalogue has no persisted storage identity" stays in the dev logs until the first IPFS write upgrades the
+  legacy catalogue; engineering watches for it.
+
 - Update, 25 November 2026: the key is present but has the WRONG value. It reads
   `"CatalogueRootPointerPath": "C:/Program Files/Git/data/IPFS/catalogue-root"`: Git Bash rewrote the Linux path when
   the value was saved from Windows. The container has no such folder, so IPFS still reports "Replication source binding
@@ -1840,3 +1845,13 @@ Engineering will first review the authenticated request scope and shared-Atlas i
 Open2026-11-27, gpt-hyperdrive. This concerns future hosted storage acceptance, not the isolated native CI. Reuse the approved custody route to provision a persistent Miden RPC endpoint, public account carrying the `oasis::kv` component and its signing seed, a Kubo API endpoint, and a32-byte base64 record-encryption key. Account initialization/real-fee funding must be owner-controlled; the agent will not transfer real crypto. Keep dev/staging/production identities and secrets separate as intended.
 
 The shipping constructor reads `OASIS_MIDEN_RPC_URL`, `OASIS_MIDEN_STORAGE_ACCOUNT`, `OASIS_MIDEN_STORAGE_KEY_SEED`, `OASIS_MIDEN_KUBO`, `OASIS_MIDEN_STORAGE_KEY` from the service environment. Configure credentials only in the environment secret store, never source DNA or this document. No values are requested in chat. Current integration source: `work/gpt-miden-native-integration`; original native52/52 CI45753725053 is preserved; current published-SDK/native lifecycle CI46106768815passed52/52 plus worker-loss/reopen/disposal. Hosted acceptance remains open. Engineering will verify the deployed revision and selected sanitized configuration before any hosted write.
+
+## API-SURFACE-MCP-URLS-2026-11-29 - Set the API base URLs on the hosted MCP server and publish it
+
+Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were told not to change Railway settings.
+
+1. On the Railway WEB6 service (each environment) make sure these point at that environment's own APIs:
+   `WEB4_API_BASE_URL`, `WEB5_API_BASE_URL`, `WEB6_API_BASE_URL`, `WEB7_API_BASE_URL`, `WEB8_API_BASE_URL`,
+   `WEB9_API_BASE_URL`, `WEB10_API_BASE_URL`. Without one, `web<n>_api_call` returns "not configured" for that API.
+2. Publish the MCP server (now 529 tools): `gh workflow run publish-mcp.yml -R NextGenSoftwareUK/OASIS -f version=<next> -f publish=true`
+3. The WEB4 SDK publish step in API-SURFACE-PUBLISH-2026-11-27 still applies if not yet done.

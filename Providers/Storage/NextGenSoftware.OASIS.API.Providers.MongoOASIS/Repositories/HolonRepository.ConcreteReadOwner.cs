@@ -22,14 +22,23 @@ public partial class HolonRepository
         internal readonly CosmicConcreteTypeCatalog Catalog;
         internal ConcreteReadOwner(MongoConcreteTypeStorage storage,CosmicConcreteTypeCatalog catalog)
         {Storage=storage;Catalog=catalog;}
+        // A source with nothing enrolled: reads run exactly as ordinary native reads.
+        internal static readonly ConcreteReadOwner Unenrolled=new ConcreteReadOwner(null,null);
+        internal bool HasManifests=>Catalog!=null&&Catalog.Manifests.Count!=0;
         internal BsonDocument[] Pipeline(IEnumerable<BsonDocument> pipeline)
-            =>Catalog.Manifests.Count==0?pipeline.ToArray():Storage.WrapPipeline(pipeline,Catalog).ToArray();
+            =>!HasManifests?pipeline.ToArray():Storage.WrapPipeline(pipeline,Catalog).ToArray();
     }
 
     private async Task<ConcreteReadOwner> CaptureConcreteReadOwnerAsync(IClientSessionHandle session,
         Func<AggregateOptions> options,CancellationToken token,
-        IReadOnlyList<CosmicConcreteTypeManifest> required=null)
+        IReadOnlyList<CosmicConcreteTypeManifest> required=null,bool skipWhenUnenrolled=false)
     {
+        // CQL reads only. With no enrolled concrete type there is no layout to
+        // prove, and the identity, namespace and integrity commands of a capture
+        // must not become a condition of an ordinary read.
+        if(skipWhenUnenrolled&&session!=null&&!session.IsInTransaction&&(required==null||required.Count==0)
+            &&!await HasEnrolledConcreteTypesAsync(token).ConfigureAwait(false))
+            return ConcreteReadOwner.Unenrolled;
         if(session==null||!session.IsInTransaction&&session.Options.Snapshot!=true)
             throw new InvalidOperationException("Concrete source admission requires the exact native snapshot owner.");
         var database=NativeTransactionDatabase;
@@ -47,6 +56,29 @@ public partial class HolonRepository
         // including empty windows. It is not replica collection completeness.
         await storage.ValidateIntegrityAsync(catalog).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();return new ConcreteReadOwner(storage,catalog);
+    }
+
+    internal Task<bool> HasEnrolledConcreteTypesAsync(CancellationToken token)
+        =>NativeTransactionDatabase.GetCollection<BsonDocument>(MongoConcreteTypeStorage.CatalogCollection)
+            .Find(FilterDefinition<BsonDocument>.Empty,new FindOptions{MaxTime=TimeSpan.FromSeconds(30)}).Limit(1).AnyAsync(token);
+
+    // Snapshot ownership only when the command or an enrolled concrete source
+    // needs it; an ordinary read uses an ordinary session.
+    private async Task<IClientSessionHandle> OpenCqlReadSessionAsync(bool requiresSnapshot,
+        IReadOnlyList<CosmicConcreteTypeManifest> required,CancellationToken token)
+    {
+        var snapshot=requiresSnapshot||required!=null&&required.Count!=0
+            ||await HasEnrolledConcreteTypesAsync(token).ConfigureAwait(false);
+        return await _dbContext.MongoClient.StartSessionAsync(
+            snapshot?new ClientSessionOptions{Snapshot=true,CausalConsistency=false}:new ClientSessionOptions(),token).ConfigureAwait(false);
+    }
+
+    // Enrollment racing an ordinary read must refuse the locator stub, never return it.
+    private static void RefuseUnenrolledLocator(Entities.Holon native)
+    {
+        var route=CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=native.HolonId,MetaData=native.MetaData});
+        if(route.IsError||route.Result!=null)
+            throw new InvalidDataException("An ordinary MongoDB read cannot hydrate a native concrete locator.",route.Exception);
     }
 
     private async Task<IAsyncCursor<BsonDocument>> AggregateConcreteSourceAsync(IClientSessionHandle session,
@@ -102,7 +134,7 @@ public partial class HolonRepository
             Func<AggregateOptions> options,CancellationToken token)
         {this.repository=repository;this.source=source;this.session=session;this.options=options;this.token=token;}
         internal CosmicConcreteTypeCatalog Catalog => source.Catalog;
-        internal CosmicStorageIdentity ConcreteStorageIdentity=>source == null || source.Catalog.Manifests.Count == 0 ? null : source.Catalog.StorageIdentity;
+        internal CosmicStorageIdentity ConcreteStorageIdentity=>source == null || !source.HasManifests ? null : source.Catalog.StorageIdentity;
         internal async Task<List<BsonDocument>> ReadDocumentsAsync(FilterDefinition<Entities.Holon> filter,int maximumRows=10000)
         {
             if(filter==null)throw new ArgumentNullException(nameof(filter));
@@ -147,21 +179,18 @@ public partial class HolonRepository
         {
             if (allowStandaloneLegacy)
             {
+                if (!await HasEnrolledConcreteTypesAsync(deadline.Token).ConfigureAwait(false))
+                {
+                    var legacy = await read(new CapturedHolonReadOwner(this, null, null, Options, deadline.Token)).ConfigureAwait(false);
+                    deadline.Token.ThrowIfCancellationRequested();
+                    return legacy;
+                }
                 var hello = await _dbContext.MongoClient.GetDatabase("admin").RunCommandAsync<BsonDocument>(
                     new BsonDocument("hello", 1), cancellationToken: deadline.Token).ConfigureAwait(false);
                 var replica = hello.TryGetValue("setName", out var setName) && setName.IsString;
                 var router = hello.TryGetValue("msg", out var message) && message.IsString && message.AsString == "isdbgrid";
                 if (!replica && !router && !hello.Contains("isreplicaset"))
-                {
-                    var catalogue = NativeTransactionDatabase.GetCollection<BsonDocument>(MongoConcreteTypeStorage.CatalogCollection);
-                    var enrolled = await catalogue.Find(FilterDefinition<BsonDocument>.Empty,
-                        new FindOptions { MaxTime = Options().MaxTime }).Limit(1).FirstOrDefaultAsync(deadline.Token).ConfigureAwait(false);
-                    if (enrolled != null)
-                        throw new InvalidDataException("Standalone MongoDB cannot read an enrolled native concrete source.");
-                    var legacy = await read(new CapturedHolonReadOwner(this, null, null, Options, deadline.Token)).ConfigureAwait(false);
-                    deadline.Token.ThrowIfCancellationRequested();
-                    return legacy;
-                }
+                    throw new InvalidDataException("Standalone MongoDB cannot read an enrolled native concrete source.");
             }
             using var session=await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
             var source=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token).ConfigureAwait(false);
