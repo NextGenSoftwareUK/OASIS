@@ -18689,7 +18689,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/subscription/app-owner/{{appId}}/settings"
+            "url": "{{web4BaseUrl}}/api/subscription/app-owner/{{appId}}/settings",
+            "description": "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
           }
         },
         {
