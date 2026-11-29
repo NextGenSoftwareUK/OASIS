@@ -87,6 +87,7 @@ public partial class HolonRepository
         CosmicSetProjectionPlan<T,TResult> plan,IdentitySelectedSql native,CosmicProjectionCompositionExecutionLimits limits,
         SqliteConnection connection,SqliteCqlReadBudget budget,SqliteCqlTraversalGuard traversal,CancellationToken token) where T:IHolon
     {
+        await ValidateTypeFragmentSetSourcesAsync(plan.Source,budget.Check,token).ConfigureAwait(false);
         var entity=native.Source.Result;var translator=entity.SourceTranslator;
         var guard=new CosmicEntityCompositionOptions(Math.Max(plan.Source.Options.MaximumLeftInputRows,plan.Source.Options.MaximumRightInputRows),
             plan.Source.Options.MaximumInputPayloadBytes);

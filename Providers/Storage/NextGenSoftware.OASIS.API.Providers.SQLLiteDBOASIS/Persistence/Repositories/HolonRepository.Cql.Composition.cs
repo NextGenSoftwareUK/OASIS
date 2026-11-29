@@ -115,6 +115,7 @@ public partial class HolonRepository
         Action Check,CancellationToken cancellationToken,CosmicProjectionCompositionPlan<T,TResult> plan,
         CosmicProjectedAllPlan<T,TResult> all=null,AllReduction reduction=null,bool selectedSetInput=false) where T:IHolon
     {
+                    await ValidateTypeFragmentSourceAsync(query.Source,Check,cancellationToken).ConfigureAwait(false);
                     SqliteCommand Command(string sql)
                     {
                         var command = connection.CreateCommand();

@@ -97,6 +97,7 @@ public partial class HolonRepository
                 if(admitted.IsError)return Error(admitted.ErrorCode,admitted.Message);
             }
             // Translate completely before EF can open the connection. Never evaluate a predicate on fetched rows.
+            var typeFragments=RequireTypeFragmentSource(plan.Query) | RequireTypeFragmentSetSources(set);
             var translator = new CqlSqlTranslator(plan.Query.ReadAccess);
             var predicate = translator.TranslateSource(plan.Query.Predicates);
             var ordering=translator.TranslateOrdering(plan.Query.Orderings);
@@ -153,14 +154,15 @@ public partial class HolonRepository
             {
                 // Join fetch reuses this one root compiler; only a plain scalar root window joins in one statement.
                 if (plan.TailIndex.HasValue || plan.PostWindowPredicate != null || composition != null || set != null || countOnly
-                    || plan.Query.GraphOptions != null || hasRelationship)
+                    || plan.Query.GraphOptions != null || hasRelationship || typeFragments)
                     throw new NotSupportedException("SQLite join fetch requires a plain root window without relationship predicates.");
                 sql = joinFetch.Compile(translator, predicate, ordering);
                 joinFetch.Command = sql;
             }
+            if(typeFragments && hasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             cancellationToken.ThrowIfCancellationRequested();
             if(explain!=null){explain(sql,translator.Parameters.Select(parameter=>parameter.ParameterName));return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};}
-            if(composition == null && set == null && fetch==0 && !translator.HasRelationship)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
+            if(composition == null && set == null && fetch==0 && !translator.HasRelationship && !typeFragments)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
             // Own the EF concurrency scope before changing any connection-local
             // native hook/limit. Nested EF enumeration uses the same logical scope.
             using var exclusive=_dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
@@ -171,18 +173,20 @@ public partial class HolonRepository
             {
                 using var budget=new SqliteCqlReadBudget(connection,cancellationToken);
                 using var traversal=hasRelationship?new SqliteCqlTraversalGuard(connection,budget.Check):null;
-                if ((composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship) && _dbContext.Database.CurrentTransaction != null &&
+                if ((composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship || typeFragments) && _dbContext.Database.CurrentTransaction != null &&
                     _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return Error("CQL_CONSISTENCY_UNSUPPORTED", "SQLite graphs/traversals require a serializable native read owner.");
                 // A deferred read transaction supports read-only connections and
                 // holds the same SQLite snapshot for the root page and all children.
-                using var graphTransaction = (composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship) && _dbContext.Database.CurrentTransaction == null
+                using var graphTransaction = (composition != null || set != null || plan.Query.GraphOptions != null || hasRelationship || typeFragments) && _dbContext.Database.CurrentTransaction == null
                     ? connection.BeginTransaction(IsolationLevel.Serializable, deferred: true) : null;
                 using var graphOwner = graphTransaction == null ? null : _dbContext.Database.UseTransaction(graphTransaction);
                 var rows=new List<IHolon>();long bytes=0;
                 try
                 {
                     budget.Check();
+                    if(set==null) await ValidateTypeFragmentSourceAsync(plan.Query,budget.Check,cancellationToken).ConfigureAwait(false);
+                    else await ValidateTypeFragmentSetSourcesAsync(set,budget.Check,cancellationToken).ConfigureAwait(false);
                     if(setSql==null)
                         await ValidateCqlRelationshipScopeAsync(translator,predicate,budget,traversal,cancellationToken).ConfigureAwait(false);
                     if (entitySql != null)

@@ -70,6 +70,7 @@ public partial class HolonRepository
                 maximumResults=Math.Min(maximumResults,setProjection.Source.Options.MaximumResultRows);
             }
             var source = plan.Query.Source;
+            var typeFragments=RequireTypeFragmentSource(source) | RequireTypeFragmentSetSources(setProjection?.Source);
             var setSql=setProjection==null?null:CompileSetSql(setProjection.Source);
             var entitySql=setSql?.Result ?? (composition == null ? null : CompileEntityCompositionSql(composition));
             var translator = entitySql?.SourceTranslator ?? new CqlSqlTranslator(source.ReadAccess);
@@ -80,7 +81,7 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$projectionLimit", fetch));
             translator.Parameters.Add(new SqliteParameter("$projectionOffset", source.Offset));
             cancellationToken.ThrowIfCancellationRequested();
-            if (entitySql == null && fetch == 0 && !translator.HasRelationship) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
+            if (entitySql == null && fetch == 0 && !translator.HasRelationship && !typeFragments) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
 
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
@@ -90,7 +91,7 @@ public partial class HolonRepository
             {
                 using var budget = new SqliteCqlReadBudget(connection, cancellationToken);
                 using var traversal = translator.HasRelationship || entitySql?.HasRelationship == true ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var needsSnapshot = entitySql != null || source.GraphOptions != null || translator.HasRelationship;
+                var needsSnapshot = typeFragments || entitySql != null || source.GraphOptions != null || translator.HasRelationship;
                 if (needsSnapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return ProjectionCqlError("CQL_CONSISTENCY_UNSUPPORTED", "SQLite projection scope requires a serializable read owner.");
@@ -100,6 +101,8 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    if(setProjection==null)await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
+                    else await ValidateTypeFragmentSetSourcesAsync(setProjection.Source,budget.Check,cancellationToken).ConfigureAwait(false);
                     // Mandatory scope validation must finish before the source
                     // window can hide another root's malformed traversal.
                     if(setSql==null)

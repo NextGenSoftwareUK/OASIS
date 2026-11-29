@@ -26,6 +26,7 @@ public partial class HolonRepository
                 SqliteCqlContract.Capabilities, SQLLiteDBOASIS.CqlScalarCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             var source = plan.Query.Source;
+            var typeFragments=RequireTypeFragmentSource(source);
             var translator = new CqlSqlTranslator(source.ReadAccess);
             var predicate = translator.TranslateSource(source.Predicates);
             cancellationToken.ThrowIfCancellationRequested();
@@ -35,7 +36,7 @@ public partial class HolonRepository
             var postWindow = plan.Query.TerminalPredicate != null;
             // Empty output cannot suppress protected relationship validation.
             // Plain empty queries still avoid opening an unnecessary connection.
-            if (source.Limit == 0 && !translator.HasRelationship) return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
+            if (source.Limit == 0 && !translator.HasRelationship && !typeFragments) return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
                 : CosmicScalarResults.FromCount(plan.Query, 0);
 
             // Count cardinality is independent of ordering. Count the complete
@@ -66,6 +67,7 @@ public partial class HolonRepository
                 ? translator.TranslateNumericAggregate(plan.Query.Selector, predicate, translator.TranslateOrdering(source.Orderings), plan.Query.UsesInt64DoubleAverage)
                 : translator.TranslateExtremum(plan.Query.Selector, plan.Query.Operation, predicate, translator.TranslateOrdering(source.Orderings));
 
+            if(typeFragments && translator.HasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -76,7 +78,7 @@ public partial class HolonRepository
                 using var floating = numeric && FloatingNumeric(plan.Query.Selector.ValueType) ? new SqliteCqlFloatingAggregates(connection, budget.Check) : null;
                 using var checkedAverage = plan.Query.UsesInt64DoubleAverage ? new SqliteCqlCheckedInt64Average(connection, budget.Check) : null;
                 using var traversal = translator.HasRelationship ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var needsSnapshot = source.GraphOptions != null || translator.HasTraversal || (selected || postWindow) && translator.HasRelationship;
+                var needsSnapshot = typeFragments || source.GraphOptions != null || translator.HasTraversal || (selected || postWindow) && translator.HasRelationship;
                 if (needsSnapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return ScalarCqlError<TResult>("CQL_CONSISTENCY_UNSUPPORTED", "SQLite scalar graph/traversal intent requires a serializable read owner.");
@@ -86,6 +88,7 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
                     OASISResult<TResult> result;
                     if (selected)
                     {

@@ -40,3 +40,6 @@ Mongo source bounds10,000 root-segment work units and64MiB root+fragment payload
 
 ### Mongo native execution qualification requested
 Feature-only Mongo query/projection capabilities now admit type-fragment paths under explicit protected-source profile restrictions. Existing focused cohort adds one Mongo inheritance journey (8groups/18timings/5IDs/6ackops) alongside9materialization cases and actualWEB4. SQLite/Neo4j remain unenrolled. No native credit before evidence inspection; no deployment of this implementation.
+
+### Native SQLite/Neo4j complete-source guards implemented
+SQLite same-serializable-owner native aggregate proof covers runtime-required parts before row/scalar/projection/group/set/keyed windows. Neo4j shared source validates native projection/ID/parent/access with bounded native references and a protected budget sentinel before businessfilters/windows. Both remain unenrolled pending representative CI; all source profiles explicitly refuse unsupported tenant/graph/relationship/catalogue compositions. No native acceptance or fullM20 credit.

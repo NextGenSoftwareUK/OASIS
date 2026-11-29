@@ -46,6 +46,8 @@ public partial class Neo4jOASIS
             + " WITH h,p" + carried + ",coalesce(uniqueProjection AND p.SchemaVersion=$schema AND p.f_Id=toLower(h.Id) AND p.f_HasChildManifest IN [true,false] AND p.f_ChildIds IS NOT NULL AND h.SnapshotJson IS NOT NULL "
             + "AND coalesce(p.ProviderRevisionId,'')=coalesce(h.ProviderRevisionId,''),false) AS valid ";
         if(!translator.Parameters.ContainsKey("schema"))translator.Parameters.Add("schema", NeoCqlProjection.SchemaVersion);
+        if(query.Model?.UsesTypeFragments==true)
+            return CompileTypeFragmentCqlSource(query,translator,source,parentPredicate,scopeChildren);
         return new NeoCqlSource
         {
             Translator = translator, Source = source, DescendantPredicate = descendantPredicate,

@@ -30,6 +30,8 @@ public partial class HolonRepository
     {
         if (plan?.Roots == null || plan.Children == null)
             return new OASISResult<CosmicJoinFetchPacket> { IsError = true, ErrorCount = 1, ErrorCode = "CQL_PLAN_INVALID", Message = "An admitted join-fetch plan is required." };
+        if(plan.Roots.Query.Model?.UsesTypeFragments==true || plan.Children.Model?.UsesTypeFragments==true)
+            return new OASISResult<CosmicJoinFetchPacket>{IsError=true,ErrorCount=1,ErrorCode="CQL_CAPABILITY_UNSUPPORTED",Message="SQLite type fragments do not admit relationship join fetch."};
         var request = new SqliteJoinFetch(plan.Children.ReadAccess, plan.Children.Predicates, plan.MaximumChildren, JoinFetchColumns());
         var read = await ExecuteCqlReadAsync(plan.Roots, plan.MaximumRoots, cancellationToken, joinFetch: request).ConfigureAwait(false);
         var result = OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult(read, new OASISResult<CosmicJoinFetchPacket>());
