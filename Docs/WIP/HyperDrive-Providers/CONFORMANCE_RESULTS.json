@@ -1601,6 +1601,18 @@
       "blockers": [
         "Official Nile engine CI46234560520 on b16869c2 passes26sync+26async plus2Nile-key modes; independent native tables0 and all owned cleanup. Builtin-type/fresh-session profile retains Serializable isolation; ordinary suite elapsed1218ms sync/2214ms async, not a hosted benchmark. Managed account/TLS/tenant isolation/retained data/other interfaces/global routing remain separate."
       ]
+    },
+    {
+      "provider": "NetlifyBlobsOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/netlifyblobsoasis-runtime-native-2026-11-29.json",
+      "sha256": "964abea698327356ffb76e4578f2867b6347e970cb62e5418a9fa07081c15e91",
+      "blockers": [
+        "Explicit public FromRuntime on unmodified official @netlify/blobs11.1.12 filesystem-backed BlobsServer: CI46238679086 passes26sync+26async plus2provider-key modes; native data/metadata files0 and all owned cleanup true. Original API constructor/prefix-listing qualification remains blocked in the development server (46213236778). Managed global consistency/durability/IAM/current runtime/other interfaces remain separate."
+      ]
     }
   ],
   "providerBlockers": {
