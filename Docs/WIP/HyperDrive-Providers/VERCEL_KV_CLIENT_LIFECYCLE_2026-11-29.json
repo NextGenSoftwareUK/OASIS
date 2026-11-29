@@ -9,7 +9,7 @@
   "failed": 0,
   "skipped": 0,
   "durationMs": 63,
-  "verification": "Actual successful job log and job cleanup step conclusions",
+  "verification": "Actual successful job log, cleanup step conclusions, and independently hashed/parsing of the compact TRX archive.",
   "cleanup": {
     "rootIgnoredOutputs": true,
     "submoduleIgnoredOutputs": true,
@@ -20,8 +20,9 @@
     "id": 15303064857,
     "bytes": 1435,
     "metadataSha256": "23e1730c24514037b1b4e0e0a28559ba8b43de5264a9dc4eb478db2ff064d102",
-    "independentlyRead": false,
-    "reason": "Intermittent TLS failure retrieving redirected archive; no local saved ZIP"
+    "independentlyRead": true,
+    "reason": "Later redirect transport recovered; exact ZIP hash and TRX counters verified in RAM, no local saved ZIP.",
+    "verifiedSha256": "23e1730c24514037b1b4e0e0a28559ba8b43de5264a9dc4eb478db2ff064d102"
   },
   "nativeBaseline": "133/163 unchanged"
 }
