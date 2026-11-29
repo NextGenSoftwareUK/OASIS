@@ -411,7 +411,7 @@ public static partial class CqlV1Compiler
     private static bool IsNegatedStringFilter(CqlV1Operator operation)
         => operation is CqlV1Operator.NotContains or CqlV1Operator.NotStartsWith or CqlV1Operator.NotEndsWith;
 
-    private static Expression Predicate(CqlV1Filter filter, ParameterExpression parameter)
+    private static Expression Predicate(CqlV1Filter filter, ParameterExpression parameter, bool projectionCondition = false)
     {
         if (filter == null || !Enum.IsDefined(filter.Operator) || !Enum.IsDefined(filter.Scalar))
             throw new ArgumentException("Defined filter operator and scalar required.");
