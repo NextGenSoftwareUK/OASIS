@@ -51,7 +51,8 @@ namespace NextGenSoftware.OASIS.API.Providers.LoomOASIS
             ProviderName = "LoomOASIS";
             ProviderDescription = "Loom video messaging platform provider";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.LoomOASIS);
-            ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+            // Reviewed non-record store: social reads/publishing only, so it must not be offered as storage.
+            ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Social);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 
