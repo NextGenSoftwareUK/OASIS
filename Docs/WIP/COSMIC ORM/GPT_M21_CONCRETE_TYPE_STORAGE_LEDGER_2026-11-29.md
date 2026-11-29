@@ -107,3 +107,6 @@ Ordinary Neo4j graph writes now preserve the route and discriminator from locked
 
 ### 2026-11-29 — Neo4j-to-SQLite concrete replica accepted
 [Isolated CI 46268218349](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46268218349) passed at root 9d84a52824 and Core f3e5e3aded. The bound SQLite receiver preserved the concrete route and replay returned the same target revision. Both fixture stores passed cleanup. Wider replica coverage and Development rollout remain open.
+
+### 2026-11-29 — MongoDB and SQLite bidirectional concrete replica accepted
+[Isolated CI 46270195200](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46270195200) passed at root 600886d25e and Core f3e5e3aded. Both MongoDB and SQLite accepted the other provider’s concrete commit, preserved the route, returned the same target revision on replay and passed fixture cleanup. The earlier failure in CI 46269181265 identified the missing canonical marker on SQLite replica writes.
