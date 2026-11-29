@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -41,6 +41,7 @@ async function main(){
  let routeId,routeCreates=0,routeUpdates=0;
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
  let dataSearchRequests=0;const dataSearchRecords=[];let dataSearchForeignId;
+ let dataExportRecordId;
  const dataName='Owned portal record '+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
  if(api5){assert.equal(api5.hostname,'127.0.0.1');assert.equal(api5.protocol,'http:');}
  function readOwnedVerificationToken(username,avatarId){
@@ -157,7 +158,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true});
+  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(popupGroup==='data-export'?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   await context.route('**/*',async route=>{
@@ -220,6 +221,10 @@ async function main(){
       assert.equal(body.name,'Renamed owned walk');assert.equal(body.isPublic,false);
       assert.equal(body.providerType,'MongoDBOASIS');assert.equal(Object.keys(body.expectedRevisions).length,2);ownedOperation=true;
      }
+    }
+    if(popupGroup==='data-export'&&request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
+     assert.equal(++dataReads,1,'One real loaded-record browse; actions do not refetch');
+     assert.deepEqual(request.postDataJSON(),{id:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});ownedOperation=true;
     }
     if(popupGroup==='data-search'&&request.method()==='POST'){
      if(url.pathname==='/api/data/load-holons-for-parent'){
@@ -477,6 +482,17 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='data-export'){
+   stage='Data export actual record provision';
+   dataExportRecordId=require('node:crypto').randomUUID();const operationId=require('node:crypto').randomUUID();
+   const response=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+    headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+    data:{holon:{id:dataExportRecordId,name:'Owned JSON download',description:'Loaded record café 記録',holonType:'Holon',
+     parentHolonId:account.avatar.id,metaData:{CaseSensitiveKey:'Value café 記録',category:'download-proof'}},
+     saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[dataExportRecordId]:null}}});
+   const body=await response.json();assert.equal(response.status(),200);assert.equal(body.result.isError,false);
+   assert.equal(body.result.isSaved,true);assert.equal(body.result.result.id,dataExportRecordId);
+  }
   if(popupGroup==='data-search'){
    stage='Data search owned real records';
    for(const [writer,token,category] of [[account,ownedToken,'nature'],[account,ownedToken,'city'],[recipient,recipientToken,'nature']]){
@@ -1195,6 +1211,39 @@ async function main(){
    await page.waitForFunction(n=>document.getElementById('data-modal-status').hidden&&
     document.querySelectorAll('#data-browse-grid .data-holon-card').length===n,raw.result.result.length);
    assert.equal(dataReads,1);
+   });
+   await checkPopup('DataExport','#data-modal-close-btn',async()=>{
+    stage='Data export actual browse snapshot';
+    const browse=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST');
+    await page.locator('#dash-card-holons').click();const raw=await(await browse).json();
+    assert.equal(raw.result.isError,false);assert.ok(Array.isArray(raw.result.result));
+    const expected=raw.result.result.find(h=>h.id===dataExportRecordId);assert.ok(expected);
+    assert.equal(expected.metaData.CaseSensitiveKey,'Value café 記録');
+    await page.locator('#data-browse-grid [data-holon-idx="'+dataExportRecordId+'"]').click();
+    stage='Data actual browser clipboard';
+    await page.locator('#data-detail-copy-id-btn').click();
+    await page.waitForFunction(()=>document.getElementById('data-detail-action-status').textContent==='Record ID copied.');
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),dataExportRecordId);
+    stage='Data actual JSON download';
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#data-detail-export-btn').click()]);
+    assert.equal(download.suggestedFilename(),'oasis-record-'+dataExportRecordId+'.json');
+    const stream=await download.createReadStream();assert.ok(stream);
+    const chunks=[];for await(const chunk of stream)chunks.push(chunk);
+    const bytes=Buffer.concat(chunks);assert.ok(bytes.length>0);
+    const exported=JSON.parse(bytes.toString('utf8'));assert.deepEqual(exported,expected,'Actual file equals the real loaded API record');
+    await page.waitForFunction(()=>document.getElementById('data-detail-action-status').textContent==='JSON download started.');
+    stage='Data independent stored record readback';
+    const stored=await context.request.post(proxyOrigin+'/api/data/load-holon',{headers:{Authorization:'Bearer '+ownedToken},
+     data:{id:dataExportRecordId,providerType:'MongoDBOASIS',loadChildren:false,recursive:false}});
+    const result=await stored.json();assert.equal(stored.status(),200);assert.equal(result.result.isError,false);
+    assert.equal(result.result.result.id,exported.id);assert.equal(result.result.result.createdByAvatarId,account.avatar.id);
+    assert.equal(result.result.result.metaData.CaseSensitiveKey,exported.metaData.CaseSensitiveKey);
+    assert.equal(dataReads,1,'Clipboard/download reuse the loaded record');
+    stage='Data detail action cleanup';
+    await page.locator('#data-detail-back-btn').click();
+    assert.equal(await page.evaluate(()=>['data-detail-copy-id-btn','data-detail-export-btn'].every(id=>{
+     const button=document.getElementById(id);return button.disabled&&button.onclick===null;
+    })&&document.getElementById('data-detail-action-status').hidden),true);
    });
    await checkPopup('DataSearch','#data-modal-close-btn',async()=>{
     stage='Data search initial browse';await page.locator('#dash-card-holons').click();
