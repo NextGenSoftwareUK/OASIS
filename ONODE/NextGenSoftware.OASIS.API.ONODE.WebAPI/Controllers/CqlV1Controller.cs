@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 [Route("api/data/query-cql")]
 [Authorize]
 [ServiceFilter(typeof(CqlV1ResourceFilter))]
-public sealed class CqlV1Controller : ControllerBase
+public sealed partial class CqlV1Controller : ControllerBase
 {
     private readonly ICqlV1Providers providers;
     public CqlV1Controller(ICqlV1Providers providers) => this.providers = providers;
@@ -41,8 +41,13 @@ public sealed class CqlV1Controller : ControllerBase
         if (catalogue == null)
             return StatusCode(503, new NextGenSoftware.OASIS.Common.OASISResult<object>
                 { IsError = true, ErrorCode = "CQL_SOURCE_CATALOGUE_UNAVAILABLE" });
-        return Ok(new NextGenSoftware.OASIS.Common.OASISResult<object>(catalogue.Describe(includeFederationExamples: examplesVersion == 2)));
+        var sources = catalogue.Describe(includeFederationExamples: examplesVersion == 2);
+        AddExampleTexts(ref sources);
+        return Ok(new NextGenSoftware.OASIS.Common.OASISResult<object>(sources));
     }
+
+    // Implemented by the text routes; test projects that link only this file have no SQL-like language.
+    partial void AddExampleTexts(ref System.Collections.Generic.IReadOnlyList<CqlHostedSourceDescription> sources);
 
     [HttpPost]
     [RequestSizeLimit(32768)]

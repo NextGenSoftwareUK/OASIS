@@ -1,0 +1,203 @@
+{
+  "provider": "LanceDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "passed": 52,
+  "total": 52,
+  "backend": "Official @lancedb/lancedb 0.41.0 embedded engine",
+  "source": "e865a6f05b643e83687c6e0a1fd911220fdfab72",
+  "run": 46230679032,
+  "qualifiedDerivedSource": "43549fd9bc7ba6e61d74386c8382501e3d75933f",
+  "derivedRun": 46231538878,
+  "artifacts": [
+    {
+      "id": 15297772216,
+      "bytes": 2343,
+      "sha256": "8db7126491a0f09d036ac176d22732b5dc462a23ce45f3e3694adfd721801e65"
+    },
+    {
+      "id": 15297793746,
+      "bytes": 846,
+      "sha256": "9fe098d4b1b62c331066a588ad3ee62b3a36eef2a652a9e2f7ab946b453716dc"
+    }
+  ],
+  "reports": {
+    "async-extra.json": {
+      "providerKeyRoundTrip": true,
+      "freshInstanceRead": true,
+      "workerStopped": true,
+      "nativeRecords": 0,
+      "noDummyVector": true,
+      "nativeCql": true,
+      "backend": "@lancedb/lancedb",
+      "sdk": "0.41.0"
+    },
+    "async.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "LanceDBOASIS",
+      "Mode": "native",
+      "Synchronous": false,
+      "OwnerId": "84da6838-6d2e-47a2-8efc-63a1ab4e2a09",
+      "RootId": "6f1c5df3-b574-4170-b36a-8129c03b9222",
+      "ChildId": "f8ec3241-732b-4f2f-8cc8-6f491d7d47a4",
+      "BatchIds": [
+        "c3a6afe2-5009-4bf5-ad45-eec205def6bb",
+        "929742b7-ea4e-4821-aaba-2b34fb23ce74"
+      ],
+      "ImportId": "2cacbeff-aa01-4535-9e84-ff11b6ab93d7",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-f8ec3241732b4f2f8cc86f491d7d47a4",
+        "holon-delete-6f1c5df3b5744170b36a8129c03b9222",
+        "holon-delete-2cacbeffaa0145359e84ff11b6ab93d7",
+        "holon-delete-c3a6afe250094bf5ad45eec205def6bb",
+        "holon-delete-929742b7ea4e4821aaba2b34fb23ce74",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "f8ec3241-732b-4f2f-8cc8-6f491d7d47a4": "absent",
+        "6f1c5df3-b574-4170-b36a-8129c03b9222": "absent",
+        "2cacbeff-aa01-4535-9e84-ff11b6ab93d7": "absent",
+        "c3a6afe2-5009-4bf5-ad45-eec205def6bb": "absent",
+        "929742b7-ea4e-4821-aaba-2b34fb23ce74": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    },
+    "cleanup.json": {
+      "source": "e865a6f05b643e83687c6e0a1fd911220fdfab72",
+      "fixtureAbsent": true,
+      "ownedSdkProcessesAbsent": true,
+      "ownedPackageCacheAbsent": true,
+      "ownedIgnoredBuildOutputsCleaned": true,
+      "sharedAtlasCalls": 0,
+      "nativeDataRetainedOutsideOwnedFixture": false
+    },
+    "sync-extra.json": {
+      "providerKeyRoundTrip": true,
+      "freshInstanceRead": true,
+      "workerStopped": true,
+      "nativeRecords": 0,
+      "noDummyVector": true,
+      "nativeCql": false,
+      "backend": "@lancedb/lancedb",
+      "sdk": "0.41.0"
+    },
+    "sync.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "LanceDBOASIS",
+      "Mode": "native",
+      "Synchronous": true,
+      "OwnerId": "419cfad8-dce2-4ae4-8bce-eef8c72c8380",
+      "RootId": "8278aa50-14a5-4ef4-83ad-8b25adbba7a9",
+      "ChildId": "ace8e967-9790-4a71-a7f8-7df1e88d42df",
+      "BatchIds": [
+        "aa791fd9-835f-4c21-9936-816c713ee6bb",
+        "963b4a10-ccaf-4831-861e-6986e7e9dc20"
+      ],
+      "ImportId": "e82e90fd-8edf-4e06-bae2-df06322acd3b",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-ace8e96797904a71a7f87df1e88d42df",
+        "holon-delete-8278aa5014a54ef483ad8b25adbba7a9",
+        "holon-delete-e82e90fd8edf4e06bae2df06322acd3b",
+        "holon-delete-aa791fd9835f4c219936816c713ee6bb",
+        "holon-delete-963b4a10ccaf4831861e6986e7e9dc20",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "ace8e967-9790-4a71-a7f8-7df1e88d42df": "absent",
+        "8278aa50-14a5-4ef4-83ad-8b25adbba7a9": "absent",
+        "e82e90fd-8edf-4e06-bae2-df06322acd3b": "absent",
+        "aa791fd9-835f-4c21-9936-816c713ee6bb": "absent",
+        "963b4a10-ccaf-4831-861e-6986e7e9dc20": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    }
+  },
+  "derivedReports": {
+    "cleanup.json": {
+      "source": "43549fd9bc7ba6e61d74386c8382501e3d75933f",
+      "fixtureAbsent": true,
+      "ownedSdkProcessesAbsent": true,
+      "ownedPackageCacheAbsent": true,
+      "ownedIgnoredBuildOutputsCleaned": true,
+      "sharedAtlasCalls": 0,
+      "nativeDataRetainedOutsideOwnedFixture": false
+    },
+    "derived.json": {
+      "runtimeTypePreserved": true,
+      "customFieldPreserved": true,
+      "decimalPreserved": true,
+      "freshInstanceRead": true,
+      "nativeRecords": 0,
+      "workerStopped": true,
+      "source": "43549fd9bc7ba6e61d74386c8382501e3d75933f",
+      "sdk": "@lancedb/lancedb0.41.0",
+      "acceptedBaselineNotReplayed": true
+    },
+    "protocol.json": {
+      "source": "43549fd9bc7ba6e61d74386c8382501e3d75933f",
+      "passed": 14,
+      "skipped": 0,
+      "nativeAcceptance": false,
+      "hostedCalls": 0
+    }
+  },
+  "limits": [
+    "Original enclosing workflow failed obsolete unconfigured cloud examples; both genuine native cases passed. Obsolete examples removed.",
+    "Green focused derived/ownership CI qualifies changed source; accepted 52 baseline checks were not replayed.",
+    "Managed cloud, legacy table migration, hosted durability and other interfaces remain separate."
+  ]
+}

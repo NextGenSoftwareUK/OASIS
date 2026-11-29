@@ -1,0 +1,45 @@
+{
+  "provider": "PinotOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45713760017,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45713760017",
+  "source": "772c1f45fa6b6bd8c2daf26b1555ad8a984eb6b1",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "e7ab27857e21291738c06865c72302dd96ecab02653a396c0e39fa1a1cd5483b",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PinotOASIS.IntegrationTests/PinotNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "61b9af04e91e5295f3dc84c23247ebdf3f895df1b6537e8a852aa55cf8a55f2a",
+  "suiteSourceSha256": "ee8134ee92e23ce0b3f338ef0b3f0c573669f858aed112b6f71507c1c5815cb2",
+  "jobs": [
+    {
+      "id": 139554510088,
+      "name": "storage (Pinot)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS",
+  "providerTree": "c7291e5c03f2b3b25a353dcdd2e9fa349fe0ff17",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "c7291e5c03f2b3b25a353dcdd2e9fa349fe0ff17",
+  "providerTreeUnchanged": true,
+  "logSha256": "83fa008631558010f6a723a9c87455fc8c5224ee73dca77f704cddf87f5ecdef",
+  "retainedLogFacts": [
+    "2026-11-25T22:57:37.0504988Z Test Run Successful.",
+    "2026-11-25T22:57:37.0505299Z Total tests: 2",
+    "2026-11-25T22:57:37.0505564Z      Passed: 2",
+    "2026-11-25T22:57:37.1035956Z Pinot passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0
+  },
+  "scope": "Historical real isolated product backend and actual shipping constructor; hosted/current-shared-graph/full-interface acceptance separate.",
+  "cleanup": "Original successful owned backend/container/fixture cleanup commands and required logical cleanup are retained in the workflow hash; no fabricated comprehensive physical image/cache/build cleanup assertion.",
+  "evidence": "Original successful both-mode actual native cases and26-check assertions; compact retained-CI receipt, not recovered raw report contents. No backend rerun or new baseline credit."
+}

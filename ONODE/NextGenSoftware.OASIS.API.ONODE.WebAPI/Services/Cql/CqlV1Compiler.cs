@@ -411,7 +411,7 @@ public static partial class CqlV1Compiler
     private static bool IsNegatedStringFilter(CqlV1Operator operation)
         => operation is CqlV1Operator.NotContains or CqlV1Operator.NotStartsWith or CqlV1Operator.NotEndsWith;
 
-    private static Expression Predicate(CqlV1Filter filter, ParameterExpression parameter)
+    private static Expression Predicate(CqlV1Filter filter, ParameterExpression parameter, bool projectionCondition = false)
     {
         if (filter == null || !Enum.IsDefined(filter.Operator) || !Enum.IsDefined(filter.Scalar))
             throw new ArgumentException("Defined filter operator and scalar required.");
@@ -452,7 +452,8 @@ public static partial class CqlV1Compiler
         }
         else
         {
-            if (filter.Field is not ("Id" or "Name" or "Description" or "Version" or "IsActive" or "ParentHolonId"))
+            if (filter.Field is not ("Id" or "Name" or "Description" or "Version" or "IsActive" or "ParentHolonId")
+                && !(projectionCondition && filter.Field == "IsPublic"))
                 throw new ArgumentException("Unsupported canonical query field.");
             // Reflection on an interface does not include inherited interfaces.
             // Bind the one declared contract member (e.g. IHolonBase.Name).
@@ -490,6 +491,39 @@ public static partial class CqlV1Compiler
             return Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), new[] { path.Type }, values, path);
         }
 
+        if (filter.Operator is CqlV1Operator.Like or CqlV1Operator.NotLike)
+        {
+            if (path.Type != typeof(string) || filter.Scalar != CqlV1Scalar.String || filter.Value.ValueKind != JsonValueKind.Object)
+                throw new ArgumentException("LIKE requires a string field and a pattern value object.");
+            string pattern = null;
+            string escape = null;
+            var hasEscape = false;
+            var hasComparison = false;
+            var ignoreCase = false;
+            foreach (var property in filter.Value.EnumerateObject())
+            {
+                if (property.Name == "pattern" && pattern == null && property.Value.ValueKind == JsonValueKind.String)
+                    pattern = property.Value.GetString();
+                else if (property.Name == "escape" && !hasEscape && property.Value.ValueKind == JsonValueKind.String)
+                {
+                    escape = property.Value.GetString();
+                    hasEscape = true;
+                }
+                else if (property.Name == "comparison" && !hasComparison && property.Value.ValueKind == JsonValueKind.String
+                    && property.Value.GetString() is "Ordinal" or "OrdinalIgnoreCase")
+                {
+                    hasComparison = true;
+                    ignoreCase = property.Value.GetString() == "OrdinalIgnoreCase";
+                }
+                else throw new ArgumentException("LIKE accepts a pattern, one optional escape and Ordinal or OrdinalIgnoreCase comparison.");
+            }
+            if (pattern == null) throw new ArgumentException("LIKE requires a pattern.");
+            var marker = ignoreCase ? nameof(CosmicQueryText.ILike) : nameof(CosmicQueryText.Like);
+            var match = Expression.Call(typeof(CosmicQueryText), marker, null,
+                path, Expression.Constant(pattern), Expression.Constant(escape, typeof(string)));
+            return filter.Operator == CqlV1Operator.Like ? match : RejectMissingText(filter, parameter, match);
+        }
+
         var literal = Literal(filter.Value, path.Type);
         var stringMethod = StringFilterMethod(filter.Operator);
         if (stringMethod != null)
@@ -502,15 +536,7 @@ public static partial class CqlV1Compiler
             if (!IsNegatedStringFilter(filter.Operator))
                 return match;
 
-            // SQL negation excludes null and missing text even when the provider's
-            // boolean NOT would match the absence of a positive pattern.
-            var exists = Predicate(new CqlV1Filter
-            {
-                Field = filter.Field,
-                MetadataPath = filter.MetadataPath,
-                Operator = CqlV1Operator.IsNotNull
-            }, parameter);
-            return Expression.AndAlso(exists, Expression.Not(match));
+            return RejectMissingText(filter, parameter, match);
         }
         var node = filter.Operator switch
         {
@@ -520,6 +546,17 @@ public static partial class CqlV1Compiler
             _ => throw new ArgumentException("Unsupported filter operation.")
         };
         return Expression.MakeBinary(node, path, literal);
+    }
+
+    private static Expression RejectMissingText(CqlV1Filter filter, ParameterExpression parameter, Expression match)
+    {
+        var exists = Predicate(new CqlV1Filter
+        {
+            Field = filter.Field,
+            MetadataPath = filter.MetadataPath,
+            Operator = CqlV1Operator.IsNotNull
+        }, parameter);
+        return Expression.AndAlso(exists, Expression.Not(match));
     }
 
     // Scalar comparisons and membership share the same precision/type boundary.

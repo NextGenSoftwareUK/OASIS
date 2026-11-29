@@ -1,0 +1,51 @@
+{
+  "provider": "NEAROASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43031215931,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43031215931",
+  "job": "storage",
+  "jobId": 130558443335,
+  "source": "e42e56bf09d01221143fa6605ba39d9fedb4f5c6",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.NEAROASIS",
+  "providerTree": "d460fb9ead024a4bff22437ce8a6a0933f23767a",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "eb668352dd005e4c075e6068de85c17101c862c5",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/near-native-storage.yml",
+  "workflowSha256": "d42afc4ccd08c8dc74be6eca26731d6fa16fdd59801f43e14143a0c59cd261a9",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "testCasesPassed": 3,
+    "skipped": 0,
+    "independentEmptyNativeStore": true,
+    "managedAvatarHistoryRegression": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 130558443335,
+      "name": "storage"
+    }
+  ],
+  "logSha256": "72e0016a5b7e0da41c9dcedbaf7605b8dbb812bf7c3ef36e561c5ac36d7ad1e2",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T13:45:19.3597573Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:45:19.3597777Z Total tests: 3",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:45:19.3598047Z      Passed: 3",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:45:19.4326188Z Both NEAR storage modes and the managed avatar history regression passed with an empty native contract.",
+    "storage\tUNKNOWN STEP\t2026-11-11T13:45:23.5212981Z Removed the owned NEAR sandbox and test reports."
+  ],
+  "providerTreeUnchanged": false,
+  "assertionSource": {
+    "path": "Scripts/TestHosts/near-local/run-fresh-managed-lifecycle.mjs",
+    "sha256": "462429b527235bf0a5748cec010b7e42cbc60a8056b5ffaaa8295805bd4db850"
+  },
+  "cleanup": "Original successful runner verifies logical native fixture cleanup and emits owned fixture/container removal. Reconciliation only reads existing source/logs in RAM; no current backend call, key access, SDK installation or download."
+}

@@ -7,20 +7,24 @@ param(
     [string]$DesktopProject,
     [string]$BootLoaderProject,
     [switch]$HoloConformance,
+    [switch]$HoloUnityConformance,
     [switch]$HoloRouting,
     [switch]$HoloEdgeReplication,
     [string]$CqlProject
 )
 $ErrorActionPreference = 'Stop'
-if (($BootLoaderProject -and ($DesktopProject -or $HoloConformance -or $HoloRouting -or $HoloEdgeReplication -or $CqlProject)) -or
+if (($BootLoaderProject -and ($DesktopProject -or $HoloConformance -or $HoloUnityConformance -or $HoloRouting -or $HoloEdgeReplication -or $CqlProject)) -or
     ($DesktopProject -and $CqlProject)) {
     throw 'Select one provider verification path.'
 }
-if (($HoloConformance -or $HoloRouting -or $HoloEdgeReplication) -and -not $DesktopProject) {
+if (($HoloConformance -or $HoloUnityConformance -or $HoloRouting -or $HoloEdgeReplication) -and -not $DesktopProject) {
     throw 'HoloOASIS conformance requires the integration test project.'
 }
-if ($HoloEdgeReplication -and ($HoloConformance -or $HoloRouting)) {
+if ($HoloEdgeReplication -and ($HoloConformance -or $HoloUnityConformance -or $HoloRouting)) {
     throw 'Select Edge replication on its own.'
+}
+if ($HoloUnityConformance -and ($HoloConformance -or $HoloRouting -or $HoloEdgeReplication)) {
+    throw 'Select Unity storage on its own.'
 }
 function Assert-CompleteTestReport([string]$Path, [int]$Minimum) {
     [xml]$report = Get-Content -LiteralPath $Path -Raw
@@ -235,11 +239,16 @@ try {
             $env:OASIS_NATIVE_STORAGE_FIXTURE = Join-Path $ResultsDirectory 'holo-desktop'
             New-Item -ItemType Directory -Path $env:OASIS_NATIVE_STORAGE_FIXTURE | Out-Null
         }
-        $test = if ($HoloEdgeReplication) { 'EdgeReplayKeepsTheOriginalNativeMutation' } elseif ($HoloRouting) { 'HoloNativeRoutingTests' } elseif ($HoloConformance) { 'HoloCoreStorageConformance' } else { 'DesktopAvatarAndHolonCrud' }
+        if ($HoloUnityConformance) {
+            $env:OASIS_NATIVE_STORAGE_FIXTURE = Join-Path $ResultsDirectory 'holo-unity'
+            New-Item -ItemType Directory -Path $env:OASIS_NATIVE_STORAGE_FIXTURE | Out-Null
+        }
+        $test = if ($HoloUnityConformance) { 'HoloUnityNativeStorageConformanceTests' } elseif ($HoloEdgeReplication) { 'EdgeReplayKeepsTheOriginalNativeMutation' } elseif ($HoloRouting) { 'HoloNativeRoutingTests' } elseif ($HoloConformance) { 'HoloCoreStorageConformance' } else { 'DesktopAvatarAndHolonCrud' }
         # Conformance: canonical HoloOASIS and the Desktop adapter, each in async and sync mode.
-        $minimum = if ($HoloConformance) { 4 } elseif ($HoloRouting) { 2 } else { 1 }
+        $minimum = if ($HoloUnityConformance) { 2 } elseif ($HoloConformance) { 4 } elseif ($HoloRouting) { 2 } else { 1 }
         $timeoutOptions = @()
-        if ($HoloConformance) { $timeoutOptions = @('--blame-hang-timeout', '2m', '--blame-hang-dump-type', 'none') }
+        if ($HoloConformance -or $HoloUnityConformance) { $timeoutOptions = @('--blame-hang-timeout', '2m', '--blame-hang-dump-type', 'none') }
+        if ($HoloUnityConformance) { $timeoutOptions += "/p:HoloUnityTests=true" }
         if ($HoloRouting) { $timeoutOptions += "/p:HoloRoutingTests=true" }
         if ($HoloEdgeReplication) { $timeoutOptions += "/p:HoloEdgeReplicationTests=true" }
         $env:OASIS_HOLO_EDGE_RESTART_RECEIPT = $null
@@ -269,6 +278,13 @@ try {
 }
 finally {
     . $stopConductor
+    if ($HoloUnityConformance) {
+        if (@(Get-NetTCPConnection -LocalPort 65464 -State Listen -ErrorAction SilentlyContinue).Count) {
+            throw 'Owned Unity conductor port remains active after teardown.'
+        }
+        @{ ownedProcessTreeStopped = $true; nativeAdminPortAbsent = $true; conductorVersion = '0.7.1' } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $ResultsDirectory 'unity-conductor-stop.json')
+    }
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
     Pop-Location
 }

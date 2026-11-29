@@ -1,6 +1,6 @@
 ## WEB4 late entity-set selected stages — native qualified, deployment pending
 
-The existing /api/data/query-cql/set request accepts SelectedStages only with OutputColumns. EntityStages remain before selection; SelectedStages run afterwards and use the common selected comparison, ordering, window, Distinct, Reverse and visible-column reselection compiler. Source operand Columns/Stages cannot be mixed with this identity-set mode. Requests capture nested cells, ordering and binding arrays before dispatch. Response columns follow final visible aliases.
+The existing /api/data/query-cql/set request accepts SelectedStages with late OutputColumns; the recursive selected-set feature branch also accepts them after selected-value membership (qualification pending). EntityStages remain before selection; SelectedStages run afterwards and use the common selected comparison, ordering, window, Distinct, Reverse and visible-column reselection compiler. Source operand Columns/Stages cannot be mixed with this identity-set mode. Requests capture nested cells, ordering and binding arrays before dispatch. Response columns follow final visible aliases.
 
 Actual provider capabilities are revalidated, and the existing manager attempt and settlement owner executes the native selected set packet once. The combined SDK3/real-JWT HTTP3 plus occurrence1/compiler3 controls and actual WEB4 build passed45197249669. Source-browser45198153247 passed on client7cbc. These proofs do not establish hosted populated data or real WEB6 inference. SQL/Ask lowering is source-qualified on website7cbc6d98 with38 parser and75 review/UI controls; hosted data and real model acceptance remain open.
 
@@ -471,3 +471,517 @@ representative native checks on MongoDB, SQLite and Neo4j in run45254618972,
 including the actual WEB4 build and exact owned-fixture/container cleanup.
 Image/package and hosted acceptance remain separate. This does not claim
 converted arithmetic or general NHibernate custom-type parity.
+
+
+## Canonical NHibernate XML Version mapping
+
+A Holon contract imported through CosmicModelBuilder.ImportNHibernateXml may declare its canonical native optimistic concurrency token. Example: <version name="Version" column="Version" type="Int32" unsaved-value="0" generated="never"/> within a class with optimistic-lock="version". The explicit CLR allowlist resolves the class. Nested column syntax is accepted for the same canonical required token.
+
+Version must be the inherited Holon.Version getter/setter and native storage column. Native acknowledged writes assign/increment it; a stale session cannot overwrite a newer winner. Unsaved-value may be0 or undefined, generated only never. Renamed/custom/timestamp/POCO version tokens, other optimistic-lock strategies and database-generated versions are refused explicitly. Invalid imports leave the destination builder unchanged.
+
+Native MongoDB/SQLite/Neo4j qualification46134517647 verified initial acknowledgement, increment, stale-write refusal, preserved winner and foreign-reader isolation, plus atomic admission and actual WEB4 build. Development49f8f1c7/Core551ac0d8 deployed successfully; a new hosted application walkthrough is not claimed. Full NHibernate XML parity remains open.
+
+
+## Registered XML custom scalar types
+
+ImportNHibernateXml(xml, contracts, customTypes) accepts an explicit IReadOnlyDictionary<string,CosmicValueConverter>. A property type attribute may name one of these registrations, for example type="scaled-units" with a CosmicValueConverter<int,long>. The converter ModelType must exactly match that CLR property; storage, typed query parameters, projections, hydration and session updates use its native ProviderType and declared equality/ordering semantics. The application supplies converters; XML cannot instantiate classes, load assemblies or execute callback text. Registered names are frozen during atomic import (up to128 bounded names); later dictionary edits do not change the model. Canonical Holon fields cannot be replaced by custom XML conversions. This scope is scalar property mapping, not full NHibernate IUserType/SQL type/schema/component parity.
+
+
+Registered XML scalar qualification: exact13a6e233/Core0a4074ec passed46138409566 (native6/admission2/actual WEB4/cleanup) and paired CQL46138409613 (compiler17/native15/actual WEB4/cleanup). Development13a6e233/Core0a4074ec is serving this slice (Railway deployment a426a71c-b9db-4f4d-9cad-efd80049ed79 SUCCESS). Full NHibernate XML remains incomplete; no new hosted data walkthrough is claimed.
+
+
+## Ordinary-class native scalar converters
+
+CosmicPocoModelBuilder<T>.Property(selector).HasConversion(converter) maps a business property through the existing immutable CosmicValueConverter<TModel,TProvider>. The matching XML overload is ImportNHibernateXml(xml, entityName, customTypes); scalar property type names resolve only through that explicit bounded registry. The model property domain must match exactly. XML loads no assemblies or callback code.
+
+The ordinary-class codec writes native provider-domain metadata and decodes it before materialization. Native query binding uses the same converted-value marker as Holon models: typed filters, ordering and projections operate in the declared equality/ordering-preserving provider domain. Model constraints apply after decoding; a prefix or scale does not redefine a business length/precision constraint. Built mappings retain their converters after registry edits or later builder changes. Canonical GUID identity, caller visibility and acknowledged writes retain their existing owners.
+
+Representative MongoDB/SQLite/Neo4j qualification passed46145616196 on52110089/Corefa4ea2e2, with paired CQL46145616238, actual WEB4 build and exact cleanup. Full NHibernate XML relationships, collection mappings, table/schema placement and IUserType parity remain open.
+
+
+## XML scalar bags and sets
+
+For Holon contracts, `<bag name="Tags"><element type="String"/></bag>` binds a List<string> or string[] through the native owned collection codec. `<set name="Numbers"><element type="Int32"/></set>` requires HashSet<int>. The property name is the metadata key; exact scalar element domains are checked against the declared CLR collection. Native bags retain element order, duplicates and nulls; sets retain their scalar set representation. Existing model snapshots, caller permissions and acknowledged writes own execution.
+
+This is owned-value mapping. Explicit tables, relationship keys, collection modifiers, composite element mappings, scalar element converters and ordinary-class XML collections remain separate unsupported scope; they are rejected instead of silently reinterpreted. No additional child table or replicated child holons are invented. Representative3-store qualification passed46145616196 on52110089/Corefa4ea2e2, plus paired CQL46145616238 and exact cleanup. This does not complete M04.
+
+
+Ordinary-class XML scalar bags/sets use the same List<T>/T[]/HashSet<T> declaration/owned codec as Holon collections. Exact element domains and atomic unsupported-configuration refusal are retained; this is persisted native collection data, not an invented child table. Native qualification pending; collection-element query operators and complete XML relationship/table mapping are separate scope.
+
+
+## XML component bags
+
+The XML importer admits complete scalar component shapes in owned List<T> or one-dimensional array bags. Both Holon models and ordinary-class models use the same owned native collection codec. XML never loads a CLR type: the composite-element class must match the reflected element type name or full name. Every public component property must be declared exactly once.
+
+```xml
+<bag name="Lines">
+  <composite-element class="InvoiceLine">
+    <property name="Label" type="String" />
+    <property name="Quantity" type="Int32" />
+  </composite-element>
+</bag>
+```
+
+This maps a List<InvoiceLine> or InvoiceLine[] property whose plain public component class exposes Label and Quantity. Values are embedded native owned values, preserving bag order and duplicates; they are not new child entities or separate imported Holons. Ordinary-class declarations also need their existing explicit id/composite-id mapping.
+
+This slice requires a complete scalar shape and native property names. Composite sets, partial component shapes, arbitrary column aliases, relationships and unsupported modifiers return COSMIC_XML_MAPPING_INVALID atomically. Failed imports leave the previous builder state intact. Full NHibernate XML parity remains open. Exact native qualification status and receipts are in Docs/WIP/COSMIC ORM; source availability alone is not acceptance.
+
+## Native XML secondary fragments and parent references
+
+Standalone required owned `<join table="profile"><key column="Id"/><property name="Bio" type="String"/></join>` mappings use the existing atomic entity-splitting owner. The table name identifies the native logical fragment; this is the document/graph equivalent and does not create an arbitrary physical SQL table. Root and fragment save/delete together and authorized reads hydrate both. Source697f03da/Core94ae passed native MongoDB/SQLite/Neo4j qualification; see M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json. Optional/inverse fragments, renamed columns and joined inheritance are explicitly unsupported.
+
+Canonical many-to-one parent mappings passed native MongoDB/SQLite/Neo4j qualification on9ca4c1a1/Cored96a9eeb (46195521848/46195521794/46195521791;58entries/WEB4/cleanup): `<many-to-one name="ParentHolon" class="Record" column="ParentHolonId" cascade="none"/>`, where the explicit contract allowlist maps Record to Holon. This declares the existing optional-navigation, nonunique canonical parent relation; use the existing LoadParentAsync/LoadChildrenAsync methods for authorized navigation. It introduces no implicit parent cascade, custom reference codec or browser engine. Arbitrary typed navigation properties, one-to-one constraints and additional association modifiers remain open and are rejected explicitly. Clearing both parent fields follows the existing canonical save policy and restores the creator-avatar parent; this does not promise an empty persisted foreign key. Full M04 is not complete.
+
+## Native table-per-type fragments
+
+Declare a concrete Holon hierarchy and call `UseTablePerType()` after its discriminator values. Base fields stay on the root; each derived segment has a required child Holon holding only its declared scalar fields. Assign the root Guid before saving. The existing atomic owned-write unit saves, updates and deletes root/segments together. Classic `SplitInto` identities remain unchanged.
+
+```csharp
+var builder = new CosmicModelBuilder();
+builder.Entity<WorkItem>().Property(row => row.Caption).HasMetadataKey("caption");
+builder.Entity<PriorityWorkItem>().Property(row => row.Priority).HasMetadataKey("priority");
+builder.Entity<WorkItem>().HasDiscriminator("work_kind")
+    .HasValue<WorkItem>("work")
+    .HasValue<PriorityWorkItem>("priority").UseTablePerType();
+var model = builder.Build(); // Check IsError before using Result.
+```
+
+`WorkItem` and `PriorityWorkItem` are public concrete Holon classes with public parameterless constructors. With this immutable model bound to a session, typed derived filters, ordering, projections and paging read segment values natively through the shipping MongoDB, SQLite and Neo4j providers. Base reads resolve and hydrate the stored concrete type. Missing, duplicate, wrongly parented or currently unreadable required type segments cause a real error before business filtering/windows, including empty pages and counts. Complete source work/payload and native snapshot ownership are bounded.
+
+This is a storage inheritance feature; it does not implement virtual datasource pointers. The initial profile explicitly refuses application/tenant filters, graph/indexed/relationship composition, extended sharing/catalogue policies, converted/generated/owned segment slots and other unenrolled combinations. Ordinary-class inheritance is not newly advertised. Representative3store acceptance:46206617559, Coredd87babb.
+
+### NHibernate joined-subclass subset
+
+Strict allowlisted `joined-subclass` XML lowers to the same native storage and query path. Each derived type declares `table="SafeSegmentName"`, exactly one `<key column="Id"/>` and its scalar properties/column aliases. Table names are logical fragment Name aliases, not physical SQL tables. Root/schema/catalog placement, optional/inverse ownership, undeclared types, omitted/duplicate keys and unsupported grammar return mapping errors. Invalid import preserves the original builder. Full NHibernate XML compatibility remains separately open.
+
+## Explicit fixed typed references
+
+This optional fixed-target profile extends the canonical parent mapping above. It uses a real typed CLR navigation and stores only its Guid foreign key. It does not embed the target's data, create a target stub, cascade saves/deletes, create a native foreign-key constraint, or guarantee target existence when the FK is staged. Loading the target is a separate native read with the current actor's permissions and the target's mandatory discriminator.
+
+The following types, XML and calls match the representative `XmlFixedReferences` fixture. Both contracts must be public concrete Holon types with public parameterless constructors. An unloaded navigation must default to null and be excluded from both serializers; it is not a second serialized copy of the target.
+
+```csharp
+public sealed class FixedReferenceTarget : Holon
+{
+    public string Badge { get; set; } = "";
+}
+
+public class FixedReferenceOwner : Holon
+{
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public FixedReferenceTarget? Target { get; set; }
+}
+```
+
+```xml
+<hibernate-mapping xmlns="urn:nhibernate-mapping-2.2">
+  <class name="Target" discriminator-value="target">
+    <discriminator column="association.kind" type="String" />
+    <property name="Badge" type="String" column="association.badge" />
+  </class>
+  <class name="Owner" discriminator-value="owner">
+    <discriminator column="association.kind" type="String" />
+    <many-to-one name="Target" class="Target"
+                 column="association.targetId" cascade="none" />
+  </class>
+</hibernate-mapping>
+```
+
+Import the XML using an explicit type allowlist. XML never loads a CLR type by name. Check every `OASISResult.IsError` before accessing its `Result`; the shortened examples below assume successful admission. `manager` and `adapter` are the existing activated shipping HolonManager/native provider, and `access` is bound by the trusted host to the authenticated actor.
+
+```csharp
+var builder = new CosmicModelBuilder();
+var imported = builder.ImportNHibernateXml(xml,
+    new Dictionary<string, Type>
+    {
+        ["Target"] = typeof(FixedReferenceTarget),
+        ["Owner"] = typeof(FixedReferenceOwner)
+    });
+var model = builder.Build(); // Check imported.IsError and model.IsError.
+
+using var writer = CosmicSession.Create(
+    manager, adapter, access, model.Result).Result;
+
+var target = new FixedReferenceTarget
+{
+    Id = Guid.NewGuid(), Badge = "actual-one",
+    IsActive = true, IsPublic = false
+};
+var owner = new FixedReferenceOwner
+{
+    Id = Guid.NewGuid(), Name = "public-reference-owner",
+    IsActive = true, IsPublic = true
+};
+
+writer.Add(target);
+writer.Add(owner);
+var linked = writer.SetReference(owner, row => row.Target, target);
+var saved = await writer.SaveChangesAsync(
+    new CosmicWriteOptions(Guid.NewGuid()));
+// Require !saved.IsError && saved.IsSaved before reporting a committed write.
+```
+
+Assign the target identity before linking; the setter refuses an empty target Id. Adding a target is explicit: `SetReference` never creates or saves it. Save permission on the owner is enforced by the existing authoritative write owner; public visibility or read access does not grant write permission.
+
+Read the owner and explicitly load the target:
+
+```csharp
+using var reader = CosmicSession.Create(
+    manager, adapter, access, model.Result).Result;
+
+var found = await reader.Linq<FixedReferenceOwner>().Result
+    .Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
+var loaded = found.Result; // Check found.IsError first.
+
+var reference = await reader.LoadReferenceAsync(loaded, row => row.Target);
+// On success with IsLoaded=true:
+// reference.Result is the real native target and loaded.Target is that instance.
+
+reader.SetReference(loaded, row => row.Target, secondTarget); // Rebind.
+var rebound = await reader.SaveChangesAsync(
+    new CosmicWriteOptions(Guid.NewGuid()));
+
+reader.SetReference<FixedReferenceOwner, FixedReferenceTarget>(
+    loaded, row => row.Target, null!); // Clear navigation and remove the FK.
+var cleared = await reader.SaveChangesAsync(
+    new CosmicWriteOptions(Guid.NewGuid()));
+```
+
+`secondTarget` must have the declared target type and a nonempty identity. A denied or missing target load returns null/`IsLoaded=false` without deleting the stored FK. Repeated loads still perform native authorization before using session identity resolution; a previously loaded object does not grant a new read. A session with a held native transaction uses that same native owner.
+
+Use `SetReference` for mutations. Direct changes inconsistent with the FK, including directly clearing a loaded navigation, are refused before writes. Successful `ReloadAsync` invalidates an old ignored navigation after refreshing its FK; use `LoadReferenceAsync` to load the current target. Detach, Clear and Dispose release the session's navigation baseline state.
+
+This profile is optional, nonunique, fixed-declared-target and explicit-load only. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
+
+## Bounded logical scalar model migrations
+
+These migrations change an explicitly selected set of Holons' logical metadata layout. They do not create/drop provider tables or columns, discover and migrate a whole store, or run automatically during activation. One real native transaction owns the bounded read, authorized preparation, staging and acknowledged commit on MongoDB, SQLite or Neo4j.
+
+The representative `LogicalMigrations` fixture maps two CLR contracts to successive versions of one logical model:
+
+```csharp
+public sealed class MigrationBefore : Holon
+{
+    public int Score { get; set; }
+    public string Caption { get; set; } = "";
+    public string Legacy { get; set; } = "";
+    public decimal RetiredAmount { get; set; }
+}
+public sealed class MigrationAfter : Holon
+{
+    public long Score { get; set; }
+    public string Caption { get; set; } = "";
+    public string Added { get; set; } = "";
+    public decimal AddedAmount { get; set; }
+}
+
+var beforeBuilder = new CosmicModelBuilder();
+var beforeEntity = beforeBuilder.Entity<MigrationBefore>();
+beforeEntity.Property(row => row.Score).HasMetadataKey("migration.left");
+beforeEntity.Property(row => row.Caption).IsRequired()
+    .HasMaxLength(40).HasMetadataKey("migration.right");
+beforeEntity.Property(row => row.Legacy).IsRequired()
+    .HasMetadataKey("migration.retire");
+beforeEntity.Property(row => row.RetiredAmount)
+    .HasMetadataKey("migration.retiredAmount");
+var beforeModel = beforeBuilder.Build();
+
+var afterBuilder = new CosmicModelBuilder();
+var afterEntity = afterBuilder.Entity<MigrationAfter>();
+afterEntity.Property(row => row.Score).HasMetadataKey("migration.right");
+afterEntity.Property(row => row.Caption).IsRequired()
+    .HasMaxLength(40).HasMetadataKey("migration.left");
+afterEntity.Property(row => row.Added).IsRequired()
+    .HasMetadataKey("migration.added");
+afterEntity.Property(row => row.AddedAmount)
+    .HasMetadataKey("migration.addedAmount");
+var afterModel = afterBuilder.Build();
+```
+
+Capture immutable snapshots and create the ordered Up/inverse Down plan. Check both model and snapshot results before constructing the plan:
+
+```csharp
+var before = beforeModel.Result.CaptureMigrationSnapshot<MigrationBefore>(
+    "native-migration", "v1");
+var after = afterModel.Result.CaptureMigrationSnapshot<MigrationAfter>(
+    "native-migration", "v2");
+
+var plan = new CosmicModelMigrationPlan(before.Result, after.Result,
+    new Dictionary<string, object>
+    {
+        ["Added"] = "explicit-default",
+        ["AddedAmount"] = 98765432109876543210.87654321m
+    });
+// plan.Up and plan.Down expose the frozen ordered steps.
+```
+
+Fields are matched by their semantic CLR property names across the two snapshots. The example swaps aliases, changes Score from Int32 to Int64, retires Legacy/RetiredAmount and adds required Added/AddedAmount fields. Decimal defaults and restored before-images use the captured typed scalar decoder so 28-significant-digit values do not pass through Double. Source slots are captured before alias changes, so the swap does not overwrite data. Scalar conversions use the existing strict codec and canonical value equality; lossy conversions are refused. Source and target constraints both apply.
+
+Supply at most 32 explicit record IDs with their original provider-specific native revision tokens. The following `rows` are already loaded or acknowledged `MigrationBefore` records selected by the trusted application. Verify each revision has a value before using it; do not substitute logical `VersionId` or untrusted posted tokens.
+
+```csharp
+var expected = rows.ToDictionary(row => row.Id,
+    row => CosmicConcurrency.GetProviderRevisionId(
+        row, adapter.QueryProviderType)!.Value);
+
+var up = await CosmicModelMigrations.ExecuteAsync(
+    manager, adapter, access, plan, CosmicModelMigrationDirection.Up,
+    expected, Guid.NewGuid(), allowUnversionedSource: true);
+// Require !up.IsError && up.IsSaved before reporting success.
+
+var down = await CosmicModelMigrations.ExecuteAsync(
+    manager, adapter, access, plan, CosmicModelMigrationDirection.Down,
+    up.Result.Revisions, Guid.NewGuid());
+// Check down.IsError and down.IsSaved as well.
+```
+
+`allowUnversionedSource:true` is an explicit first-Up admission for records without this logical model's version marker. It does not bypass revision, source shape or permission checks. Later Up/Down operations require the correct stored logical source version. If records change after Up, use their actual current native revisions; an earlier receipt cannot bypass a stale-write conflict. A returned legacy Guid.Empty revision is a real native token, not an instruction to perform an unchecked write.
+
+The current execution profile admits active records created by the captured actor with one `OwnerOrPublic(actor)` policy, then applies the existing owned-write permission checks. A read grant or public visibility alone does not authorize migration. IDs, canonical Holon fields, unrelated metadata and caller source objects are preserved. Native revisions advance only through the acknowledged write path.
+
+Required fields and nonnullable value fields added by a plan need explicit validated defaults. Optional strings/nullable scalar fields can default to null. Retired values retain canonical per-record before-images, including missing versus explicit-null state, for Down. Down refuses to discard an added value changed since its migration default. Restoring retired data clears its archive; a legitimate Up→Down→Up sequence is supported. Application code must not rewrite the reserved `cosmic.model.migration.` metadata.
+
+This initial snapshot profile requires one direct Holon subclass with every declared public property explicitly mapped as a supported scalar. Domains are string, bool, Int32, Int64, double, decimal, Guid and DateTime, with nullable value variants. POCO, hierarchy, fixed/polymorphic associations, views, split/owned/shadow fields, converters/comparers/generated values, application filters and encrypted migration profiles are refused. Physical DDL, automatic backfills and universal EF/NHibernate migration compatibility remain open.
+
+Retain each logical operation Id. An error with `IsSaved=true` means the native commit is acknowledged even if local publication failed; reconcile rather than replaying the mutation. An uncertain result likewise requires reconciliation. Representative native/WEB4 acceptance belongs to the exact source/CI receipts in Docs/WIP/COSMIC ORM; source presence or these examples alone does not establish deployment acceptance.
+
+
+## Explicit canonical and mapped metadata indexes
+
+User-model indexes are opt-in schema operations. `Build()`, provider activation and ordinary session saves/queries do not create them. The initial profiles are ascending, **nonunique and collection-wide**. An index is not a per-actor grant, per-contract table or database constraint.
+
+The mapped profile accepts flat ASCII aliases matching `[A-Za-z_][A-Za-z0-9_]*` (at most128characters) and native `string`, `long`/`long?` and `bool`/`bool?` fields. Map the property before declaring its index. Dot/dollar/Unicode aliases remain available to ordinary model mappings and queries; this index profile refuses them rather than interpreting a literal key as a nested native path. Complex/converted/fragment domains and other scalar types are not enrolled.
+
+This is the compound String/Int64 shape exercised by `MetadataIndexModel()` and `NativeMappedMetadataIndexesPreserveTypedRowsAndLegacyEncoding` in `CqlV1Web4NativeTests.MetadataModelIndexes.cs`:
+
+```csharp
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.Common;
+
+public sealed class MetadataIndexHolon : Holon
+{
+    public string Label { get; set; } = "";
+    public long Rank { get; set; }
+}
+
+public static class MetadataIndexMapping
+{
+    public static OASISResult<CosmicModel> BuildModel()
+    {
+        var builder = new CosmicModelBuilder();
+        var entity = builder.Entity<MetadataIndexHolon>();
+        entity.Property(row => row.Label).HasMetadataKey("metadata_label");
+        entity.Property(row => row.Rank).HasMetadataKey("metadata_rank");
+        entity.HasIndex("mapped_scalar_index", row => row.Label, row => row.Rank);
+        return builder.Build();
+    }
+
+    public static Task<OASISResult<CosmicNativeIndexReceipt>> OperateAsync(
+        CosmicModel model,
+        ICosmicNativeIndexSchemaProvider activatedProvider,
+        ICosmicNativeIndexOperatorAdmission trustedHostAdmission,
+        CosmicNativeIndexOperation operation,
+        CancellationToken cancellationToken = default)
+    {
+        var declaration = model.Indexes.Single(
+            index => index.Name == "mapped_scalar_index");
+        var schema = new CosmicNativeIndexOperator(
+            model, activatedProvider, trustedHostAdmission);
+        return schema.ExecuteAsync(declaration, operation, cancellationToken);
+    }
+}
+```
+
+Check the `BuildModel()` result before using its immutable `Result`. A later builder alias change does not change an earlier model's index bindings. `Bindings` retains the resolved storage alias, declared CLR type and admitted native kind; `Fields` on a model declaration retains the selected CLR property names.
+
+The host supplies a real `ICosmicNativeIndexOperatorAdmission` owner. It must authorize **each** `Create`, `Inspect` or `Drop` operation independently of ordinary entity read/write permissions. Do not replace this dependency with a request-controlled boolean or treat a public row as a schema grant. No REST/MCP or session schema route is introduced by this library slice.
+
+`ExecuteAsync` returns `OASISResult<CosmicNativeIndexReceipt>`. Inspect `IsError` before reading the receipt. `Exists`, `NativeState` and `SchemaChanged` describe the actual native catalog; they are not entity-save acknowledgements. Native failures are returned without automatic retry. If an acknowledgement is ambiguous, explicitly inspect the exact catalog object before another schema operation.
+
+The provider definitions reuse existing stored operands:
+
+- MongoDB indexes `MetaData.<alias>` with native document/type partial filters. Existing ArrayOfArrays metadata remains readable through the unchanged native query compiler and is not rewritten by index management. The native fixture checks canonical and legacy rows and preserves the legacy metadata bytes.
+- SQLite indexes built-in `json_extract(MetaDataJson, ...)` expressions with explicit domain filters. Ownership verification checks the ordered expressions, partial filter and collation through the native catalog and canonical stored SQL.
+- Neo4j indexes the existing `HAS_CQL_PROJECTION` kind/value properties. It uses the persisted projection-key identity; no second projection is created. Different CLR kinds sharing the same alias share the same physical unfiltered range index, while MongoDB/SQLite type filters produce distinct physical definitions.
+
+Index names are derived from the physical specification, and removal verifies that complete specification. Because scope is collection-wide, two model declarations can refer to the same physical index; dropping it is a host-wide schema decision. No entity values, native revisions or ordinary actor visibility are changed merely by these schema operations.
+
+Neo4j may report `POPULATING`; observed population failure is an error. Catalog presence does not prove an index is `ONLINE`, selected by the query planner or faster. This slice does not add automatic DDL, new projections, backfill, uniqueness, per-contract scopes or universal constraint management. Full M25 remains open. The canonical regression and mapped metadata cases run alongside the changed reference/migration families in the focused17case `model-batch` gate; examples do not replace exact-source native, portable, image or deployment acceptance.
+
+
+### Exact qualification of these model slices - 29 November 2026 UTC
+
+Fixed typed references and canonical/mapped nonunique indexes passed the17case native model-batch46228213165 on159ad90a/Core6151355f. The only later shipping delta is the M26 precise-scalar plan/fixture correction: corrected logical migrations passed4cases in46230009891 on282d21be/Coref282f4fc, followed by3portable outputs in46230013418. Non-M26 shipping source identity was checked directly; prior native evidence is retained. These named slices have native/WEB4 and portable evidence; image282d46230417580, package and hosted acceptance remain pending. Full M04/M25/M26 remain open. See the compact receipts in Docs/WIP/COSMIC ORM.
+
+
+## Explicit inverse typed collections
+
+Named native profile verified on MongoDB, SQLite and Neo4j in [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108); exact cleanup passed. Hosted acceptance remains separate. This profile maps a real ignored List<TChild> navigation to one already-declared fixed child reference FK. Editing the list does not save, reparent or delete children; use SetReference on each child and save it explicitly.
+
+Both contracts are public concrete Holons with parameterless constructors. The list starts null or empty, without fabricated children. The parent list and child reference must be excluded from both Newtonsoft.Json and System.Text.Json storage.
+
+~~~csharp
+public sealed class InverseCollectionParent : Holon
+{
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<InverseCollectionChild> Members { get; set; } = new();
+}
+public sealed class InverseCollectionChild : Holon
+{
+    public string Label { get; set; } = "";
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public InverseCollectionParent? Owner { get; set; }
+}
+
+var builder = new CosmicModelBuilder();
+builder.Entity<InverseCollectionParent>().HasDiscriminator("inverse.kind")
+    .HasValue<InverseCollectionParent>("parent");
+builder.Entity<InverseCollectionChild>().HasDiscriminator("inverse.kind")
+    .HasValue<InverseCollectionChild>("child");
+builder.Entity<InverseCollectionChild>().Property(row => row.Label)
+    .HasMetadataKey("inverse.label");
+builder.Entity<InverseCollectionChild>().HasReference(
+    row => row.Owner, "inverse.ownerId");
+builder.Entity<InverseCollectionParent>().HasInverseCollection(
+    row => row.Members, child => child.Owner);
+var model = builder.Build(); // Check IsError before Result.
+~~~
+
+The equivalent XML parent bag is inverse and noncascading. The allowed Child class must declare its typed many-to-one Owner on the same FK column, and both contracts must declare their native discriminators:
+
+~~~xml
+<bag name="Members" inverse="true" cascade="none">
+  <key column="inverse.ownerId" />
+  <one-to-many class="Child" />
+</bag>
+~~~
+
+Use the existing explicit XML class allowlist. No table/cascade/lazy behavior is inferred from unsupported attributes. The initial profile requires an unfragmented owner/child and one unambiguous fixed child FK.
+
+~~~csharp
+using var reader = CosmicSession.Create(
+    manager, adapter, access, model.Result).Result;
+var source = await reader.Linq<InverseCollectionParent>().Result
+    .Where(row => row.Id == ownerId).ToCosmicSingleAsync();
+var members = await reader.LoadCollectionAsync(
+    source.Result, row => row.Members, maximumMembers: 100);
+// Check source.IsError and members.IsError before Result.
+~~~
+
+The trusted host supplies the activated native adapter, manager and authenticated access policy. Every load reauthorizes the stored owner and queries children under their own current actor/model restrictions and mandatory discriminator. Public parent access does not grant private-child access. Cached objects never grant a new load; session identity resolution follows native admission. LoadReferenceAsync explicitly resolves a child's Owner navigation.
+
+Bounds are1 through9,999. The native Guid FK query fetches maximumMembers+1 and refuses overflow with COSMIC_SESSION_COLLECTION_LIMIT before replacing/publishing the list. A successful empty list is complete only in this named-provider/actor/model scope; it is not a provider-wide replica or replication lineage certificate. Source/list changes during loading are refused.
+
+Reload invalidates ignored collection data; reload the collection for current membership. Rebinding or clearing the child through SetReference changes subsequent native results. No child embedding, target stub, client-side predicate/join, existence guarantee, native FK constraint, implicit save/delete cascade or automatic lazy loading is introduced. Full M04 remains open; qualification receipts remain in Docs/WIP/COSMIC ORM.
+
+### Explicit native stored-domain uniqueness
+
+`HasUniqueIndex` requires an explicit coverage policy. This policy does **not** establish full logical CQL uniqueness. In particular, MongoDB legacy ArrayOfArrays metadata remains readable but is excluded from metadata unique indexes. Missing or null stored scalar key members do not participate; query defaults are never imputed as index keys. Neo4j constrains existing physical projection tuples, including metadata kind/value properties. The schema is collection-wide rather than per model, contract or tenant.
+
+```csharp
+builder.Entity<IndexedHolon>()
+    .HasUniqueIndex("label_rank", CosmicNativeUniqueIndexPolicy.NativeStoredDomainIgnoreMissingAndNull,
+        row => row.Label, row => row.Rank);
+```
+
+`Label` and `Rank` must already have admitted scalar metadata mappings; the flat ASCII alias and String/Int64/Boolean rules still apply. `FullLogicalQueryValues` is explicitly unsupported and rejected before SDK access. Index declarations freeze into the model and never create schema on entity reads or saves. A trusted host must separately authorize `CosmicNativeIndexOperator` create, inspect and drop operations. MongoDB and SQLite use actual unique indexes; Neo4j 5.26 uses relationship uniqueness constraints and validates the exact owned backing index. Existing duplicates produce native creation errors. Ordinary authorized writes encounter actual native conflicts; failed held batches require explicit rollback. There is no duplicate-read precheck, retry, automatic backfill or projection rewrite. The stored-domain profile passed its real native creation/conflict/rollback and permission journey on all three stores in [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108). Full M25 and universal logical uniqueness remain open.
+
+## Bounded migration bundles and deployment history
+
+Named native profile verified in [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108), including actual generated C# compilation and invocation on MongoDB, SQLite and Neo4j. This source profile packages an admitted scalar migration plan as a bounded deterministic manifest and generated C# module; it does not generate arbitrary provider DDL or load CLR types from a manifest. A trusted host supplies the already-frozen snapshot registry and authenticated actor/provider.
+
+~~~csharp
+var captured = plan.CaptureBundle("reviewed-v1", "reviewed-v2");
+// Check captured.IsError before Result.
+var bundle = captured.Result;
+var manifest = bundle.ToJson();
+var source = bundle.GenerateCSharpSource();
+var profiles = new Dictionary<string, CosmicModelMigrationSnapshot>
+{
+    ["reviewed-v1"] = before.Result,
+    ["reviewed-v2"] = after.Result
+};
+
+var applied = await CosmicMigrationBundles.ExecuteAsync(
+    manager, adapter, access, manifest, profiles,
+    CosmicModelMigrationDirection.Up, expectedRevisions, operationId,
+    allowUnversionedSource: true);
+// Check applied.IsError/IsSaved. applied.Result.Revisions contains source rows only;
+// applied.Result.HistoryRecordId names the private history row committed in the same batch.
+
+var history = await CosmicMigrationBundles.GetHistoryAsync(
+    manager, adapter, access, manifest,
+    CosmicModelMigrationDirection.Up, operationId);
+~~~
+
+The generated module uses its full bundle fingerprint in the class name and calls the same bounded runtime API; review/compile it explicitly. Neither model construction nor manifest parsing executes generated code. Resolve requires the host's exact enrolled snapshot fingerprints/profile IDs, retaining strict scalar defaults and data/revision/permission checks. Limits are32 explicit source IDs/revisions plus one conditional history row,65,536-byte manifests and at most128 default values of4,096 bytes each.
+
+Data and private history share one existing native conditional transaction/preparation/publication owner. History creation is not a post-commit second write. GetHistoryRecordId(authority,actor,operation,direction) only calculates the deterministic reconciliation/cleanup identity; it grants no read/write access and creates nothing. Public ordinary CosmicModelMigrations.ExecuteAsync keeps HistoryRecordId=null and writes source rows only.
+
+History is ordinary actor-owned Holon data: private to that actor, writable under ordinary permissions, neither tamper-proof nor a privileged global audit. A committed history record does not prove the source has remained unchanged since. Missing/stale/foreign operations cannot be repaired by replaying a committed or uncertain mutation; retain the logical operation ID and reconcile.
+
+This does not complete universal scripts/bundles, physical DDL, whole-store deployment orchestration, distributed migrations or full M27. The accepted native journey compiled and invoked generated C# on all three stores and verified Up/Down history, stale/permission refusal and owned cleanup. Hosted rollout remains separate.
+
+## General typed scalar CASE and COALESCE
+
+Named native AST profile verified in [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108), with the corrected text-cell guard requalified on all three stores in [46237192613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46237192613). LINQ selectors can capture nested conditional/coalesce trees with direct scalar path or literal branches and bounded scalar predicates across multiple paths. The immutable intent is rendered by enrolled native providers; the browser SQL/Ask engines are unchanged. A selected malformed scalar or malformed required condition refuses, while an unchosen branch is not evaluated. Every input path and conditional predicate is admitted against actual provider capabilities. Pure captured scalar constants preserve exact UTC ticks and numeric domains. Existing scalar special cases retain their established grammar and semantics. Generic fragment conditions, custom converters, relationships and specialized predicate families remain explicit capability refusals. This named native profile does not complete Q55: general grouped/indexed/mixed transport, converted/fragment condition and remaining expression families stay explicitly scoped. See the compact WIP receipt for native, portable, image and package evidence; hosted acceptance remains separate.
+
+
+### Qualified model batch checkpoint — 29 November 2026 UTC
+
+Named inverse collections, stored-domain unique indexes, generated migration bundles and ordinary logical migrations passed the19-case batch [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108) on ed52eed8/Core7be9563b (4managed/15native,35entries inspected). The COSMIC native runtime delta is the selected text-cell guard on SQLite/Neo and its Neo graph-helper compile visibility correction; the focused three-provider journey [46237192613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46237192613) passed on cfb44255/Core7be9563b, with the other16 cases retained by exact source identity. Failed541/run46236141481 is not accepted. Portable compile [46234958391](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234958391) is retained for unchanged Core/Holo inputs. Full graph image source `81e6aae9ba699783ba1119887068adf629ca388e` (including separately qualified provider peer integrations where present) passed exact image [46240293486](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46240293486) and matching immutable package [46241104636](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46241104636); digest `sha256:d704f86d6d8b05801329620af8d2df78408c3e8546ad1f94497c73b72591bf87`. Native/WEB4 build, owned cleanup and packaged runtime source/hash evidence are accepted. This does not establish loaded Development/hosted acceptance. Main153/168 and extensions4/13 remain unchanged; full M04/M25/M26/M27/Q55 remain open.
+
+### M21 private concrete-type source — 29 November 2026 UTC
+M21 implementation is in progress: immutable concrete partition manifests, trusted same-owner write capture, abstract-source intent preservation and atomic concrete-leaf materialization are authored with private native MongoDB/SQLite primitives. Provider registration/capability enrollment is OFF; shipping owner coverage is not complete. Native qualification 0/3; owner families qualified 0/6. This source-only increment requires actual WEB4 and portable Core compile checks; a compile is not native feature acceptance. Full M21 remains OPEN, main153/168 unchanged. Existing authoritative parent routing and replica collection-completeness rules are unchanged; local partition integrity does not prove replica completeness. No data migration, database calls or deployment is authorized by this source snapshot. No public TPC usage example is published until real shipping provider lifecycle paths are enrolled and qualified.
+
+## Resumable logical migration jobs
+
+Named native3/3 profile verified in [46242733759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46242733759); actual WEB4 build and owned cleanup passed. This is a bounded, explicit host-enrolled scalar model migration, not arbitrary physical DDL, an automatic all-provider scan or a permanent whole-model completion guarantee.
+
+The host first freezes the ordinary before/after scalar snapshots and `CosmicModelMigrationPlan`, supplies its authenticated access policy and already-activated shipping native adapter, and explicitly provisions the configured native storage identity. Job reads never initialize or repair identity metadata. The following calls are the same APIs compiled and executed by the three-store fixture; `ResumableMigrationRow` is its concrete scalar Holon contract and `beforeModel` is the captured Up source model.
+
+```csharp
+var query = CosmicQuery<ResumableMigrationRow>
+    .Create(CosmicQueryScope.Named(authority).Result)
+    .WithReadAccess(access).Result.WithModel(beforeModel).Result
+    .Where(row => row.Name == scopeName);
+// Check query.IsError before using Result.
+var profile = new CosmicModelMigrationJobProfile<ResumableMigrationRow>(
+    "reviewed-resumable", plan, CosmicModelMigrationDirection.Up,
+    query.Result, allowUnversionedSource: true);
+
+var started = await CosmicModelMigrationJobs.StartAsync(
+    manager, adapter, profile, jobId, startOperationId);
+// Check started.IsError/IsSaved; preserve jobId and each logical operation ID.
+var persisted = await CosmicModelMigrationJobs.GetAsync(
+    manager, adapter, profile, jobId);
+// Check persisted.IsError/IsLoaded before Result.
+var batch = await CosmicModelMigrationJobs.ExecuteNextBatchAsync(
+    manager, adapter, profile, jobId, persisted.Result.Revision, batchOperationId);
+// Check batch.IsError/IsSaved. Result.Revisions contains source rows only.
+var history = await CosmicModelMigrationJobs.GetBatchHistoryAsync(
+    manager, adapter, profile, jobId, batchOperationId);
+```
+
+Each step selects at most32 native source rows under the original frozen stable membership profile and atomically commits those rows, the conditional job revision and one private history row through the existing held native owner. A reconstructed identical profile can resume the persisted job. Source scope membership must not depend on aliases the migration changes; it is explicitly named, actor-bound and unwindowed. No default `CreatedBy==actor` filter is inserted: real application-admin grants remain eligible, while one selected unauthorized row refuses the entire batch rather than being skipped. Readable/public data does not grant migration writes.
+
+The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled through persisted job/history/receipt evidence; do not retry the mutation blindly. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
+
+For Down, create a distinct job/profile using the after model and `CosmicModelMigrationDirection.Down`. Its source must carry the plan's To stamp. Set `allowUnversionedTarget: true` only when the original Up profile explicitly admitted an unversioned baseline; Down restores that original absence rather than inventing a replacement version stamp. Up's `allowUnversionedSource` is a separate explicit policy.
+
+An empty native selection commits `DrainedAtSnapshot`. Concurrent eligible inserts or edits can make more work appear afterwards; source membership/writer quiescence is the host's responsibility. Job status is an observation, not a global completion certificate. There is no implicit source enumeration outside the admitted scope, physical DDL, raw SQL bypass, provider fallback, automatic replay or shared-cluster test traffic. Full M26 remains open.
+
+### Owner-scoped native uniqueness
+
+Use `HasOwnerUniqueIndex` with `NativeStoredDomainIgnoreMissingAndNull` to include the canonical stored `CreatedByAvatarId` as the leading compound key. Two authorized owners can store the same business value. The native backend rejects a duplicate value for the same stored owner. A trusted schema operator must create or remove the index. This uses the existing stored scalar domain and applies across entity contracts sharing the same stored owner key. Collection-wide unique indexes still use `HasUniqueIndex`.
+
+### NHibernate XML concrete inheritance
+
+Use nested `union-subclass` declarations for a physical concrete Holon hierarchy. Supply an explicit CLR allowlist, direct parent-child inheritance, a canonical assigned Guid root ID and a unique table alias for each concrete type. Abstract branches own no route and require concrete descendants. The native catalogue generates protected physical names from the imported model. Business fields inherit their declared storage aliases into each concrete payload. Register the mapped manifest through the trusted native storage owner before running writes or base queries.

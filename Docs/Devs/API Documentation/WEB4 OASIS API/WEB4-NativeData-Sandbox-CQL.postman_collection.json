@@ -736,8 +736,292 @@
               }
             }
           }
+        },
+        {
+          "name": "Backend SQL Sum over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH amounts AS ((SELECT Version AS Amount FROM {{provider}} LIMIT 2) UNION ALL (SELECT Version AS Amount FROM {{provider}} LIMIT 2)) SELECT SUM(Amount) AS Total FROM amounts\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Backend SQL Average over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH amounts AS ((SELECT Version AS Amount FROM {{provider}} LIMIT 2) UNION ALL (SELECT Version AS Amount FROM {{provider}} LIMIT 2)) SELECT AVG(Amount) AS Total FROM amounts\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Backend SQL MIN over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH labels AS ((SELECT Name AS Label FROM {{provider}} LIMIT 2) UNION ALL (SELECT Name AS Label FROM {{provider}} LIMIT 2)) SELECT MIN(Label) AS Winner FROM labels\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Backend SQL MAX over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH labels AS ((SELECT Name AS Label FROM {{provider}} LIMIT 2) UNION ALL (SELECT Name AS Label FROM {{provider}} LIMIT 2)) SELECT MAX(Label) AS Winner FROM labels\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Backend SQL COUNT(Label) over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH labels AS ((SELECT Name AS Label FROM {{provider}} LIMIT 2) UNION ALL (SELECT Name AS Label FROM {{provider}} LIMIT 2)) SELECT COUNT(Label) AS Total FROM labels\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Backend SQL COUNT(DISTINCT Label) over bounded selected sets (qualification pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Read-only; MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS. Preserves both source windows and selected tuple semantics. Uses the backend engine; requires the matching qualified release.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"WITH labels AS ((SELECT Name AS Label FROM {{provider}} LIMIT 2) UNION ALL (SELECT Name AS Label FROM {{provider}} LIMIT 2)) SELECT COUNT(DISTINCT Label) AS Total FROM labels\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
+    },
+    {
+      "name": "Entity-stage selected set input (qualification pending)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bearerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{web4BaseUrl}}/api/data/query-cql/set",
+        "description": "EntityStages apply after the input source window, before Columns and Stages. Both inputs use the same provider and actor. This is JSON transport; SQL lowering for this input family is separate.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"provider\": \"{{provider}}\",\n  \"kind\": \"Concat\",\n  \"left\": {\n    \"orderBy\": \"Name\",\n    \"take\": 2,\n    \"entityStages\": [\n      {\n        \"operation\": \"Where\",\n        \"where\": {\n          \"kind\": \"Filter\",\n          \"filter\": {\n            \"field\": \"Name\",\n            \"operator\": \"Equal\",\n            \"value\": \"a\"\n          }\n        }\n      }\n    ],\n    \"columns\": [\n      {\n        \"field\": \"Name\",\n        \"alias\": \"Label\"\n      }\n    ]\n  },\n  \"right\": {\n    \"orderBy\": \"Name\",\n    \"take\": 2,\n    \"columns\": [\n      {\n        \"field\": \"Name\",\n        \"alias\": \"Label\"\n      }\n    ]\n  },\n  \"maximumLeftRows\": 8,\n  \"maximumRightRows\": 8,\n  \"maximumResults\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Backend SQL entity-stage set operand (qualification pending)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bearerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"(SELECT Name AS Label FROM (SELECT * FROM {{provider}} ORDER BY Id LIMIT 2) AS sample WHERE Version > 1) UNION ALL (SELECT Name AS Label FROM {{provider}} LIMIT 2)\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Backend SQL identity-set late selection operand (qualification pending)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bearerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"(SELECT Name AS Label FROM ((SELECT * FROM MongoDBOASIS LIMIT 2) UNION ALL (SELECT * FROM MongoDBOASIS LIMIT 2)) AS members WHERE Version > 0) UNION ALL (SELECT Name AS Label FROM MongoDBOASIS LIMIT 2)\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+        "description": "One ready native provider; identity membership and entity predicates precede late selection, then outer tuple set equality. Isolated native qualification pending; no full parity claim."
+      }
     }
   ]
 }

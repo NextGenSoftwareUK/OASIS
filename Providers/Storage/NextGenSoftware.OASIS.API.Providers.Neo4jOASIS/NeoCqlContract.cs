@@ -29,15 +29,15 @@ internal static class NeoCqlContract
                 metadata.Add(new(declared,ordered,supportsMembership:true));
         foreach(var type in new[]{typeof(Guid),typeof(Guid?)}) metadata.Add(new(type,equality,supportsMembership:true));
         foreach(var type in new[]{typeof(DateTime),typeof(DateTime?)}) metadata.Add(new(type,ordered,supportsMembership:true));
-        return new(CosmicQueryFeatures.StringTransform | CosmicQueryFeatures.FullText | CosmicQueryFeatures.UserFunction | CosmicQueryFeatures.MetadataArrayContains | CosmicQueryFeatures.StringLength | CosmicQueryFeatures.AncestorExists | CosmicQueryFeatures.And | CosmicQueryFeatures.Or | CosmicQueryFeatures.Not | CosmicQueryFeatures.Metadata |
+        return new CosmicQueryCapabilities(CosmicQueryFeatures.StringTransform | CosmicQueryFeatures.FullText | CosmicQueryFeatures.UserFunction | CosmicQueryFeatures.MetadataArrayContains | CosmicQueryFeatures.StringLength | CosmicQueryFeatures.AncestorExists | CosmicQueryFeatures.And | CosmicQueryFeatures.Or | CosmicQueryFeatures.Not | CosmicQueryFeatures.Metadata |
             CosmicQueryFeatures.NullLiteral | CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.MetadataExists |
-            CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith |
+            CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.OrdinalLike | CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith |
             CosmicQueryFeatures.StringEndsWith | CosmicQueryFeatures.Membership | CosmicQueryFeatures.FieldComparison |
             CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Paging | CosmicQueryFeatures.TailPaging | CosmicQueryFeatures.GraphExpansion|CosmicQueryFeatures.GraphReadAccess|CosmicQueryFeatures.ChildExists|CosmicQueryFeatures.ChildAggregate|CosmicQueryFeatures.DescendantExists | CosmicQueryFeatures.SourceRelationshipComposition | CosmicQueryFeatures.PostWindowElementPredicate,
             fields.Select(field=>new CosmicQueryFieldCapability(field.Name,field.ValueType,field.Comparisons.ToArray(),
                 field.StringOperations.ToArray(),supportsOrdering:true)).ToArray(),
             metadata.Select(type=>new CosmicQueryMetadataCapability(type.ValueType,type.Comparisons.ToArray(),
                 type.StringOperations.ToArray(),type.SupportsMembership,type.SupportsMixedNumericComparison,supportsOrdering:true)).ToArray(),
-            new CosmicQueryTraversalCapability(32,10000));
+            new CosmicQueryTraversalCapability(32,10000)).WithTypeFragments().WithConcreteTypePartitions().WithOrdinalIgnoreCaseLike();
     }
 }

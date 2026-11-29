@@ -1,214 +1,166 @@
-# HyperDrive and provider completion: current status
+# HyperDrive/provider current status
 
-Last updated: 2026-11-24. This file stays short: replace sections, do not prepend log entries (append them to the archive). The old 700 KB running log, which also covered OPORTAL and billing, is now
-`Archive/CURRENT_STATUS_LOG_TO_2026-11-23.md`. The per-provider detail is in `PROVIDER_MATRIX.md` and
-`CONFORMANCE_RESULTS.json`.
+## 2026-11-29 - Farcaster and Loom no longer advertised as storage
 
-Scope of this workstream: HyperDrive failover, replication and load balancing, plus provider storage completion.
-OPORTAL, the ONODE popup and billing UI are now owned by a different session. CQL/WEB4 sandbox work happens on
-`work/cosmic-cql-ton-public` in `C:\Source\OASIS2`.
+Both were already classified as non-record-stores. Their `ProviderCategory` is now `Social` (Network stays a capability),
+so they are no longer offered as storage. Both providers build; 3/3 identity unit tests pass for each, now asserting the
+exact category. No native storage credit; the baseline is unchanged. No DNA, deployment or hosted calls.
 
-## Progress (local HyperDrive programme, updated 2026-11-25 03:00 UTC)
+## 2026-11-29 - Places development composition qualified
 
-- Done: 91 storage providers pass the native core-storage-v2 suite on their real backend (today: Cardano, Starknet,
-  Marqo, Druid, Pinot, Fhenix); the EVM suite now runs in CI (`evm-native-storage.yml`, 15 providers 30/30).
-- Fake storage removed (explicit errors instead of false success): Connext, ChainLink, Aztec, Miden; BlockStack's Gaia
-  client now reports failures. Ten read-only chain adapters reclassified as non-storage.
-- Dev replication: the IPFS replication-source fault is fixed (durable catalogue root pointer); the Neo4j to SQLite hold
-  at sequence 14 awaits David (ACTIONS-FOR-DAVID I1).
-- Since then: Elrond/MultiversX, Basechain and Eclipse pass in CI; OpenZeppelin Defender, Wormhole, Stargate and Synapse are
-  non-storage. In progress: the Development batch
-  merge with the Railway dev `OASIS_DNA_JSON` key `IPFSOASIS.CatalogueRootPointerPath=/data/IPFS/catalogue-root`.
-- Next 3: Ceramic signed commits (DID), BlockStack Gaia auth tokens, Aztec/Miden real storage designs.
-- Blockers: ACTIONS-FOR-DAVID I1 and the hosted-account providers.
+Places is qualified on the COSMIC M21 Development composition be8206fa2a. The parent retains fc3fe43345 and pairs Core 4f2fcd877e and WEB6 a942e945a8 with the deployment manifest. Exact WEB4 image build 46275795357 and isolated runtime 46276930844 passed. Signed-in GraphQL and gRPC, anonymous rejection and REST readback succeeded with real Overpass and owned Mongo. Archive 15315969450 verified in RAM (3925 bytes, SHA256 1821e066d132dc9bcd948756faed900334a4f8c2bb19673af02822261e5b3aab). All five cleanup flags passed. The focused tariff matrix passed 3/3 in 46275674385. Prior isolated WEB6 MCP 46275212349 passed all four settled operations. GraphQL POST catalogue metering, public catalogue, Unity/device, and hosted rollout verification remain open. OPORTAL remains 26/26 selected journeys across 45 inventoried surfaces. Native provider matrix remains 133/163.
 
-## Progress (cloud-hyperdrive-A, updated 2026-11-26 02:30 UTC)
 
-Done in CI (native core-storage suite 26/26, sync + async, against real backends):
-- TelosOASIS and SEEDSOASIS: storage through the EOSIO (Antelope) implementation; `antelope-family-native-storage.yml`, run 45518765561.
-- DaprOASIS (run 45519314086) and GUNOASIS (run 45520161955).
-- MatrixOASIS (Synapse room state), OrbitDBOASIS (@orbitdb/core 4 service), ArweaveOASIS (arlocal; owner-pinned, revisioned,
-  encrypted), ScuttlebuttOASIS (ssb-db2 feed service), AppwriteOASIS (self-hosted 1.7.4), PineconeOASIS (Pinecone Local),
-  TablelandOASIS (local validator + Hardhat), CelestiaOASIS (local devnet), CeramicOASIS (ceramic-one 0.58.0) and BlueSkyOASIS
-  (self-hosted PDS + local PLC): all in `popular-providers-native-storage.yml` run 45535697095 (`work/cloud-hd-scuttlebutt`).
-  OrbitDB and Scuttlebutt also pass a service-restart durability check in CI.
-- FilecoinOASIS: FEVM records through the shared Web3Core EVM base on a local Lotus devnet (chain 31415926); Web3Core gained
-  an opt-in `EstimateContractGas` (FEVM gas units). popular-providers run 45700279460; EVM regression suite run 45700279496.
-- UrbitOASIS: purpose-built %oasis-kv Gall agent on an offline fake ship, poke-ack acknowledged writes, ship-restart
-  durability check; popular-providers run 45704685480.
-- RadixOASIS: OasisKeyValueStore Scrypto blueprint on a single-validator Babylon localnet, writes acknowledged on
-  CommittedSuccess, node-restart check; popular-providers run 45709199011.
-- OnionOASIS: Tor SOCKS5 transport over the repository storage-service contract, tested on a loopback-only private
-  Tor network; popular-providers run 45711682481.
-- SignProtocolOASIS: records as attestations on the real Sign Protocol SP contract (local Hardhat), revocation as delete,
-  other attesters ignored; popular-providers run 45713760017.
-- HoloOASIS.Desktop: shared suite on the same Holochain 0.7.1 conductor as canonical HoloOASIS; holo-desktop-provider-build.yml
-  storage run 45723092086 (workflow baseline and hApp provenance pins fixed).
+## 2026-11-29: Exact SQLite temporal metadata
 
-EclipseOASIS: done by the hyperdrive-triad session (f2717b1b); the duplicate `work/cloud-hd-eclipse` branch is not merged.
+The SQLite metadata codec rollout exposed decimal narrowing in a conditional write receipt, caught by native Q30. SQLite now uses Core's exact metadata reader for standalone payloads and keeps the restricted type binder. [Native temporal retest](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260399647) passed 3/3 across MongoDB, SQLite and Neo4j. [SQLite restart regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260474274) passed 1/1, including exact decimal, exact integer and nested metadata. Both used owned fixtures; no shared Atlas access or DNA changes.
 
-Classified non-storage: LoomOASIS (PLAN_LOOM_CLASSIFICATION_2026-11-25.md) and FarcasterOASIS (no keyed, durable app-data message type; see FARCASTER_STORAGE_CLASSIFICATION_2026-11-25.md).
+## 2026-11-29: Search CI contract synchronization
 
-Known gap: providers that delegate storage (Eclipse to Solana, Telos to EOSIO) stamp saved records with the inner
-provider's ProviderUniqueStorageKey type; routing by the outer type does not find them. Fix is to make the stamped type
-configurable in SolanaOASIS/EOSIOOASIS.
+The exact ordinary tariff matrix now lists Search. [Focused CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46259816612) passed 3/3 with zero skips for complete, duplicate and unknown rows. Both WEB6 MCP catalogues reproduce the 511-tool generator output, and the root WEB6 tool reference matches the new Search entry. Both packaged catalogues match the server copies, and the npm dry run includes all required release files. No tarball was created or published; the temporary fixture and cache were removed. No prices or deployment DNA changed.
 
-Summary (cloud-hyperdrive-A, 2026-11-26): every self-hostable storage provider this session took on now passes the
-native core-storage suite in CI (20 above). Nothing self-hostable is left unclaimed; the remaining providers need David:
+## 2026-11-29: Nearby place polygon preservation
 
-- Accounts needed (ACTIONS-FOR-DAVID): Nile, Cloudflare D1, Netlify Blobs, MotherDuck, Cloudinary, Deno Deploy, Fly.io,
-  Neo4j Aura, LanceDB Cloud, Telegram, Discord, Pinata, Oracle Object Storage (plus the earlier hosted entries: Zilliz,
-  Xata, Tigris, BigQuery, Snowflake, Redshift, Databricks, Algolia, Fastly).
-- Decisions needed: retire Fauna, Vercel KV and Polybase (services discontinued); what PLAN is, or retire PLANOASIS;
-  approve the pinned community ceramic-one CI image.
-- Classified non-storage: FarcasterOASIS, LoomOASIS.
-- Known gap: delegating providers (Eclipse to Solana, Telos to EOSIO) stamp records with the inner provider type.
+WEB4 preserves outer and inner rings when projecting nearby place results. The focused offline geometry check passed 1/1 with zero skips. [Scope and evidence](PLACE_VISITS_WEB4_2026-11-29.md). Live catalogue and cross-app attribution remain open.
 
-## Branches
+## 2026-11-29: SQLite canonical holon metadata
 
-This work is on `work/hyperdrive-triad`, which was cut from `origin/Development` (d1936908). The old GPT task branch
-`work/hyperdrive-provider-completion` (277560b0, pushed) has a stale Core gitlink, a88a9926. Its provider source no longer
-compiles against that Core (`AvatarLoginReadBudget` and `RefreshToken.AuthorityProvider` are missing). Its verified batch
-was already merged into Development as 94fc39ff. Do not resume work on that branch.
+Native [CI 46258304181](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46258304181) passed 1/1 with zero skips on the current Core pin. A fresh SQLite provider instance read the exact 64-bit scalar and typed nested metadata after restart. Railway commit statuses reported success for all seven Development services at `9862e2ce0d668ef230ab76a8cef01524c0cf82c1`. This verifies the deployment statuses. Hosted data behavior and place attribution still require separate evidence.
 
-## HyperDrive: global failover, replication and load balancing
+## 2026-11-29 — Data detail clipboard and JSON download accepted
 
-**Passed on 2026-11-23: a real end-to-end run across three independent backends.** The backends were MongoDB 8.2, run as
-an owned single-node replica set on 127.0.0.1:27031; SQLite; and SQL Server 2025 LocalDB. The run went through the
-shipping provider classes and `OASISHyperDrive` V2 routing with no mocks. The test is
-`OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/MongoSqliteSqlServerTriadHyperDriveTests.cs`.
-It passed three times in a row, taking about 1 minute each run.
+CI46253647827/job141317293517 passes1/1 new DataExport journey using actual OPORTALdev225fed9ef8f3a724572d613790009b4788f0fd7d, shipping API source5a6aa7c5a93c3c7fa5ef28696a7271f81f5809ec/digestsha256:0b01d066be4b55aa5436ea130b73f009691ba0e62ccd51b686b23049688934fa and verifier6f2e1f18f64c6f94feac69ee737fcec2b9177dee. A real owned API record is browsed once; actual browser clipboard matches its ID, actual downloaded JSON exactly matches the loaded API record including Unicode and metadata key case, independent point read confirms creator/record, and Back/normal close clears handlers/buttons/status. No extra record fetch by copy/export. Accepted CRUD/search journeys were not replayed; no image rebuild.
 
-| Check | Result |
+Selected representative cohort25/25 across45source surfaces; provider baseline133/163 and registry133/133 unchanged. Whole OPORTAL, hosted/paid/AI/device and global HyperDrive gates remain open. This is loaded-record download, not a recursive backup. Archive15307196767/4279bytes/SHA256c7fbac0da3aac779685d583ad0adc529f9b59c38f2bb9ed8f45903265b64bbd0 independently verified in RAM. Exact package source/tag/digest/5assemblies verified, API health/auth/browser true, exit0; ordinary cql-api profile does not claim teaching/CQL/hosted acceptance. All owned containers/network/ephemeral DB volumes/process/DNA cleanup true; browser/cache/TLS removal steps pass. No local runtime/build/environment/database/download/result/helper. Five inactive worktrees remain removed; two active protected checkouts, latest30.63GiBfree. Shared Atlas/protected535/543 untouched; owner actions added:none.
+
+## 2026-11-29 — Data search accepted on isolated shipping API
+
+Data search CI46252470358/job141313612082 passes1/1 new journey against shipping image source5a6aa7c5a93c3c7fa5ef28696a7271f81f5809ec, digestsha256:0b01d066be4b55aa5436ea130b73f009691ba0e62ccd51b686b23049688934fa and OPORTALc13efb7240134ad13b06915e13426b2419124177. Real isolated Mongo verifies metadata match, hidden-filter reset, owner isolation, visible counts1/2, incomplete input without a request and actual provider-error propagation without fabricated test data;3search requests. Normal close passes. Selected representative cohort24/24 across45source surfaces; this is not whole-site100%, hosted acceptance, CQL certification or global HyperDrive acceptance. Provider baseline133/163 unchanged.
+
+Actual typed JSON/MCP controls46248588524 pass3/3 with Core.NET10/netstandard2.1 and shipping MCP compilation. Actual physical Search tariff declaration regression46251532378 passes1/1; no pricing or deployed DNA change. The first native invocation selected the wrong image profile; the next uncovered the missing tariff whitelist declaration and stopped at Startup. Both are retained as failures, not counted as accepted. Final qualification uses the existing ordinary cql-api profile; package source/tag/digest and5assemblies verified. No resource-limit workaround, fake provider, hidden error or accepted-suite replay.
+
+Archive15305619492 is4354bytes/SHA256d44a586424080da9f9c49caae26dcedfff1b63aed50c8ee4ef9c707e0e51c5f8; tariff archive15306710366 is290bytes/SHA25689e2091fa4c2773b846db9d2296cc219c0e6172bb7bcee2a2e183e5a07b588c8. Both independently hash-verified entirely in RAM. All owned containers/network/ephemeral DB volumes/process/DNA cleanup true; browser/cache/TLS removed. No local build/runtime/env/database/archive/output. Shared Atlas/protected535/543 untouched; owner actions added:none. Complex group parity in gRPC/GraphQL and hosted/MCP backend acceptance remain open. Prepared Data detail Copy ID/download source is separate and native acceptance remains pending.
+
+Previous dated entries below retain their original pending state.
+
+29 November: authenticated Data search correction in progress on work/gpt-oportal-data-search: current-avatar binding, actual error propagation and async/shallow query acquisition across REST/gRPC/GraphQL. Typed query3/3and Core.NET10/portable/MCP compile46248588524accepted. Native46250743458stopped atStartup: actual physicalSearchtariff missing from Core whitelist, all5cleanup. Core3a0225bdcorrects declaration without price/DNA change; one configuration regression and new exact image/native acceptance pending; no credit or shared Atlas calls. Portal metadata UI fixc13efb7is independently source-verified.
+
+29 November: OPORTALdevc13efb7fixes hidden metadata search filters and aligns exact-value help. Three changed UI request conditions pass; two small temporary source/check files were removed immediately and absence verified. No native search/hosted credit;23/23selected journeys unchanged.
+
+29 November: VercelKV owned HTTP client leak is corrected; CI46245994866passes2/2ownership controls,0skipped and owned cleanup. Source5c6570c4, verified scoped source; hosted/current-running acceptance remains separate; no hosted calls/native credit or accepted suite replay. Baseline133/163.
+
+## 2026-11-29 — D1 soft-delete compatibility verified;133/163 unchanged
+
+Original D1 default soft deletion is restored through the shared lifecycle owner. Native46243576954/sourcefd5103fb passes2sync/async modes: default Guid/key retained tombstones, preserved owner/name, fresh-instance read, deleted child exclusion and explicit permanent purge. SDK native count0/all owned cleanup true. Native baseline133/163 and earlier52source-bound proof are retained without52/legacy-case replay. Hosted/migration/current-runtime/other-interface/global gates remain open; no local output. [Compatibility ledger](D1_SOFT_DELETE_COMPATIBILITY_2026-11-29.md).
+
+## 2026-11-29 — D1 native accepted; baseline133/163
+
+Actual public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd passes26sync+26async plus2fresh-provider key modes in final coupled CI46241178097/source214e9e94. SDK independent native record count0/public disposal and all owned server/cache/store/build cleanup true. The unchanged legacy-refusal/preservation case is retained from46240324621 without replay. Registry133/133;30storage/specialized rows remain within238tracked projects/non-storage75. Hosted API/authentication/global durability, populated legacy migration, other interfaces/current runtime remain separate.
+
+Shared canonical record/graph/index/version policy replaces duplicated child/serialization/false-empty logic. D1 legacy tables with data are preserved by activation refusal; no hidden empty catalogue or automatic migration. Test-host fixes use the pinned explicit API root and owned request/public disposal before Miniflare's synchronous exit hook. Unsupported sqlite_version diagnostic removed; no alternate query workaround or vendor patch. [Exact source/evidence/resource ledger](CLOUDFLARE_D1_NATIVE_2026-11-29.md).
+
+Development advanced12peer commits to5013a54e/Core7be9563b. All12D1 paths are disjoint; preserve the peer CQL model/scalar/index batch, paired manifest and SDK packaging executable/lock fixes. Core changes affect CQL projection/model code; the sole HolonManager metadata change excludes inverse collections from scalar projection, not this provider's storage/serializer path. Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. accepted peer/other-provider backend suites are not replayed. No source DNA/deployed settings, shared Atlas calls, local runtime/build/download/env/results or new owner action.
+
+## 2026-11-29 — Netlify runtime native accepted; baseline132/163
+
+Actual public FromRuntime on unmodified official @netlify/blobs11.1.12 BlobsServer passes26sync+26async plus2provider-key modes in CI46238679086/source6eb2976e. Independent native data/metadata files0; server stopped and owned runtime/caches/build outputs removed. Native registry132/132;31storage/specialized rows remain within238tracked projects/non-storage75. This qualifies the explicit uncached runtime transport, not the original API constructor, managed global consistency/durability/IAM, current deployment, other interfaces or global HyperDrive behavior.
+
+The API-prefix defect remains recorded in the original failed46213236778 receipt. Official runtime selection is explicit and requires a platform-provided uncached origin/token; there is no error-driven alternate path, client-side list filtering or patched vendor package. Direct runtime requests avoid the API signing hop, and final disposal closes owned clients. No source DNA setting/deployed config/credential was changed. [Exact evidence and design](NETLIFY_RUNTIME_TRANSPORT_2026-11-29.md). Accepted other suites were not replayed. Integrated Developmentfbab623d; running deployment acceptance remains separate.
+
+## 2026-11-29 — map/alias SDK inventory corrected; native131/163 unchanged
+
+Current source already implements Google Routes/Places/Geocoding, HERE Routing/Search and configurable MapLibre OSRM/Nominatim clients. Neo4jOASIS2 uses its canonical driver; Lance's pinned official SDK bridge is recognized. Niantic/WRLD report explicit unavailable errors; Holo Desktop stays obsolete. Removed stale October46/47-success-stub/missing-client claims without new native or hosted credit. Source SDK unknown1, current hash-bound missing-adapter negatives0; historical source reviews remain historical.
+
+Exact tracked-byte hashes repaired for10native receipts whose previous hashes match only CRLF expansion; no receipt outcomes changed. Offline inventory46237802263 passed13unaffected checks; corrected source-hash/file-set guard passes46238086974 without replaying those13. Generated source projection preserves prior read-only capability/compatibility roles in structured metadata. Only8scoped matrix rows changed; existing native engine/date limits retained. [Evidence and decisions](MAP_SOURCE_INVENTORY_RECONCILIATION_2026-11-29.md).
+
+OPORTAL docs now131/163 on dev5e499203/mainbe0f391b;23/23selected journeys and45/45source surfaces remain partial acceptance. No local build/download/env/results or shared Atlas operation;5/5inactive worktrees removed, last34.56GiBfree. Native/global/hosted/other-interface gates remain open.
+
+## 2026-11-29 — Nile native accepted; baseline131/163
+
+Actual public constructor on official Nile image83735c90 passes26sync+26async plus2Nile-key modes in CI46234560520/sourceb16869c2. Independent tenant-relation/product identity and all three raw native tables0 verified; owned container/volumes/image-if-new/cache/fixture/build outputs removed. Ordinary suite1218ms sync/2214ms async includes normal storage/key work, not hosted latency. Native registry131/131;32storage/specialized rows remain within238tracked projects/non-storage75. This verified source batch follows the30minute cadence; deployed/running revision is tracked separately, with no hosted/global/full-interface certification.
+
+Two real protocol causes are fixed at one connection boundary: unsupported catalogue discovery and pooled-session reset(SQLState0A000). Nile uses builtin type loading and clean fresh sessions; Serializable transactions remain unchanged. All12PostgreSQL acquisitions use one protected factory whose default behavior is unchanged for other providers. No error-driven alternate transport, skipped reset on reused sessions, weaker isolation, DNA/deployed setting/shared Atlas/535/543/worker change or new owner action. Earlier failed and successful diagnostic receipts are retained; accepted other backends were not replayed. [Native receipt](NativeEvidence/nileoasis-native-2026-11-29.json), [diagnostic decisions](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
+Disk cleanup remains5/5removed old worktrees after integration/preservation, latest34.87GiBfree with only2active checkouts; no local runtime/SDK/env/build/database/results created. OPORTAL23/23selected journeys/45source surfaces stays scoped; its dev/main docs and current demo/progress rollups are synchronized. Managed AI/paid/device/public-catalogue/global HyperDrive gates remain open.
+
+## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
+
+Official SDK0.41.0 passes26sync+26async plus2persisted provider-key/fresh-instance modes on actual Lance datasets in CI46230679032. That enclosing job failed obsolete unconfigured cloud examples; both real SDK native cases passed and those examples are removed. Green CI46231538878 adds one real custom-record round trip/type/exact-decimal/empty-table/worker check and14affected ownership controls. Accepted52baseline checks were not replayed. All owned fixture/process/cache/build cleanup true; both small artifacts verified in memory without local files. Registry130/130;33storage/specialized rows still lack native baseline;238tracked projects/non-storage75unchanged. Managed cloud/legacy-table migration/other-interface/current merged-graph/global HyperDrive gates remain separate.
+
+Shared HolonGraphWritePlan no longer drops compatible derived Holon runtime markers/custom fields during save snapshots. Interface-only canonical projection and all capture/publication guards remain. No DNA/shared Atlas/535/543/worker configuration changed. The verified batch preserves peer Development e3b1d13f/Coref282f4fc and its paired manifest;17peer Core changes are in model/migration/index/session files, not the canonical serializer or graph/publication contracts used by this cohort. Current merged-graph deployment is not claimed from frozen receipts. [Native receipt](NativeEvidence/lancedboasis-native-2026-11-29.json), [derived repair](LANCEDB_DERIVED_RECORD_REPAIR_2026-11-29.md).
+
+Netlify remains unaccepted: the official development API loses list-prefix parameters when reconstructing its internal URL. Frozen failure46213236778 is documented without unchanged replay, vendor patch or client-side filtering. The existing hosted action is separate. [Upstream blocker](NETLIFY_NATIVE_SERVER_BLOCKER_2026-11-29.md).
+
+## 2026-11-29 — cleanup complete: 5/5 reviewed old worktrees removed
+
+Development ad8b20fe integrates the verified tracker work and reconciled Miden/WEB4 histories while preserving peer COSMIC Core685be921 and paired pins. Removed docs-hosting, dead, Miden, tracker and WEB4memory checkouts only after source integration/reconciliation; each path and Git registration is absent.894protected files/29,245,391bytes are preserved and verified outside the checkouts. Latest drive free34.97GiB; concurrent cleanup is not credited.8,954ignored compiler files(~2.79GiB) were also removed. All owned temporary helpers are deleted; no local runtime/environment/download/build created. The main COSMIC/CQL checkout and designated HyperDrive task checkout remain protected; the latter has150uncommitted status rows(124already reflected in Development,19different files and7private gitlinks needing separate review). [Final cleanup evidence](WORKTREE_CLEANUP_COMPLETE_2026-11-29.json).
+
+Five changed read-only adapters(Ritual/Bittensor/Blockscout/ENS/Decentraland) pass CI46224020862:5/5provider cases, each5/5capability-v1checks. Earlier accepted seven-chain/native suites were not replayed. Shipping STAR API/provider graph passes CI46224773016and combined-Core CI46225987760(087f8b73),0errors, manifest checks and owned cache/output cleanup. Frozen receipts identify exact sources; this is not a hosted/full-interface acceptance claim. Native129/163and registry129/129remain unchanged; OPORTAL23/23selected journeys and45/45source surfaces remain scoped, not100%complete. Shared Atlas/535/543and DNA settings untouched. No new David actions.
+
+## 2026-11-29 — remaining34rows audited without backend replays
+
+All34family rows lacking native credit are enumerated in [the eligibility audit](REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json). They include non-record-stores, obsolete/covered/runtime components,2controlled-only targets, the real Nile protocol blocker and unverified product-native/account/record-contract paths. Existing Claude Farcaster/Loom classifications are linked; generic family labels are preserved, so129/163is unchanged rather than inflated. Managed-service owner actions no longer claim Deno/Fauna/Nile lack local engines; PLAN endpoint context corrected from current source. No new owner action/backend call. Global broader-provider/hosted WEB4 gates remain open; accepted routing proofs preserved.
+
+## 2026-11-29 — subscription tariff contract repair in qualification
+
+Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI46212056512passes3/3failed cases,0skip, including exact-operation/complete/duplicate/unknown assertions; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
+
+## 2026-11-29 — Holo Unity accepted; native baseline129/163
+
+Actual portable Unity constructor CI46209140460on68ea2f573235371c2d870a20e094f08cd4460389/Core2d0765b35425210626e05b822b8fc87de568231bpasses26async+26sync plus2provider-key round trips on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity, not another admitted HyperDrive provider. Artifact15289031582(3415B,SHA256d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb) proves conductor/process teardown, admin port absent and owned native fixture/cache/ignored-output cleanup. No old canonical/Desktop/backend replay or local runtime. Android/player/device/multi-device/other-interface/hosted gates remain separate.
+
+Five Core files now compile for both .NET10andnetstandard2.1: four internal set parameter types are portable, three null guards equivalent, and split-fragment batches keep the same bounded ordered Guid arrays and all access/identity/payload checks. Actual Holo native acceptance is not full current-graph CQL certification. First two failed build receipts and cleanup are retained in the Holo Unity report.
+
+## 2026-11-29 — original missing native receipts70/70 recovered
+
+All70previously documented native successes missing from the registry are now hash-bound to original successful jobs, actual constructors, canonical26-per-mode assertions, source/workflow/log hashes and explicit original cleanup limits. This last group adds16retained receipts; combined pending batch adds19including Eclipse/Telos/SEEDS. No accepted backend rerun or new provider credit. With the newly accepted Unity compatibility row, registry129/129 matches native baseline129/163;34storage/specialized rows still lack native baseline. Tracked projects238(non-storage75) unchanged. Native project rows are historical scoped proofs, not129hosted/all-interface/unique-provider/current-graph certifications. OPORTAL23/23selected journeys and45/45source inventory remain separate from full-site acceptance. No new David action/shared Atlas/535/543/DNA/worker changes.
+
+Updated29November2026UTC. Native project-row baselines are scoped historical receipts, not full hosted/current-graph or all-interface certifications.
+
+| Scope | Done/total |
 |---|---|
-| Auto-replication: a save routed to each of the 3 primaries | Record read back directly from all 3 backends |
-| Round-robin load balancing: 9 reads | Exactly 3 reads served by each provider (checked from route metadata) |
-| Auto-failover: each provider taken down in turn (dead TCP port or missing DB file) | Reads and writes that asked for the down provider were served by a healthy one. The route metadata shows the requested provider and the provider that actually served it |
-| Outbox convergence: SQLite commits with SQL Server and MongoDB enrolled while MongoDB is down | SQL Server converged at once. The MongoDB delivery was kept (`COSMIC_OUTBOX_TARGET_NOT_APPLIED`), retried with backoff, then completed once MongoDB was back. All 3 backends ended on the same VersionId |
-| Cleanup | Run-owned Mongo database, SQL database and SQLite directory dropped in `finally` |
+| Tracked provider projects |238/238|
+| Native storage/specialized project rows |129/163|
+| Hash-bound native registry |129/129|
+| Original missing native receipt recovery |70/70|
+| OPORTAL selected new representative journeys |23/23|
+| OPORTAL source surfaces inventoried |45/45|
 
-Finding: MongoDB receives replicas inside multi-document transactions, so it **must be a replica set**. A standalone
-mongod fails with "Mongo holon import preparation/session failed". The outbox correctly kept that delivery for retry. Hosted
-deployments (Atlas) are replica sets already. A local or self-hosted standalone Mongo cannot be a HyperDrive replica target.
+## 2026-11-28 — Zilliz native storage accepted: 128/163
 
-Earlier evidence: selected pair evidence covering Mongo+SQLite (login failover, committed replicas, outbox) and
-SQL Server+SQLite (routing, outbox, round-robin, failover), in `MongoSqlite*Tests` and `SqlServerSqliteHyperDriveTests`.
+CI46203812436 on 06d09a8db363ab5fefb51f0087e5c992b7dc5e97 passed26async+26sync, plus2actual Zilliz provider-key round trips with no inner Milvus key. Independent native reads: oasis_avatars0, oasis_avatar_details0, oasis_holons0. Artifact15286738494 (2729bytes, SHA256 bb6ac6fedc70910b85341a45c73d969369d7be5fb43239ab14f56fdffe8d25c1). All5owned cleanup assertions true; no local runtime/build/download/output. Hosted Zilliz Cloud/TLS/IAM/retained data and other interfaces remain separate. Canonical Milvus/CQL code untouched. Hash-bound registry96/128; original reconciliation38/70,32missing; no accepted suite reruns. Seven deployment statuses for previous Developmenteef6961382fb were read back successful; that is metadata, not hosted or loaded-DNA acceptance. Shared Atlas calls0, deliveries535/543 untouched, workers/DNA unchanged; no new David action.
 
-Not yet covered:
-- Hosted WEB4 (Railway) HyperDrive runs across several live providers.
-- Fan-out over blockchain/network providers, which are slow and expensive to write to.
-- Deliveries 535/543 remain on protected hold. They must not be replayed (see `SHARED_MONGO_STANDDOWN_2026-11-18.md`).
+## 2026-11-29 — retained native registry51/70 reconciled; no reruns
 
-## Providers
+Thirteen existing product-native successes from CI45535697095 are now hash-bound: CouchbaseOASIS, ClickHouseOASIS, PgVectorOASIS, ChromaOASIS, QuestDBOASIS, ArangoDBOASIS, PouchDBOASIS, InfluxDBOASIS, NATSJetStreamOASIS, NostrOASIS, SurrealDBOASIS, ArcadeDBOASIS, CouchDBOASIS. Both original data rows, real shipping constructors, successful per-provider2/2cases and immutable26-per-mode/fixture cleanup assertions verified;12provider trees unchanged, current-source differences are recorded explicitly. Original physical image/cache/build-output/fixture-absence assertions were not present and are not invented. Registry109/128; original missing-native reconciliation51/70,19missing. Baseline128/163 unchanged by recovery; global/hosted/all-interface gates stay open. No accepted backend reruns, local runtime/download/environment/build/database/results, shared Atlas operations,535/543/worker/DNA changes or new David actions.
 
-There are 234 shipping provider projects: 178 storage or specialised storage, 56 non-storage.
+## 2026-11-29 — delegated native receipts recovered without replay
 
-Done (91 pass the native core-storage-v2 suite 52/52 against their real backend; ActivityPub passes capability-v1 5/5):
+Original Eclipse46101901966, Telos46101946563andSEEDS46101275004real-native successes are now hash-bound. Actual constructors,26checks per mode and the delegated identity helper prove avatar save/load/update and holon key round trips carry the outer identity and reject inner Solana/EOSIO keys. Antelope independently verifies empty native tables; original fixture-absence/owned-process cleanup and build/cache limitations are explicit. Recovery54/70, registry112/128,16missing; baseline128/163 unchanged. No native reruns, new owner action, laptop runtime/build/download/env/database/result or shared Atlas/535/543/DNA/worker changes.
 
-- Every priority provider except TON is done: HoloOASIS, Solana, MongoDB, SQLite, Neo4j, Supabase, SQL Server, Oracle (OracleDB),
-  AWS, IPFS, NEAR, Cosmos, Azure (CosmosDB + Storage), Google Cloud, Polkadot, ActivityPub, SOLID, Polygon, Arbitrum,
-  TRON, EOSIO and Hedera (Hashgraph). Correction (2026-11-25): TON was listed here in error; it was qualified for
-  HyperDrive routing only, never through the shared core-storage suite. That run is now claimed (TONOASIS on the local
-  TVM sandbox).
-- On 2026-11-23 the source of all 23 priority providers was scanned for `NotImplementedException`, TODO stubs, placeholders
-  and mocks. Every hit was commented-out legacy code or an explanatory comment. No shipping path is a stub.
-- Others (Neon and Convex are not priority providers and take their normal place in popularity order): Neon, Convex, Ethereum, Avalanche, BNB Chain, Sui, AWS S3, Cloudflare, DynamoDB, Turso, Upstash,
-  ThreeFold, Cassandra, CockroachDB, Dragonfly, DuckDB, Elasticsearch, Garnet, KeyDB, LocalFile, Memcached,
-  Milvus, MinIO, PlanetScale, PostgreSQL, Qdrant, RavenDB, Redis, ScyllaDB, TimescaleDB, Typesense, ValKey.
-- Correction (2026-11-25): Firebase, PocketBase, Meilisearch, OpenSearch, Solr and Weaviate were listed here in error.
-  Their evidence is verified CQL, WEB4 cutover or demo runs (e.g. 6fbc64f3 Meilisearch, e54973c3 OpenSearch, a8548dfb
-  Solr, cead58e3 Firebase, 9adc67d5 PocketBase), not the shared core-storage suite; they are back in the queue.
-- Added on 2026-11-24, all 26/26 checks in both sync and async modes against real servers in CI
-  (`.github/workflows/popular-providers-native-storage.yml`): CouchDB, Couchbase, ArangoDB, SurrealDB, ClickHouse,
-  InfluxDB, Chroma and PgVector. On a local Hardhat chain (`Scripts/TestHosts/run-local-evm-storage-conformance.cjs`):
-  Optimism, Base, Linea, Scroll and zkSync, alongside Ethereum, Arbitrum and Polygon (16/16).
-- Root-cause fixes in that batch, each provider: exact save/load/delete acknowledgements and counts; RecordNotFound on
-  absence; child holons saved with their parent; avatar hard delete also removes the avatar detail; records stored as
-  canonical `StoredRecordJson` so interface-typed members and holon children round-trip; a native hard delete for the
-  fixture cleanup. Also: ClickHouse `Esc` escaped quotes before backslashes (broken SQL strings) and used asynchronous
-  `ALTER ... DELETE`; Couchbase read documents as `JsonElement` through its Newtonsoft transcoder (always failed) and
-  ran SQL++ lookups without request-plus consistency; Chroma turned native HTTP failures into "not found"; PgVector
-  serialised through the interface type (lost members) and had no ProviderName/Description. The CouchDB, ArangoDB and
-  SurrealDB CQL workflows were re-run after the serializer change and pass.
-- Also on 2026-11-24: Bitcoin (regtest + Esplora + Kubo, `.github/workflows/bitcoin-native-regtest.yml`) and Aptos (local
-  testnet with the repo's Move module, `.github/workflows/aptos-native-storage.yml`), both 26/26 in both modes. Bitcoin
-  now stamps every publication as the next record version, saves child holons, and supports avatar hard delete by
-  crypto-shredding: a tombstone lists the erased publications, their encrypted Kubo envelopes are unpinned and
-  garbage-collected, and readers accept a missing envelope only when a tombstone records that erasure. Aptos now stores
-  canonical record JSON (nested children previously failed to read) and reports exact acknowledgements.
-- Also on 2026-11-24: ArcadeDB, QuestDB and PouchDB in the CI matrix, and Abstract, Berachain, Fantom, Monad, Rootstock
-  and Sei in the local EVM suite (now 14 EVM providers, 28/28). Fixes: ArcadeDB built SQL by string concatenation
-  (quote-only escaping) and hid HTTP failures, so it now uses named parameters and surfaces errors; QuestDB writes are
-  acknowledged only after the WAL writer has applied them, and hard delete is a DEDUP erasure marker because QuestDB has
-  no row DELETE; PouchDB never checked write status and turned every read error into "not found"; Berachain and Sei had
-  no chain identity, which the EVM base requires for signing, so their writes failed on every network; PgVector and
-  ArcadeDB were missing ProviderName/Description.
-- TON: the shared suite now runs too (2026-11-25): 26/26 in both modes against the shipping TONOASIS on a disposable local TVM sandbox running the compiled TonHolonStore (`.github/workflows/ton-native-storage.yml`). It was listed as done from its HyperDrive routing qualification only.
-- Web3CoreOASIS is the EVM contract client, not a storage provider; the matrix no longer lists it as pending.
-- Zcash now has real storage and passes 26/26 in both modes against a zcashd regtest node + Kubo (`.github/workflows/zcash-native-storage.yml`). ZcashOASIS sits on KeyValueStorageProviderBase: each record is an encrypted raw-block Kubo envelope (CIDv1 = SHA-256 of its bytes) and every put/delete is a transparent transaction from the wallet-held storage address whose 71-byte OP_RETURN commits SHA-256(key) and the envelope SHA-256. The old ZcashRepository invented txids and holons. Fixes found on the way: OP_RETURN is appended to the unsigned transparent bundle (zcashd createrawtransaction has no data outputs); the ZIP-317 fee is measured in transparent bytes (OP_RETURN costs extra actions); v5 signing is given the spent output; coins are taken from the node UTXO set, not the trailing wallet list; immature coinbase is never spent.
-- NATS JetStream passes in the CI matrix (new integration-test project). Neo4jOASIS2 is a thin subclass of Neo4jOASIS (same
-  driver and record implementation), so the Neo4jOASIS run covers it.
-- XRPL now has real storage and passes 26/26 in both modes against rippled standalone + Kubo
-  (`.github/workflows/xrpl-native-storage.yml`). XRPLOASIS sits on KeyValueStorageProviderBase: records are compressed
-  and encrypted into Kubo envelopes, and every put/delete is an Ed25519-signed, validated AccountSet whose memo commits
-  the key with the envelope's CID and SHA-256 (canonical binary encoding in `XrplTransactionCodec.cs`). The old code
-  submitted transactions with an empty secret. Its integration test and harness also used a non-existent search API.
-- Stellar now has real storage and passes 26/26 in both modes against a Stellar quickstart standalone network + Kubo
-  (`.github/workflows/stellar-native-storage.yml`). Each key is an account data entry (name = base64url SHA-256 of the
-  key, value = envelope CID + 30 bytes of its SHA-256) written by an Ed25519-signed ManageData transaction (XDR in
-  `StellarTransactionCodec.cs`); deletes remove the entry. It was previously a read-only Horizon wrapper.
-- Nostr now has real storage and passes 26/26 in both modes against a nostr-rs-relay in CI: NIP-78 application-data
-  events (kind 30078, one replaceable event per key) with compressed, encrypted content, relay OK required for every
-  write, BIP-340 signature verification on every read, and empty-content tombstones plus NIP-09 deletions. Signing moved
-  from a BigInteger reference implementation to the constant-time NBitcoin.Secp256k1 port.
+## 2026-11-29 — preserve current COSMIC batch and qualify portable compiler
 
-- Cardano now has real storage and passes 26/26 in both modes against a Yaci DevKit devnet (yaci-store
-  Blockfrost-compatible API) + Kubo (`.github/workflows/cardano-native-storage.yml`). Each put/delete is a CBOR
-  transaction (Shelley body, Ed25519 vkey witness, fee from the size-dependent protocol parameters) whose metadata under
-  label 1967 commits the key with its encrypted Kubo envelope's CID and SHA-256 (`CardanoTransactionCodec.cs`,
-  `CardanoLedgerKeyValueBackend.cs`). The old provider built transactions as JSON, which Cardano never accepts. Key
-  derivation moved off a sibling Chaos.NaCl project reference that only resolved on one machine. yaci-store omits
-  `tx_index`, so ordering uses block height and refuses ambiguous same-block order.
-- Starknet now has real storage and passes 26/26 in both modes against starknet-devnet 0.11 + Kubo
-  (`.github/workflows/starknet-native-storage.yml`). The repo now holds the Cairo contract (`contracts/src/lib.cairo`,
-  OasisKv: per-owner key -> commitment, Scarb 2.21.0); the storage account writes commitments to encrypted Kubo
-  envelopes and every write must report SUCCEEDED. The old provider called a `create_holon` entry point that was never
-  in the repo.
+Current peer Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062advances native type-fragment/XML mapping across23Core files and the three CQL providers. Merge Core15ee147ff6b0a2c10c225b4a87afb61149290fd0preserves that complete batch plus the5portable API corrections; no overlapping source conflict. Root preparation preserves every peer source/document change and only replaces the paired Core pin. Holo Unity provider/SDK/runtime source still matches native46209140460; that receipt remains frozen. The combined graph gets a compiler-only gate for Core.NET10/Core.netstandard2.1/Unity.netstandard2.1 with0backend calls and0native tests. The permanent compile guard also runs for future Development Core/Holo source changes. No full current-graph CQL/runtime/provider certification inferred.
 
-Partly done, with open items:
-- Turso: managed Turso and hosted WEB4 activation are still open.
-- HoloOASIS.Edge: cross-agent replication on a live conductor is still open. The shared core-storage suite does not apply
-  (2026-11-25): HoloOASIS.Edge and EdgeSQLiteOASIS are Edge Runtime replication/sync components, not storage providers;
-  their unit tests run in `edge-runtime-validation.yml`.
-- HoloOASIS.Desktop: done 2026-11-25. The Desktop adapter is a thin subclass of canonical HoloOASIS (same storage code and zome calls), and now runs the shared suite itself: 26/26 in both modes on a Holochain 0.7.1 conductor (`HoloOASISDesktopNativeStorageConformanceTests`, run by the `storage` mode of `.github/workflows/holo-desktop-provider-build.yml` next to canonical HoloOASIS). No provider change was needed. The two suites share one conductor and one agent, so they now run serially: a concurrent hApp install by both failed on the conductor with "head moved".
-- HoloOASIS.Unity: the Android conductor device lifecycle is still open.
-- Aztec: done 2026-11-26. Passes the shared suite 26/26 in both modes on a disposable Aztec 5.3.0 local network (`.github/workflows/aztec-native-storage.yml`). Records are Kubo raw blocks committed by the OasisKv Noir contract (public state, owner-only writes) through a pinned aztec.js worker. The fake REST storage was removed.
+## 2026-11-29 — combined portable graph compiler accepted
 
-- Algorand: done 2026-11-25. Passes the shared suite 26/26 in both modes against its native record-box application on a disposable LocalNet (`.github/workflows/algorand-native-storage.yml`). Fixes: detail lookups by username/email read the stored detail record; holon graphs are saved (children were refused); batch saves acknowledge counts; Import and owner export work on enrolled records; metadata queries select from the decrypted records instead of public Indexer fields; an unversioned save publishes the next revision instead of failing the predecessor check. The suite needs the application funded for its box storage (fixture `OASIS_ALGORAND_RECORD_APP_FUNDING`).
+CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c225b4a87afb61149290fd0successfully emits Core.NET10, Core.netstandard2.1 and Unity.netstandard2.1 binaries while preserving Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062. Artifact15289537626(922B,SHA25619f56df52c9562437cd46707f58c894782ecaf5dfd9a76d04ee816860822e62a) verifies0backend calls/0native tests and owned build/cache cleanup. Actual Unity native52/52plus2keys remains the separate frozen46209140460receipt. All70missing old native receipts are recovered without backend replays;129/129registry matches129/163native project-row baselines. No full current-graph CQL/hosted/device/global reliability claim.
 
-Next, breadth first, in order of popularity (shared suite not yet run):
-1. Pinecone, LanceDB (Cloud), Zilliz: hosted vector stores, need accounts
-2. Appwrite, Fauna, Xata, Nile, CloudflareD1, VercelKV, NetlifyBlobs, Tigris (hosted; need accounts, see ACTIONS-FOR-DAVID)
-3. BigQuery, Snowflake, Redshift, Databricks, MotherDuck (hosted analytics; need accounts)
-   Marqo (one no-model index, lexical prefix listing), Druid and Pinot (append-only rows, newest per key wins, each
-   write waits until the broker serves it) now pass 26/26 in both modes.
-4. The remaining non-EVM chains with no storage run (Algorand storage, Elrond, Aztec, Miden and the bridge/oracle
-   adapters) need real implementations; bridge/oracle adapters (Axelar, LayerZero, Chainlink, Hyperlane, deBridge,
-   Connext, Chainflip, Gelato) are being classified as non-storage first.
+## Next work and release boundaries
 
-Blocked: nothing new is blocked. Hosted-account blockers are already tracked in `Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md`.
+- Nile official first-party database image, actual constructor: CI46204722388and diagnostic46205454787failed before suite receipt with all owned cleanup verified; Npgsql9.0.3 receives ParseComplete while expecting RowDescriptionMessage. No Nile acceptance or plain-PostgreSQL substitute. Existing hosted-account gate remains separate.
+- Eligible providers must complete their scoped acceptance before global HyperDrive automatic failover, replication and load-balancing gates. These global gates remain open.
+- OPORTAL paid subscriptions, admitted AI, remote map/tiles/Unity/device, published ONODE lifecycle/peers and per-screen remaining actions/hosted acceptance remain open. Latest portal dev735b4e16 and docs-main5082401e correct stale provider notes; no newer peer product source was found.
+- HoloOASIS.Desktop remains obsolete. Aura is a constructor compatibility entry with canonical Neo4j identity, not a separately admitted provider.
+- Preserve shared Atlas test standdown and protected535/543. No credential, DNA or worker changes in this batch. No new laptop runtimes or disposable outputs; CI owns all native builds and exact cleanup.
 
-## How to rerun the HyperDrive triad locally
+## Evidence and coordination
 
-Needs SQL Server LocalDB and an owned mongod replica set, for example
-`mongod --replSet triadRs --port 27031 --bind_ip 127.0.0.1 --dbpath <scratch dir>`. The test initiates a single-node set if it is not already initiated. The test refuses any non-loopback MongoDB, and
-it never touches the shared Atlas cluster.
+Read [provider matrix](PROVIDER_MATRIX.md), [release gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md), [full status](LATEST_FULL_STATUS_2026-11-28.json), [engineering ledger](GPT_HYPERDRIVE_LEDGER.md), [cleanup ledger](WORKSPACE_CLEANUP_LEDGER.md) and the single [owner list](../Release%20and%20Status/ACTIONS-FOR-DAVID.md). Claims live only on the claims branch. Current COSMIC claims/status are checked before each provider.
 
-```bash
-cd "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests"
-OASIS_TRIAD_MONGODB_URI="mongodb://127.0.0.1:27031/?replicaSet=triadRs&serverSelectionTimeoutMS=3000" \
-OASIS_TRIAD_SQLSERVER="(localdb)\\MSSQLLocalDB" \
-dotnet test -p:PrioritySqlRoutingTests=true --filter "FullyQualifiedName~MongoSqliteSqlServerTriad" -m:2 -nr:false -p:UseSharedCompilation=false
-```
+Previous status entries are preserved verbatim in [29November checkpoint](Archive/CURRENT_STATUS_CHECKPOINT_2026-11-29.md), including earlier pending and superseded counts. Do not rerun accepted suites based on historical pending notes.
 
-Do not point it at the shared Atlas cluster. The test creates its own Mongo database, SQL database and temp SQLite file. It drops all of them when it finishes.
+## Work log 2026-11-29 (provider capability probes)
+
+- Safe, Push Protocol, Proof of Humanity and Holonym pass capability-v1 5/5 (run 46313272806, Development b50b0bfe). Safe and Push default endpoints fixed (old Safe host only redirects; api.push.org certificate names another host).
+- Still open from this stream: Connext/Everclear API origin down; Gelato needs David's API key; Galadriel devnet retired; MapLibre needs a maps-specific probe; Akash and Ready Player Me API hosts no longer resolve; Ankr needs a key.

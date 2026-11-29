@@ -1,0 +1,46 @@
+{
+  "provider": "ScyllaDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43069185380,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43069185380",
+  "source": "3dfbf4908bdcf9fb9b7a05596e7faf5d4edd2e6e",
+  "workflow": ".github/workflows/scylla-native-storage.yml",
+  "workflowSha256": "b6611e2f4fb5569eda876e0f9f46c919cf12383154983ae50fdafaf53f7a21e8",
+  "jobs": [
+    {
+      "id": 130692146154,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS",
+  "providerTree": "0a8b2f3c1d8362c7b2a85f6831ad6763622c1c56",
+  "currentParent": "76589b623dce004b10c9ff1380da2d99cdc293b6",
+  "currentProviderTree": "0a8b2f3c1d8362c7b2a85f6831ad6763622c1c56",
+  "logSha256": "867e4e488a415c6f5153f0a7b2fbc9b3d57a2a09465665ef0436ab5582d4ca1a",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:14.0593271Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:14.0593541Z Total tests: 5",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:14.0594000Z      Passed: 5",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:23.5764423Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:23.5764728Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:23.5764936Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:23.8227820Z Verified both ScyllaDB storage modes and exact native cleanup.",
+    "storage\tUNKNOWN STEP\t2026-11-11T17:34:25.1771005Z Removed the owned ScyllaDB container, volumes and fixture."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native jobs and immutable both-mode26-check/cleanup assertions, compact CI receipt rather than raw case reports. No backend rerun or new provider credit.",
+  "scope": "Historical product-native backend baseline; current shared graph, hosted and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow confirms owned native container, volumes and fixture removal. Reconciliation reads retained Git/GitHub evidence in RAM only, with no local runtime/download/results.",
+  "providerTreeUnchanged": true
+}

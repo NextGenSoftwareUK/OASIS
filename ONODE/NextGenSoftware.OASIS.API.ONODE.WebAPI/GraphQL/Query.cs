@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HotChocolate;
+using System.Threading;
+using Microsoft.AspNetCore.Http;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -23,6 +26,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Query
     {
+        [GraphQLName("placesNearby")]
+        public async Task<PlacesGraphQlResult> PlacesNearby(string category, double latitude, double longitude,
+            [Service] PlaceVisitService places, [Service] IHttpContextAccessor http, CancellationToken token)
+        {
+            Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            return PlacesGraphQlResult.From(await places.Nearby(category, latitude, longitude, token));
+        }
+
+        [GraphQLName("placesPresence")]
+        public async Task<PlacesGraphQlResult> PlacesPresence([Service] PlaceVisitService places, [Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await places.Presence(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext)));
+
+        [GraphQLName("placesVisits")]
+        public async Task<PlacesGraphQlResult> PlacesVisits([Service] PlaceVisitService places, [Service] IHttpContextAccessor http,
+            int offset = 0, int limit = 50)
+            => PlacesGraphQlResult.From(await places.Visits(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), offset, limit));
+
         private static AvatarManager AvatarManager => Program.AvatarManager;
 
         private static HolonManager CreateHolonManager()
@@ -44,13 +64,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var result = Task.Run(
                 OASISBootLoader.OASISBootLoader.GetAndActivateDefaultStorageProviderAsync).Result;
             return new WalletManager(result.Result);
-        }
-
-        private static SearchManager CreateSearchManager()
-        {
-            var result = Task.Run(
-                OASISBootLoader.OASISBootLoader.GetAndActivateDefaultStorageProviderAsync).Result;
-            return new SearchManager(result.Result);
         }
 
         // ── Avatar ────────────────────────────────────────────────────────────────
@@ -176,16 +189,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Search ────────────────────────────────────────────────────────────────
 
-        public async Task<ISearchResults?> Search(Guid avatarId, bool searchOnlyForCurrentAvatar = false)
+        public async Task<ISearchResults?> Search(Guid avatarId, bool searchOnlyForCurrentAvatar = false,
+            [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor = null)
         {
-            var manager = CreateSearchManager();
-            var searchParams = new SearchParams
+            var parameters = new SearchParams
             {
                 AvatarId = avatarId,
-                SearchOnlyForCurrentAvatar = searchOnlyForCurrentAvatar,
+                SearchOnlyForCurrentAvatar = searchOnlyForCurrentAvatar
             };
-            var result = await manager.SearchAsync(searchParams);
-            return result.IsError ? null : result.Result;
+            var result = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.AuthenticatedSearchExecution
+                .ExecuteAsync(httpContextAccessor?.HttpContext, parameters);
+            if (result.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message)
+                    .SetCode(result.ErrorCode ?? "OASIS_SEARCH_FAILED").Build());
+            return result.Result;
         }
 
         // ── Social ────────────────────────────────────────────────────────────────
@@ -739,12 +756,24 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // Map
-        public async Task<string> SearchMapLocations(string query, string locationTypeStr, double? latitude, double? longitude, double? radiusKm)
+        public async Task<string> SearchMapLocations(string query, string locationTypeStr, double? latitude, double? longitude, double? radiusKm,
+            [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
-            NextGenSoftware.OASIS.API.ONODE.Core.Managers.LocationType? lt = null;
-            if (!string.IsNullOrWhiteSpace(locationTypeStr) && System.Enum.TryParse<NextGenSoftware.OASIS.API.ONODE.Core.Managers.LocationType>(locationTypeStr, true, out var ltv)) lt = ltv;
-            var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(Guid.Empty).SearchLocationsAsync(query, lt, latitude, longitude, radiusKm);
-            return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
+            Guid avatarId;
+            NextGenSoftware.OASIS.API.ONODE.Core.Managers.LocationType? type;
+            try
+            {
+                avatarId = NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.MapSearchBinding.RequireAvatarId(httpContextAccessor.HttpContext);
+                type = NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.MapSearchBinding.ParseLocationType(locationTypeStr);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+            {
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(ex.Message).SetCode("MAP_SEARCH_BINDING_FAILED").Build());
+            }
+            var result = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).SearchLocationsAsync(query, type, latitude, longitude, radiusKm);
+            if (result.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message).SetCode("MAP_SEARCH_FAILED").Build());
+            return System.Text.Json.JsonSerializer.Serialize(result.Result);
         }
 
         public async Task<string> GetNearbyLocations(Guid avatarId, double latitude, double longitude, double radiusKm)

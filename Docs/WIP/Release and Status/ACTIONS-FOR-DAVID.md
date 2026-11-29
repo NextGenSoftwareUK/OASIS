@@ -4,13 +4,15 @@
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
-Status: OPEN (2026-11-25). COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.
 
-Choose one:
+Historical context (25 November; retained): COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+
+Historical requested options (superseded; retained for context):
 1. Split storage: each inheritance level's declared properties live in their own record (collection/table/label per level), joined by the entity id on read and written in one unit of work.
 2. Treat M20 as satisfied by M19 (one record per entity) and mark it equivalent rather than separately built.
 
-Reply with 1 or 2. The claim is released on the claims branch until then.
+The original request was to reply with1 or2 and held the claim pending that choice. This is superseded by the delivered named TPT implementation and David's continuing full-roadmap authorization. M21 remains a separate engineering-owned full physical TPC task; M19 is not substituted for it.
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
@@ -103,9 +105,9 @@ Last updated 31 October 2026. This file replaces `OWNER_SETUP_CHECKLIST.md` (mer
 | 11 | Messaging programme: review and push the `work/oasis-messaging` branches (parent, API.Core, STAR ODK, 7 npm repos), publish the npm packages, physical-device Bluetooth tests, HerzApp/Our World wiring decisions | G |
 | 10 | COSMIC/CQL: decide follow-up Default-routing fix publication; hosted Azure/Oracle remain deferred | F |
 | 12 | **Post-release 2026-11-24: production SQLite replication held (BINDING_MISMATCH), WEB9 fix to release, test records left on prod/dev** | POST-RELEASE-2026-11-24 |
-| 11 | **WEB6 model catalogue (G1, G2)** (v10 live on Development; prices reviewed, OpenRouter bills reported cost; nothing needed) | G |
+| 11 | **WEB6 model catalogue (G1, G2)** (v12 live on Development; prices reviewed, OpenRouter bills reported cost; nothing needed) | G |
 | 12 | HyperDrive on dev: Neo4j to SQLite hold at sequence 14 — repair ran once and was refused (no write); **decision pending**: the same holon reaches SQLite from both Mongo and Neo4j | I |
-| 13 | **Railway dev: add one DNA key so IPFS keeps its catalogue across restarts** (`IPFSOASIS.CatalogueRootPointerPath`) | I |
+| 13 | Railway dev: IPFS catalogue pointer key — **DONE 26 November** (set by the agent; nothing needed from David) | I |
 
 ---
 
@@ -1157,6 +1159,8 @@ Power recovery verified on 11 November UTC: battery 21% and charging (Win32_Batt
 
 ### WEB6 Ask your data Development demo entitlement · 13 November
 
+29 November follow-up — hosted acceptance remains pending. Railway deployment 01d556ed-7479-41b4-a621-1ee1c6c5f5df is healthy on Development. Engineering can run one authenticated SQL check and one real WEB6 draft once an existing authorized Development acceptance session is identified. Its authentication, billing and fixture paths must be isolated from shared Atlas and PIPER. Identify the existing session through protected custody and keep credentials out of this document and chat. The previous one-time Bronze grant remains closed. Isolated CI and release qualification continue independently. [Combined native WEB4 evidence](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46286951497)
+
 25 November update (CQL sandbox session): still open, and now the only blocker for the sandbox's Ask Your Data tab. The tab's code is finished on Web4Site `work/cosmic-cql`. A live call to `dev.api.web6.oasisomniverse.one/v1/complete` with a demo session returns `WEB6_FREE_ROUTE_UNAVAILABLE` ("No zero-price completion route is configured"). What David needs to do is configure one free inference route in Development WEB6's saved DNA: a Gemini free-tier API key, an OpenRouter key (with a free model), or an Ollama endpoint and model. That unblocks the Ask Your Data demo for every visitor.
 
 23 November runtime update: selected startup configuration-presence flags on the running Development WEB6 source4b8d3923 show no dedicated Gemini Free key, no OpenRouter credential and no Ollama endpoint/model. No secrets were printed, model requests made or settings changed. The existing permanent-Free-route action remains deferred/pending; no new login, entitlement grant or repeated owner request. Engineering continues native query delivery independently.
@@ -1298,7 +1302,7 @@ HD-CLOUD-READINESS: Cloud readiness requirements: the newer CQL chat titled Clou
 
 ## Part H — Isolated warning-email provider verification (21 November 2026)
 
-- **H1 — Complete: corrected real-provider verification accepted and temporary secrets removed (21 November 2026).** The new OPORTAL warning action is implemented and compiled; real Mongo event persistence, current HTTP capability/disabled/anonymous checks and cleanup have passed. Real Resend acceptance and the enabled button flow are still unverified. Read-only selected configuration confirms dev WEB4 has a Resend key, warning emails enabled and email not globally disabled. The OASIS GitHub repository has no Resend/email-test secret; no credential value was printed or copied.
+- **H1 — Complete: corrected real-provider verification accepted and temporary secrets removed (21 November 2026).** Controlled-recipient Resend submission/idempotent replay/native acknowledgement passed44985151774; the actual OPORTAL warning button and accepted second-click response passed44990168013. Both temporary CI secrets were removed and exact-name404absence verified after each terminal run. Inbox delivery, full Startup/current hosted acceptance remain separate engineering scopes. No new owner decision is pending; preserve these accepted flows without repeating them. The terminal chronology below records the earlier setup and corrected run.
 - **Decision/steps:** either add a dedicated scoped Resend test credential as GitHub Actions secret `OASIS_WARNING_TEST_RESEND_KEY` in [OASIS repository secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions), or authorize the agent to stage the existing dev Resend credential in that isolated test secret. Do not paste the key in chat. The test must use the provider's controlled test recipient, never a real user, one bounded new submission and an identical idempotent replay, owned loopback Mongo only, no shared Atlas/auth/payment operations. Remove the temporary CI secret after accepted verification if it is not retained for a designated reusable test environment.
 - **Reason:** the native runner currently cannot access an approved provider credential. Moving the existing deployment credential into CI changes its access scope and requires this owner decision. No live-node email/DNA setting change is needed.
 - **Agent-owned follow-up:** prepare exact credential-safe runner/recipient/source, verify actual provider ID and durable acknowledgement, exercise the enabled OPORTAL control, keep provider acceptance distinct from inbox delivery, and clean up. Engineering and runner work is not David's task.
@@ -1437,15 +1441,17 @@ Links: https://github.com/NextGenSoftwareUK/OASIS/actions/runs/44675640513
 
 ## Part G — WEB6 model catalogue (22 November 2026)
 
-### G1. Estimated prices in the catalogue (now v10)
+### G1. Estimated prices in the catalogue (now v12)
 
-**Status:** reviewed by the WEB6 session on 25 November 2026 on your "whatever you recommend"; nothing is needed from you. Catalogue v10 corrects the two prices that differed from the providers' published lists.
+**Status:** reviewed by the WEB6 session on 25 November 2026 on your "whatever you recommend"; nothing is needed from you. Catalogue v10/v11 correct the two prices that differed from the providers' published lists.
 
-**Corrected in v10**
+**Corrected in v10 and v11**
 - ElevenLabs `eleven_multilingual_v2`: $0.30 -> $0.08 per 1,000 characters (elevenlabs.io/pricing/api: same dollar price on every plan). WEB6 was charging nearly four times cost.
-- Pika `default:3s`: WEB6 requests 1080p, which Pika lists at $0.09 per second, so 3 seconds cost $0.27. The catalogue had $0.20, below cost.
+- Pika: the old integration called an endpoint and 3s duration Pika no longer offers. v11 moves it to Pika's current media API (Pika 2.5, 720p, 5 seconds, `pika-2.5:720p:5s`) at the listed $0.04 per second = $0.20. Untested live until a `PIKA_API_KEY` is configured.
 
-**Match published list prices:** StabilityAI stable-image-core $0.03 (3 credits), OpenAI gpt-image-1 1024x1024 medium $0.042, Runway gen3a_turbo 5s $0.25 (5 credits per second at $0.01), AssemblyAI nano $0.12 per hour, Deepgram nova-3 $0.0043 per minute, Writer palmyra-x-004 $5/$12 per million tokens.
+- v12, API shapes checked against the providers' current docs: Runway `gen3a_turbo` is no longer offered and the request used the wrong field (`textPrompt`) and no `ratio`; WEB6 now uses `gen4_turbo` for image-to-video ($0.25 per 5s, unchanged) and `gen4.5` on `text_to_video` for text-only prompts ($0.12/s = $0.60 per 5s). Luma requests now name `ray-2` at 720p, 5s ($0.40 still an estimate: Luma prices in credits only). AssemblyAI `nano` and `speech_model` are gone; WEB6 now sends `speech_models: [assemblyai-stt-3-7]` at the published $0.21 per hour. Stability, ElevenLabs and Deepgram requests match their docs; Kling's docs could not be read.
+
+**Match published list prices:** StabilityAI stable-image-core $0.03 (3 credits), OpenAI gpt-image-1 1024x1024 medium $0.042, Runway gen4_turbo 5s $0.25 (5 credits per second at $0.01), AssemblyAI assemblyai-stt-3-7 $0.21 per hour, Deepgram nova-3 $0.0043 per minute, Writer palmyra-x-004 $5/$12 per million tokens.
 
 **No public price to check against, kept as estimates:** Luma (prices only in credits, with no dollar rate published), Kling v1.5 standard 5s $0.14 (the pricing page renders no prices), Reka Core $2/$2 (prices only in the logged-in developer console), Meta Llama API Maverick $0.27/$0.85 (the old Llama API page now redirects to a different Meta product), NVIDIA NIM llama-3.3-70b $0.40/$0.40 (no price on the model page), AI71 Falcon 180B $0.50/$0.50 and JAIS 30B $1/$1 (no public price). These cost nothing until a key for the provider is configured; check them against your invoice when one is.
 
@@ -1469,11 +1475,11 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 - **Status (2026-11-23)** Done. `work/oasis-messaging` is merged into Development in OASIS, OASIS-API-Core and STAR ODK, with gitlinks and `Docker/oasis-dependency-versions.env` repinned.
 
-### G3. Publish the messaging npm packages and push the branches
+### G3. Publish the messaging npm packages
 
-- **Status (2026-11-19)** Open. Committed locally on branch `work/oasis-messaging` in each repo, nothing pushed or published: `OASIS-API-Javascipt-Package-WEB4` (becomes `@oasisomniverse/web4-api` 2.1.0, adds `/messaging`), the six UI libraries `OASIS-{React,Vue,Angular,Svelte,NextJS,JS}-UI-Component-Library` (1.3.0), and the STAR ODK submodule (DevKit downloads; STAR ODK is now merged).
-- **David action** After review: tell Claude to push the branches; publish `@oasisomniverse/web4-api@2.1.0` first, then the six UI libraries (they depend on `>=2.1.0`). Publishing needs your npm 2FA (same as A1/A2).
-- **Reason** npm publish needs your account and 2FA; repo policy forbids push without your review.
+- **Status (2026-11-29)** Open (publish only). All branches are pushed as `work/oasis-messaging`. `web4-api` now also contains the portal SDK line and start-chat-by-username (`fc36d440`).
+- **David action** Publish `@oasisomniverse/web4-api@2.1.0` first, then the six UI libraries (they depend on `>=2.1.0`). Publishing needs your npm 2FA (same as A1/A2).
+- **Reason** npm publish needs your account and 2FA.
 - **Context** [Messaging component](../../Devs/OASIS_MESSAGING_COMPONENT.md).
 
 ### G4. Our World Unity package and HerzApp wiring
@@ -1519,6 +1525,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ## Stop docs-only pushes from redeploying WEB4-WEB10 (Railway Watch Paths)
 
+- **DONE** (set 26 Nov 2026): Watch Paths `["**","!Docs/**","!**/*.md","!.github/**"]` on the WEB services. Nothing more needed.
 - Open 2026-11-25. Every push to `Development` rebuilds the dev WEB4-WEB10 services, even when only docs change. The new WORK-CLAIMS rule makes every session push `claim:` commits to Development: 11 of about 22 commits in the last two hours were docs-only claims, and 7 WEB4 dev deploys were queued at once. The sandbox keeps restarting, live checks can't find a stable window, and builds pile up.
 - What David needs to do: in the Railway dashboard, for each dev service WEB4-WEB10 (Settings, then Build, then Watch Paths), add patterns so changes that touch only docs never deploy, for example `**` plus the exclusions `!Docs/**`, `!**/*.md` and `!.github/**`. The same setting can be applied to production too.
 - Why David: this changes Railway service settings, which agents must not change on their own.
@@ -1539,7 +1546,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ## Hosted-only providers: accounts needed for native storage tests (cloud-hyperdrive-A, 2026-11-25)
 
-- Context: these providers have no self-hostable backend, so their native storage suite (26/26 sync + async) can only run against a real hosted account. Each needs a dedicated, empty test project/database that CI may fill and clear. Never reuse a production database. Put the values in GitHub Actions secrets (names below), never in Git or chat.
+- Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile now passes52/52native checks on its official local engine through the verified builtin-type/fresh-session Npgsql profile (sourceb16869c2; rollout tracked separately). Netlify's explicit runtime path also passes52/52 on its unmodified official local server (CI46238679086); original API-prefix qualification and managed service gates remain distinct. Cloudflare D1 now has a scoped official local Miniflare/workerd52/52baseline (final coupled46241178097, SDK count0/cleanup true); managed API/authentication and populated legacy migration remain separate. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
 - Steps, one account each (free tiers are enough):
   - Nile (thenile.dev): create a database `oasis-ci`, create a database user; secret `NILE_CI_CONNECTION_STRING`.
   - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`.
@@ -1549,10 +1556,19 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - Deno Deploy (KV): create a project `oasis-ci` with a KV database, an access token; secrets `DENO_DEPLOY_PROJECT`, `DENO_DEPLOY_TOKEN`.
   - Fly.io: create an app `oasis-ci` with the storage the FlyIOOASIS provider uses (Postgres/LiteFS per its README), a deploy token; secrets `FLY_CI_APP`, `FLY_CI_TOKEN`.
   - Neo4j Aura: create a free AuraDB instance `oasis-ci`; secrets `NEO4J_AURA_CI_URI`, `NEO4J_AURA_CI_USER`, `NEO4J_AURA_CI_PASSWORD`. (Neo4jOASIS itself already passes on a local Neo4j; Aura only adds the hosted path.)
-  - LanceDB Cloud: create a project and API key; secrets `LANCEDB_CLOUD_URI`, `LANCEDB_CLOUD_API_KEY`.
+  - LanceDB Cloud: embedded SDK52/52 plus persisted-key/derived-record proofs are accepted separately. For managed acceptance, create a dedicated empty project and API key, explicitly provision `oasis_records_v2` with non-null UTF8 `key`/`value`, and store `LANCEDB_CLOUD_URI`/`LANCEDB_CLOUD_API_KEY` in CI secrets. Keep legacy document tables intact; any retained-data migration requires a separately reviewed engineering plan. No credential is needed for the already accepted embedded checks.
   - Lens v2 (LensV2OASIS): a Lens profile on a test wallet and an access token from Lens auth; secrets `LENS_CI_PROFILE_ID`, `LENS_CI_ACCESS_TOKEN`. Not verified: the Lens v2 API may have been replaced by Lens Chain (LensOASIS already reads Lens Chain 232 publicly); if so, retire LensV2OASIS instead.
+  - BigQuery: a test project with an empty dataset `oasis_ci` and a service account limited to it; secrets `BIGQUERY_CI_PROJECT_ID`, `BIGQUERY_CI_DATASET`, `BIGQUERY_CI_SERVICE_ACCOUNT_JSON`.
+  - Databricks: a workspace, a SQL warehouse and an empty schema; secrets `DATABRICKS_CI_WORKSPACE_URL`, `DATABRICKS_CI_TOKEN`, `DATABRICKS_CI_WAREHOUSE_ID`.
+  - Redshift: an empty test database (Serverless is enough); secret `REDSHIFT_CI_CONNECTION_STRING`.
+  - Snowflake: a trial account, an empty database/schema and a role limited to it; secret `SNOWFLAKE_CI_CONNECTION_STRING`.
+  - Xata: an empty test database; secrets `XATA_CI_WORKSPACE_URL`, `XATA_CI_API_KEY`.
+  - Fastly KV: an empty KV store used only by CI (not the teaching store); secrets `FASTLY_CI_API_TOKEN`, `FASTLY_CI_KV_STORE_ID`.
+  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`.
+  - Algolia: an empty test application (not the teaching index) and an admin-scoped API key; secrets `ALGOLIA_CI_APP_ID`, `ALGOLIA_CI_API_KEY`.
+  - Story Protocol: an API key; secret `STORY_CI_API_KEY`. Not verified: it is an IP-asset registry API and may not be a record store at all, in which case it will be classified rather than tested.
 - Decision needed, services that appear to be discontinued: Fauna (FaunaDB shut down in 2025), Vercel KV (sunset; existing stores moved to Upstash, which UpstashOASIS already covers) and Polybase (testnet no longer reachable; please confirm). Options: (a) mark FaunaOASIS, VercelKVOASIS and PolybaseOASIS as retired and remove them from the provider matrix, or (b) keep them as historical code with no test target. Engineering's recommendation is (a).
-- Reason: without these, these providers cannot be marked done; every self-hostable provider is being done meanwhile.
+- Reason: these accounts are needed for the listed managed-service acceptance, not for already accepted local/adapter proofs. Credentials alone do not close missing record contracts, social capability mismatches or unqualified hosted semantics. Preserve the decisions below; do not rerun accepted native suites merely to update this list.
 - Status: OPEN 2026-11-25. Claims marked BLOCKED in WORK-CLAIMS.md.
 
 ## Live CQL sandbox: demo databases and indexer keys (cloud-cql-C, 2026-11-25)
@@ -1690,6 +1706,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 
 ### I2. Add the IPFS catalogue pointer key to Railway dev
 
+- **DONE, 26 November 2026. Nothing is needed from David; ignore the older entries below.** The HyperDrive session set the key on
+  dev only through the Railway API with Git Bash path rewriting off; the read-back is exactly `/data/IPFS/catalogue-root`.
+  "The IPFS catalogue has no persisted storage identity" stays in the dev logs until the first IPFS write upgrades the
+  legacy catalogue; engineering watches for it.
+
 - Update, 25 November 2026: the key is present but has the WRONG value. It reads
   `"CatalogueRootPointerPath": "C:/Program Files/Git/data/IPFS/catalogue-root"`: Git Bash rewrote the Linux path when
   the value was saved from Windows. The container has no such folder, so IPFS still reports "Replication source binding
@@ -1717,7 +1738,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   1. COSMIC sessions treat `ParentHolonId` as the persisted truth and `ParentHolon` as a non-persisted navigation. The legacy derivation stays for non-COSMIC STAR/ODK callers only. A05 then ships with fix-up. Recommended.
   2. Keep the legacy behaviour everywhere. A05 is then marked as not applicable, documenting that `ParentHolon` assignment is a write.
 - Reason: either choice changes what a save writes, which affects STAR/ODK celestial graphs, so it is your call.
-- Status: OPEN 2026-11-25 08:40 UTC. The claim in WORK-CLAIMS.md is marked BLOCKED; other rows continue.
+- Status: RESOLVED 2026-11-26: another session delivered A05 as a separate non-persisted inverse navigation (Core e754929), so `ParentHolon` save semantics were left unchanged. No reply needed.
 
 ## Approve deleting the six LOST_METHODS_REVIEW files
 
@@ -1760,7 +1781,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 
 ## PLANOASIS: what is the PLAN backend? (cloud-hyperdrive-A, 2026-11-25)
 
-- Context: PLANOASIS calls `https://api.plan.network/avatars/{id}` and similar REST paths, but its README is the generic template and no API documentation or self-hostable server could be found, so the native storage suite cannot be run. Details: `Docs/WIP/HyperDrive-Providers/PLAN_LOOM_CLASSIFICATION_2026-11-25.md`.
+- Context (corrected 2026-11-29): the current PLANOASIS constructor defaults to `https://api.plan-systems.org/v1`; the 25November review instead named `api.plan.network`. Neither endpoint/API contract has native verification. Its README is a generic template and no identified backend can be accepted yet. Keep the existing documentation/test-account or retirement decision; do not guess request shapes. Historical review: `Docs/WIP/HyperDrive-Providers/PLAN_LOOM_CLASSIFICATION_2026-11-25.md`.
 - Decision: either (a) point engineering at PLAN's API documentation and a dedicated test account (secret `PLAN_CI_API_KEY` if it uses one), or (b) retire PLANOASIS from the provider matrix. Engineering's recommendation is (b) unless PLAN is a live service you rely on.
 - Status: OPEN 2026-11-25. Claim marked BLOCKED.
 
@@ -1770,7 +1791,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 - Steps: in an OCI tenancy (Always Free is enough) create a bucket `oasis-ci` in one region and an API signing key for a user limited to that bucket; secrets `OCI_CI_TENANCY_OCID`, `OCI_CI_USER_OCID`, `OCI_CI_FINGERPRINT`, `OCI_CI_PRIVATE_KEY`, `OCI_CI_REGION`, `OCI_CI_NAMESPACE`, `OCI_CI_BUCKET`.
 - Status: OPEN 2026-11-25. Claim marked BLOCKED.
 
-## COSMIC M21 (table-per-concrete-type) blocked: single holon partition - 2026-11-25 (cloud-cosmic-B)
+## COSMIC M21 physical table-per-concrete-type — historical decision superseded, engineering active
 
 - Context: M21 needs each concrete type in its own native partition (MongoDB collection, SQLite table, Neo4j label), with base-type queries running as native unions. Investigation only; no code was written.
 - Blocker: all three providers hard-code one holon partition:
@@ -1784,11 +1805,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   3. partition-parameterised CQL builders, and set operators that union across partitions;
   4. identity unique across partitions (a registry or a check inside the same transaction);
   5. probing all partitions on load by Id and by parent, and a migration path for existing records.
-- Decision needed: settle M21's storage definition together with the open M20 (COSMIC-M20-TPT-DEFINITION) decision, then choose one:
+- Historical decision request (superseded; options retained, no reply required): settle the M20/M21 definition and choose one:
   1. fund the full multi-partition work above;
   2. accept a Neo4j-only multi-label variant, with MongoDB and SQLite refusing TPC at model admission;
   3. mark M21 not applicable for document and graph stores, where TPH (M19, merged) covers the use case.
-- Status: OPEN 2026-11-25 23:40 UTC. The claim on the claims branch is marked BLOCKED.
+- Status: SUPERSEDED OWNER ACTION / ACTIVE AGENT-OWNED ENGINEERING,29November2026UTC. David abandoned the cloud attempt and explicitly authorized completing the full roadmap. The old cloud claim is STALE and the full physical TPC claim is held by gpt-cosmic in published claims9d54eb578a4161f616f47b433645eab66de78351. This requires engineering work, not David's account, secret, payment or architecture choice. Implement actual per-concrete-type Mongo collections/SQLite tables/Neo labels, including abstract roots, native catalog/base queries, legacy Id/parent/write paths, global identity and full receipts/outbox. No filtered-view substitute, TPH substitution or TPT relabel is accepted. Source implementation is in progress; no native/full-M21 acceptance is claimed. Local catalog/partition integrity is not cross-provider replica collection completeness and must not relax authoritative parent routing or load-balancing safeguards. Preserve the historical investigation and requirements above.
 
 ## GELATO-RELAY-API-KEY-2026-11-25 (open, 2026-11-25)
 
@@ -1803,3 +1824,68 @@ What David needs to do:
 Why: without a key, GelatoNetworkOASIS cannot activate, so its capability-v1 probe cannot run. The provider code moves to the
 current API either way; only the live probe waits on the key.
 Status: open. Owner of the follow-up: testharness-build-fix session (work/tracker-capability-probes).
+
+## API-SURFACE-PUBLISH-2026-11-27 - Publish the WEB4 SDK fix and the MCP server with the CQL tools
+
+Status: OPEN (2026-11-27). Details: `API_SURFACE_SYNC_STATUS.md`. npm publishing needs your account.
+
+2026-11-29 WEB4 update. `main` is now `7f8f4abe8d` with the app-owner history policy types and docs. npm tests passed in [run 46292192899](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/actions/runs/46292192899), but the publish of `@oasisomniverse/web4-api@2.0.18` returned registry E404. Use the existing A1/A2 publication or trusted-publishing steps.
+
+1. WEB4 SDK (repo main `4e49abe`, package 2.0.18, npm has 2.0.17). In an up-to-date checkout of main:
+   `git checkout main && git pull && npm publish --access public`
+2. MCP server with 511 tools (adds web4_cql_sql, web4_cql_ask, web4_admin_cql_sidecars): run the "Build and Publish MCP
+   Server" workflow with the next version and publish=true: `gh workflow run publish-mcp.yml -R NextGenSoftwareUK/OASIS -f version=<next> -f publish=true`
+   (needs the change on the branch the workflow builds from).
+
+
+Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publish45945446516 and WEB5 publish45574421308 reached npm and failed E404/access; tests had passed. Follow existing A1/A2 account/trusted-publisher steps; do not copy a token into source. OPORTAL now has qualified3/3current Git-source deliveries (CI46125573999): WEB4 2.0.18 merged source56449c9e retains atomic Profile absent from default main4e49abe; WEB5 source5266ed88; WEB6 sourceed3843bd includes unpublished changes at the same2.1.2version. Review/promote the merged WEB4 source before publishing so Profile is retained. No known-blocked publication rerun or new competing owner action; MCP action above is unchanged.
+
+## OPORTAL-CI1 — approved signed-in test credential custody
+
+Open, verified2026-11-27 by gpt-hyperdrive. OPORTAL-JS repository Actions secret-name inventory is empty; the browser workflow expects `OPORTAL_TEST_EMAIL` and `OPORTAL_TEST_PASSWORD`. The 25November OPORTAL handoff says David already supplied an approved account to Claude, but those values are not in the repository secret store and cannot be recovered from GitHub. No credential or account identifier is recorded here.
+
+Owner/custodian action: arrange for the previously approved dedicated account credentials to be placed in those two repository Actions secrets (Settings → Secrets and variables → Actions). Use the existing approved custody route; do not paste credentials into this document or chat, and do not create a competing account solely for this entry. Source handoff: OPORTAL-JS `Docs/WIP/OPORTAL-E2E.md`.
+
+Engineering will first review the authenticated request scope and shared-Atlas isolation rules before dispatching signed-in acceptance; adding secrets alone does not authorize a broad shared-cluster test. The current signed-out run46102330540reported203passes/80skips per target and cannot establish that every authenticated popup is100% complete. Other portal fixes and provider work continue independently.
+
+
+## MIDEN-HOSTED1 — persistent hosted storage fixture
+
+Open2026-11-27, gpt-hyperdrive. This concerns future hosted storage acceptance, not the isolated native CI. Reuse the approved custody route to provision a persistent Miden RPC endpoint, public account carrying the `oasis::kv` component and its signing seed, a Kubo API endpoint, and a32-byte base64 record-encryption key. Account initialization/real-fee funding must be owner-controlled; the agent will not transfer real crypto. Keep dev/staging/production identities and secrets separate as intended.
+
+The shipping constructor reads `OASIS_MIDEN_RPC_URL`, `OASIS_MIDEN_STORAGE_ACCOUNT`, `OASIS_MIDEN_STORAGE_KEY_SEED`, `OASIS_MIDEN_KUBO`, `OASIS_MIDEN_STORAGE_KEY` from the service environment. Configure credentials only in the environment secret store, never source DNA or this document. No values are requested in chat. Current integration source: `work/gpt-miden-native-integration`; original native52/52 CI45753725053 is preserved; current published-SDK/native lifecycle CI46106768815passed52/52 plus worker-loss/reopen/disposal. Hosted acceptance remains open. Engineering will verify the deployed revision and selected sanitized configuration before any hosted write.
+
+## API-SURFACE-MCP-URLS-2026-11-29 - Set the API base URLs on the hosted MCP server and publish it
+
+Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were told not to change Railway settings.
+
+1. On the Railway WEB6 service (each environment) make sure these point at that environment's own APIs:
+   `WEB4_API_BASE_URL`, `WEB5_API_BASE_URL`, `WEB6_API_BASE_URL`, `WEB7_API_BASE_URL`, `WEB8_API_BASE_URL`,
+   `WEB9_API_BASE_URL`, `WEB10_API_BASE_URL`. Without one, `web<n>_api_call` returns "not configured" for that API.
+2. Publish the MCP server (now 529 tools): `gh workflow run publish-mcp.yml -R NextGenSoftwareUK/OASIS -f version=<next> -f publish=true`
+3. The WEB4 SDK publish step in API-SURFACE-PUBLISH-2026-11-27 still applies if not yet done.
+
+## Add the Atlas smoke-test secret
+
+- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
+  built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
+  needed because activating the provider creates its indexes in that database.
+- Step 2, GitHub > NextGenSoftwareUK/OASIS > Settings > Secrets and variables > Actions > New repository secret: name
+  `ATLAS_SMOKE_MONGODB_URI`, value that user's `mongodb+srv://` connection string. Also check Atlas Network Access
+  allows GitHub-hosted runners.
+- Step 3: run the workflow "MongoDB Atlas read smoke test" once (Actions > Run workflow), or tell an agent to.
+- Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
+  credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
+
+## COSMIC O09/O10 caching (Redis) - decisions - 2026-11-29 (cloud-cosmic-B)
+
+- Context: rows O09 (second-level entity/collection cache) and O10 (query cache). The checklist said "Redis is excluded by policy"; you confirmed Redis is allowed. The repo already has a Redis provider with native CI (`redis-native-cql.yml`).
+- What David needs to do:
+  1. Decide which Redis to use. Recommended: one Redis per environment (dev, staging, production) on Railway, each connection string stored as a Railway/GitHub secret, never in source. Only your account can create these. Until they exist, the code is built and tested against a local Redis container in CI only.
+  2. Decide whether cache hits re-check permissions. Recommended: yes, every hit is checked against the reader's current permissions, exactly as an uncached read is. Alternatives: cache only public rows, or keep a separate cache per user. Both are simpler but much less useful.
+- Defaults the agent is building with unless you say otherwise:
+  - your own writes are visible immediately; other servers' writes within about 30 seconds (time limit plus invalidation over Redis pub/sub);
+  - only the stored encrypted form is cached, never decrypted values;
+  - caching is off unless a model or session turns it on.
+- Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.

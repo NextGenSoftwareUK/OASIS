@@ -1,3 +1,76 @@
+## Next phases (set by David, 2026-11-26)
+
+Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **153/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+
+### Latest native acceptance — M28, 29 November 2026
+
+Named scalar database-first breadth is accepted **3/3** on MongoDB, SQLite and Neo4j in [46213597373](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46213597373), source2161ff40/Cored6766da3. Three managed controls, three read-only native journeys and three typed import/query/reimport journeys passed; six generated models compiled, six actual acknowledged Holon saves, original source fingerprints and private cleanup verified. Actual WEB4 compiled; shared database calls0. Artifact15290763287 has34 inspected entries (21,553bytes, SHA256012aca3defd00fdd363fefe342c7932346edf921ef83890356a6b2b5da66cbf6).
+
+This closes the named scalar M28 checklist breadth, not universal database-first reconstruction. Discovery remains bounded sampled evidence; unsupported mixed/nested domains and relationships refuse explicitly. Universal schema/catalog/relationship mapping and direct raw-source LINQ remain open. The inspected source flag `fullM28Complete=false` and `DirectNativeQueryBinding=false` are retained. This CI acceptance is not hosted/deployment acceptance.
+
+Compact evidence: `M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json`; full local inspection: `LocalState/COSMIC/GPT_M28_NATIVE_INSPECTED_2026-11-29.json`. Phase 1 retains15 open main rows; later provider/import/virtual/hybrid/hosting phases remain unchanged.
+
+### Phase 2a: SQL-like and free-text queries as API endpoints — DONE
+
+SQL compilation and AI question drafting are backend-owned on Development. The browser calls the API; it does not own the parser or prompt engine.
+
+| Mode | Server endpoint | Execution |
+|---|---|---|
+| JSON CQL | `POST /api/data/query-cql*` | Existing typed provider query paths |
+| SQL-like | `POST /api/data/query-cql/sql` | Server parser compiles to the existing typed requests |
+| Free text / Ask Your Data | `POST /api/data/query-cql/ask` | Server calls WEB6, validates the generated SQL and compiles it through the same parser |
+
+Both text endpoints accept `execute:false` for review without provider execution. Executed requests retain typed-query authorization, usage admission and provider attempt ownership. This completion does not imply full provider feature parity or a new hosted acceptance run.
+
+**Single source of truth:** `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/cql-text.js` and `cql-ask.js`, embedded and executed by `CqlTextCompiler.cs`; `CqlTextMiddleware.cs` owns request preparation. New SQL syntax, provider drafting rules and prompt changes belong there. **Do not edit Web4Site `cql-text.js` or `cql-ask.js`.** Browser changes should call these endpoints and render/review their responses. Keep the existing SDK, Postman, docs and STAR CLI contracts synchronized when an endpoint changes.
+
+### Phase 2b: every parity feature on every provider
+
+- Goal: every checklist feature works on all OASIS providers (238 tracked provider projects, including legacy variants), not just the three.
+- Native translation where the provider can express it; otherwise a clearly flagged fallback (OASIS reads the records through the provider and evaluates the query in memory). No silent emulation.
+- Providers that cannot store data (read-only chain adapters, "no record store" service providers) support the read-only query kinds only.
+- Tracked as a provider x feature matrix in done/total form. Priority providers first, breadth first. Depends on HyperDrive native storage (129/163 storage-role matrix rows have recorded native core-storage baselines;238tracked projects in total, not238eligible stores or hosted certifications).
+
+### Phase 2c: native data import and virtual holon mappings on every provider
+
+See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
+
+| Capability | Status | Target |
+|---|---|---|
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 8/238 tracked projects: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana | every provider that can expose its own data |
+| Virtual holon mappings (`/api/native-data/{provider}/virtual-mappings/prepare`, `/{id}/query`, `/{id}/snapshot`): query native data in place without importing | 3/238 tracked projects (MongoDB, SQLite, Neo4j), and only whitelisted sandbox demo sources (`CqlV1Providers.VirtualMappings.cs`) | every provider, on any source the user maps (not just the demo sources) |
+
+Same rules as phase 2b: native where possible, a clearly flagged fallback otherwise, tracked as done/total.
+
+### Phase 2d: ONODE host profiles and provider hosting
+
+Design (PROPOSED, not built): `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`. Each ONODE starts only what its host supports, and providers are hosted wherever is cheapest.
+
+| Step | Status |
+|---|---|
+| (a) On-demand sidecars (`OASIS.Sandbox.Sidecars`) | Built on Development; rollout in progress |
+| (b) `ONODE.HostProfile` and per-provider `ConnectionMode` in the DNA, typed C# defaults, every DNA copy synced | Open |
+| (c) Move stateful services off Railway to free tiers, so Railway runs only the thin APIs | Open |
+| (d) Node-profile setup guide with sample DNA for Railway, Holo, ThreeFold, Akash and Raspberry Pi | Open |
+
+### Design recommendations (26 Nov 2026)
+
+These came out of a review of the OASIS design. David reports that 4, 5 and 6 are already built; the others are open roadmap items.
+
+| # | Recommendation | Status |
+|---|---|---|
+| 1 | Publish a provider capability matrix through the API: what each provider supports natively and what uses the fallback, so developers and HyperDrive routing never assume a feature works where it does not. The phase 2b provider x feature table becomes this API. | Open |
+| 2 | Tier the providers: a certified gold tier (full storage suite, CQL, replication, monitored in CI), with the rest labelled silver or bronze, and keep removing fake implementations. | Open |
+| 3 | Make consistency explicit per route and provider (atomic, eventually replicated through the outbox, or final only once on chain), and let callers choose whether to wait for replication. | Open |
+| 4 | Route by cost and speed as well as health, so routine reads never land on an expensive or slow chain. | Done (per David) |
+| 5 | Encrypt by default on public providers (chains, IPFS), with clear key management and recovery. | Done (per David) |
+| 6 | Report where every result came from: which provider answered, native or fallback, fresh copy or replica. | Done (per David) |
+| 7 | Make SQL the front door: lead the docs and SDK with the SQL-like endpoint, JSON CQL for power users, free text for AI. | In progress (phase 2a) |
+
+### Coordination
+
+Claude and GPT agents share this roadmap. Claim each item on the `claims` branch first (`Docs/WIP/Release and Status/WORK-CLAIMS.md`, commit `claim: <item> [skip ci]`), push to Development at most once every 30 minutes as one batch, take the recommended option on any decision and log it, and report progress as done/total.
+
 2026-11-19 CURRENT DELIVERY: Development rollout authorized by David; heavy database tests remain isolated, paced Atlas checks allowed. Frozen verified merge38d4320ef7cffa3ce8d6c77cb312dee3f42acb9d (base18675, qualified checkpoint80a87, Core8cffa) is building in44593951627. Teaching runtime retained; verifier flavor fix7d28 passed3 new stdlib contracts and cloud controls44595842845. After immutable CQL package verification, normally push exact merge to Dev, then observe running revision and a few paced checks. No Dev push yet. Primitive SDK3 accepted44586155910/2918byte14561588731: nullable Boolean/Int32/Single/Double metadata across all3 stores, signed-zero/adjacent-Single/subnormal/extrema/null proof and cleanup. Cold single-sample Neo Single3562ms needs warm/profile follow-up; no benchmark claim. Corrected NEW mixed HTTP3 active44598328056 on eee085aea78985460dbaec7cf22a0dd89bf73af3; source canonical Take1 preserves complete union, stale cache remains unchanged, owner denial/usage/physical cleanup required; not accepted yet and excluded from Dev batch. Original invalid-fixture run44597170428 cancelled. No PIPER writes, routing/worker/DNA changes, staging/production rollout or local runtime/environment/database/image/archive downloads. EF coverage61/168 plus4/13 separate extensions unchanged.
 
 2026-11-19 MIXED DISTINCT HTTP3 QUALIFICATION PREPARED: only3 new main-provider HTTP cases, two owner queries plus foreign-owner denial per store, complete stored/native union with stale cache winner, differing ordinary/distinct counts, HAVING/page and real usage outbox. Native source byte/property fingerprints and stored stale cache must remain unchanged. Neo raw-label cleanup now requires an absence-proven ownership grant; observer tracks all4 stored IDs for physical cleanup. Primitive3 accepted44586155910/2918byte14561588731: Boolean/Int32/Single/Double nullable metadata,22 writes/store/all10 flags. Single-sample query times recorded, including Neo Single3562ms; warm/profile work remains before performance acceptance. New HTTP source is uncompiled/unaccepted and excluded from pending Dev batch38d4320e. Dev image44593951627 continues; no blanket Dev hold. No Atlas qualification loops, PIPER writes, source DNA change, staging/prod rollout or local runtime/build/database/archive.
@@ -301,3 +374,15 @@ queue. Keep David's Oracle and PostgreSQL placement deferrals in force and
 skip accepted MongoDB scopes. Managed endpoints and local compatibility
 runtimes require separate evidence. The ranking measures database popularity
 and does not rank chains, cloud account services or OASIS adapter readiness.
+
+## Qualified model breadth checkpoint - 29 November 2026 UTC
+
+Native model batch [46228213165](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46228213165) passed17cases (5managed/12native) on Root159ad90a/Core6151355f: M04 fixed typed references4, M26 logical migrations4, canonical indexes5 and mapped scalar indexes4. All21artifact entries, four separate source receipts/TRX families, actual WEB4 compilation and exact owned cleanup were inspected in memory; ZIP not retained.
+
+Corrected M26 precision/changed-added-value guard [46230009891](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230009891) passed4cases (1managed/3native) on frozen Root282d21be/Coref282f4fc. Each provider12groups/13timings/2owned IDs; successfulHolonWrites=6 counts acknowledged batches, not rows. Exact Decimal defaults/retired restoration and a one-unit-at-eight-decimal-places business edit are checked without extra cases, IDs or write batches.
+
+Exact282d [portable46230013418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230013418) compiled Core net10.0, Core netstandard2.1 and HoloOASIS.Unity netstandard2.1; three hashed outputs, no backend calls/native tests/conductor, owned ignored outputs/caches absent. This is compiler evidence, not native Unity/runtime acceptance.
+
+Read-only159ad90a→282d Git-object comparison found only M26 plan/fixture, its ledger, Core pin/gitlink changed. M04 and canonical/mapped-index shipping files are byte-identical, so their accepted native proofs are retained without replay. Image282d run46230417580 is still building at this receipt; package and hosted/deployment acceptance remain pending. Full M04/M25/M26 remain OPEN; main153/168 and extensions4/13 unchanged. No optimizer-use, native FK/target-existence, physical DDL/full-store migration, universal uniqueness or full parity credit.
+
+Next claimed source families are inverse typed collections, explicitly opted-in native stored-domain uniqueness, and M27 deterministic migration bundles/private history with actual generated C# compile+apply fixtures. These remain nonshipping/pending; full logical uniqueness and universal migrations remain part of the ultimate parity goal. Prior owner placement decisions, retained delivery obligations and accepted provider cohorts remain unchanged; no unrelated matrix replay. Compact proofs: [17-case native](GPT_MODEL_BATCH_159ad90a_NATIVE_ACCEPTANCE_2026-11-29.json), [corrected precision native](GPT_M26_282d21be_NATIVE_ACCEPTANCE_2026-11-29.json), [portable outputs](GPT_MODEL_BATCH_282d21be_PORTABLE_ACCEPTANCE_2026-11-29.json), [unchanged-scope identity](GPT_MODEL_BATCH_282d21be_UNCHANGED_SCOPE_2026-11-29.json).

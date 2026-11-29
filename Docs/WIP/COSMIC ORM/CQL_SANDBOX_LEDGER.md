@@ -36,3 +36,22 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
   8a5b0867 at v13). 11 were installed as baselines because SQLite did not have the root (seq 18-23, 26-28, 34, 37). Every
   run exited 0. Re-inspection shows them Completed, with the installed roots present in SQLite. Requests are kept on the
   dev volume under /data/COSMIC/ReplicaRepair/legacy/. 535/543 untouched.
+- Paused 26 Nov 2026 (weekly usage 90%). Stopped after: Blockscout single read budget (Development 71232347), CQL query-phase elapsed diagnostics (19df1d4a) plus ONODEManager pin fix (4907a46a), and native payload in demo copies (Web4Site 4b6ed77). Next on resume: AFTER_DEMO_BACKLOG "Virtual Holons and hybrid import", or typed native scalars in demo copies.
+
+## Live check of the server-side text endpoints, 29 Nov 2026 (dev 2e1117ad)
+
+- `POST /api/data/query-cql/sql`: compiles and runs on SQLite (200); `execute:false` returns the statement; non-SELECT and
+  unknown providers are refused with clear messages. `FROM` takes provider names, for example `FROM SQLLiteDBOASIS`.
+- Sandbox page (public site, demo session): session starts, 105 sources load, SQL box runs SQLite.
+- BROKEN: every MongoDB CQL read (Rows, COUNT, Federation, typed and SQL) returns 503 with Mongo code 8000. Likely cause:
+  since the 29 Nov concrete-type change, every Mongo read opens a Snapshot session and captures the concrete catalogue,
+  even when nothing is enrolled; shared Atlas rejects it. Handed to gpt-cosmic through the Tech Lead.
+- Neo4j on dev is unavailable by design (Railway deployments stopped to cut cost). The page hides the three-store
+  federation preset while it is down.
+- `POST /ask`: reaches WEB6 but cannot draft (no free model route; daily-allowance refusal for a new demo avatar). Waits
+  on the WEB6 free-route key already in ACTIONS-FOR-DAVID.
+
+- RESOLVED 29 Nov: MongoDB CQL outage fixed by Development 8d287301 (unenrolled reads skip the concrete-catalogue
+  capture; profiler regression test on a local replica set, which fails without the fix). Verified on dev 4aa724d68: rows,
+  COUNT, projection and federation reads return 200, no Mongo errors in logs. Follow-up cb6f4a6d6b7: cancellation is reported
+  as cancelled again, and MongoDBOASIS unit tests are 647 passed, 1 skipped (were 18 failing).

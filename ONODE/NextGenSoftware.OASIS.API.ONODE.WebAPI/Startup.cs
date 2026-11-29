@@ -33,13 +33,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
         // direct HTTP callers receive, including when the query outcome is uncertain.
         internal static void ConfigureCorsPolicy(CorsPolicyBuilder policy)
             => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()
-                .WithExposedHeaders("X-OASIS-Operation-Id");
+                .WithExposedHeaders("X-OASIS-Operation-Id", "X-OASIS-CQL-Path", "X-OASIS-CQL-Text", "X-OASIS-CQL-Scalar-Alias", "X-OASIS-CQL-Parse-Ms");
 
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
             => policy.WithOrigins(SessionCookieOrigin).AllowCredentials().AllowAnyMethod().AllowAnyHeader()
-                .WithExposedHeaders("X-OASIS-Operation-Id");
+                .WithExposedHeaders("X-OASIS-Operation-Id", "X-OASIS-CQL-Path", "X-OASIS-CQL-Text", "X-OASIS-CQL-Scalar-Alias", "X-OASIS-CQL-Parse-Ms");
 
         internal const string DevelopmentSessionCookieOrigin = "https://sandbox.web4.oasisomniverse.one";
 
@@ -140,6 +140,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                     x.JsonSerializerOptions.Converters.Add(new ISTARNETDNAJsonConverter());
                     x.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
                     Helpers.HolonJsonContracts.Configure(x.JsonSerializerOptions);
+                    NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
                     Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
                 });
             services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
@@ -489,6 +490,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             Services.Operations.HostedMongoWorkerControl.AddHyperDriveWorker<Services.HyperDrive.HolonReplicationDeliveryHostedService>(services, Configuration);
             Services.OLand.OLandCommerceRegistration.AddOLandCommerce(services, Configuration);
             services.AddSingleton<Services.Places.WorldscapePlaceCatalogue>();
+            services.AddSingleton<Services.Places.PlaceVisitService>();
             services.AddSingleton<Services.Gardens.GardenService>();
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Gardens.GardenRewardWorker>(services, Configuration);
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
@@ -535,6 +537,11 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 (avatarId, token) => Controllers.SubscriptionController.GetCurrentKarmaAsync(avatarId.ToString("D"), token));
             bool subscriptionUsageEnabled = string.Equals(Configuration["SUBSCRIPTION_USAGE_ENABLED"], "true", StringComparison.OrdinalIgnoreCase);
             services.AddSingleton<Services.Cql.ICqlV1Providers, Services.Cql.CqlV1Providers>();
+
+            // SQL-like and free-text CQL (api/data/query-cql/sql and /ask).
+            services.AddSingleton<Services.Cql.CqlTextCompiler>();
+            services.AddHttpClient(Services.Cql.CqlTextMiddleware.Web6Client, client => client.Timeout = TimeSpan.FromSeconds(30))
+                .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
             // What owners shared with a caller (and their groups) is part of every CQL query, per OASIS.Cql in the DNA.
             Services.Cql.CqlV1Compiler.SharedReads = new Services.Cql.DnaCqlSharedReads();
             services.AddSingleton<Services.Cql.CqlV1ResourceFilter>();
@@ -805,7 +812,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 provider.GetServices<Services.Cql.CqlPublicReadCatalogue>()));
             services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<Services.Cql.CqlHostedSources>());
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,storageUsagePolicy);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,
+                    context => GraphQL.GraphQlPlacesUsageAdmission.SelectUsagePolicy(context, storageUsagePolicy(context)));
             if (subscriptionUsageEnabled)
             {
                 Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Subscription.SubscriptionUsageExpiryWorker>(services, Configuration);
@@ -1069,10 +1077,15 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 finally { Hubs.ONODEWebSocketHub.Unregister(nodeId, socket); }
             });
 
+            // Must run before usage admission: it gives a text query the path of the typed query it compiles to.
+            app.UseMiddleware<Services.Cql.CqlTextMiddleware>();
+
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
             {
+                app.UseMiddleware<GraphQL.GraphQlPlacesUsageAdmission>();
                 app.UseMiddleware<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.Web4UsageLedgerMiddleware>();
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app,
+                    GraphQL.GraphQlPlacesUsageAdmission.RequiresPreparedStorage);
             }
 
             app.UseEndpoints(endpoints =>
@@ -1106,6 +1119,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 endpoints.MapGrpcService<EOSIOGrpcService>();
                 endpoints.MapGrpcService<HolochainGrpcService>();
                 endpoints.MapGrpcService<MapGrpcService>();
+                endpoints.MapGrpcService<PlacesGrpcService>();
                 endpoints.MapGrpcService<OLandGrpcService>();
                 endpoints.MapGrpcService<ShareGrpcService>();
                 endpoints.MapGrpcService<SolanaGrpcService>();

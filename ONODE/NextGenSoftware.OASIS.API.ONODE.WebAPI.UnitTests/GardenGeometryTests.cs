@@ -2,6 +2,25 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 
 public sealed class GardenGeometryTests
 {
+    [Theory]
+    [InlineData(null, "https://overpass-api.de/api/interpreter")]
+    [InlineData("http://overpass/api/interpreter", "http://overpass/api/interpreter")]
+    public void OverpassEndpointSelectsAnExplicitInterpreter(string configured, string expected)
+    {
+        Assert.Equal(expected, WorldscapePlaceCatalogue.ReadOverpassEndpoint(configured).AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/api/interpreter")]
+    [InlineData("https://user@overpass/api/interpreter")]
+    [InlineData("https://overpass/api/interpreter?data=x")]
+    [InlineData("https://overpass/api/interpreter#query")]
+    public void OverpassEndpointRejectsInvalidConfiguration(string configured)
+    {
+        Assert.Throws<InvalidOperationException>(() => WorldscapePlaceCatalogue.ReadOverpassEndpoint(configured));
+    }
+
     [Fact] public void RefillMeasuresDistanceToTheStreamRatherThanItsCentre()
     {
         var stream=new WorldscapePlace{Latitude=21,Longitude=-86,Boundary=new[]{new[]{21d,-86d},new[]{21d,-85.98d}}};
@@ -14,6 +33,15 @@ public sealed class GardenGeometryTests
         var park=new WorldscapePlace{OuterBoundaries=new[]{Ring(0,1)},InnerBoundaries=new[]{Ring(.4,.6)}};
         Assert.Equal(0,WorldscapePlaceCatalogue.DistanceToPlace(park,.2,.2));
         Assert.True(WorldscapePlaceCatalogue.DistanceToPlace(park,.5,.5)>10000);
+    }
+    [Fact] public void NearbyProjectionPreservesPolygonHoles()
+    {
+        double[][] Ring(double lower,double upper)=>new[]{new[]{lower,lower},new[]{lower,upper},new[]{upper,upper},new[]{upper,lower},new[]{lower,lower}};
+        var park=new WorldscapePlace{Id="osm:relation:1",Latitude=.5,Longitude=.5,OuterBoundaries=new[]{Ring(0,1)},InnerBoundaries=new[]{Ring(.4,.6)}};
+        var nearby=Assert.Single(WorldscapePlaceCatalogue.SelectNearby(new[]{park},.5,.5));
+        Assert.Equal(0,nearby.DistanceMetres);
+        Assert.Equal(0,WorldscapePlaceCatalogue.DistanceToPlace(nearby,.2,.2));
+        Assert.True(WorldscapePlaceCatalogue.DistanceToPlace(nearby,.5,.5)>10000);
     }
     [Fact] public void OsmWayUsesItsOrderedNodesWithoutInventingACentrePolygon()
     {

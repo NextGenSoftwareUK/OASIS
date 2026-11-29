@@ -405,7 +405,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!Guid.TryParseExact(userId, "D", out _)) return Unauthorized();
             if (string.IsNullOrWhiteSpace(sessionId) || !sessionId.StartsWith("cs_", StringComparison.Ordinal))
                 return BadRequest(new { IsError=true, Message="A Stripe checkout session ID is required." });
-            return await ReadCheckoutSessionStatusAsync(userId, sessionId);
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
+            return await ReadCheckoutSessionStatusAsync(service, userId, sessionId);
         }
 
         [Authorize]
@@ -433,7 +435,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var pending = (await _checkoutJournal.GetPendingCheckoutsAsync(actor, HttpContext.RequestAborted))
                 .SingleOrDefault(row => row.OperationId == operationId);
             if (pending == null) return NotFound(new { IsError = true, Message = "No unresolved checkout belongs to this account and operation." });
-            var service = new Stripe.Checkout.SessionService(StripeClient());
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
             var sessionId = pending.StripeSessionId;
             if (sessionId == null)
             {
@@ -456,7 +459,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 sessionId = match.Id;
                 await _checkoutJournal.RecordCheckoutSessionAsync(actor, operationId, sessionId, HttpContext.RequestAborted);
             }
-            return await ReadCheckoutSessionStatusAsync(actor, sessionId, operationId);
+            return await ReadCheckoutSessionStatusAsync(service, actor, sessionId, operationId);
         }
 
         [Authorize]
@@ -473,7 +476,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (pending == null) return NotFound(new { IsError = true, Message = "No unresolved checkout belongs to this account and operation." });
             if (pending.StripeSessionId == null)
                 return Conflict(new { IsError = true, Message = "Reconcile the original checkout before cancelling it." });
-            var service = new Stripe.Checkout.SessionService(StripeClient());
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
             var canonical = await service.GetAsync(pending.StripeSessionId, cancellationToken: HttpContext.RequestAborted);
             if (!CheckoutBelongsToOperation(canonical, actor, operationId)) return Forbid();
             if (canonical.Status == "open")
@@ -494,12 +498,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             session.Metadata?.GetValueOrDefault("oasis_checkout_operation") == operation &&
             session.Metadata?.GetValueOrDefault("oasis_ledger_scope") == OASISSub.SubscriptionMongoConfiguration.DatabaseName(_configuration);
 
-        private async Task<IActionResult> ReadCheckoutSessionStatusAsync(string userId, string sessionId, string operationId = null)
+        private Stripe.Checkout.SessionService CheckoutSessionService()
+        {
+            string secret = OASISSub.SubscriptionStripeConfiguration.SecretKey(_configuration);
+            return string.IsNullOrWhiteSpace(secret) ? null : new Stripe.Checkout.SessionService(new StripeClient(secret));
+        }
+
+        private IActionResult CheckoutProviderUnavailable() => StatusCode(503, new
+        {
+            IsError = true,
+            Code = "CHECKOUT_PROVIDER_UNAVAILABLE",
+            Message = "Checkout verification is temporarily unavailable. Review the original checkout before trying another payment."
+        });
+
+        private async Task<IActionResult> ReadCheckoutSessionStatusAsync(Stripe.Checkout.SessionService service,
+            string userId, string sessionId, string operationId = null)
         {
             Stripe.Checkout.Session session;
             try
             {
-                session = await new Stripe.Checkout.SessionService(StripeClient()).GetAsync(sessionId, cancellationToken: HttpContext.RequestAborted);
+                session = await service.GetAsync(sessionId, cancellationToken: HttpContext.RequestAborted);
             }
             catch (StripeException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound && ex.StripeError?.Code == "resource_missing")
             {

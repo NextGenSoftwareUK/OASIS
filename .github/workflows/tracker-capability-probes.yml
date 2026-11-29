@@ -2,7 +2,7 @@ name: Cross-chain tracker capability probes
 
 on:
   push:
-    branches: [work/tracker-capability-probes]
+    branches: [work/capability-batch2]
     paths:
       - '.github/workflows/tracker-capability-probes.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AxelarOASIS/**'
@@ -12,10 +12,26 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainflipOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/**'
+      - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**'
+      - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/**'
+      - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SafeOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/**'
+      - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS/**'
+      - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests/**'
   schedule:
     - cron: '17 5 * * 1' # weekly: public APIs drift
   workflow_dispatch:
+    inputs:
+      cohort:
+        description: Changed preserved providers, or the complete scheduled cohort
+        type: choice
+        options: [preserved, all]
+        default: preserved
 
 permissions:
   contents: read
@@ -51,15 +67,44 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Run capability-v1 against the public Axelar, Hyperlane, LayerZero, deBridge, Chainflip and Chainlink Functions and EigenLayer (contract eth_call)
+      - name: Run only the selected real public capability cohort under the build lease
+        env:
+          COHORT: ${{ inputs.cohort }}
+          TESTS: Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests
         run: |
           set -euo pipefail
           reports="$(mktemp -d "$RUNNER_TEMP/oasis-capability.XXXXXXXX")"
-          OASIS_TRACKER_PUBLIC_LIVE=1 OASIS_CAPABILITY_REPORTS="$reports" dotnet test \
-            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
-          for provider in AxelarOASIS HyperlaneOASIS LayerZeroV2OASIS deBridgeOASIS ChainflipOASIS ChainlinkFunctionsOASIS EigenLayerOASIS; do
-            jq -e '.Succeeded and .SuiteVersion == "capability-v1" and (.Passed | length == 5) and .Observation.ReadOnly and .Observation.RoundTrips > 0' \
-              "$reports/$provider.json" >/dev/null
+          echo "OASIS_CAPABILITY_REPORTS=$reports" >> "$GITHUB_ENV"
+          export OASIS_TRACKER_PUBLIC_LIVE=1 OASIS_CAPABILITY_REPORTS="$reports"
+          export NUGET_PACKAGES="$reports/nuget" DOTNET_CLI_HOME="$reports/dotnet"
+          export TRACKER_FILTER='FullyQualifiedName~CrossChainTrackerCapabilityTests'
+          providers=(AxelarOASIS HyperlaneOASIS LayerZeroV2OASIS deBridgeOASIS ChainflipOASIS ChainlinkFunctionsOASIS EigenLayerOASIS RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS SafeOASIS PushProtocolOASIS ProofOfHumanityOASIS HolonymOASIS)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$COHORT" == preserved ]]; then
+            providers=(RitualOASIS BittensorOASIS BlockscoutOASIS ENSOASIS DecentralandOASIS)
+            export TRACKER_FILTER='FullyQualifiedName~RitualReads|FullyQualifiedName~BittensorReads|FullyQualifiedName~BlockscoutReads|FullyQualifiedName~EnsResolves|FullyQualifiedName~DecentralandReads'
+          fi
+          pwsh -NoProfile -Command '& Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner tracker-capability-qualification -Operation { dotnet test $env:TESTS --filter $env:TRACKER_FILTER -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"; if ($LASTEXITCODE) { throw "Capability qualification failed." } }'
+          for provider in "${providers[@]}"; do
+            jq -e '.Succeeded and .SuiteVersion == "capability-v1" and (.Passed | length == 5) and .Observation.ReadOnly and .Observation.RoundTrips > 0' "$reports/$provider.json" >/dev/null
             jq -c '{Provider, Observation}' "$reports/$provider.json"
           done
+          [[ "$(find "$reports" -maxdepth 1 -name '*.json' | wc -l)" -eq "${#providers[@]}" ]]
+      - name: Preserve compact capability receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracker-capability-receipts
+          path: ${{ env.OASIS_CAPABILITY_REPORTS }}/*.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Remove owned reports and package cache
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -n "${OASIS_CAPABILITY_REPORTS:-}" ]]; then
+            [[ "$OASIS_CAPABILITY_REPORTS" == "$RUNNER_TEMP"/oasis-capability.* ]]
+            [[ "$(dirname "$(realpath "$OASIS_CAPABILITY_REPORTS")")" == "$(realpath "$RUNNER_TEMP")" ]]
+            rm -rf -- "$OASIS_CAPABILITY_REPORTS"
+            test ! -e "$OASIS_CAPABILITY_REPORTS"
+          fi
+          git clean -fdX -- Providers

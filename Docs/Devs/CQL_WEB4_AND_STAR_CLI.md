@@ -67,6 +67,35 @@ curl -X POST "https://api.web4.oasisomniverse.one/api/data/query-cql" \
   -d @query.json
 ```
 
+## SQL-like and free-text queries
+
+WEB4 also accepts text. `Services/Cql/Text/cql-text.js` (parser) and `cql-ask.js` (drafting rules), embedded in the
+WebAPI and run with Jint, are the single source of truth. Do not extend the browser copies in Web4Site.
+
+| Route | Body | Result |
+|---|---|---|
+| `POST /api/data/query-cql/sql` (16 KB) | `{ "query": "SELECT * FROM MongoDBOASIS LIMIT 5", "parameters": {} }` | The typed endpoint's response. `X-OASIS-CQL-Path` names it. |
+| `POST /api/data/query-cql/ask` (4 KB) | `{ "question": "...", "execute": true }` | As above plus `X-OASIS-CQL-Text` (URL-encoded SQL), or `{ sql }` when `execute` is false. |
+
+With `"execute": false` both routes only compile and return `{ sql, path, body, scalarAlias }`. `ask` also takes
+`provider` with `virtualMappingId` (the draft must use that saved mapping) or `publicExample: true`. The providers
+catalogue (`GET /api/data/query-cql/providers`) gives each public row example its SQL-like form in `text`. The
+WEB4 sandbox page uses these server routes. For reviewed public examples, WEB4 checks the draft against the selected provider and the published example keys before execution.
+
+`X-OASIS-CQL-Parse-Ms` is the server time spent compiling the text. The scripts are parsed once per process.
+
+`X-OASIS-CQL-Scalar-Alias` carries the `AS` name of a scalar result. Errors: 400 `CQL_SQL_INVALID`, 422
+`CQL_ASK_UNSUPPORTED`, 502 `CQL_ASK_DRAFT_FAILED`.
+
+`ask` calls WEB6 `/v1/complete` with the caller's `Authorization` header. The base URL is the environment variable
+`OASIS_WEB6_BASE_URL`; when unset, hosts starting `dev.` use `https://dev.api.web6.oasisomniverse.one` and all others
+`https://api.web6.oasisomniverse.one`.
+
+`CqlTextMiddleware` compiles before usage admission and gives the request the compiled query's path, so the existing
+admission routes and tariffs apply and no new `PREPARED_STORAGE_ADMISSION_JSON` entries are needed.
+
+On releases with native computed projections, ordinary stored MongoDB, SQLite and Neo4j row queries can select multiple CASE branches and nested COALESCE. Use LIKE for ordinal case-sensitive matching and ILIKE for ordinal ignore-case matching. Both support escaped wildcards.
+
 ## From the STAR CLI
 
 Beam in first (`avatar beamin <username> <password>`); `cql` runs as that avatar with its JWT.
@@ -83,6 +112,7 @@ cql run query --file query.json --idempotency-key my-intent-1
 - `--web4` (or the `OASIS_WEB4_URL` environment variable) picks the WEB4 node. It must be `https`, or loopback `http`.
 - A fresh `Idempotency-Key` is generated for every run unless you pass `--idempotency-key`. Re-running a query therefore
   works; re-sending a fixed key returns the endpoint's 409.
+- Use `cql run projection --file projection.json` with an ordinary stored-row computed-column request. Use `cql run query --file query.json` with a Like filter and the optional `value.comparison` for explicit matching.
 - The CLI checks only that the query is a JSON object within the 32 KiB limit. The server validates everything else and its
   error is shown as returned, with the HTTP status.
 - With `--json` the response is machine-readable: `{ "success": true, "message": ..., "data": <server response> }`.

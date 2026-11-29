@@ -1,0 +1,17 @@
+{
+  "source": "6f5bd0c731b34604b13cb3cde13e6fcb1f80ae22",
+  "core": "23f32816daf5a25e53fe83ac65f127e05b157384",
+  "run": 46242733759,
+  "artifact": 15303240972,
+  "bytes": 4452,
+  "sha256": "53aa4ddc82d5edbd9d953269451fadc637b557690f5fe23c786d999b827b233a",
+  "managedPassed": 0,
+  "nativePassed": 3,
+  "totalPassed": 3,
+  "nativeAccepted": true,
+  "inspectedInMemory": true,
+  "archiveRetainedLocally": false,
+  "inspectedEntryCount": 5,
+  "actualWeb4Compiled": true,
+  "namedSubcohortAccepted": true
+}

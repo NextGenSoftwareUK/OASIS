@@ -69,6 +69,9 @@ Work in cohesive batches across shared Core and real shipping providers. Use rep
 
 Keep builds, caller permissions, source/data preservation, acknowledged writes, isolated tests and required CI/deployment gates. Defer nonessential performance tuning and hardening; address serious regressions immediately. Report implementation, representative functional verification and hardened coverage separately. Do not mark full parity or deployment acceptance merely from source presence or a smoke test. Publish usable demo slices as they become available instead of waiting for the whole programme. Follow the existing single-branch, coordination, cleanup and rollout rules.
 
+
+SQL-like and AI query engines are backend-owned: implement parser and prompt changes in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/cql-text.js` and `cql-ask.js`, executed by the WEB4 API. The browser calls `POST /api/data/query-cql/sql` and `/api/data/query-cql/ask`; do not update or restore engine copies in Web4Site. Preserve the existing typed-query authorization, usage admission and native-provider execution when expanding either text endpoint.
+
 ## Railway WEB4-WEB10 dependency policy
 
 - `Docker/oasis-dependency-versions.env` is the single source of deployed dependency SHAs. Never duplicate commit pins in individual WEB4-WEB10 Dockerfiles or clone moving branch tips.
@@ -106,3 +109,26 @@ Then, for example, `dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Uni
 The OASIS shared Atlas cluster used by dev, staging and production is not a test backend. Do not run provider tests, benchmarks, stress/soak loops, replication/sync tests or diagnostic polling against it. Reuse isolated local/CI Mongo containers (real-provider acceptance) or unit-test in-memory substitutes; never substitute mocks for shipping provider implementations. A separate throwaway Atlas project requires its own explicitly identified disposable configuration.
 
 Any exceptional shared-cluster test must be announced to David before it starts, with an explicit small operation bound, pauses between calls and capped retries. Client HTTP timeouts do not bound server-side operations or cancel background work. Do not infer permission from access to deployed credentials. Never copy secrets into source/evidence. Preserve blocked replication deliveries, including535/543; do not replay, clear, reauthorize or advance them to reduce load. Operational worker pauses must be explicit and preserve durable queues. Read Docs/WIP/HyperDrive-Providers/SHARED_MONGO_STANDDOWN_2026-11-18.md before resuming shared diagnostics.
+
+## Keep every API surface in sync (required)
+
+Whenever you add, change or remove an endpoint, operation or tool in any OASIS API (WEB4 to WEB10, STAR/WEB5, ONODE/ONET, REST, gRPC or GraphQL), update every surface that exposes or documents it in the same piece of work. They must never be stale:
+
+- REST controllers, gRPC services and protos, GraphQL schema and resolvers, kept consistent with each other.
+- The npm SDKs (`@oasisomniverse/web4-api` to `web10-api`): methods, `.d.ts` types, docs and tests.
+- MCP tools (`@oasisomniverse/mcp-server` and the WEB6 MCP tool catalogue).
+- Postman collections (`Scripts/generate_web4_full_postman.py`; the STAR `generate_postman_collection.py`).
+- Docs: `Docs/Devs/API Documentation`, the OASISDocsWebsite REST reference and SDK pages, the OASISLearnWebsite tutorials that use the endpoint, and the STAR CLI if it wraps the endpoint.
+
+List every surface you updated in your final report.
+
+## Testing MongoDB — owner instruction 2026-11-29
+
+Test MongoDB locally by default; changes to the Mongo provider or CQL read path also need the small Atlas smoke test to
+pass before deploying.
+
+This is the one standing exception to the shared Atlas isolation rule above, approved by David on 29 November 2026. It
+covers only `.github/workflows/mongo-atlas-smoke.yml` and `MongoAtlasSmokeTests`: three bounded reads against the
+dedicated database `oasis_ci_smoke`, one run at a time, with the repository secret `ATLAS_SMOKE_MONGODB_URI`. Do not
+widen it (more reads, writes, other databases, loops or local runs against Atlas) without his approval. A run that
+reports "NOT RUN" is not a pass. After deploying a change to the Mongo path, check the deployed logs for Mongo errors.

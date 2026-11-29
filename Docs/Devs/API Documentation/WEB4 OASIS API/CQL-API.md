@@ -28,6 +28,10 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 | POST | `/api/data/query-cql/join` | Bounded join of two sources |
 | POST | `/api/data/query-cql/composition` | Staged composition over a projection |
 | POST | `/api/data/query-cql/federation` | One query across several providers |
+| POST | `/api/data/query-cql/sql` | Compile and optionally run a SQL-like statement |
+| POST | `/api/data/query-cql/ask` | Draft CQL through WEB6 and optionally run it through the typed WEB4 endpoint |
+
+For Ask, send `question` and set `execute` to `false` to review the draft. Set `publicExample` to `true` with the selected `provider` to require the draft to preserve a reviewed public row example, including its keys and timeout. WEB4 rejects a different source, filter, or out-of-bounds page with HTTP 422 before executing a query. A public example and a saved virtual mapping are mutually exclusive.
 
 ### Example
 
@@ -44,6 +48,37 @@ Content-Type: application/json
   "take": 10
 }
 ```
+
+### Computed columns on native stored rows
+
+MongoDB, SQLite and Neo4j support multiple CASE branches and nested COALESCE in ordinary stored-row projections. Branches and operands use matching exact scalar types. Use a typed NULL, such as `CAST(NULL AS STRING)`, when a CASE branch can return null.
+
+```sql
+SELECT CASE WHEN Version >= 2 THEN COALESCE(Description, Name)
+            WHEN Version = 1 THEN Name ELSE 'Old' END AS Label
+FROM MongoDBOASIS LIMIT 5
+```
+
+The typed projection route accepts a column with `alias` and `expression`. The tree is limited to 63 nodes and eight levels. General computed expressions apply to ordinary row projections.
+
+- `Case` takes `condition`, `whenTrue` and `whenFalse`. Its condition uses the typed WHERE tree and supports scalar predicates.
+- `Coalesce` takes `left` and `right`.
+- `Path` takes a canonical `field` or a `metadataPath` with its exact `valueType`.
+- `Literal` takes its exact `valueType` and `value`.
+
+### Ordinal LIKE on native stored rows
+
+Use `ILIKE` or `NOT ILIKE` for explicit ordinal ignore-case matching. Typed requests use the same Like and NotLike operators with `comparison: "OrdinalIgnoreCase"` inside the value. Accent differences and different Unicode normalization forms still compare as distinct. Wildcards, escapes and null handling follow LIKE.
+
+MongoDB, SQLite and Neo4j row queries support LIKE and NOT LIKE on admitted string fields. A percent sign matches zero or more Unicode scalar values. An unescaped underscore matches one scalar value. Use ESCAPE to match a literal percent sign, underscore, or escape character. Matching is ordinal and case-sensitive. NOT LIKE excludes null and missing values.
+
+The SQL request can use a named pattern parameter with execute:false to review the compiled request. The corresponding typed filter is:
+
+```json
+{ "field": "Name", "scalar": "String", "operator": "Like", "value": { "pattern": "Book_%!%", "escape": "!" } }
+```
+
+The typed filter accepts an optional escape string and a pattern of at most 512 UTF-16 code units. Selected-result and grouped filters retain their existing pattern subset. General patterns require a native stored-row provider. Virtual mapping filters have their own feature set.
 
 ## STAR CLI
 

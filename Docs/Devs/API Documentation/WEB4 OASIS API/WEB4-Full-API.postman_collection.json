@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (849 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (852 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -3120,7 +3120,9 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/avatar/version-purge"
+            "url": "{{web4BaseUrl}}/api/avatar/version-purge",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting.",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting."
           }
         },
         {
@@ -3142,6 +3144,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/version-purge",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -3808,6 +3811,28 @@
       ]
     },
     {
+      "name": "Cql Sidecars",
+      "item": [
+        {
+          "name": "Get  [GET /api/admin/cql/sidecars]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/admin/cql/sidecars"
+          }
+        }
+      ]
+    },
+    {
       "name": "Cql Source Recovery",
       "item": [
         {
@@ -3866,7 +3891,37 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"filters\": [\n    {\n      \"field\": \"Name\",\n      \"scalar\": \"String\",\n      \"operator\": \"Like\",\n      \"value\": {\n        \"pattern\": \"%CAFE%\",\n        \"comparison\": \"OrdinalIgnoreCase\"\n      }\n    }\n  ],\n  \"orderBy\": \"Name\",\n  \"skip\": 0,\n  \"take\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ask  [POST /api/data/query-cql/ask]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Show five records from MongoDB\",\n  \"execute\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4106,7 +4161,7 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql/projection",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"orderBy\": \"Name\",\n  \"skip\": 0,\n  \"take\": 5,\n  \"columns\": [\n    {\n      \"expression\": {\n        \"kind\": \"Case\",\n        \"condition\": {\n          \"kind\": \"Filter\",\n          \"filter\": {\n            \"field\": \"Version\",\n            \"scalar\": \"Integer\",\n            \"operator\": \"GreaterThanOrEqual\",\n            \"value\": 2\n          }\n        },\n        \"whenTrue\": {\n          \"kind\": \"Coalesce\",\n          \"left\": {\n            \"kind\": \"Path\",\n            \"field\": \"Description\"\n          },\n          \"right\": {\n            \"kind\": \"Path\",\n            \"field\": \"Name\"\n          }\n        },\n        \"whenFalse\": {\n          \"kind\": \"Path\",\n          \"field\": \"Name\"\n        }\n      },\n      \"alias\": \"Label\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4213,7 +4268,37 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql/set",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"kind\": \"Concat\",\n  \"left\": {\n    \"set\": {\n      \"kind\": \"Union\",\n      \"left\": {\n        \"take\": 2\n      },\n      \"right\": {\n        \"take\": 2\n      },\n      \"take\": 1\n    }\n  },\n  \"right\": {\n    \"take\": 2\n  },\n  \"take\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sql  [POST /api/data/query-cql/sql]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5\",\n  \"parameters\": {\n    \"pattern\": \"Book_%!%\"\n  },\n  \"execute\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5424,6 +5509,36 @@
           }
         },
         {
+          "name": "Recover Conditional Operation  [POST /api/data/recover-conditional-operation]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/recover-conditional-operation",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Save Data  [POST /api/data/save-data]",
           "request": {
             "method": "POST",
@@ -5887,36 +6002,6 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/data/search-holons/{{searchTerm}}/{{holonType}}"
-          }
-        },
-        {
-          "name": "Recover Conditional Operation  [POST /api/data/~]",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/~",
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
           }
         }
       ]
@@ -11481,7 +11566,7 @@
             "url": "{{web4BaseUrl}}/api/map/search",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"query\": \"cafe\",\n  \"type\": \"Custom\",\n  \"latitude\": 46.98,\n  \"longitude\": 8.25,\n  \"radiusKm\": 5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15170,7 +15255,7 @@
             "url": "{{web4BaseUrl}}/api/places/observe",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"id\": \"{{$guid}}\",\n  \"placeId\": \"{{placeId}}\",\n  \"latitude\": 0,\n  \"longitude\": 0,\n  \"observedUtc\": \"{{$isoTimestamp}}\",\n  \"sourceApp\": \"Our World\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16164,7 +16249,7 @@
             "url": "{{web4BaseUrl}}/api/Search",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"searchOnlyForCurrentAvatar\": true,\n  \"recursive\": false,\n  \"searchGroups\": [\n    {\n      \"kind\": \"text\",\n      \"searchQuery\": \"walk\",\n      \"holonType\": \"All\",\n      \"searchHolons\": true,\n      \"searchAvatars\": false,\n      \"holonSearchParams\": {\n        \"searchAllFields\": false,\n        \"name\": true,\n        \"description\": true,\n        \"metaData\": false\n      }\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17393,6 +17478,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Subscription/checkout/operations/{{operationId}}/cancel",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -17423,6 +17509,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Subscription/checkout/operations/{{operationId}}/reconcile",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -17495,7 +17582,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Subscription/checkout/session/{{sessionId}}"
+            "url": "{{web4BaseUrl}}/api/Subscription/checkout/session/{{sessionId}}",
+            "description": "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
           }
         },
         {
@@ -18607,7 +18695,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/subscription/app-owner/{{appId}}/settings"
+            "url": "{{web4BaseUrl}}/api/subscription/app-owner/{{appId}}/settings",
+            "description": "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
           }
         },
         {
@@ -20095,6 +20184,37 @@
           }
         }
       ]
+    },
+    {
+      "name": "Backend SQL identity-set late selection operand (qualification pending)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bearerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"(SELECT Name AS Label FROM ((SELECT * FROM MongoDBOASIS LIMIT 2) UNION ALL (SELECT * FROM MongoDBOASIS LIMIT 2)) AS members WHERE Version > 0) UNION ALL (SELECT Name AS Label FROM MongoDBOASIS LIMIT 2)\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+        "description": "One ready native provider; identity membership and entity predicates precede late selection, then outer tuple set equality. Isolated native qualification pending; no full parity claim."
+      }
     }
   ]
 }

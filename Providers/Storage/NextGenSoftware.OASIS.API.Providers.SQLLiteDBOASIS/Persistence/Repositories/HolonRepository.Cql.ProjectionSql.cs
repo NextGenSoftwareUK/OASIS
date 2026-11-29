@@ -14,6 +14,8 @@ public partial class HolonRepository
         internal (string State, string Value) ProjectionOperand(CosmicProjectionColumn column, string prefix, bool comparable = false)
         {
             if (column == null) throw new ArgumentNullException(nameof(column));
+            if(column.Function==CosmicProjectionFunction.TypedExpression)
+                return TypedExpressionOperand(column.Expression,prefix,comparable);
             if (column.Function == CosmicProjectionFunction.None) return ProjectionOperand(column.Path, prefix, comparable);
             if(column.IsUtcDatePart)
             {
@@ -50,7 +52,7 @@ public partial class HolonRepository
                 var doubleSource=ProjectionOperand(column.Path,prefix,comparable);
                 // Metadata Doubles project as exact order keys; arithmetic reads the stored JSON number instead.
                 var rawDouble=column.Path.IsMetadata
-                    ? "("+MetadataSubquery(column.Path.Segments, alias => alias+".value", _ => "1", prefix+"dv")+" LIMIT 1)"
+                    ? "("+MetadataSubquery(column.Path, alias => alias+".value", _ => "1", prefix+"dv")+" LIMIT 1)"
                     : doubleSource.Value;
                 var doubleComputed="((CAST("+rawDouble+" AS REAL))*"+Bind(column.DoubleMultiplier.Value)+"+"+Bind(column.DoubleOffset.Value)+")";
                 // A finite result has an absolute value no greater than Double.MaxValue; overflow (Inf) and NaN fail this test.
@@ -126,14 +128,14 @@ public partial class HolonRepository
         {
             if (path.IsMetadata)
             {
-                var count = "(" + MetadataSubquery(path.Segments, _ => "count(*)", _ => "1", prefix + "c") + ")";
-                var kind = "(" + MetadataSubquery(path.Segments, alias =>
+                var count = "(" + MetadataSubquery(path, _ => "count(*)", _ => "1", prefix + "c") + ")";
+                var kind = "(" + MetadataSubquery(path, alias =>
                     "CASE WHEN " + alias + ".type='null' THEN 1 WHEN " + MetadataTypeGuard(path.ValueType, alias)
                     + " THEN 2 ELSE 3 END", _ => "1", prefix + "s") + " LIMIT 1)";
                 var state = "CASE WHEN " + count + ">1 THEN 3 ELSE COALESCE(" + kind + ",0) END";
                 var metadataType = Nullable.GetUnderlyingType(path.ValueType) ?? path.ValueType;
                 var normalized = comparable || metadataType == typeof(ulong) || metadataType == typeof(decimal) || metadataType == typeof(double) || metadataType == typeof(float);
-                var value = "(" + MetadataSubquery(path.Segments, alias => normalized ? MetadataColumn(alias, path.ValueType)
+                var value = "(" + MetadataSubquery(path, alias => normalized ? MetadataColumn(alias, path.ValueType)
                     : alias + ".value", _ => "1", prefix + "v") + " LIMIT 1)";
                 return (state, value);
             }

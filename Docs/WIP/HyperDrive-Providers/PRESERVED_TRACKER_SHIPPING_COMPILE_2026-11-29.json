@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-29",
+  "run": 46224773016,
+  "job": 141227240906,
+  "source": "b045294d72b8c37e8d900c9e6b3214e453b2aeaf",
+  "result": "success",
+  "scope": "Actual shipping STAR API and provider dependency graph compiled; not a hosted or native transport acceptance rerun.",
+  "errors": 0,
+  "manifestValidator": "passed",
+  "manifestSyncCheck": "passed",
+  "ownedIgnoredOutputsCleaned": true,
+  "ownedCacheAbsent": true,
+  "backendCalls": 0,
+  "nativeProviderSuitesReplayed": 0,
+  "artifact": {
+    "id": 15295436881,
+    "bytes": 399,
+    "sha256": "e16a792c23879fee37ef46650d5d1e79412b584f1d6aee34b590d438b1ec4c9e"
+  }
+}

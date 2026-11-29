@@ -15,10 +15,11 @@ internal sealed class MongoCqlProjectionCommand
     internal bool HasTraversalEnvelope { get; }
     internal bool IsEmpty { get; }
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal int EntityOrderingKeyCount { get; }
     internal MongoCqlProjectionCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool traverses, bool empty,
-        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount; }
+        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null || (concreteTypeManifests?.Count??0)>0; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount;ConcreteTypeManifests=System.Array.AsReadOnly((concreteTypeManifests??System.Array.Empty<CosmicConcreteTypeManifest>()).ToArray()); }
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -38,7 +39,7 @@ internal sealed partial class MongoCqlTranslator
             cells.Add(ProjectionCell(plan.Selection.Query.Columns[index],"cqlep"+index));
         pipeline.Add(new("$project",new BsonDocument { {"_id",0},{"cells",cells} }));
         ValidatePipeline(pipeline);
-        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition);
+        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     internal MongoCqlProjectionCommand CompileProjection<T, TResult>(CosmicProjectionQuery<T, TResult> query, int maximumResults) where T : IHolon
@@ -56,7 +57,7 @@ internal sealed partial class MongoCqlTranslator
         if (traverses) FinishDescendantEnvelope(source, page); else source.AddRange(page);
         ValidatePipeline(source);
         var membership = query.Source.Predicates.Any(HasRelationships);
-        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0);
+        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     private static List<BsonDocument> SelectedWindow<T>(CosmicQuery<T> query, int? limit) where T : IHolon
@@ -116,6 +117,7 @@ internal sealed partial class MongoCqlTranslator
     private static BsonValue ProjectionCell(CosmicProjectionColumn column, string prefix)
     {
         if (column == null) throw new ArgumentNullException(nameof(column));
+        if (column.Function == CosmicProjectionFunction.TypedExpression) return TypedExpressionCell(column.Expression, prefix + "typed");
         if (column.Function == CosmicProjectionFunction.None) return ProjectionCell(column.Path, prefix);
         if (column.IsUtcDatePart)
         {
@@ -279,7 +281,7 @@ internal sealed partial class MongoCqlTranslator
                 var pointer = "/" + string.Join("/", path.Segments.Select(segment => segment.Replace("~", "~0").Replace("/", "~1")));
                 var matches = new BsonDocument("$filter", new BsonDocument
                 {
-                    { "input", Op("$ifNull", "$MetaDataExactUtcTicks", Literal(new BsonArray())) },
+                    { "input", Op("$ifNull", MetadataDocumentField(path,"MetaDataExactUtcTicks"), Literal(new BsonArray())) },
                     { "as", "cqlprojectiondates" },
                     { "cond", Op("$eq", "$$cqlprojectiondates.Path", Literal(pointer)) }
                 });
@@ -291,10 +293,10 @@ internal sealed partial class MongoCqlTranslator
                 Choose(Op("$eq", Type(raw), Literal("null")), Literal(1), Choose(valid, Literal(2), Literal(3))));
             return new BsonDocument { { "s", state }, { "v", Choose(valid, value, Literal(BsonNull.Value)) } };
         }, prefix);
-        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix) : Cell(Canonical(path));
+        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix, MetadataDocumentField(path,"MetaData")) : Cell(Canonical(path));
     }
 
-    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix)
+    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix, BsonValue metadata)
     {
         if (segments.Any(segment => segment.IndexOf('\0') >= 0)) throw new NotSupportedException("MongoDB metadata paths cannot contain NUL.");
         var missing = new BsonDocument { { "s", Literal(0) }, { "v", Literal(BsonNull.Value) } };
@@ -335,7 +337,7 @@ internal sealed partial class MongoCqlTranslator
         }
         // Resolve storage shape first. The typed conversion must not inherit the nesting of the metadata walk.
         var resolved = prefix + "resolved";
-        return SingleLet(resolved, Walk("$MetaData", 0), Choose(
+        return SingleLet(resolved, Walk(metadata, 0), Choose(
             Op("$eq", "$$" + resolved + ".s", Literal(2)), cell("$$" + resolved + ".v"), "$$" + resolved));
     }
 }

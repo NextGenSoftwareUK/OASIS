@@ -59,10 +59,38 @@ def strip_comments(src: str) -> str:
     return "".join(out)
 
 
+CONSTANT_ROOTS = ("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services")
+CONCAT = re.compile(r'"~"\s*\+\s*(\w+)\.(\w+)')
+
+
+def resolve_constants(src: str) -> str:
+    """Expand [HttpPost("~" + Routes.Name)] to the literal route; fail rather than emit "~".
+
+    The constants live in the private API Core submodule, so their values are recorded in
+    api_surface_route_constants.json. Wherever the source is checked out, the record must match it.
+    """
+    recorded = json.loads((ROOT / "Scripts/api_surface_route_constants.json").read_text(encoding="utf-8"))
+
+    def literal(match):
+        owner, member = match.groups()
+        name = f"{owner}.{member}"
+        value = recorded.get(name)
+        for root in CONSTANT_ROOTS:
+            for path in (ROOT / root).rglob("*.cs"):
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
+                found = re.search(rf'class {owner}[^{{]*\{{[^}}]*?const string {member}\s*=\s*"([^"]*)"', text)
+                if found and found.group(1) != value:
+                    raise SystemExit(f"record {name} = {found.group(1)!r} in Scripts/api_surface_route_constants.json")
+        if value is None:
+            raise SystemExit(f"add route constant {name} to Scripts/api_surface_route_constants.json")
+        return f'"~{value}"'
+    return CONCAT.sub(literal, src)
+
+
 def collect():
     controllers = OrderedDict()
     for path in sorted(CONTROLLERS.rglob("*.cs")):
-        src = strip_comments(path.read_text(encoding="utf-8-sig", errors="replace"))
+        src = resolve_constants(strip_comments(path.read_text(encoding="utf-8-sig", errors="replace")))
         cls = CLASS.search(src)
         if not cls:
             continue
@@ -107,6 +135,27 @@ def pm_url(path: str):
     return raw
 
 
+# Example bodies for routes whose request is not obvious; every other body is left as {}.
+EXAMPLE_BODIES = {
+    "/api/places/observe": {"id":"{{$guid}}","placeId":"{{placeId}}","latitude":0,"longitude":0,"observedUtc":"{{$isoTimestamp}}","sourceApp":"Our World"},
+    "/api/Search": {"searchOnlyForCurrentAvatar": True,"recursive": False,"searchGroups":[{"kind":"text","searchQuery":"walk","holonType":"All","searchHolons": True,"searchAvatars": False,"holonSearchParams":{"searchAllFields": False,"name": True,"description": True,"metaData": False}}]},
+    "/api/map/search": {"query": "cafe", "type": "Custom", "latitude": 46.98, "longitude": 8.25, "radiusKm": 5},
+    "/api/data/query-cql": {"provider":"MongoDBOASIS","filters":[{"field":"Name","scalar":"String","operator":"Like","value":{"pattern":"%CAFE%","comparison":"OrdinalIgnoreCase"}}],"orderBy":"Name","skip":0,"take":5},
+    "/api/data/query-cql/projection": {"provider":"MongoDBOASIS","orderBy":"Name","skip":0,"take":5,"columns":[{"expression":{"kind":"Case","condition":{"kind":"Filter","filter":{"field":"Version","scalar":"Integer","operator":"GreaterThanOrEqual","value":2}},"whenTrue":{"kind":"Coalesce","left":{"kind":"Path","field":"Description"},"right":{"kind":"Path","field":"Name"}},"whenFalse":{"kind":"Path","field":"Name"}},"alias":"Label"}]},
+    "/api/data/query-cql/sql": {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5",
+                                "parameters": {"pattern": "Book_%!%"}, "execute": False},
+    "/api/data/query-cql/ask": {"question": "Show five records from MongoDB", "execute": False},
+}
+
+
+CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
+CHECKOUT_PROVIDER_ROUTES = {
+    ("GET", "/api/subscription/checkout/session/{sessionid}"),
+    ("POST", "/api/subscription/checkout/operations/{operationid}/reconcile"),
+    ("POST", "/api/subscription/checkout/operations/{operationid}/cancel"),
+}
+
+
 def build():
     folders = []
     total = 0
@@ -124,8 +173,14 @@ def build():
             if verb in ("POST", "PUT", "PATCH", "DELETE"):
                 headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
             request = {"method": verb, "header": headers, "url": pm_url(path)}
+            if key == ("GET", "/api/subscription/app-owner/{appid}/settings"):
+                request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
+            if key in CHECKOUT_PROVIDER_ROUTES:
+                request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
+            if path.lower() == "/api/avatar/version-purge":
+                request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):
-                request["body"] = {"mode": "raw", "raw": "{}", "options": {"raw": {"language": "json"}}}
+                request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
             items.append({"name": f"{label}  [{verb} {path}]", "request": request})
         if items:
@@ -140,7 +195,7 @@ def build():
                 f"Every WEB4 OASIS API route ({total} requests), generated from the ONODE WebAPI controllers by "
                 "Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, "
                 "dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). "
-                "Request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto "
+                "Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto "
                 "or minting requests against production."),
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },

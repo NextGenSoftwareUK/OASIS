@@ -27,6 +27,7 @@ public partial class HolonRepository
         if (filter.Count == 0)
             return await LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, currentChildDepth, continueOnError, version);
 
+        using var concrete=OpenConcreteReadScope(pointOnly:version>0,querySource:true);
         List<IHolon> matches;
         if (version > 0)
         {
@@ -48,8 +49,8 @@ public partial class HolonRepository
             try
             {
                 var rows = await _dbContext.Holons.FromSqlRaw(
-                    "SELECT * FROM Holon WHERE CASE WHEN $allTypes OR HolonType = $type " +
-                    "THEN " + MetadataMatchFunction + "(MetaDataJson) ELSE 0 END",
+                    ConcreteSql("SELECT * FROM Holon WHERE CASE WHEN $allTypes OR HolonType = $type " +
+                    "THEN " + MetadataMatchFunction + "(MetaDataJson) ELSE 0 END"),
                     new SqliteParameter("$allTypes", type == HolonType.All),
                     new SqliteParameter("$type", (int)type))
                     .AsNoTracking().ToListAsync();
@@ -63,16 +64,16 @@ public partial class HolonRepository
 
         if (loadChildren && matches.Count > 0)
         {
-            var graph = await _dbContext.Holons.AsNoTracking().ToListAsync();
+            var graph = await concrete.Rows.AsNoTracking().ToListAsync();
             foreach (var match in matches)
                 AttachLoadedChildren(match, graph, recursive, maxChildDepth, currentChildDepth);
         }
 
-        return new OASISResult<IEnumerable<IHolon>>(matches)
+        return concrete.Complete(new OASISResult<IEnumerable<IHolon>>(matches)
         {
             IsLoaded = true,
             LoadedCount = matches.Count,
             Message = $"Successfully loaded {matches.Count} holons by metadata pairs from SQLite"
-        };
+        });
     }
 }

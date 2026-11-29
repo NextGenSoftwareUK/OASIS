@@ -10,6 +10,7 @@ using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -28,16 +29,28 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
     public bool IsInitialBaseline {get;}
     private readonly IReadOnlyDictionary<Guid,string> _content;
 
-    private CommittedHolonReplicaPlan(CommittedHolonReplicaRequest request,ProviderType authority,Action<IHolon> validateSource=null,bool initialBaseline=false)
+    private CommittedHolonReplicaPlan(CommittedHolonReplicaRequest request,ProviderType authority,Action<IHolon> validateSource=null,bool initialBaseline=false,
+        CosmicConcreteTypeWriteCapture targetConcreteTypes=null,bool transportOnly=false,string reviewedTargetFingerprint=null)
     {
         ArgumentNullException.ThrowIfNull(request);CosmicConcurrency.ValidateAuthority(authority);
         OperationId=request.OperationId;Authority=authority;Operation=request.Operation;
         SourceId=request.SourceId;SourceAuthority=request.SourceAuthority;
         IsInitialBaseline=initialBaseline;
+        if(request.SourceConcreteTypes!=null&&!transportOnly)
+        {
+            if(targetConcreteTypes==null||targetConcreteTypes.Catalog.StorageIdentity.Authority!=authority
+                ||!request.NativeRoutes.Any(route=>route.TargetStorage.BindingFingerprint==targetConcreteTypes.Catalog.StorageIdentity.BindingFingerprint)
+                ||targetConcreteTypes.Routes.Count!=request.SourceConcreteTypes.Routes.Count
+                ||request.SourceConcreteTypes.Routes.Any(pair=>!targetConcreteTypes.Routes.TryGetValue(pair.Key,out var target)||target.Fingerprint!=pair.Value))
+                throw new ArgumentException("Routed replica writes require the actual enrolled target owner's capture before planning; flat storage is unsupported.");
+        }
+        else if(targetConcreteTypes!=null)
+            throw new ArgumentException("A target layout capture cannot introduce unbound replica routing.");
         if(initialBaseline && (request.ActorId==Guid.Empty || Operation!=ConditionalHolonOperation.Save))
             throw new ArgumentException("Replica initialization requires an identified actor and a committed save snapshot.");
         var graph=HolonGraphWritePlan.Create(request.Roots,request.SaveChildren,request.Recursive,request.MaxChildDepth,0,validateSource);
         var content=new Dictionary<Guid,string>();var edges=new Dictionary<Guid,IReadOnlyList<Guid>>();
+        var concreteIds=new HashSet<Guid>();
         foreach(var node in graph.Nodes)
         {
             var row=node.Snapshot;
@@ -50,9 +63,25 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
             var sourceToken=CosmicConcurrency.GetProviderRevisionId(row,SourceAuthority);
             if(!sourceToken.HasValue || sourceToken.Value==Guid.Empty || sourceToken.Value==row.VersionId)
                 throw new ArgumentException("Replica content requires its committed source provider revision.");
+            var marker=CosmicConcreteTypeRoute.ReadFrom(row);
+            if(marker.IsError)throw new InvalidDataException("Invalid committed native concrete route.",marker.Exception);
+            if(marker.Result!=null)
+            {
+                if(request.SourceConcreteTypes==null||!request.SourceConcreteTypes.Routes.TryGetValue(row.Id,out var route)
+                    ||route!=marker.Result.Fingerprint)
+                    throw new InvalidDataException("Committed metadata alone cannot introduce a concrete replica route.");
+                if(targetConcreteTypes!=null)
+                {
+                    var valid=targetConcreteTypes.ValidateSnapshot(row);
+                    if(valid.IsError)throw new InvalidDataException(valid.Message,valid.Exception);
+                }
+                concreteIds.Add(row.Id);
+            }
             content.Add(row.Id,CanonicalContent(row,authority));
             edges.Add(row.Id,node.SelectedChildIds);
         }
+        if(request.SourceConcreteTypes!=null&&!concreteIds.SetEquals(request.SourceConcreteTypes.Routes.Keys))
+            throw new InvalidDataException("Captured concrete delivery routes must cover exactly the selected marked records.");
         Nodes=Array.AsReadOnly(graph.Nodes.ToArray());
         var rootSources=new HashSet<IHolon>(graph.Roots,ReferenceEqualityComparer.Instance);
         RootIds=Array.AsReadOnly(Nodes.Where(node=>rootSources.Contains(node.Source)).Select(node=>node.Snapshot.Id).ToArray());
@@ -68,6 +97,13 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
             intent["format"]=2;
             intent["routes"]=JObject.Parse(HolonReplicationRouteDescriptors.Capture(request.NativeRoutes));
         }
+        if(request.SourceConcreteTypes!=null)
+        {
+            intent["format"]=3;
+            intent["concreteTypes"]=JObject.Parse(request.SourceConcreteTypes.ToJson());
+            if(targetConcreteTypes!=null || reviewedTargetFingerprint!=null)
+                intent["targetConcreteTypes"]=targetConcreteTypes?.Fingerprint ?? reviewedTargetFingerprint;
+        }
         Fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(intent).ToString(Formatting.None))));
     }
     /// <summary>Descriptor-bearing transport requires its declared native receiver; unbound apply is forbidden.</summary>
@@ -79,7 +115,51 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
             throw new ArgumentException("The committed descriptor requires its enrolled transaction-bound native destination.",nameof(expectedStorage));
     }
 
+    // Review computes the same receipt identity from the frozen descriptor. Only
+    // the native apply/recovery entry points can resolve and validate the actual catalogue.
+    public static (string Fingerprint, IReadOnlyList<Guid> RootIds) ReviewInitialBaseline(
+        CommittedHolonReplicaRequest request, ProviderType authority)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string targetFingerprint = null;
+        if (request.NativeRoutes.Count > 0)
+        {
+            var target = request.NativeRoutes.Single().TargetStorage;
+            if (target.Authority != authority)
+                throw new ArgumentException("The enrolled baseline route has a different target authority.");
+            targetFingerprint = request.SourceConcreteTypes?.ExpectedReceiverCaptureFingerprint(target);
+        }
+        var plan = new CommittedHolonReplicaPlan(request, authority, initialBaseline: true,
+            transportOnly: true, reviewedTargetFingerprint: targetFingerprint);
+        return (plan.Fingerprint, plan.RootIds);
+    }
+
+    public static CommittedHolonReplicaRequest CreateInitialBaselineRequest(
+        CommittedHolonReplicaRequest original, Guid operationId, string targetId)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        var route = original.NativeRoutes.Count == 0 ? null : original.NativeRoutes
+            .Single(candidate => string.Equals(candidate.TargetId, targetId, StringComparison.Ordinal));
+        return new CommittedHolonReplicaRequest(operationId, original.SourceId, original.SourceAuthority,
+            original.ActorId, original.Operation, original.Roots, original.SaveChildren, original.Recursive,
+            original.MaxChildDepth, route == null ? null : new[] { route }, original.SourceConcreteTypes);
+    }
+
+    // The receiver owns native route admission. The dispatcher validates the returned
+    // graph against the committed payload in the receiver's authority.
+    internal static CommittedHolonReplicaPlan PrepareAcknowledgementValidation(
+        CommittedHolonReplicaRequest request, ProviderType authority)
+        => new(request, authority, transportOnly: true);
+
+    internal static CommittedHolonReplicaPlan CreateTransport(CommittedHolonReplicaRequest request)
+        =>new(request,request.SourceAuthority,transportOnly:true);
     public static CommittedHolonReplicaPlan Create(CommittedHolonReplicaRequest request,ProviderType authority)=>new(request,authority);
+    public static CommittedHolonReplicaPlan Create(CommittedHolonReplicaRequest request,ProviderType authority,
+        Action<IHolon> validateSource,CosmicConcreteTypeWriteCapture targetConcreteTypes)
+        =>new(request,authority,validateSource,targetConcreteTypes:targetConcreteTypes);
+    public static CommittedHolonReplicaPlan CreateInitialBaseline(CommittedHolonReplicaRequest request,ProviderType authority,
+        Action<IHolon> validateSource,CosmicConcreteTypeWriteCapture targetConcreteTypes)
+        =>new(request,authority,validateSource,true,targetConcreteTypes);
     public static CommittedHolonReplicaPlan CreateInitialBaseline(CommittedHolonReplicaRequest request,ProviderType authority,Action<IHolon> validateSource=null)
         =>new(request,authority,validateSource,true);
     public static CommittedHolonReplicaPlan Create(CommittedHolonReplicaRequest request,ProviderType authority,Action<IHolon> validateSource)=>new(request,authority,validateSource);
