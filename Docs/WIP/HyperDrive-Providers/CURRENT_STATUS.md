@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — disk cleanup and old worktree preservation
+
+Removed8,954verified ignored compiler files (approximately2.79GiB) from OASIS2-dead. Two integrated old worktrees are removed: docs-hosting(91protected files/1,788,969bytes) and OASIS2-dead(567protected files/20,602,285bytes). Protected files are preserved and verified outside both; source folders and Git registrations are absent. Drive34.48GiBfree at latest readback; concurrent cleanup is not credited. Both owned temporary cleanup scripts are deleted. Existing99comment-only source deletions (45root/31ONODE/23STAR) are verified against current shipping parents; paired compiler qualification passed in CI46217706417 before integration as Development b3834c4 and removal of that checkout. Remaining Miden/tracker/WEB4memory unique work is preserved for review. No local build/runtime/download, shared Atlas/535/543or DNA setting change. Native129/163, registry129/129and OPORTAL23/23selected journeys remain unchanged. [Audit](OLD_WORKTREE_COMMENT_CLEANUP_2026-11-29.json).
+
+
 ## 2026-11-29 — Holo Unity accepted; native baseline129/163
 
 Actual portable Unity constructor CI46209140460on68ea2f573235371c2d870a20e094f08cd4460389/Core2d0765b35425210626e05b822b8fc87de568231bpasses26async+26sync plus2provider-key round trips on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity, not another admitted HyperDrive provider. Artifact15289031582(3415B,SHA256d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb) proves conductor/process teardown, admin port absent and owned native fixture/cache/ignored-output cleanup. No old canonical/Desktop/backend replay or local runtime. Android/player/device/multi-device/other-interface/hosted gates remain separate.
