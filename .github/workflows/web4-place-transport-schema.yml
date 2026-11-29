@@ -3,6 +3,10 @@ on:
   push:
     branches: [work/gpt-overpass-catalogue-engine]
   workflow_dispatch:
+    inputs:
+      mcp_places:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,7 +33,16 @@ jobs:
           git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
           git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
           git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Verify the shipping MCP Places tool contract
+        if: inputs.mcp_places
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner web4-places-mcp -Operation {
+            dotnet test 'WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests' -c Release -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~Places_tools_bind_to_the_signed_in_caller'
+            if ($LASTEXITCODE) { throw 'MCP Places tool contract failed.' }
+          }
       - name: Build WEB4 and verify the shipping GraphQL schema
+        if: '!inputs.mcp_places'
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner web4-place-transport-schema -Operation {
@@ -37,7 +50,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'WEB4 place transport schema verification failed.' }
           }
       - name: Preserve schema test results
-        if: always()
+        if: always() && !inputs.mcp_places
         uses: actions/upload-artifact@v7
         with:
           name: web4-place-transport-schema
