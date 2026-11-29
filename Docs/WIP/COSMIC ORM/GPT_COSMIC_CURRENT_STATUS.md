@@ -131,3 +131,6 @@ Actual focused11 run46241553041 on Root8251/Corec595 FAILED overall: ordinary4 a
 
 ### Qualified D1 peer integration — 29 November 2026 UTC
 Preserve qualified D1 official Miniflare/workerd local explorer native52/52 run46241178097 source214e9e94 and its shipping compile receipt. Hosted API/IAM/replication/durability and legacy migration acceptance remain separate. Core23f3, Shared, native MongoDB/SQLite/Neo4j, ONODE and CQL source/fixtures remain byte-identical to6f5bd0c7. Jobs3 plus retained ordinary/bundle8, prior19/guard3 and portable proofs keep their exact original sources; no native replay. New exact combined image/package required. Full M26/M27 and main153/168 remain unchanged; private TPC artifacts excluded.
+
+### WEB4 bundled SDK Git prerequisite — 29 November 2026 UTC
+Removed only redundant SDK-stage apt bootstrap after actual same-digest successful logs proved Git already installed (0 packages added) and Microsoft SDK source confirmed that contract. Hard git --version admission precedes unchanged pinned clones. Required runtime apt stages stay byte-identical/strict; no retry/mirror/protocol/security change. Native/Core23f3 sources and original proof scopes unchanged; fresh exact image/package pending. No new parity or hosted acceptance credit. See GPT_WEB4_SDK_GIT_BOOTSTRAP_FIX_2026-11-29.md.
