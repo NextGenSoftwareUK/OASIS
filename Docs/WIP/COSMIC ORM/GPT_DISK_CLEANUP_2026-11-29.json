@@ -1,0 +1,32 @@
+{
+  "dateUtc": "2026-11-29T02:05:02.623245+00:00",
+  "removed": [
+    {
+      "path": "C:\\Source\\OASIS2\\nupkgs",
+      "bytesBefore": 10222728,
+      "exitCode": 0,
+      "existsAfter": false
+    },
+    {
+      "path": "C:\\Source\\OASIS2\\Scripts\\Sandbox\\__pycache__",
+      "bytesBefore": 289802,
+      "exitCode": 0,
+      "existsAfter": false
+    },
+    {
+      "path": "C:\\Source\\OASIS2\\Scripts\\TestHosts\\__pycache__",
+      "bytesBefore": 152879,
+      "exitCode": 0,
+      "existsAfter": false
+    },
+    {
+      "path": "C:\\Source\\OASIS2\\.ruff_cache",
+      "bytesBefore": 346,
+      "exitCode": 0,
+      "existsAfter": false
+    }
+  ],
+  "freeGiBAfter": 32.42,
+  "method": "git clean -fdX with explicit validated generated-only paths",
+  "preserved": "source, credentials, databases, worktrees, active environments"
+}
