@@ -51,7 +51,7 @@ jobs:
           query='[out:json][timeout:20];(nwr(around:5100,47.15,9.56)[natural=peak]; );out body geom;'
           docker exec "$container" curl --fail --silent --show-error --max-time 25 \
             --get --data-urlencode "data=$query" http://127.0.0.1/api/interpreter > "$owned/catalogue.json"
-          if ! jq -e 'has("remark") | not' "$owned/catalogue.json"; then
+          if ! jq -e '(.remark | not) and any(.elements[]; .id == 26863444 and .tags.natural == "peak")' "$owned/catalogue.json"; then
             head -c 2048 "$owned/catalogue.json"
             exit 1
           fi
