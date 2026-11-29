@@ -73,12 +73,14 @@ public partial class HolonRepository
         var visible=native.Translate(policy.Result.Predicates.Single());
         var runtimeValues=new List<string>();
         var declarations=new List<string>();
+        var maximumSegmentsPerRoot=1;
         foreach(var contract in query.Model.EntityTypes.Where(type=>typeof(T).IsAssignableFrom(type)))
         {
             if(!query.Model.TryGetDiscriminator(contract,out var key,out var value) || key!=discriminatorKey || value==null)
                 throw new NotSupportedException("SQLite fragment runtime contracts must share one frozen discriminator key.");
             var runtime=native.Bind(value);runtimeValues.Add(runtime);
             var parts=query.Model.TypeFragments(contract);
+            maximumSegmentsPerRoot=Math.Max(maximumSegmentsPerRoot,parts.Count);
             if(parts.Count>CosmicSplitPart.MaximumParts)throw new SqliteCqlResourceException("SQLite type-fragment depth exceeds its contract bound.");
             foreach(var part in parts)
             {
@@ -92,7 +94,8 @@ public partial class HolonRepository
         var runtimeKey=native.Bind(discriminatorKey);
         var runtimeRows="SELECT d.value FROM json_each(Holon.MetaDataJson) AS d WHERE d.key COLLATE BINARY="+runtimeKey+" AND d.type='text'";
         var membership="EXISTS ("+runtimeRows+" AND d.value COLLATE BINARY IN ("+string.Join(",",runtimeValues)+"))";
-        var rootRows="SELECT Holon.*,("+runtimeRows+" LIMIT 1) AS __runtime,(SELECT count(*) FROM ("+runtimeRows+")) AS __runtimeCount FROM Holon WHERE ("+visible+") AND ("+membership+") LIMIT 10001";
+        var maximumRoots=10000/maximumSegmentsPerRoot;
+        var rootRows="SELECT Holon.*,("+runtimeRows+" LIMIT 1) AS __runtime,(SELECT count(*) FROM ("+runtimeRows+")) AS __runtimeCount FROM Holon WHERE ("+visible+") AND ("+membership+") LIMIT "+(maximumRoots+1);
         // SQL key expression accepts a native parameter or column. Key format
         // was validated above; this helper emits the same per-nibble addition.
         var identity=SqliteCqlTypeFragmentId.NativeKeyExpression("r.Id","p.identityKey");
@@ -114,7 +117,7 @@ public partial class HolonRepository
         await using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if(!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))throw new InvalidDataException("SQLite type-fragment proof envelope is missing.");
         check();
-        if(reader.GetInt64(0)>10000 || reader.GetInt64(1)>10000 || reader.GetInt64(3)>64L*1024*1024)
+        if(reader.GetInt64(0)>maximumRoots || reader.GetInt64(1)>10000 || reader.GetInt64(3)>64L*1024*1024)
             throw new SqliteCqlResourceException("SQLite type fragments exceed the 10000-root/segment or 64-MiB complete source budget.");
         if(reader.GetInt64(2)!=0)throw new InvalidDataException("A required SQLite type fragment is missing, duplicate, malformed, inactive, incorrectly named/parented or unreadable.");
         if(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))throw new InvalidDataException("SQLite type-fragment proof returned multiple envelopes.");
