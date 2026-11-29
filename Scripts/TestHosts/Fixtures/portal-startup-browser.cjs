@@ -238,6 +238,14 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='security-history'&&request.method()==='POST'){
+     if(url.pathname.toLowerCase()==='/api/avatar/holon-seal'){
+      assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
+     }
+     if(url.pathname.toLowerCase()==='/api/avatar/version-purge'){
+      assert.deepEqual(request.postDataJSON(),{enabled:false,days:null});ownedOperation=true;
+     }
+    }
     if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
      url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){

@@ -242,7 +242,7 @@ def main():
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
-            if popup_group == 'app-owner-policy':
+            if popup_group in ('app-owner-policy', 'security-history'):
                 policy_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 policy_dna['OASIS']['VersionPurge']={'Enabled':False,'PurgeAfterDays':47}
                 policy_dna['OASIS']['HolonSeal']={'Enabled':False}
