@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — subscription tariff contract repair in qualification
+
+Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI will rerun only these3failed cases; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
+
 ## 2026-11-29 — Holo Unity accepted; native baseline129/163
 
 Actual portable Unity constructor CI46209140460on68ea2f573235371c2d870a20e094f08cd4460389/Core2d0765b35425210626e05b822b8fc87de568231bpasses26async+26sync plus2provider-key round trips on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity, not another admitted HyperDrive provider. Artifact15289031582(3415B,SHA256d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb) proves conductor/process teardown, admin port absent and owned native fixture/cache/ignored-output cleanup. No old canonical/Desktop/backend replay or local runtime. Android/player/device/multi-device/other-interface/hosted gates remain separate.
