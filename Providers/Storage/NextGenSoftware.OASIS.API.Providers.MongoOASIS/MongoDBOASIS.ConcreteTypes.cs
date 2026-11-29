@@ -8,6 +8,8 @@ using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NativeRepository = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories.HolonRepository;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests")]
+
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 public partial class MongoDBOASIS
