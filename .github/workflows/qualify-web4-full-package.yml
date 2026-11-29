@@ -10,6 +10,11 @@ on:
       - Scripts/TestHosts/owned_docker_resources.py
   workflow_dispatch:
     inputs:
+      subscription_tariff_contract:
+        description: Verify only the three failed ordinary storage tariff matrix cases
+        required: false
+        type: boolean
+        default: false
       wallet_key_contract:
         description: Verify changed native wallet key and optional recovery contracts only
         required: false
@@ -149,7 +154,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -370,7 +375,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -378,7 +383,7 @@ jobs:
     secrets: inherit
 
   clan-actor-source:
-    if: github.event_name == 'workflow_dispatch' && (inputs.clan_actor_compile || inputs.wallet_key_contract || inputs.star_api_compile)
+    if: github.event_name == 'workflow_dispatch' && (inputs.subscription_tariff_contract || inputs.clan_actor_compile || inputs.wallet_key_contract || inputs.star_api_compile)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -425,7 +430,7 @@ jobs:
           test "$(realpath -m "$owned")" = "$owned"
           printf '%s\n' "DOTNET_CLI_HOME=$owned/dotnet-home" "NUGET_PACKAGES=$owned/nuget" "NUGET_HTTP_CACHE_PATH=$owned/nuget-http" "DOTNET_CLI_TELEMETRY_OPTOUT=1" "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1" "DOTNET_GENERATE_ASPNET_CERTIFICATE=false" >> "$GITHUB_ENV"
       - name: Compile actual shipping MCP tools against paired Core
-        if: ${{ !inputs.wallet_key_contract && !inputs.star_api_compile }}
+        if: ${{ !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.subscription_tariff_contract }}
         id: compile
         working-directory: OASIS
         shell: pwsh
@@ -454,6 +459,21 @@ jobs:
             dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' -c Release --filter 'FullyQualifiedName~NativeWalletKeyContractTests' -m:2 -nr:false -p:UseSharedCompilation=false
             if ($LASTEXITCODE) { throw 'Actual wallet key contracts failed.' }
           }
+      - name: Verify exact ordinary tariff matrix admission contract
+        id: tariff-contract
+        if: inputs.subscription_tariff_contract
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner subscription-tariff-contract-ci -Operation {
+            $results = "$env:RUNNER_TEMP/oportal-clan-actor-$env:GITHUB_RUN_ID/tariff-results"
+            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj' -c Release --filter 'FullyQualifiedName~FullOrdinaryTariffMatrixIsBoundedAndExact' -m:2 -nr:false -p:UseSharedCompilation=false --logger 'trx;LogFileName=tariff.trx' --results-directory $results
+            if ($LASTEXITCODE) { throw 'Exact ordinary tariff matrix contract failed.' }
+            $report = [xml](Get-Content -LiteralPath "$results/tariff.trx" -Raw)
+            $counts = $report.TestRun.ResultSummary.Counters
+            if ([int]$counts.total -ne 3 -or [int]$counts.passed -ne 3 -or [int]$counts.failed -ne 0) { throw 'Expected exactly three passing tariff cases.' }
+            Write-Output 'TARIFF_CONTRACT_ACCEPTED total=3 passed=3 failed=0; complete/duplicate/unknown'
+          }
       - name: Clean owned compiler outputs and retain compact receipt
         if: always()
         shell: bash
@@ -462,6 +482,7 @@ jobs:
           COMPILE_OUTCOME: ${{ steps.compile.outcome }}
           STAR_COMPILE_OUTCOME: ${{ steps.star-compile.outcome }}
           WALLET_OUTCOME: ${{ steps.wallet-contract.outcome }}
+          TARIFF_OUTCOME: ${{ steps.tariff-contract.outcome }}
         run: |
           set -euo pipefail
           workspace="$(realpath "$GITHUB_WORKSPACE")"
@@ -479,7 +500,7 @@ jobs:
           test ! -e "$owned"
           python3 - <<'PY'
           import json,os,pathlib
-          receipt={'source':os.environ['EXPECTED_SOURCE'],'mcpCompilerPassed':os.environ['COMPILE_OUTCOME']=='success','starApiCompilerPassed':os.environ.get('STAR_COMPILE_OUTCOME')=='success','walletKeyContractsPassed':os.environ.get('WALLET_OUTCOME')=='success','ownedIgnoredOutputsCleaned':True,'ownedCacheAbsent':True,'backendCalls':0,'nativeTransportAcceptance':False,'hostedAcceptance':False}
+          receipt={'source':os.environ['EXPECTED_SOURCE'],'mcpCompilerPassed':os.environ['COMPILE_OUTCOME']=='success','starApiCompilerPassed':os.environ.get('STAR_COMPILE_OUTCOME')=='success','walletKeyContractsPassed':os.environ.get('WALLET_OUTCOME')=='success','tariffMatrixThreeCasesPassed':os.environ.get('TARIFF_OUTCOME')=='success','ownedIgnoredOutputsCleaned':True,'ownedCacheAbsent':True,'backendCalls':0,'nativeTransportAcceptance':False,'hostedAcceptance':False}
           pathlib.Path(os.environ['GITHUB_WORKSPACE'],'oportal-clan-actor-source-receipt.json').write_text(json.dumps(receipt,indent=2))
           PY
       - name: Retain compact wallet contract receipt without an artifact archive
