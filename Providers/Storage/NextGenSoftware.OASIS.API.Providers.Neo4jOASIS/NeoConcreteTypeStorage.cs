@@ -242,7 +242,7 @@ internal sealed class NeoConcreteTypeStorage
             +"IsPublic:p.f_IsPublic,IsActive:p.f_IsActive,IsDeleted:p.f_IsDeleted,Version:p.f_Version,VersionId:p.f_VersionId,PreviousVersionId:p.f_PreviousVersionId,"
             +"ConcreteRoute:$route,ConcreteManifest:$manifest,ConcretePartition:$partition,ConcreteContract:$contract}";
         var rows=await Rows("MATCH (g:Holon {Id:$id})-[p:HAS_CQL_PROJECTION]->(g) WHERE g.SnapshotJson IS NOT NULL "
-            +"MERGE (v:"+Q(route.PartitionName)+" {Id:$id}) OPTIONAL MATCH (v)-[old:HAS_CQL_PROJECTION]->(v) "
+            +"MERGE (v:"+Q(route.PartitionName)+" {Id:$id}) WITH g,p,v OPTIONAL MATCH (v)-[old:HAS_CQL_PROJECTION]->(v) "
             +"WITH g,p,v,collect(old) AS oldProjections FOREACH (prior IN oldProjections | DELETE prior) "
             +"SET v=properties(g),v.ConcreteRoute=$route,v.ConcreteManifest=$manifest,v.ConcretePartition=$partition,v.ConcreteContract=$contract "
             +"CREATE (v)-[vp:HAS_CQL_PROJECTION]->(v) SET vp=properties(p) "
