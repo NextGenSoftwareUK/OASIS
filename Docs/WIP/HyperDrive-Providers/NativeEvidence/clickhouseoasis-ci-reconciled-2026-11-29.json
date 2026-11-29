@@ -1,0 +1,44 @@
+{
+  "provider": "ClickHouseOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45535697095,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45535697095",
+  "source": "a4bbb0cfc30f22321b99eca99a94404e30cb3265",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "21732e4a063f8895f00a46602a0dea85780d5fe2c49195cc26331246fe06d199",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.IntegrationTests/ClickHouseNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "117a4a54035d9b9db4e65c7d4717587d11a3439669c5ece3a64fa68fb5e951dd",
+  "jobs": [
+    {
+      "id": 138941622507,
+      "name": "storage (ClickHouse)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS",
+  "providerTree": "b7bd6cfabdded973f2a42cb911bb3028faa96260",
+  "currentParent": "b80e8903452e0cfba4ebb803f48c07a61c741d51",
+  "currentProviderTree": "b7bd6cfabdded973f2a42cb911bb3028faa96260",
+  "providerTreeUnchanged": true,
+  "logSha256": "1cc8dc7a7283b0f9fc84774b6c6db8d7e6ec9fab59d3e43858a136333088613f",
+  "retainedLogFacts": [
+    "2026-11-25T04:25:07.7152911Z Test Run Successful.",
+    "2026-11-25T04:25:07.7153363Z Total tests: 2",
+    "2026-11-25T04:25:07.7153701Z      Passed: 2",
+    "2026-11-25T04:25:07.7814405Z ClickHouse passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native job, real constructor and immutable both-mode26-check/fixture cleanup assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new baseline credit.",
+  "scope": "Historical real isolated product-backend baseline only. Current shared graph, managed-host/TLS/durability and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow EXIT trap removes owned containers/volumes and fixture; it lacks explicit fixture-absence, image/cache/build-output cleanup assertions. These are not invented. Reconciliation uses RAM-only Git/GitHub reads with no local runtime or saved logs."
+}

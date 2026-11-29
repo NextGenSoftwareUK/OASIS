@@ -3436,3 +3436,19 @@ Native storage/specialized project baseline127/163within238tracked projects(75no
 ## 28 November — verified Aura/evidence integration
 
 This scoped batch follows Development717f7fcc and preserves its current COSMIC/Coreb85c6c9c graph. Aura shipping wrapper and native runner/test source match accepted76589b62/CI46202018213; no canonical Neo4j/CQL source change. Original manifest/7Dockerfile/gitlink validation and original pin-sync check passed; six new native evidence hashes match registry entries,95native reports total. No old backend suite replay. Baseline127/163, registry95/127, retained reconciliation38/70(32missing), OPORTAL23/23selected new flows; broader/hosted/global gates remain separate.
+
+## 2026-11-28 — Zilliz native adapter repair in progress
+
+Claimed by gpt-hyperdrive on work/gpt-zilliz-native. Replaced the stale REST storage implementation with the maintained Milvus protocol contracts, specialized for Zilliz identity: canonical StoredRecordJson, explicit provisioned-schema validation, acknowledged native writes, graph/soft-delete behavior and real errors. Canonical Milvus/CQL sources are unchanged. A fresh first-party Milvus container checks the actual shipping Zilliz constructor, 26 sync + 26 async and two storage-key round trips. Hosted Zilliz Cloud/TLS/IAM/retained-data and other interface acceptance remain separate; baseline stays 127/163 until CI evidence is accepted.
+
+All runtime/container/cache/build outputs are owned disposable CI resources, with an always-run exact cleanup assertion. No local environment/download/build/database/output is created. Shared Atlas calls: zero; protected deliveries 535/543 untouched; no DNA or deployed workers changed.
+
+Protocol sources: https://docs.zilliz.com/reference/restful/describe-collection-v2 and https://docs.zilliz.com/docs/connect-to-clusters .
+
+## 2026-11-28 — Zilliz native storage accepted: 128/163
+
+CI46203812436 on 06d09a8db363ab5fefb51f0087e5c992b7dc5e97 passed26async+26sync, plus2actual Zilliz provider-key round trips with no inner Milvus key. Independent native reads: oasis_avatars0, oasis_avatar_details0, oasis_holons0. Artifact15286738494 (2729bytes, SHA256 bb6ac6fedc70910b85341a45c73d969369d7be5fb43239ab14f56fdffe8d25c1). All5owned cleanup assertions true; no local runtime/build/download/output. Hosted Zilliz Cloud/TLS/IAM/retained data and other interfaces remain separate. Canonical Milvus/CQL code untouched. Hash-bound registry96/128; original reconciliation38/70,32missing; no accepted suite reruns. Seven deployment statuses for previous Developmenteef6961382fb were read back successful; that is metadata, not hosted or loaded-DNA acceptance. Shared Atlas calls0, deliveries535/543 untouched, workers/DNA unchanged; no new David action.
+
+## 2026-11-29 — retained native registry51/70 reconciled; no reruns
+
+Thirteen existing product-native successes from CI45535697095 are now hash-bound: CouchbaseOASIS, ClickHouseOASIS, PgVectorOASIS, ChromaOASIS, QuestDBOASIS, ArangoDBOASIS, PouchDBOASIS, InfluxDBOASIS, NATSJetStreamOASIS, NostrOASIS, SurrealDBOASIS, ArcadeDBOASIS, CouchDBOASIS. Both original data rows, real shipping constructors, successful per-provider2/2cases and immutable26-per-mode/fixture cleanup assertions verified;12provider trees unchanged, current-source differences are recorded explicitly. Original physical image/cache/build-output/fixture-absence assertions were not present and are not invented. Registry109/128; original missing-native reconciliation51/70,19missing. Baseline128/163 unchanged by recovery; global/hosted/all-interface gates stay open. No accepted backend reruns, local runtime/download/environment/build/database/results, shared Atlas operations,535/543/worker/DNA changes or new David actions.
