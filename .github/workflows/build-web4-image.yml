@@ -29,6 +29,11 @@ on:
         required: false
         type: string
         default: ''
+      web6_places_qualification:
+        description: Build a commit-only WEB6 image for isolated Places MCP qualification
+        required: false
+        type: boolean
+        default: false
       teaching_sidecars:
         description: Include pinned GUN and OrbitDB teaching runtimes
         required: false
@@ -72,8 +77,17 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
           EXTRA_IMAGE_TAG: ${{ inputs.tag }}
           TEACHING_SIDECARS: ${{ inputs.teaching_sidecars }}
+          WEB6_PLACES_QUALIFICATION: ${{ inputs.web6_places_qualification }}
         run: |
           repo="ghcr.io/${REPOSITORY_OWNER,,}/oasis-web4"
+          dockerfile=Docker/Dockerfile.web4
+          if [[ "$WEB6_PLACES_QUALIFICATION" == true ]]; then
+            test -z "$EXTRA_IMAGE_TAG"
+            test "$TEACHING_SIDECARS" != true
+            repo="ghcr.io/${REPOSITORY_OWNER,,}/oasis-web6-places-ci"
+            dockerfile=Docker/Dockerfile.web6
+          fi
+          echo "dockerfile=$dockerfile" >> "$GITHUB_OUTPUT"
           sha="$(git rev-parse HEAD)"
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -100,7 +114,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Docker/Dockerfile.web4
+          file: ${{ steps.names.outputs.dockerfile }}
           push: true
           provenance: false
           tags: ${{ steps.names.outputs.tags }}
@@ -108,9 +122,9 @@ jobs:
             GITHUB_PAT=${{ secrets.PRIVATE_SUBMODULE_PAT }}
             OASIS_INCLUDE_TEACHING_SIDECARS=${{ inputs.teaching_sidecars && 'true' || 'false' }}
           cache-from: |
-            type=gha
+            type=gha,scope=${{ inputs.web6_places_qualification && 'web6-places-qualification' || 'buildkit' }}
             type=gha,scope=pouch-native
-          cache-to: type=gha,mode=min
+          cache-to: type=gha,scope=${{ inputs.web6_places_qualification && 'web6-places-qualification' || 'buildkit' }},mode=min
 
       - name: Summary
         env:
