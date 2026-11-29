@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Fail when a REST route has no matching SDK method, MCP tool or Postman request.
+"""Fail when a REST route has no matching SDK method, MCP tool, Postman request, gRPC rpc or GraphQL field.
 
     python3 Scripts/check_api_surface_sync.py                  # check (CI)
     python3 Scripts/check_api_surface_sync.py --report out.md  # also write the done/total report
     python3 Scripts/check_api_surface_sync.py --update-backlog # rewrite the known-gap baseline
 
 SDK checkouts are looked for in --sdk-root (default: $OASIS_SDK_ROOT, else the parent of
-this repo). A surface whose sources are not present is reported as SKIPPED, not as passing.
+this repo). gRPC matches an rpc of the same name in the controller's service; GraphQL a resolver named after the
+action (optionally with the controller or "get"). Other names go in the allowlist grpcMap / graphqlMap.
+A surface whose sources are not present is reported as SKIPPED, not as passing.
 
 Scripts/api_surface_allowlist.json   routes that intentionally have no SDK method / MCP tool
                                      ("*" globs on "WEBn VERB /path"), plus explicit
@@ -145,17 +147,66 @@ def postman_routes(api):
     return found
 
 
+def op_slug(text):
+    return re.sub(r"async$", "", slug(text))
+
+
+def rpc_index(api):
+    """{service: rpc names} from the API's protos; None when absent."""
+    folder = ROOT / PROTOS[api]
+    if not folder.is_dir():
+        return None
+    services = {}
+    for path in folder.rglob("*.proto"):
+        src = rest.strip_comments(path.read_text(encoding="utf-8-sig"))
+        for name, body in re.findall(r"service\s+(\w+)\s*\{(.*?)\n\}", src, re.S):
+            key = op_slug(name.replace("Service", "").replace("Grpc", ""))
+            services.setdefault(key, {}).update({op_slug(r): f"{name}.{r}" for r in re.findall(r"rpc\s+(\w+)", body)})
+    return services
+
+
+def resolver_index(api):
+    """{field slug: method name} from the API's GraphQL resolvers; None when absent."""
+    folder = ROOT / GRAPHQL[api]
+    if not folder.is_dir():
+        return None
+    method = re.compile(r"^\s*public\s+(?:async\s+)?[\w<>\[\]?, .]+?\s+(\w+)\s*\(", re.M)
+    return {op_slug(m): m for path in folder.rglob("*.cs")
+            for m in method.findall(rest.strip_comments(path.read_text(encoding="utf-8-sig")))}
+
+
+def operation_rows(api, routes, allow, backlog):
+    """gRPC and GraphQL coverage per operation (controller action; route variants count once)."""
+    operations = sorted({(c, m) for _, _, c, m in routes.values()})
+    rpcs, resolvers = rpc_index(api), resolver_index(api)
+    for surface, index in (("grpc", rpcs), ("graphql", resolvers)):
+        if index is None:
+            yield surface, None, None
+            continue
+        rules = [p.lower() for p in allow.get("intentional", {}).get(surface, {})]
+        mapped = allow.get(f"{surface}Map", {})
+        declared = {v for s_ in rpcs.values() for v in s_.values()} if surface == "grpc" else set(resolvers.values())
+        wanted, missing = 0, []
+        for controller, action in operations:
+            label = f"{api} {controller}.{action}"
+            if any(fnmatch.fnmatchcase(label.lower(), rule) for rule in rules):
+                continue
+            wanted += 1
+            name, owner = op_slug(action), op_slug(controller)
+            if label in mapped:
+                covered = mapped[label] in declared
+            elif surface == "grpc":
+                covered = name in index.get(owner, {})
+            else:
+                covered = any(n in index for n in (name, owner + name, name + owner, "get" + name))
+            if not covered:
+                missing.append(f"{controller}.{action}")
+        yield surface, wanted, missing
+
+
 def load(name, default):
     path = HERE / name
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
-
-
-def count(folder, pattern, glob):
-    folder = ROOT / folder
-    if not folder.is_dir():
-        return 0
-    return sum(len(re.findall(pattern, rest.strip_comments(p.read_text(encoding="utf-8-sig", errors="replace")), re.M))
-               for p in folder.rglob(glob))
 
 
 def main():
@@ -212,12 +263,21 @@ def main():
             known = set(backlog.get(key, []))
             failures += [f"{key}: {m}" for m in missing if m not in known]
             gaps += [f"{key}: {m}" for m in missing]
-        rpcs = count(PROTOS[api], r"^\s*rpc\s+\w+", "*.proto")
-        resolvers = count(GRAPHQL[api], r"^\s*public\s+(?:async\s+)?(?!class|record|sealed|static class)[\w<>\[\]?, ]+?\s+\w+\s*\(", "*.cs")
-        row += [str(rpcs), str(resolvers)]
+        for surface, wanted, missing in operation_rows(api, routes, allow, backlog):
+            key = f"{api} {surface}"
+            if wanted is None:
+                skipped.append(key)
+                new_backlog[key] = backlog.get(key, [])
+                row.append("skipped")
+                continue
+            row.append(f"{wanted - len(missing)}/{wanted}")
+            new_backlog[key] = missing
+            known = set(backlog.get(key, []))
+            failures += [f"{key}: {m}" for m in missing if m not in known]
+            gaps += [f"{key}: {m}" for m in missing]
         rows.append(row)
 
-    header = ["API", "REST routes", "SDK", "MCP", "Postman", "gRPC rpcs", "GraphQL methods"]
+    header = ["API", "REST routes", "SDK", "MCP", "Postman", "gRPC operations", "GraphQL operations"]
     table = "\n".join("| " + " | ".join(r) + " |" for r in [header, ["---"] * len(header)] + rows)
     print(table)
     if skipped:
@@ -225,7 +285,7 @@ def main():
     if args.report:
         Path(args.report).write_text(
             "# API surface sync report\n\nGenerated by `Scripts/check_api_surface_sync.py`. Cells are covered/total.\n"
-            "gRPC and GraphQL are inventory counts only (they are not mapped route by route).\n\n"
+            "gRPC and GraphQL are counted per operation (controller action).\n\n"
             + table + "\n\n## Gaps\n\n" + "\n".join(f"- {g}" for g in gaps) + "\n",
             encoding="utf-8", newline="\n")
     if args.update_backlog:
@@ -241,7 +301,7 @@ def main():
         return
     if failures:
         print(f"\n{len(failures)} REST route(s) have no matching surface:\n  " + "\n  ".join(failures))
-        print("\nAdd the SDK method / MCP tool / Postman request, or add the route to "
+        print("\nAdd the missing SDK method / MCP tool / Postman request / rpc / resolver, or add it to "
               "Scripts/api_surface_allowlist.json with a reason.")
         sys.exit(1)
     if args.require_all and skipped:
