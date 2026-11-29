@@ -159,7 +159,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(generated.IsError,generated.Message+generated.Exception);var artifact=generated.Result;
             Assert.IsFalse(artifact.DirectNativeQueryBinding);Assert.IsTrue(artifact.RequiresImportedContractBinding);
             var reordered=new NativeDataSchema(schema.Provider,schema.SourceName,schema.SourceKind,schema.Fields.Reverse(),schema.Evidence,schema.SampledRecords,schema.SampleTruncated,schema.ConnectionIdentity);
-            var repeat=NativeDataScaffolder.Generate(reordered,namespaceName,"Record",contract,names);Assert.IsFalse(repeat.IsError,repeat.Message);
+            var repeat=NativeDataScaffolder.Generate(reordered,namespaceName,"Record",contract,fieldAliases);Assert.IsFalse(repeat.IsError,repeat.Message);
             foreach(var file in artifact.Files)Assert.AreEqual(file.Value,repeat.Result.Files[file.Key]);
             var typedWrites=0;
             var load=new AssemblyLoadContext("dbfirst_"+Guid.NewGuid().ToString("N"),isCollectible:true);
