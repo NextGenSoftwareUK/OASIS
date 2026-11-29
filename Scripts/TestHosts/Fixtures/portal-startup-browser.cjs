@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -508,18 +508,17 @@ async function main(){
    stage='Normal OPORTAL app-owner subscription panel';
    const prefix='/api/subscription/app-owner/';
    const ownerRead=path=>page.waitForResponse(r=>new URL(r.url()).pathname===prefix+path&&r.request().method()==='GET');
-   const appList=ownerRead('apps');
    await page.locator('#dash-card-plan').click();
    const modal=page.locator('#subscription-modal-block');
-   await modal.locator('[data-tab="usage"]').click();
-   const list=await appList;
+   const [list]=await Promise.all([ownerRead('apps'),modal.locator('[data-tab="usage"]').click()]);
    assert.equal(list.status(),200);
    const apps=(await list.json()).result;
    assert.deepEqual(apps.map(app=>app.appId),[billingAppId]);
    await modal.getByText(billingAppName,{exact:false}).waitFor({state:'visible'});
-   const panels=Promise.all(['usage','settings','payg'].map(suffix=>ownerRead(billingAppId+'/'+suffix)));
-   await modal.locator('.uo-open[data-app="'+billingAppId+'"]').click();
-   for(const reply of await panels)assert.equal(reply.status(),200);
+   const replies=await Promise.all([
+    ...['usage','settings','payg'].map(suffix=>ownerRead(billingAppId+'/'+suffix)),
+    modal.locator('.uo-open[data-app="'+billingAppId+'"]').click()]);
+   for(const reply of replies.slice(0,3))assert.equal(reply.status(),200);
    const detail=modal.locator('.uo-detail[data-detail="'+billingAppId+'"]');
    await detail.getByRole('heading',{name:'Pay-as-you-go for this app'}).waitFor({state:'visible'});
    await detail.getByRole('button',{name:'Save app settings'}).waitFor({state:'visible'});
