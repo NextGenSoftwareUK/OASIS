@@ -96,6 +96,7 @@
       "SendVerificationEmail": "true",
       "OASISWebSiteURL": "https://staging.oasisweb4.one"
     },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
     "StorageProviders": {
       "AutoReplicationEnabled": "false",
       "AutoFailOverEnabled": "true",
@@ -115,58 +116,71 @@
       "OASISProviderBootType": "Warm",
 
       "HoloOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "ws://localhost:8888",
         "HolochainVersion": "Redux" //Can be Redux or RSM.
       },
       "MongoDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "mongodb://localhost:27017",
         "DBName": "OASISAPI_DEV"
       },
       "SQLLiteDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "Data Source=OASISSQLLiteDB.db"
       },
       "EOSIOOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:8888",
         "AccountName": "oasis",
         "AccountPrivateKey": "",
         "ChainId": ""
       },
       "TelosOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "SEEDSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "ThreeFoldOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "EthereumOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://testchain.nethereum.com:8545",
         "ChainPrivateKey": "",
         "ChainId": 444444444500,
         "ContractAddress": ""
       },
       "Neo4JOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:7474",
         "Username": "",
         "Password": ""
       },
       "IPFSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
         "LookUpIPFSAddress": "",
         "CatalogueRootPointerPath": ""
       },
       "SolanaOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "WalletMnemonicWords": "",
         "ConnectionString": "https://api.mainnet-beta.solana.com"
       },
       "CargoOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "",
         "SingingMessage": "",
         "PrivateKey": "",
         "HostUrl": ""
       },
       "LocalFileOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "FilePath": "wallets.json" //TEMP FOR TESTING - NEVER USE LOCAL ON LIVE SERVER!
       }
     },
