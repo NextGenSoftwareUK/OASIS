@@ -24,7 +24,7 @@ def prepare():
     manifest=json.loads((bundle/'build-manifest.json').read_text(encoding='utf-8-sig'))
     digest=hashlib.sha256((bundle/'oasis.happ').read_bytes()).hexdigest()
     if manifest.get('schemaVersion')!=1 or not re.fullmatch('[0-9a-f]{40}',manifest.get('sourceCommit','')) or not manifest.get('producerRunId') or not manifest.get('producerArtifactId') or digest.lower()!=manifest.get('artifactSha256','').lower():raise ValueError('Shipped hApp provenance failed.')
-    (owned/'provenance.json').write_text(json.dumps({'source':command(['git','-C',str(ROOT),'rev-parse','HEAD']),'happSha256':digest,'producerSource':manifest['sourceCommit'],'producerRun':manifest['producerRunId'],'producerArtifact':manifest['producerArtifactId'],'conductorVersion':'0.7.1','actualUnityConstructor':True,'androidDeviceAccepted':False},indent=2))
+    (owned/'provenance.json').write_text(json.dumps({'source':command(['git','-C',str(ROOT),'rev-parse','HEAD']),'happSha256':digest,'producerSource':manifest['sourceCommit'],'producerRun':manifest['producerRunId'],'producerArtifact':manifest['producerArtifactId'],'conductorVersion':'0.7.1','selectedUnityConstructor':True,'androidDeviceAccepted':False},indent=2))
 
 def verify():
     owned,output,owner=scope()
