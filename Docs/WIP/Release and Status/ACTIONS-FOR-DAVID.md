@@ -1855,3 +1855,16 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
    `WEB9_API_BASE_URL`, `WEB10_API_BASE_URL`. Without one, `web<n>_api_call` returns "not configured" for that API.
 2. Publish the MCP server (now 529 tools): `gh workflow run publish-mcp.yml -R NextGenSoftwareUK/OASIS -f version=<next> -f publish=true`
 3. The WEB4 SDK publish step in API-SURFACE-PUBLISH-2026-11-27 still applies if not yet done.
+
+## Add the Atlas smoke-test secret
+
+- Status: open, 29 November 2026. You approved the small Atlas smoke test.
+- Step 1, MongoDB Atlas > Database Access > Add New Database User: password user, e.g. `ci-smoke`, with only the
+  built-in role `readWrite` on the database `oasis_ci_smoke` (specific privilege, no cluster-wide role). `readWrite` is
+  needed because activating the provider creates its indexes in that database.
+- Step 2, GitHub > NextGenSoftwareUK/OASIS > Settings > Secrets and variables > Actions > New repository secret: name
+  `ATLAS_SMOKE_MONGODB_URI`, value that user's `mongodb+srv://` connection string. Also check Atlas Network Access
+  allows GitHub-hosted runners.
+- Step 3: run the workflow "MongoDB Atlas read smoke test" once (Actions > Run workflow), or tell an agent to.
+- Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
+  credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
