@@ -10,6 +10,13 @@ using NextGenSoftware.OASIS.API.Providers.ChainflipOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS;
 using NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS;
 using NextGenSoftware.OASIS.API.Providers.deBridgeOASIS;
+using NextGenSoftware.OASIS.API.Providers.HolonymOASIS;
+using NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS;
+using NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS;
+using NextGenSoftware.OASIS.API.Providers.SafeOASIS;
+using Nethereum.JsonRpc.Client;
+using Nethereum.Util;
+using Nethereum.Web3;
 using NextGenSoftware.OASIS.API.Providers.DecentralandOASIS;
 using NextGenSoftware.OASIS.API.Providers.ENSOASIS;
 using NextGenSoftware.OASIS.API.Providers.HyperlaneOASIS;
@@ -345,6 +352,96 @@ public sealed class CrossChainTrackerCapabilityTests
             Assert.IsFalse(loaded.IsError, loaded.Message);
             Assert.AreEqual(sceneId, loaded.Result.MetaData["scene_id"]?.ToString());
             return new NonStorageConformance.Probe(host, "SceneByPointer", guard.Requests - before, true, true);
+        });
+    }
+
+    private static async Task<string> EthCallAsync(HttpClient native, string url, string to, string data)
+    {
+        var call = JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 1, method = "eth_call", @params = new object[] { new { to, data }, "latest" } });
+        using var raw = await ReadJsonAsync(native, HttpMethod.Post, url, call);
+        return raw.RootElement.GetProperty("result").GetString()!;
+    }
+
+    [TestMethod]
+    public async Task SafeReadsAMultisigFromTheSafeTransactionService()
+    {
+        const string host = "api.safe.global";
+        const string safe = "0x849D52316331967b6fF1198e5E32A0eB168D039d";
+        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/tx-service/eth/api/v1/"));
+        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Get, "/tx-service/eth/api/v1/safes/")));
+        var provider = new SafeOASIS($"https://{host}/tx-service/eth", guard);
+        await RunAsync(provider, "SafeOASIS", async () =>
+        {
+            using var expected = await ReadJsonAsync(native, HttpMethod.Get, $"https://{host}/tx-service/eth/api/v1/safes/{safe}/");
+            var threshold = expected.RootElement.GetProperty("threshold").GetInt32();
+            var before = guard.Requests;
+            var loaded = await provider.LoadAvatarByProviderKeyAsync(safe).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            StringAssert.Contains(string.Join(";", loaded.Result.MetaData.Select(kv => kv.Key + "=" + kv.Value)), threshold.ToString());
+            return new NonStorageConformance.Probe(host, "SafeByAddress", guard.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task PushProtocolReadsAUserFromThePushBackend()
+    {
+        const string host = "backend.epns.io";
+        const string wallet = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/apis/v1/"));
+        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Get, "/apis/v1/users")));
+        var provider = new PushProtocolOASIS($"https://{host}", guard);
+        await RunAsync(provider, "PushProtocolOASIS", async () =>
+        {
+            using var expected = await ReadJsonAsync(native, HttpMethod.Get, $"https://{host}/apis/v1/users?caip10=eip155:{wallet}");
+            var did = expected.RootElement.GetProperty("did").GetString();
+            var before = guard.Requests;
+            var loaded = await provider.LoadAvatarByProviderKeyAsync(wallet).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            Assert.IsTrue(Same(loaded.Result.MetaData["push_did"]?.ToString(), did));
+            return new NonStorageConformance.Probe(host, "UserByCaip10", guard.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task ProofOfHumanityReadsIsHumanFromBothRegistries()
+    {
+        var gnosis = new PublicReadGuard("rpc.gnosischain.com", (HttpMethod.Post, "/"));
+        var ethereum = new PublicReadGuard("ethereum-rpc.publicnode.com", (HttpMethod.Post, "/"));
+        using var gnosisHttp = new HttpClient(gnosis);
+        using var ethereumHttp = new HttpClient(ethereum);
+        var chains = ProofOfHumanityOASIS.MainnetDeployments.Select(d => (d, (IWeb3)new Web3(new RpcClient(new Uri(d.RpcUrl),
+            d.Chain == "gnosis" ? gnosisHttp : ethereumHttp)))).ToList();
+        var provider = new ProofOfHumanityOASIS(chains);
+        using var native = new HttpClient(new PublicReadGuard("ethereum-rpc.publicnode.com", (HttpMethod.Post, "/")));
+        await RunAsync(provider, "ProofOfHumanityOASIS", async () =>
+        {
+            var deployment = ProofOfHumanityOASIS.MainnetDeployments.Single(d => d.Chain == "ethereum");
+            var selector = "0x" + new Sha3Keccack().CalculateHash("isHuman(address)")[..8];
+            var word = await EthCallAsync(native, deployment.RpcUrl, deployment.CrossChainContract, selector + new string('0', 64));
+            Assert.AreEqual(66, word.Length);
+            var before = gnosis.Requests + ethereum.Requests;
+            var human = await provider.IsHumanAsync("0x0000000000000000000000000000000000000000").WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(human.IsError, human.Message);
+            Assert.IsFalse(human.Result, "The zero address is never a registered human.");
+            return new NonStorageConformance.Probe("ethereum-rpc.publicnode.com", "IsHuman", gnosis.Requests + ethereum.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task HolonymReadsAnSbtFromTheOptimismHub()
+    {
+        const string host = "optimism-rpc.publicnode.com";
+        var guard = new PublicReadGuard(host, (HttpMethod.Post, "/"));
+        using var http = new HttpClient(guard);
+        var provider = new HolonymOASIS(new Web3(new RpcClient(new Uri(HolonymOASIS.OptimismRpcUrl), http)),
+            HolonymOASIS.HubV3Optimism, () => DateTimeOffset.UtcNow);
+        await RunAsync(provider, "HolonymOASIS", async () =>
+        {
+            var before = guard.Requests;
+            var sbt = await provider.GetSbtAsync("0x0000000000000000000000000000000000000001", HolonymOASIS.GovIdCircuitId).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(sbt.IsError, sbt.Message);
+            Assert.IsTrue(sbt.Result.State == HolonymSbtState.None, "Address 0x...01 holds no government-ID SBT.");
+            return new NonStorageConformance.Probe(host, "SbtOwners", guard.Requests - before, true, true);
         });
     }
 }
