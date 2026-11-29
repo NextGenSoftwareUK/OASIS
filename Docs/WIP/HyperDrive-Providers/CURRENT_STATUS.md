@@ -1,6 +1,6 @@
 # HyperDrive/provider current status
 
-29 November: VercelKV owned HTTP client leak correction is in progress on work/gpt-vercel-kv-lifecycle. Two changed ownership controls pending; no hosted calls/native credit or accepted suite replay. Baseline133/163.
+29 November: VercelKV owned HTTP client leak is corrected; CI46245994866passes2/2ownership controls,0skipped and owned cleanup. Source5c6570c4, publication pending the next scoped batch; no hosted calls/native credit or accepted suite replay. Baseline133/163.
 
 ## 2026-11-29 — D1 soft-delete compatibility verified;133/163 unchanged
 
