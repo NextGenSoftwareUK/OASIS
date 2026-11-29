@@ -707,7 +707,8 @@ async function main(){
      const operation=require('node:crypto').randomUUID();
      const response=await context.request.post(proxyOrigin+'/graphql',{headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},data:{query}});
      const envelope=await response.json(),payload=envelope.data?.[field];
-     httpFacts.push({path:'/graphql',status:response.status(),isError:Boolean(envelope.errors?.length||payload?.isError),routingMessage:safeVisitMessage(envelope.errors?.[0]?.message||payload?.message)});
+     const code=typeof envelope.code==='string'&&/^[A-Z_0-9]{1,80}$/.test(envelope.code)?envelope.code:undefined;
+     httpFacts.push({path:'/graphql',field,status:response.status(),isError:!response.ok()||Boolean(envelope.errors?.length||payload?.isError),code,routingMessage:safeVisitMessage(envelope.errors?.[0]?.message||payload?.message||envelope.message)});
      assert.equal(response.status(),200);assert.ok(!envelope.errors?.length);assert.equal(payload?.isError,false);assert.equal(payload.isWarning,false);
      return JSON.parse(payload.json);
     }
