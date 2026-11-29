@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using SqliteProvider = NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
@@ -23,30 +24,45 @@ public sealed partial class CqlV1Web4NativeTests
             nativeSourceJourney: (source, work, database, client, timings, owned) =>
                 VerifyConcreteReplicaWithSqliteAsync(source, work, timings, owned));
 
+    [TestMethod]
+    public Task NativeConcreteBaselinesCoverNeoAndSqlite()
+        => RunGroupedDistinctNativeFixture("Neo4jOASIS", false,
+            nativeJourneySuffix: "-concrete-baseline-native.json",
+            nativeSourceJourney: (source, work, database, client, timings, owned) =>
+                VerifyConcreteReplicaWithSqliteAsync(source, work, timings, owned, initialize: true));
+
+    [TestMethod]
+    public Task NativeConcreteBaselinesCoverNeoAndMongo()
+        => RunGroupedDistinctNativeFixture("Neo4jOASIS", false,
+            nativeJourneySuffix: "-concrete-baseline-native.json",
+            nativeSourceJourney: (source, work, database, client, timings, owned) =>
+                VerifyConcreteReplicaWithMongoAsync(source, work, database, client, timings, owned, initialize: true));
+
     private static Task<NativeFixtureJourneyProof> VerifyNeoToSqliteConcreteReplicaAsync(
         IOASISStorageProvider source, string work, string database, MongoClient? client,
         Dictionary<string,long> timings, List<Guid> owned)
         => VerifyConcreteReplicaWithSqliteAsync(source, work, timings, owned);
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaWithSqliteAsync(
-        IOASISStorageProvider source, string work, Dictionary<string,long> timings, List<Guid> owned)
+        IOASISStorageProvider source, string work, Dictionary<string,long> timings, List<Guid> owned, bool initialize = false)
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var path = Path.Combine(work, "concrete-replica-target.db");
         Assert.IsFalse(File.Exists(path));
         using var target = new SqliteProvider(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
             { DataSource = path, Pooling = false }.ToString());
-        return await VerifyConcreteReplicaPairAsync(source, target, timings, owned);
+        return await VerifyConcreteReplicaPairAsync(source, target, timings, owned, initialize);
     }
 
     [TestMethod]
     public Task NativeNeoMongoConcreteReplicaPreservesRoutesInBothDirections()
         => RunGroupedDistinctNativeFixture("Neo4jOASIS", false, nativeJourneySuffix: "-concrete-replica-native.json",
-            nativeSourceJourney: VerifyConcreteReplicaWithMongoAsync);
+            nativeSourceJourney: (source, work, database, client, timings, owned) =>
+                VerifyConcreteReplicaWithMongoAsync(source, work, database, client, timings, owned));
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaWithMongoAsync(
         IOASISStorageProvider source, string work, string database, MongoClient? client,
-        Dictionary<string,long> timings, List<Guid> owned)
+        Dictionary<string,long> timings, List<Guid> owned, bool initialize = false)
     {
         const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
@@ -58,7 +74,7 @@ public sealed partial class CqlV1Web4NativeTests
         var target = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(uri, ownedDatabase);
         try
         {
-            return await VerifyConcreteReplicaPairAsync(source, target, timings, owned);
+            return await VerifyConcreteReplicaPairAsync(source, target, timings, owned, initialize);
         }
         finally
         {
@@ -69,7 +85,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcreteReplicaPairAsync(
-        IOASISStorageProvider source, IOASISStorageProvider target, Dictionary<string,long> timings, List<Guid> owned)
+        IOASISStorageProvider source, IOASISStorageProvider target, Dictionary<string,long> timings, List<Guid> owned, bool initialize)
     {
         var activated = await target.ActivateProviderAsync();
         Assert.IsFalse(activated.IsError, activated.Message + activated.Exception);
@@ -78,12 +94,12 @@ public sealed partial class CqlV1Web4NativeTests
         try
         {
             var elapsed = System.Diagnostics.Stopwatch.StartNew();
-            await CommitAndVerifyConcreteReplicaAsync(source, target, id, Guid.NewGuid());
+            await CommitAndVerifyConcreteReplicaAsync(source, target, id, Guid.NewGuid(), initialize);
             timings.Add("concrete-bound-replica-and-replay", elapsed.ElapsedMilliseconds);
             var reverseId = Guid.NewGuid();
             owned.Add(reverseId);
             elapsed.Restart();
-            await CommitAndVerifyConcreteReplicaAsync(target, source, reverseId, Guid.NewGuid());
+            await CommitAndVerifyConcreteReplicaAsync(target, source, reverseId, Guid.NewGuid(), initialize);
             timings.Add("concrete-reverse-bound-replica-and-replay", elapsed.ElapsedMilliseconds);
         }
         finally
@@ -91,6 +107,15 @@ public sealed partial class CqlV1Web4NativeTests
             var stopped = await target.DeActivateProviderAsync();
             Assert.IsFalse(stopped.IsError, stopped.Message + stopped.Exception);
         }
+
+        if (initialize)
+            return new NativeFixtureJourneyProof(4, 4, new Dictionary<string,bool>
+            {
+                ["boundReceiptWasAbsentBeforeInitialization"] = true,
+                ["bothNativeBaselineWritesAcknowledged"] = true,
+                ["reviewedFingerprintMatchesCommittedReceipt"] = true,
+                ["readBackUsedTargetConcreteRoute"] = true
+            });
 
         return new NativeFixtureJourneyProof(4, 4, new Dictionary<string,bool>
         {
@@ -102,7 +127,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static async Task CommitAndVerifyConcreteReplicaAsync(IOASISStorageProvider source,
-        IOASISStorageProvider target, Guid ownedId, Guid actor)
+        IOASISStorageProvider target, Guid ownedId, Guid actor, bool initialize)
     {
         var builder = new CosmicModelBuilder();
         builder.UseTablePerConcreteType<ConcreteJourneyRoot>("tpc_kind")
@@ -137,11 +162,11 @@ public sealed partial class CqlV1Web4NativeTests
         var loaded = await source.LoadHolonAsync(ownedId, loadChildren: false);
         Assert.IsFalse(loaded.IsError, loaded.Message + loaded.Exception);
         Assert.AreEqual(catalog.StorageIdentity.BindingFingerprint, loaded.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]);
-        await VerifyConcreteReplicaRoundTripAsync(target, capture, operationId, actor, acknowledged);
+        await VerifyConcreteReplicaRoundTripAsync(target, capture, operationId, actor, acknowledged, initialize);
     }
 
     private static async Task VerifyConcreteReplicaRoundTripAsync(IOASISStorageProvider target,
-        CosmicConcreteTypeWriteCapture committedCapture, Guid operationId, Guid actor, IHolon committed)
+        CosmicConcreteTypeWriteCapture committedCapture, Guid operationId, Guid actor, IHolon committed, bool initialize)
     {
         var schema = (ICosmicConcreteTypeStorageProvider)target;
         var targetCatalog = await schema.ReadConcreteTypeCatalogAsync();
@@ -153,6 +178,32 @@ public sealed partial class CqlV1Web4NativeTests
         var request = new CommittedHolonReplicaRequest(operationId, route.SourceId, sourceIdentity.Authority, actor,
             ConditionalHolonOperation.Save, new[] { committed }, false, false, 0, new[] { route }, transport);
         var receiver = (IBoundCommittedHolonReplicaStorageProvider)target;
+
+        if (initialize)
+        {
+            var baseline = CommittedHolonReplicaPlan.CreateInitialBaselineRequest(request, Guid.NewGuid(), route.TargetId);
+            var reviewed = CommittedHolonReplicaPlan.ReviewInitialBaseline(baseline, targetIdentity.Authority);
+            var recovery = (IBoundCommittedHolonReplicaInitializationRecoveryStorageProvider)target;
+            var absent = await recovery.ReadBoundReplicaInitializationOutcomeAsync(baseline, targetIdentity);
+            Assert.IsFalse(absent.IsError, absent.Message + absent.Exception);
+            Assert.AreEqual(ConditionalHolonReceiptState.Absent, absent.Result.ReceiptState);
+            Assert.AreEqual(reviewed.Fingerprint, absent.Result.BaselineFingerprint);
+
+            var initialized = await recovery.InitializeBoundCommittedHolonReplicaAsync(baseline, targetIdentity);
+            Assert.IsFalse(initialized.IsError, initialized.Message + initialized.Exception);
+            Assert.IsTrue(initialized.IsSaved);
+            Assert.AreEqual(committed.Id, initialized.Result.Single().Id);
+            var outcome = await recovery.ReadBoundReplicaInitializationOutcomeAsync(baseline, targetIdentity);
+            Assert.IsFalse(outcome.IsError, outcome.Message + outcome.Exception);
+            Assert.AreEqual(ConditionalHolonReceiptState.Committed, outcome.Result.ReceiptState);
+            Assert.AreEqual(reviewed.Fingerprint, outcome.Result.BaselineFingerprint);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(outcome.Result.ReceiptDigest));
+            var observed = await target.LoadHolonAsync(committed.Id, loadChildren: false);
+            Assert.IsFalse(observed.IsError, observed.Message + observed.Exception);
+            Assert.AreEqual(committed.Name, observed.Result.Name);
+            Assert.AreEqual(targetIdentity.BindingFingerprint, observed.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]);
+            return;
+        }
 
         var result = await receiver.ApplyBoundCommittedHolonReplicaAsync(request, targetIdentity);
         Assert.IsFalse(result.IsError, result.Message + result.Exception);
