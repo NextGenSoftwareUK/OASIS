@@ -508,8 +508,48 @@ This is owned-value mapping. Explicit tables, relationship keys, collection modi
 
 Ordinary-class XML scalar bags/sets use the same List<T>/T[]/HashSet<T> declaration/owned codec as Holon collections. Exact element domains and atomic unsupported-configuration refusal are retained; this is persisted native collection data, not an invented child table. Native qualification pending; collection-element query operators and complete XML relationship/table mapping are separate scope.
 
+
+## XML component bags
+
+The XML importer admits complete scalar component shapes in owned List<T> or one-dimensional array bags. Both Holon models and ordinary-class models use the same owned native collection codec. XML never loads a CLR type: the composite-element class must match the reflected element type name or full name. Every public component property must be declared exactly once.
+
+```xml
+<bag name="Lines">
+  <composite-element class="InvoiceLine">
+    <property name="Label" type="String" />
+    <property name="Quantity" type="Int32" />
+  </composite-element>
+</bag>
+```
+
+This maps a List<InvoiceLine> or InvoiceLine[] property whose plain public component class exposes Label and Quantity. Values are embedded native owned values, preserving bag order and duplicates; they are not new child entities or separate imported Holons. Ordinary-class declarations also need their existing explicit id/composite-id mapping.
+
+This slice requires a complete scalar shape and native property names. Composite sets, partial component shapes, arbitrary column aliases, relationships and unsupported modifiers return COSMIC_XML_MAPPING_INVALID atomically. Failed imports leave the previous builder state intact. Full NHibernate XML parity remains open. Exact native qualification status and receipts are in Docs/WIP/COSMIC ORM; source availability alone is not acceptance.
+
 ## Native XML secondary fragments and parent references
 
 Standalone required owned `<join table="profile"><key column="Id"/><property name="Bio" type="String"/></join>` mappings use the existing atomic entity-splitting owner. The table name identifies the native logical fragment; this is the document/graph equivalent and does not create an arbitrary physical SQL table. Root and fragment save/delete together and authorized reads hydrate both. Source697f03da/Core94ae passed native MongoDB/SQLite/Neo4j qualification; see M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json. Optional/inverse fragments, renamed columns and joined inheritance are explicitly unsupported.
 
 Canonical many-to-one parent mappings passed native MongoDB/SQLite/Neo4j qualification on9ca4c1a1/Cored96a9eeb (46195521848/46195521794/46195521791;58entries/WEB4/cleanup): `<many-to-one name="ParentHolon" class="Record" column="ParentHolonId" cascade="none"/>`, where the explicit contract allowlist maps Record to Holon. This declares the existing optional-navigation, nonunique canonical parent relation; use the existing LoadParentAsync/LoadChildrenAsync methods for authorized navigation. It introduces no implicit parent cascade, custom reference codec or browser engine. Arbitrary typed navigation properties, one-to-one constraints and additional association modifiers remain open and are rejected explicitly. Clearing both parent fields follows the existing canonical save policy and restores the creator-avatar parent; this does not promise an empty persisted foreign key. Full M04 is not complete.
+
+## Native table-per-type fragments
+
+Declare a concrete Holon hierarchy and call `UseTablePerType()` after its discriminator values. Base fields stay on the root; each derived segment has a required child Holon holding only its declared scalar fields. Assign the root Guid before saving. The existing atomic owned-write unit saves, updates and deletes root/segments together. Classic `SplitInto` identities remain unchanged.
+
+```csharp
+var builder = new CosmicModelBuilder();
+builder.Entity<WorkItem>().Property(row => row.Caption).HasMetadataKey("caption");
+builder.Entity<PriorityWorkItem>().Property(row => row.Priority).HasMetadataKey("priority");
+builder.Entity<WorkItem>().HasDiscriminator("work_kind")
+    .HasValue<WorkItem>("work")
+    .HasValue<PriorityWorkItem>("priority").UseTablePerType();
+var model = builder.Build(); // Check IsError before using Result.
+```
+
+`WorkItem` and `PriorityWorkItem` are public concrete Holon classes with public parameterless constructors. With this immutable model bound to a session, typed derived filters, ordering, projections and paging read segment values natively through the shipping MongoDB, SQLite and Neo4j providers. Base reads resolve and hydrate the stored concrete type. Missing, duplicate, wrongly parented or currently unreadable required type segments cause a real error before business filtering/windows, including empty pages and counts. Complete source work/payload and native snapshot ownership are bounded.
+
+This is a storage inheritance feature; it does not implement virtual datasource pointers. The initial profile explicitly refuses application/tenant filters, graph/indexed/relationship composition, extended sharing/catalogue policies, converted/generated/owned segment slots and other unenrolled combinations. Ordinary-class inheritance is not newly advertised. Representative3store acceptance:46206617559, Coredd87babb.
+
+### NHibernate joined-subclass subset
+
+Strict allowlisted `joined-subclass` XML lowers to the same native storage and query path. Each derived type declares `table="SafeSegmentName"`, exactly one `<key column="Id"/>` and its scalar properties/column aliases. Table names are logical fragment Name aliases, not physical SQL tables. Root/schema/catalog placement, optional/inverse ownership, undeclared types, omitted/duplicate keys and unsupported grammar return mapping errors. Invalid import preserves the original builder. Full NHibernate XML compatibility remains separately open.
