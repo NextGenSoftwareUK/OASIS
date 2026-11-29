@@ -1471,11 +1471,11 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 - **Status (2026-11-23)** Done. `work/oasis-messaging` is merged into Development in OASIS, OASIS-API-Core and STAR ODK, with gitlinks and `Docker/oasis-dependency-versions.env` repinned.
 
-### G3. Publish the messaging npm packages and push the branches
+### G3. Publish the messaging npm packages
 
-- **Status (2026-11-19)** Open. Committed locally on branch `work/oasis-messaging` in each repo, nothing pushed or published: `OASIS-API-Javascipt-Package-WEB4` (becomes `@oasisomniverse/web4-api` 2.1.0, adds `/messaging`), the six UI libraries `OASIS-{React,Vue,Angular,Svelte,NextJS,JS}-UI-Component-Library` (1.3.0), and the STAR ODK submodule (DevKit downloads; STAR ODK is now merged).
-- **David action** After review: tell Claude to push the branches; publish `@oasisomniverse/web4-api@2.1.0` first, then the six UI libraries (they depend on `>=2.1.0`). Publishing needs your npm 2FA (same as A1/A2).
-- **Reason** npm publish needs your account and 2FA; repo policy forbids push without your review.
+- **Status (2026-11-29)** Open (publish only). All branches are pushed as `work/oasis-messaging`. `web4-api` now also contains the portal SDK line and start-chat-by-username (`fc36d440`).
+- **David action** Publish `@oasisomniverse/web4-api@2.1.0` first, then the six UI libraries (they depend on `>=2.1.0`). Publishing needs your npm 2FA (same as A1/A2).
+- **Reason** npm publish needs your account and 2FA.
 - **Context** [Messaging component](../../Devs/OASIS_MESSAGING_COMPONENT.md).
 
 ### G4. Our World Unity package and HerzApp wiring
