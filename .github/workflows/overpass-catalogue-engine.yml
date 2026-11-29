@@ -41,7 +41,8 @@ jobs:
               docker exec "$container" chgrp nginx /db/db/osm3s_osm_base
               docker exec "$container" chmod 660 /db/db/osm3s_osm_base
             fi
-            if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" == healthy ]]; then
+            if docker exec "$container" test -f /db/init_done && docker exec "$container" \
+              curl --silent --max-time 2 --output /dev/null http://127.0.0.1/; then
               ready=true
               break
             fi
@@ -56,6 +57,7 @@ jobs:
             --get --data-urlencode "data=$query" http://127.0.0.1/api/interpreter > "$owned/catalogue.json"
           if ! jq -e '(.remark | not) and any(.elements[]; .id == 26863444 and .tags.natural == "peak")' "$owned/catalogue.json"; then
             head -c 2048 "$owned/catalogue.json"
+            docker exec "$container" sh -c 'id nginx; id overpass; ls -ld /db /db/db; ls -l /db/db/*osm_base* /dev/shm/*osm_base*; ps -o pid,user,group,comm -e | grep -E "dispatcher|fcgiwrap"' || true
             exit 1
           fi
           jq -e '[.elements[] | select(.type == "node" and .tags.natural == "peak" and (.lat|type) == "number" and (.lon|type) == "number")] | length > 0' "$owned/catalogue.json"
