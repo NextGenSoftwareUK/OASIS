@@ -14,6 +14,15 @@ public partial class HolonRepository
         private (string State,string Value) TypedExpressionOperand(CosmicScalarExpression expression,string prefix,
             bool comparable=false,int depth=0)
         {
+            var cell=TypedExpressionOperandCore(expression,prefix,comparable,depth);
+            if((long)cell.State.Length+cell.Value.Length>262144)
+                throw new CqlTranslationLimitException("Native typed scalar expression exceeds its 262144-character cell translation budget.");
+            return cell;
+        }
+
+        private (string State,string Value) TypedExpressionOperandCore(CosmicScalarExpression expression,string prefix,
+            bool comparable=false,int depth=0)
+        {
             if(expression==null||depth>32)throw new NotSupportedException("A bounded captured scalar expression is required.");
             switch(expression.Kind)
             {
