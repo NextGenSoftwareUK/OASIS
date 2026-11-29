@@ -11763,3 +11763,7 @@ Retain GptNilePeerMerge.py and GPT_CQL_NILE_PEER_STAGE_2026-11-29.json until com
 
 ### Qualified Netlify runtime peer integration — 29 November 2026 UTC
 Retain GptNetlifyPeerMerge.py and GPT_CQL_NETLIFY_PEER_STAGE_2026-11-29.json through final qualification/publication; own source index/spool removed after preparation. Priorad image46238866121/digestsha256:533247af026bdc84a8a72035d7147bf9aa3eca4002f13e1e4ec6e26ae30de4d9 and package46239542391 passed but do not qualify the newer combined peer source. Unused remote image/cache retained until final combined image verifies; no local download/build/runtime/database/archive or additional reclaim. Shared claims coordination requests routine Development runtime deferral until08:04UTC, hard expiry08:09UTC with emergency-fix exceptions; feature work continues.
+
+## Qualified model batch evidence retention — 29 November 2026 UTC
+
+Retain compact inspected native19, focused guard3, portable and package proof JSON, GptNativeModelAcceptanceDocs.py and its exact stage receipt for reconciliation. Native archives were inspected in RAM and not retained locally; existing CI artifacts expire under their configured retention. This documentation producer creates only exact alternate-index/source-spool paths owned by GptNativeModelAcceptanceDocs and removes them in finally; no local builds, runtimes, environments, test databases, images, downloaded archives or results are created. No additional deletion or reclaimed disk space is claimed. Source/worktrees, credentials and user databases are untouched.
