@@ -1577,6 +1577,18 @@
       "blockers": [
         "Actual Unity constructor CI46209140460passes52/52plus2canonical Holo key modes with owned conductor/fixture/cache/build cleanup. Same Holo identity; physical Unity/Android/multi-device/hosted/other interfaces remain separate."
       ]
+    },
+    {
+      "provider": "LanceDBOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/lancedboasis-native-2026-11-29.json",
+      "sha256": "32bd54e8402ee18c34c7cca61ac10a9156586e6a5bb7db4ac77a8b233547a33c",
+      "blockers": [
+        "Official embedded SDK0.41.0: native46230679032 passes26sync+26async and2persisted-key modes; green46231538878 verifies derived fields/exact decimal/fresh instance plus14ownership controls and owned cleanup. Original enclosing run failed obsolete cloud examples, now removed; native checks retained without replay. Managed cloud, legacy migration, hosted durability/other interfaces remain separate."
+      ]
     }
   ],
   "providerBlockers": {
