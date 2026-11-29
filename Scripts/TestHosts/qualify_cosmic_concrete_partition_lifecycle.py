@@ -22,9 +22,12 @@ subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.
 c=ET.parse(RESULTS/'concrete-partitions-native.trx').find('.//{*}Counters')
 assert c is not None and c.attrib['total']=='1' and c.attrib['passed']=='1' and c.attrib['failed']=='0'
 r=json.loads((RESULTS/(store+'-concrete-partitions-native.json')).read_text(encoding='utf-8-sig'))
-assert r['provider']==store and r['checks']==12 and r['ownedCleanupIds']==(3 if store=='Neo4jOASIS' else 2) and r['successfulHolonWrites']==4
-assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==19
-assert set(r['evidence'])=={'nativeUpdateChangesRevision', 'archivedFullPayloadUnchanged', 'realPhysicalPartitionsRegistered', 'nativeBaseCountAndTakeZero', 'abstractBaseReturnsActualLeafTypes', 'legacyIdAndParentReturnFullPayload', 'ordinaryDetachedRouteAndDiscriminatorRestored', 'actorReadPolicyPreserved', 'actualStorageFencePublished', 'nativePayloadSeparateFromMinimalLocator', 'hardDeleteRemovesGlobalRoute', 'conflictingOrdinaryDiscriminatorRefusedAtomically'} and all(r['evidence'].values())
+assert r['provider']==store and r['checks']==(13 if store=='Neo4jOASIS' else 12) and r['ownedCleanupIds']==(3 if store=='Neo4jOASIS' else 2) and r['successfulHolonWrites']==(5 if store=='Neo4jOASIS' else 4)
+assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==(20 if store=='Neo4jOASIS' else 19)
+expected_evidence={'nativeUpdateChangesRevision', 'archivedFullPayloadUnchanged', 'realPhysicalPartitionsRegistered', 'nativeBaseCountAndTakeZero', 'abstractBaseReturnsActualLeafTypes', 'legacyIdAndParentReturnFullPayload', 'ordinaryDetachedRouteAndDiscriminatorRestored', 'actorReadPolicyPreserved', 'actualStorageFencePublished', 'nativePayloadSeparateFromMinimalLocator', 'hardDeleteRemovesGlobalRoute', 'conflictingOrdinaryDiscriminatorRefusedAtomically'}
+if store == 'Neo4jOASIS':
+    expected_evidence.add('hardDeleteReceiptRecoveredAndReplayed')
+assert set(r['evidence']) == expected_evidence and all(r['evidence'].values())
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source-concrete-partitions.json').write_text(json.dumps({'source':source,
@@ -32,5 +35,5 @@ source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
  'nativeProviders':[store],'managedPassed':0,'nativePassed':1,
  'concretePartitionProvidersVerifiedByRun':1,'concretePartitionProviderTotal':3,'fullM21Complete':False,
  'nativePhysicalPartitions':True,'managedPostFilterHydration':False,'schemaSetupExplicit':True,
- 'acknowledgedBatchesPerProvider':4,'acknowledgedRowMutationsPerProvider':5,
+ 'acknowledgedBatchesPerProvider':5 if store=='Neo4jOASIS' else 4,'acknowledgedRowMutationsPerProvider':6 if store=='Neo4jOASIS' else 5,
  'actualWeb4Compiled':compiled,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+chr(10),encoding='utf-8')

@@ -35,7 +35,29 @@ public sealed partial class CqlV1Web4NativeTests
                 }, saveChildren: false);
                 Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
                 Assert.IsTrue(saved.IsSaved);
-            });
+            }, (actor, holon) => VerifyNeoConcreteDeleteRecoveryAsync(provider, actor, holon));
+    }
+
+    private static async Task VerifyNeoConcreteDeleteRecoveryAsync(IOASISStorageProvider provider, Guid actor, IHolon holon)
+    {
+        var authority = ((ICosmicQueryStorageProvider)provider).QueryProviderType;
+        var revision = CosmicConcurrency.GetProviderRevisionId(holon, authority);
+        var write = new ConditionalHolonWrite(Guid.NewGuid(), actor, authority, new[] { new HolonWriteCondition(holon.Id, revision) });
+        var request = new ConditionalHolonWriteRequest(write, ConditionalHolonOperation.HardDelete,
+            new[] { holon }, saveChildren: false);
+        var conditional = (IConditionalHolonStorageProvider)provider;
+        var recovery = (IConditionalHolonWriteRecoveryStorageProvider)provider;
+        var original = await conditional.ExecuteConditionalHolonWriteAsync(request);
+        Assert.IsFalse(original.IsError, original.Message + original.Exception);
+        Assert.IsTrue(original.IsDeleted);
+        var outcome = await recovery.ReadConditionalHolonWriteOutcomeAsync(request);
+        Assert.IsFalse(outcome.IsError, outcome.Message + outcome.Exception);
+        Assert.AreEqual(ConditionalHolonReceiptState.Committed, outcome.Result.ReceiptState);
+        Assert.AreEqual(write.OperationId, outcome.Result.OperationId);
+        var replayed = await conditional.ExecuteConditionalHolonWriteAsync(request);
+        Assert.IsFalse(replayed.IsError, replayed.Message + replayed.Exception);
+        Assert.IsTrue(replayed.IsDeleted);
+        Assert.AreEqual(holon.Id, replayed.Result.Single().Id);
     }
 
     private static async Task<bool> VerifyNeoPhysicalPartitionsAsync(IAsyncSession session, CosmicModel model,

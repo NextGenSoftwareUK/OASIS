@@ -26,7 +26,7 @@ public sealed partial class CqlV1Web4NativeTests
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcretePartitions(
         IOASISStorageProvider provider, List<Guid> owned, Dictionary<string,long> timings,
-        Func<CosmicModel,int,Guid,Guid,Task<bool>> physicalCheckpoint, Func<Guid,Task>? setupParent = null)
+        Func<CosmicModel,int,Guid,Guid,Task<bool>> physicalCheckpoint, Func<Guid,Task>? setupParent = null, Func<Guid,IHolon,Task>? verifyRecovery = null)
     {
         var adapter=(ICosmicQueryStorageProvider)provider;
         var schema=provider as ICosmicConcreteTypeStorageProvider;
@@ -124,13 +124,23 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual("flag",protectedPoint.Result.MetaData["tpc_kind"]?.ToString());
         Assert.AreEqual(afterOrdinary,CosmicConcurrency.GetProviderRevisionId(protectedPoint.Result,adapter.QueryProviderType));
         await Timed("tpc-native-physical-ordinary",()=>physicalCheckpoint(model, 1,Guid.Empty,flag.Id));
-        return new NativeFixtureJourneyProof(12,4,new Dictionary<string,bool>{
+        var evidence = new Dictionary<string,bool>{
             ["realPhysicalPartitionsRegistered"]=true,["abstractBaseReturnsActualLeafTypes"]=true,
             ["nativePayloadSeparateFromMinimalLocator"]=true,
             ["ordinaryDetachedRouteAndDiscriminatorRestored"]=true,["conflictingOrdinaryDiscriminatorRefusedAtomically"]=true,
             ["nativeBaseCountAndTakeZero"]=true,["legacyIdAndParentReturnFullPayload"]=true,
             ["actualStorageFencePublished"]=true,["nativeUpdateChangesRevision"]=true,
-            ["archivedFullPayloadUnchanged"]=true,["actorReadPolicyPreserved"]=true,["hardDeleteRemovesGlobalRoute"]=true});
+            ["archivedFullPayloadUnchanged"]=true,["actorReadPolicyPreserved"]=true,["hardDeleteRemovesGlobalRoute"]=true};
+        if (verifyRecovery != null)
+        {
+            await Timed("tpc-hard-delete-recovery-and-replay", async () =>
+            {
+                await verifyRecovery(actor, protectedPoint.Result);
+                return true;
+            });
+            evidence.Add("hardDeleteReceiptRecoveredAndReplayed", true);
+        }
+        return new NativeFixtureJourneyProof(evidence.Count, verifyRecovery == null ? 4 : 5, evidence);
     }
 
     private static async Task<bool> VerifySqlitePhysicalPartitions(
