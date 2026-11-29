@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, inverse-collections]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, unique-indexes, inverse-collections]
         default: all-xml
 
 permissions:
@@ -95,6 +95,8 @@ jobs:
             runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
           elif [ "$CQL_XML_SUITE" = "inverse-collections" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_inverse_collections_native.py
+          elif [ "$CQL_XML_SUITE" = "unique-indexes" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_m25_unique_indexes_native.py
           elif [ "$CQL_XML_SUITE" = "typed-references" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
           else
@@ -124,6 +126,8 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/*-logical-migrations-native.json
             OASIS/TestResults/Neo4jCurrent/source-logical-migrations.json
             OASIS/TestResults/Neo4jCurrent/source-fixed-references.json
+            OASIS/TestResults/Neo4jCurrent/unique-model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/source-unique-model-index.json
             OASIS/TestResults/Neo4jCurrent/model-index-native.trx
             OASIS/TestResults/Neo4jCurrent/metadata-model-index-native.trx
             OASIS/TestResults/Neo4jCurrent/*-model-index-native.json

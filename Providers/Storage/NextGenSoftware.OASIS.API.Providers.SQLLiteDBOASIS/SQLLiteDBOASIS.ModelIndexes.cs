@@ -44,9 +44,12 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                         _=>throw new InvalidOperationException("Unsupported metadata index domain.")
                     };
                 }
-                var expectedSql="CREATE INDEX "+Quoted(specification.NativeName)+" ON \"Holon\" ("+
+                var createPrefix=specification.IsUnique?"CREATE UNIQUE INDEX ":"CREATE INDEX ";
+                var expectedSql=createPrefix+Quoted(specification.NativeName)+" ON \"Holon\" ("+
                     string.Join(",",specification.Bindings.Select(field=>Operand(field)+" COLLATE BINARY ASC"))+")";
-                if(specification.HasMetadata)expectedSql+=" WHERE "+string.Join(" AND ",specification.Bindings.Where(field=>field.IsMetadata).Select(field=>"("+Guard(field)+")"));
+                if(specification.HasMetadata||specification.IsUnique)expectedSql+=" WHERE "+string.Join(" AND ",
+                    specification.Bindings.Where(binding=>binding.IsMetadata||specification.IsUnique).Select(binding=>
+                        "("+ (binding.IsMetadata?Guard(binding):Operand(binding)+" IS NOT NULL") +")"));
                 async Task<bool> Read()
                 {
                     var exists=false;
@@ -57,7 +60,7 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                         while(await rows.ReadAsync(cancellationToken).ConfigureAwait(false))
                             if(rows.GetString(1)==specification.NativeName)
                             {
-                                if(exists||rows.GetInt64(2)!=0||rows.GetString(3)!="c"||rows.GetInt64(4)!=(specification.HasMetadata?1:0))
+                                if(exists||rows.GetInt64(2)!=(specification.IsUnique?1:0)||rows.GetString(3)!="c"||rows.GetInt64(4)!=(specification.HasMetadata||specification.IsUnique?1:0))
                                     throw new InvalidOperationException("The reserved index name belongs to a different native index specification.");
                                 exists=true;
                             }
@@ -88,7 +91,7 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                         }
                     }
                     if(count!=specification.Bindings.Count)throw new InvalidOperationException("The reserved index has a different native operand count.");
-                    if(specification.HasMetadata)
+                    if(specification.HasMetadata||specification.IsUnique)
                     {
                         using var definition=connection.CreateCommand();definition.Transaction=transaction;
                         definition.CommandText="SELECT sql FROM main.sqlite_master WHERE type='index' AND tbl_name='Holon' AND name=$name";
@@ -104,7 +107,7 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                 if(operation==CosmicNativeIndexOperation.Create&&!exists)
                 {
                     using var create=connection.CreateCommand();create.Transaction=transaction;
-                    create.CommandText="CREATE INDEX main."+expectedSql.Substring("CREATE INDEX ".Length);
+                    create.CommandText=createPrefix+"main."+expectedSql.Substring(createPrefix.Length);
                     await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);changed=true;
                     exists=await Read().ConfigureAwait(false);if(!exists)throw new InvalidOperationException("SQLite did not publish the created native index.");
                 }

@@ -615,3 +615,15 @@ The trusted host supplies the activated native adapter, manager and authenticate
 Bounds are1 through9,999. The native Guid FK query fetches maximumMembers+1 and refuses overflow with COSMIC_SESSION_COLLECTION_LIMIT before replacing/publishing the list. A successful empty list is complete only in this named-provider/actor/model scope; it is not a provider-wide replica or replication lineage certificate. Source/list changes during loading are refused.
 
 Reload invalidates ignored collection data; reload the collection for current membership. Rebinding or clearing the child through SetReference changes subsequent native results. No child embedding, target stub, client-side predicate/join, existence guarantee, native FK constraint, implicit save/delete cascade or automatic lazy loading is introduced. Full M04 remains open; qualification receipts remain in Docs/WIP/COSMIC ORM.
+
+### Explicit native stored-domain uniqueness
+
+`HasUniqueIndex` requires an explicit coverage policy. This policy does **not** establish full logical CQL uniqueness. In particular, MongoDB legacy ArrayOfArrays metadata remains readable but is excluded from metadata unique indexes. Missing or null stored scalar key members do not participate; query defaults are never imputed as index keys. Neo4j constrains existing physical projection tuples, including metadata kind/value properties. The schema is collection-wide rather than per model, contract or tenant.
+
+```csharp
+builder.Entity<IndexedHolon>()
+    .HasUniqueIndex("label_rank", CosmicNativeUniqueIndexPolicy.NativeStoredDomainIgnoreMissingAndNull,
+        row => row.Label, row => row.Rank);
+```
+
+`Label` and `Rank` must already have admitted scalar metadata mappings; the flat ASCII alias and String/Int64/Boolean rules still apply. `FullLogicalQueryValues` is explicitly unsupported and rejected before SDK access. Index declarations freeze into the model and never create schema on entity reads or saves. A trusted host must separately authorize `CosmicNativeIndexOperator` create, inspect and drop operations. MongoDB and SQLite use actual unique indexes; Neo4j 5.26 uses relationship uniqueness constraints and validates the exact owned backing index. Existing duplicates produce native creation errors. Ordinary authorized writes encounter actual native conflicts; failed held batches require explicit rollback. There is no duplicate-read precheck, retry, automatic backfill or projection rewrite. Full M25 and universal logical uniqueness remain open; native acceptance is recorded separately after the focused three-store journey passes.

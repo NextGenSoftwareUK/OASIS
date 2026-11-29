@@ -38,12 +38,27 @@ public partial class Neo4jOASIS : ICosmicNativeIndexSchemaProvider
                 if(row["type"].As<string>()!="RANGE"||row["entityType"].As<string>()!="RELATIONSHIP"
                     ||!row["labelsOrTypes"].As<List<string>>().SequenceEqual(new[]{"HAS_CQL_PROJECTION"},StringComparer.Ordinal)
                     ||!row["properties"].As<List<string>>().SequenceEqual(specification.Fields,StringComparer.Ordinal)
-                    ||row["owningConstraint"]!=null)
+                    ||(specification.IsUnique?!string.Equals(row["owningConstraint"] as string,specification.NativeName,StringComparison.Ordinal):row["owningConstraint"]!=null))
                     throw new InvalidOperationException("The reserved index name belongs to a different native schema specification.");
                 return row["state"].As<string>();
             }
+            const string constraintCatalog="SHOW CONSTRAINTS YIELD name,type,entityType,labelsOrTypes,properties,ownedIndex WHERE name=$name RETURN type,entityType,labelsOrTypes,properties,ownedIndex";
             async Task<string> Read(IAsyncTransaction owner)
-                =>Validate(await(await owner.RunAsync(catalog,new{name=specification.NativeName}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false));
+            {
+                var indexes=await(await owner.RunAsync(catalog,new{name=specification.NativeName}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                if(!specification.IsUnique)return Validate(indexes);
+                var constraints=await(await owner.RunAsync(constraintCatalog,new{name=specification.NativeName}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                if(indexes.Count==0&&constraints.Count==0)return null;
+                if(indexes.Count!=1||constraints.Count!=1)
+                    throw new InvalidOperationException("The exact uniqueness constraint and backing index must belong to one schema owner.");
+                var constraint=constraints[0];
+                if(constraint["type"].As<string>()!="RELATIONSHIP_UNIQUENESS"||constraint["entityType"].As<string>()!="RELATIONSHIP"
+                    ||!constraint["labelsOrTypes"].As<List<string>>().SequenceEqual(new[]{"HAS_CQL_PROJECTION"},StringComparer.Ordinal)
+                    ||!constraint["properties"].As<List<string>>().SequenceEqual(specification.Fields,StringComparer.Ordinal)
+                    ||!string.Equals(constraint["ownedIndex"] as string,specification.NativeName,StringComparison.Ordinal))
+                    throw new InvalidOperationException("The reserved name belongs to a different native uniqueness constraint.");
+                return Validate(indexes);
+            }
             cancellationToken.ThrowIfCancellationRequested();
             var changed=false;string state;
             using(var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
@@ -51,14 +66,17 @@ public partial class Neo4jOASIS : ICosmicNativeIndexSchemaProvider
                 state=await Read(transaction).ConfigureAwait(false);
                 if(operation==CosmicNativeIndexOperation.Create&&state==null)
                 {
-                    var text="CREATE RANGE INDEX `"+specification.NativeName+"` FOR ()-[p:HAS_CQL_PROJECTION]-() ON ("+
-                        string.Join(",",specification.Fields.Select(field=>"p.`"+field+"`"))+")";
+                    var properties=string.Join(",",specification.Fields.Select(binding=>"p.`"+binding+"`"));
+                    var required=specification.Fields.Count==1?properties:"("+properties+")";
+                    var text=specification.IsUnique
+                        ?"CREATE CONSTRAINT `"+specification.NativeName+"` FOR ()-[p:HAS_CQL_PROJECTION]-() REQUIRE "+required+" IS UNIQUE"
+                        :"CREATE RANGE INDEX `"+specification.NativeName+"` FOR ()-[p:HAS_CQL_PROJECTION]-() ON ("+properties+")";
                     await(await transaction.RunAsync(text).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);changed=true;
                 }
                 else if(operation==CosmicNativeIndexOperation.Drop)
                 {
                     if(state==null)return Error("COSMIC_MODEL_INDEX_NOT_FOUND","The exact owned native index does not exist.");
-                    await(await transaction.RunAsync("DROP INDEX `"+specification.NativeName+"`").ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);changed=true;
+                    await(await transaction.RunAsync((specification.IsUnique?"DROP CONSTRAINT `":"DROP INDEX `")+specification.NativeName+"`").ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);changed=true;
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 await transaction.CommitAsync().ConfigureAwait(false);
