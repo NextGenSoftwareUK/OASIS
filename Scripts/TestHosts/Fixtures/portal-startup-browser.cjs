@@ -139,6 +139,28 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  let billingAppId, billingForeignToken, billingAppName;
+  if(popupGroup==='app-owner-startup'){
+   stage='Isolated app account setup';
+   ownedToken=await admitFree(account);
+   const other=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   const login=await other.call('ordinary non-owner sign-in','POST','/api/avatar/authenticate',{username:other.username,password:other.password},undefined,true);
+   billingForeignToken=login.jwtToken;
+   assert.notEqual(account.avatar.id,other.avatar.id);
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   const label=execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim();
+   assert.equal(label,owner);
+   billingAppId='owned-app-'+require('node:crypto').randomBytes(6).toString('hex');
+   billingAppName='Owned subscription app';
+   const record={_id:billingAppId,Name:billingAppName,PlanId:'enterprise',Status:'active',
+    OwnerAvatarIds:[account.avatar.id],Overrides:{OwnerViewEnabled:true}};
+   const db='db.getSiblingDB('+JSON.stringify(owner+'_accounting')+').subscription_app_accounts';
+   const setup='const result='+db+'.insertOne('+JSON.stringify(record)+');print(JSON.stringify({acknowledged:result.acknowledged}));';
+   const ack=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',setup],{encoding:'utf8',timeout:15000}));
+   assert.equal(ack.acknowledged,true);
+  }
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
    stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
