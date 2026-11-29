@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite]
         default: all-xml
 
 permissions:
@@ -99,6 +99,8 @@ jobs:
           elif [ "$CQL_XML_SUITE" = "concrete-partitions-mongo" ] || [ "$CQL_XML_SUITE" = "concrete-partitions-neo" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_concrete_partition_lifecycle.py
             runner_args=("${CQL_XML_SUITE#concrete-partitions-}")
+          elif [ "$CQL_XML_SUITE" = "concrete-replica-neo-sqlite" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_concrete_replica_native.py
           elif [ "$CQL_XML_SUITE" = "concrete-catalogue-mongo" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_concrete_catalogue_mongo.py
           elif [ "$CQL_XML_SUITE" = "concrete-catalogue-neo" ]; then
@@ -145,6 +147,8 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/concrete-partitions-native.trx
             OASIS/TestResults/Neo4jCurrent/*-concrete-partitions-native.json
             OASIS/TestResults/Neo4jCurrent/source-concrete-partitions.json
+            OASIS/TestResults/Neo4jCurrent/*-concrete-replica-native.json
+            OASIS/TestResults/Neo4jCurrent/concrete-replica-native.trx
             OASIS/TestResults/Neo4jCurrent/resumable-migrations-native.trx
             OASIS/TestResults/Neo4jCurrent/*-resumable-migrations-native.json
             OASIS/TestResults/Neo4jCurrent/source-resumable-migrations.json
