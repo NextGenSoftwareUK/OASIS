@@ -163,3 +163,6 @@ The two namespace-only failures from compile46252313965 are corrected. SQLite re
 
 ### 2026-11-29 — existing concrete-route detached save
 The ordinary SQLite save owner now restores both the original route and required type discriminator from its held native catalog when detached metadata is omitted. Explicit conflicting discriminator values remain errors. The same one-case/two-row native journey now verifies this update and refusal without expanding the test matrix. Native acceptance remains 0/3 pending CI; main parity 153/168, full M21 open. No Development promotion or local builds.
+
+### 2026-11-29 — SQLite native capability registration
+CI 46253619215 failed at native query admission. SQLite now registers concrete partitions on the shared immutable contract used by provider planning and repository execution. The same isolated fixture will qualify this fix and the detached-save controls together. M21 native remains 0/3, main parity 153/168, extensions 4/13.
