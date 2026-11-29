@@ -87,7 +87,8 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
-    places_graphql = popup_group == 'map-places-graphql'
+    places_graphql_billing = popup_group == 'map-places-graphql-billing'
+    places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
     places_mcp = popup_group == 'map-places-mcp'
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
     web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp else None
@@ -384,6 +385,8 @@ console.log(JSON.stringify(b));
                 browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
             if places_graphql:
                 browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
+            if places_graphql_billing:
+                browser_env['OASIS_STARTUP_PLACES_GRAPHQL_BILLING']='true'
             if popup_group == 'map-search' or places_graphql:
                 browser_env['OASIS_STARTUP_MAP_GRPC_URL']='http://'+private_ip+':5002'
             if web5_app:
@@ -528,6 +531,8 @@ console.log(JSON.stringify(b));
                 safe_stage = re.search(r'PORTAL_STARTUP_BROWSER_FAILURE stage=([^;\n]+)', browser.stderr)
                 raise RuntimeError('Owned portal Startup browser failed at ' + (safe_stage.group(1) if safe_stage else 'unreported stage'))
             assert 'PORTAL_STARTUP_BROWSER_PROOF:' in browser.stdout
+            if places_graphql_billing:
+                assert 'GraphQL catalogue POST and mixed storage settlement.' in browser.stdout
             if places_mcp:
                 assert 'shipping WEB6 MCP Places calls and independent WEB4 REST readback.' in browser.stdout
             scenario = 'WEB5 Games/OAPPs' if web5_process else (popup_group if popup_group != 'none' else ('Files/Wallet/Karma' if popup_breadth else 'dashboard/subscriptions/refresh'))
