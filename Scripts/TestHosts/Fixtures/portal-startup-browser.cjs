@@ -183,6 +183,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(popupGroup==='data-export'?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
+  let ownerSettingsWrites=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -200,6 +201,11 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
+     assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
+     assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
+     ownedOperation=true;
+    }
     if(selectedPopups.includes('Clan')){
      if(request.method()==='POST'&&url.pathname==='/api/clan'){
       assert.equal(++clanCreates,1);assert.deepEqual(request.postDataJSON(),{name:clanName,description:'Owned clan journey'});ownedOperation=true;
@@ -522,13 +528,32 @@ async function main(){
    for(const reply of replies.slice(0,3))assert.equal(reply.status(),200);
    const detail=modal.locator('.uo-detail[data-detail="'+billingAppId+'"]');
    await detail.getByRole('heading',{name:'Pay-as-you-go for this app'}).waitFor({state:'visible'});
-   await detail.getByRole('button',{name:'Save app settings'}).waitFor({state:'visible'});
+   stage='Owner saves warning preference';
+   const settingsPath=prefix+billingAppId+'/settings';
+   const save=detail.getByRole('button',{name:'Save app settings'});
+   await detail.getByLabel('Usage warnings').selectOption('off');
+   const [saveReply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===settingsPath&&r.request().method()==='POST'),save.click()]);
+   assert.equal(saveReply.status(),200);
+   await detail.getByText('Saved.',{exact:true}).waitFor({state:'visible'});
+   assert.equal(ownerSettingsWrites,1);
+   const ownerHeaders={Authorization:'Bearer '+ownedToken};
+   const readSettings=async()=>{
+    const response=await context.request.get(proxyOrigin+settingsPath,{headers:ownerHeaders});
+    assert.equal(response.status(),200);
+    const body=await response.json();assert.equal(body.isError,false);
+    return body.result.overrides;
+   };
+   assert.equal((await readSettings()).warningsEnabled,false);
    stage='Ordinary non-owner isolation';
    const headers={Authorization:'Bearer '+billingForeignToken};
    const foreignApps=await context.request.get(proxyOrigin+prefix+'apps',{headers});
    assert.equal(foreignApps.status(),200);assert.deepEqual((await foreignApps.json()).result,[]);
    const refused=await context.request.get(proxyOrigin+prefix+billingAppId+'/payg',{headers});
    assert.equal(refused.status(),403);
+   const refusedWrite=await context.request.post(proxyOrigin+settingsPath,{headers,data:{warningsEnabled:true}});
+   assert.equal(refusedWrite.status(),403);
+   assert.equal((await readSettings()).warningsEnabled,false);
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
