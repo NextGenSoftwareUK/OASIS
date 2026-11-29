@@ -562,6 +562,8 @@ async function main(){
    assert.equal(initialSeal.nodeAvailable,false);
    assert.equal(initialPurge.nodeAvailable,false);
    assert.equal(initialPurge.globalDays,47);
+   assert.equal(initialPurge.enabled,null,'Inheritance must be an explicit null on the wire');
+   assert.equal(initialPurge.days,null,'Inherited retention must be an explicit null on the wire');
    stage='Persist only the avatar preferences';
    await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
    const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
@@ -759,6 +761,8 @@ async function main(){
    assert.equal(initialSeal.nodeAvailable,false);
    assert.equal(initialPurge.nodeAvailable,false);
    assert.equal(initialPurge.globalDays,47);
+   assert.equal(initialPurge.enabled,null,'Inheritance must be an explicit null on the wire');
+   assert.equal(initialPurge.days,null,'Inherited retention must be an explicit null on the wire');
    stage='Persist only the avatar preferences';
    await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
    const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
