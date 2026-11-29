@@ -357,7 +357,7 @@ jobs:
             /qualification/Scripts/TestHosts/Verify-WakuHostedRuntime.cjs \
             /opt/waku/logosdeliverynode /original /result
       - name: Remove owned portal browser runtime and cache
-        if: always() && (inputs.startup_portal != '' || inputs.startup_popup_group == 'map-search')
+        if: always() && (inputs.startup_portal != '' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql')
         run: |
           set -euo pipefail
           owned="$GITHUB_WORKSPACE/portal-startup-owned"
