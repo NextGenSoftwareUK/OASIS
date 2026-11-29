@@ -11776,3 +11776,10 @@ Retain GptM26JobIntegerCodecFixPatch.json, its source generator, GptM26JobIntege
 
 ### Qualified D1 peer integration — 29 November 2026 UTC
 Retain GptD1PeerMerge.py and GPT_CQL_D1_PEER_STAGE_2026-11-29.json through combined qualification/publication. Own alternate source index/spool removed after preparation. Pre-peer image46243750158 belongs to6f5bd0c7, not this combined source; retain remote output until combined qualification. No local download/archive/build/environment/database, source cleanup, or new reclaim.
+
+
+### 2026-11-29 — urgent disk cleanup follow-up (gpt-cosmic)
+
+Removed completed merge intermediate `LocalState/COSMIC/GptMasterDocsConflictInputs.json`: 2,682,134 bytes. A fresh ignored-binary sweep of the active root and Core submodules found no additional disposable DLL/PDB/test/build artifacts. Both peers confirm no owned local build, runtime, database or downloaded artifact environments are active. C: free space measured 32.58 GiB at this check (space changes independently during other applications’ activity).
+
+Retained: unpublished M21 source and active qualification evidence/helpers; the two registered worktrees are active and must be preserved. Temp inventory contains other sessions’ Claude artifacts and Visual Studio installer payloads; ownership/use was not established, so these were not deleted. No source, credentials, databases or unrelated installations removed. Compact receipts: `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json` and `GPT_BUILD_SWEEP_CLEANUP_2026-11-29.json`.
