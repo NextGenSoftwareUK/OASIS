@@ -9,6 +9,7 @@ using INode = Neo4j.Driver.INode;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -76,7 +77,9 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (request?.Write.ConcreteTypes != null)
+            if (request?.Write.ConcreteTypes != null || request != null
+                && request.Operation != ConditionalHolonOperation.Save
+                && request.Roots.Any(root => root.MetaData?.ContainsKey(CosmicConcreteTypeRoute.MetadataKey) == true))
                 return await ExecuteConcreteConditionalAsync(request, enrollment, propertyWrite,
                     expectedSource ?? enrollment?.SourceStorageIdentity, cancellationToken).ConfigureAwait(false);
             var plan=propertyWrite!=null ? ConditionalHolonPlan.CreatePropertyWrite(propertyWrite,Core.Enums.ProviderType.Neo4jOASIS)
@@ -216,9 +219,10 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
             json=ConditionalHolonReceipt.Write(roots,write.Plan);
             _=ConditionalHolonReceipt.Read(json,write.Plan);
         }
+        var concreteTypes = write.Plan is ConditionalHolonPlan ? write.ConcreteMutation?.Capture.ToJson() : null;
         var row=await(await transaction.RunAsync("MATCH (r:CosmicWriteReceipt {OperationId:$operation}) WHERE r.__cosmicClaim=$claim "
-            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now REMOVE r.__cosmicClaim RETURN count(r) AS count",
-            new{operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,now=DateTime.UtcNow.ToString("O")})
+            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now,r.ConcreteTypes=$concreteTypes REMOVE r.__cosmicClaim RETURN count(r) AS count",
+            new{operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,concreteTypes,now=DateTime.UtcNow.ToString("O")})
             .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(row["count"].As<long>()!=1)throw new InvalidDataException("Neo4j conditional receipt acknowledgement is incomplete.");
     }

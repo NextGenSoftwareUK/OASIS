@@ -81,11 +81,36 @@ public partial class Neo4jOASIS
         IAsyncTransaction transaction, Uri endpoint, ConditionalHolonWriteRequest request, HolonReplicationEnrollment enrollment,
         ConditionalHolonPropertyWriteRequest propertyWrite, CosmicStorageIdentity expected, CancellationToken token)
     {
-        var requested = request.Write.ConcreteTypes ?? throw new ArgumentException("The write requires a concrete selection.", nameof(request));
+        var requested = request.Write.ConcreteTypes;
         if (propertyWrite != null && !ReferenceEquals(propertyWrite.WriteRequest, request))
             throw new ArgumentException("Property selections belong to another write.", nameof(propertyWrite));
-        var owner = await CaptureConcreteReadOwnerAsync(transaction, endpoint, requested.Catalog.Manifests,
+        var owner = await CaptureConcreteReadOwnerAsync(transaction, endpoint, requested?.Catalog.Manifests ?? Array.Empty<CosmicConcreteTypeManifest>(),
             token.ThrowIfCancellationRequested, token).ConfigureAwait(false);
+        if (requested == null)
+        {
+            if (request.Operation == ConditionalHolonOperation.Save || propertyWrite != null)
+                throw new ArgumentException("The write requires a captured concrete selection.", nameof(request));
+            var receipt = await transaction.RunAsync(
+                "MATCH (r:CosmicWriteReceipt {OperationId:$operation}) WHERE r.ResultJson IS NOT NULL "
+                + "RETURN r.ConcreteTypes AS capture LIMIT 2", new { operation = request.Write.OperationId.ToString("D") })
+                .ConfigureAwait(false);
+            var rows = await receipt.ToListAsync().ConfigureAwait(false);
+            if (rows.Count == 0)
+                requested = await ObserveConcreteDeleteRoutesAsync(transaction, owner, request, token).ConfigureAwait(false);
+            else
+            {
+                if (rows.Count != 1 || rows[0]["capture"] is not string rawCapture)
+                    throw new InvalidDataException("The committed delete receipt has no valid concrete selection.");
+                var parsed = CosmicConcreteTypeWriteCapture.Parse(rawCapture);
+                if (parsed.IsError || parsed.Result == null)
+                    throw new InvalidDataException("The committed delete receipt has an invalid concrete selection.", parsed.Exception);
+                requested = parsed.Result;
+            }
+            var write = new ConditionalHolonWrite(request.Write.OperationId, request.Write.ActorId,
+                request.Write.Authority, request.Write.Conditions, request.Write.ReplicationEnrollment, requested);
+            request = new ConditionalHolonWriteRequest(write, request.Operation, request.Roots, request.SaveChildren,
+                request.Recursive, request.MaxChildDepth, request.SubmittedRelationships);
+        }
         var mutation = BindConcreteMutation(transaction, owner, requested);
         var authority = Core.Enums.ProviderType.Neo4jOASIS;
         var plan = propertyWrite != null
@@ -100,6 +125,44 @@ public partial class Neo4jOASIS
             Ambient = transaction,
             ConcreteMutation = mutation
         };
+    }
+
+    private static async Task<CosmicConcreteTypeWriteCapture> ObserveConcreteDeleteRoutesAsync(
+        IAsyncTransaction transaction, NeoConcreteReadOwner source, ConditionalHolonWriteRequest request,
+        CancellationToken token)
+    {
+        if (source.Catalog == null)
+            throw new InvalidDataException("A routed delete requires the held native catalogue.");
+        var ids = request.Write.Conditions.Select(item => item.HolonId.ToString("D")).OrderBy(id => id).ToArray();
+        var graph = HolonGraphWritePlan.Create(request.Roots, request.SaveChildren, request.Recursive, request.MaxChildDepth, 0);
+        var selected = graph.Nodes.ToDictionary(node => node.Snapshot.Id, node => node.Snapshot);
+        var cursor = await transaction.RunAsync(
+            "UNWIND $ids AS id MATCH (h:Holon {Id:id}) WITH h ORDER BY h.Id "
+            + "SET h.__oasisHolonLock=true REMOVE h.__oasisHolonLock RETURN h", new { ids }).ConfigureAwait(false);
+        var routes = new Dictionary<Guid, CosmicConcreteTypeRoute>();
+        var seen = new HashSet<Guid>();
+        foreach (var row in await cursor.ToListAsync().ConfigureAwait(false))
+        {
+            token.ThrowIfCancellationRequested();
+            var node = row["h"].As<Neo4j.Driver.INode>();
+            if (!Guid.TryParseExact(node["Id"].As<string>(), "D", out var id)
+                || !selected.TryGetValue(id, out var proposal) || !seen.Add(id))
+                throw new InvalidDataException("The locked delete identities differ from the requested graph.");
+            if (!IsConcreteLocator(node))
+                continue;
+
+            var before = await ReadConcreteLocatorAsync(transaction, source, node, token).ConfigureAwait(false);
+            var actual = CosmicConcreteTypeRoute.ReadFrom(before);
+            var submitted = CosmicConcreteTypeRoute.ReadFrom(proposal);
+            if (actual.IsError || actual.Result == null || submitted.IsError
+                || submitted.Result != null && !actual.Result.SameRoute(submitted.Result))
+                throw new InvalidDataException("The requested delete route disagrees with the locked native payload.");
+            routes.Add(id, source.Catalog.Resolve(actual.Result));
+        }
+
+        if (routes.Count == 0)
+            throw new InvalidDataException("The selected concrete payload has no current native route.");
+        return new CosmicConcreteTypeWriteCapture(source.Catalog, routes);
     }
 
     private static ConditionalHolonWriteRequest FreezeConcreteWriteRequest(ConditionalHolonWriteRequest request)
