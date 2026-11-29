@@ -509,8 +509,9 @@ async function main(){
    const prefix='/api/subscription/app-owner/';
    const ownerRead=path=>page.waitForResponse(r=>new URL(r.url()).pathname===prefix+path&&r.request().method()==='GET');
    await page.locator('#dash-card-plan').click();
-   const modal=page.locator('#subscription-modal-block');
-   const [list]=await Promise.all([ownerRead('apps'),modal.locator('[data-tab="usage"]').click()]);
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const [list]=await Promise.all([ownerRead('apps'),modal.getByRole('button',{name:'Usage',exact:true}).click()]);
    assert.equal(list.status(),200);
    const apps=(await list.json()).result;
    assert.deepEqual(apps.map(app=>app.appId),[billingAppId]);
@@ -528,8 +529,8 @@ async function main(){
    assert.equal(foreignApps.status(),200);assert.deepEqual((await foreignApps.json()).result,[]);
    const refused=await context.request.get(proxyOrigin+prefix+billingAppId+'/payg',{headers});
    assert.equal(refused.status(),403);
-   await modal.locator('#subscription-close-btn').click();
-   await modal.waitFor({state:'hidden'});
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: normal subscription Startup delivered app-owner usage, settings and billing with non-owner isolation and close.');
    return;
