@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 internal sealed partial class MongoCqlTranslator
 {
-    // Not capability enrollment: native owner/proof integration must be qualified first.
+    // Protected native source; representative provider qualification owns enrollment evidence.
     private List<BsonDocument> CompileTypeFragmentSource<T>(CosmicQuery<T> query) where T:IHolon
     {
         if(query.GraphOptions!=null||query.IndexedSource!=null||query.Model.HasQueryFilters
@@ -41,7 +41,7 @@ internal sealed partial class MongoCqlTranslator
             // before any business filter or empty/page window can hide it.
             new("$limit",maximumRoots+1),
             new("$set",new BsonDocument{{"__cosmicTypeFragments",new BsonDocument()},
-                {"__cosmicTypeFragmentError",Literal(0)},{"__cosmicTypeFragmentBytes",new BsonDocument("$bsonSize","$ROOT")}})};
+                {"__cosmicTypeFragmentError",Literal(0)},{"__cosmicTypeFragmentBytes",new BsonDocument("$bsonSize","$$ROOT")}})};
         for(var index=0;index<parts.Length;index++)
         {
             var part=parts[index];
