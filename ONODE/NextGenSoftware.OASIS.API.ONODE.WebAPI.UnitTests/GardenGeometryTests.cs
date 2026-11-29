@@ -15,6 +15,15 @@ public sealed class GardenGeometryTests
         Assert.Equal(0,WorldscapePlaceCatalogue.DistanceToPlace(park,.2,.2));
         Assert.True(WorldscapePlaceCatalogue.DistanceToPlace(park,.5,.5)>10000);
     }
+    [Fact] public void NearbyProjectionPreservesPolygonHoles()
+    {
+        double[][] Ring(double lower,double upper)=>new[]{new[]{lower,lower},new[]{lower,upper},new[]{upper,upper},new[]{upper,lower},new[]{lower,lower}};
+        var park=new WorldscapePlace{Id="osm:relation:1",Latitude=.5,Longitude=.5,OuterBoundaries=new[]{Ring(0,1)},InnerBoundaries=new[]{Ring(.4,.6)}};
+        var nearby=Assert.Single(WorldscapePlaceCatalogue.SelectNearby(new[]{park},.5,.5));
+        Assert.Equal(0,nearby.DistanceMetres);
+        Assert.Equal(0,WorldscapePlaceCatalogue.DistanceToPlace(nearby,.2,.2));
+        Assert.True(WorldscapePlaceCatalogue.DistanceToPlace(nearby,.5,.5)>10000);
+    }
     [Fact] public void OsmWayUsesItsOrderedNodesWithoutInventingACentrePolygon()
     {
         const string json="{\"elements\":[{\"type\":\"node\",\"id\":1,\"lat\":21,\"lon\":-86},{\"type\":\"node\",\"id\":2,\"lat\":21,\"lon\":-85},{\"type\":\"way\",\"id\":17,\"nodes\":[2,1]}]}";
