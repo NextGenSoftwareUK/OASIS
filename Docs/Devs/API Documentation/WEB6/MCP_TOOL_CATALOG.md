@@ -15,7 +15,7 @@ This catalog is generated from the `[McpServerTool]` registrations in the OASIS 
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
-## WEB4 commands (359)
+## WEB4 commands (363)
 
 | Command | Description |
 |---|---|
@@ -306,6 +306,10 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_onode_start` | WEB4/ONODE: starts the ONODE. |
 | `web4_onode_stop` | WEB4/ONODE: stops the ONODE. |
 | `web4_onode_update_config` | WEB4/ONODE: updates the ONODE configuration. configJson is a JSON object of key/value pairs. |
+| `web4_places_nearby` | WEB4: finds nearby real places by catalogue category and WGS84 coordinates for the authenticated avatar. |
+| `web4_places_observe` | WEB4: applies one fresh UTC place observation to the authenticated avatar. Reuse the observation ID for retries; sourceApp is a caller-reported label. |
+| `web4_places_presence` | WEB4: reads the authenticated avatar's active place visits across apps. |
+| `web4_places_visits` | WEB4: pages the authenticated avatar's place visit history across apps. |
 | `web4_provider_activate` | WEB4: activates a previously registered provider so it can be used for storage/network operations. |
 | `web4_provider_deactivate` | WEB4: deactivates an active provider without unregistering it. |
 | `web4_provider_get_all_registered` | WEB4: lists all registered OASIS providers. |
