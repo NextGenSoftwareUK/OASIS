@@ -1599,6 +1599,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - **Polybase** (`https://testnet.polybase.xyz/v0`): the host answers, but with a TLS certificate for an unrelated site (`usertour.twig.bio`), so the domain no longer serves Polybase. No official notice was found.
   - **Fauna** (hosted FaunaDB shutdown announced in 2025) and **Vercel KV** (retired; stores moved to Upstash, which UpstashOASIS covers) match public announcements; not re-probed.
   - Recommendation: retire all five (BasechainOASIS, LoomOASIS, PolybaseOASIS, FaunaOASIS, VercelKVOASIS) from the provider matrix, keeping their code as historical, because none has a reachable service. Options: (a) retire as recommended, or (b) keep them listed and accept that they can never return live records.
+  - **Decision (David, 29 Nov 2026): retire all five as recommended.** Done: `Scripts/Providers/update_provider_matrix.py` now has an explicit `RETIRED` list, so `PROVIDER_MATRIX.md` shows these five as `Retired` with the reason, never as pending work. Their code and `ProviderType` values are kept as historical, and no new work will be claimed for them.
 - Reason: without these, the providers above cannot return real records in the live sandbox. Everything that needs no account is being done meanwhile.
 - Status: OPEN 2026-11-25.
 
