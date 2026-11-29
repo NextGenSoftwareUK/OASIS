@@ -627,3 +627,39 @@ builder.Entity<IndexedHolon>()
 ```
 
 `Label` and `Rank` must already have admitted scalar metadata mappings; the flat ASCII alias and String/Int64/Boolean rules still apply. `FullLogicalQueryValues` is explicitly unsupported and rejected before SDK access. Index declarations freeze into the model and never create schema on entity reads or saves. A trusted host must separately authorize `CosmicNativeIndexOperator` create, inspect and drop operations. MongoDB and SQLite use actual unique indexes; Neo4j 5.26 uses relationship uniqueness constraints and validates the exact owned backing index. Existing duplicates produce native creation errors. Ordinary authorized writes encounter actual native conflicts; failed held batches require explicit rollback. There is no duplicate-read precheck, retry, automatic backfill or projection rewrite. Full M25 and universal logical uniqueness remain open; native acceptance is recorded separately after the focused three-store journey passes.
+
+## Bounded migration bundles and deployment history
+
+Qualification pending. This source profile packages an admitted scalar migration plan as a bounded deterministic manifest and generated C# module; it does not generate arbitrary provider DDL or load CLR types from a manifest. A trusted host supplies the already-frozen snapshot registry and authenticated actor/provider.
+
+~~~csharp
+var captured = plan.CaptureBundle("reviewed-v1", "reviewed-v2");
+// Check captured.IsError before Result.
+var bundle = captured.Result;
+var manifest = bundle.ToJson();
+var source = bundle.GenerateCSharpSource();
+var profiles = new Dictionary<string, CosmicModelMigrationSnapshot>
+{
+    ["reviewed-v1"] = before.Result,
+    ["reviewed-v2"] = after.Result
+};
+
+var applied = await CosmicMigrationBundles.ExecuteAsync(
+    manager, adapter, access, manifest, profiles,
+    CosmicModelMigrationDirection.Up, expectedRevisions, operationId,
+    allowUnversionedSource: true);
+// Check applied.IsError/IsSaved. applied.Result.Revisions contains source rows only;
+// applied.Result.HistoryRecordId names the separately committed private history row.
+
+var history = await CosmicMigrationBundles.GetHistoryAsync(
+    manager, adapter, access, manifest,
+    CosmicModelMigrationDirection.Up, operationId);
+~~~
+
+The generated module uses its full bundle fingerprint in the class name and calls the same bounded runtime API; review/compile it explicitly. Neither model construction nor manifest parsing executes generated code. Resolve requires the host's exact enrolled snapshot fingerprints/profile IDs, retaining strict scalar defaults and data/revision/permission checks. Limits are32 explicit source IDs/revisions plus one conditional history row,65,536-byte manifests and at most128 default values of4,096 bytes each.
+
+Data and private history share one existing native conditional transaction/preparation/publication owner. History creation is not a post-commit second write. GetHistoryRecordId(authority,actor,operation,direction) only calculates the deterministic reconciliation/cleanup identity; it grants no read/write access and creates nothing. Public ordinary CosmicModelMigrations.ExecuteAsync keeps HistoryRecordId=null and writes source rows only.
+
+History is ordinary actor-owned Holon data: private to that actor, writable under ordinary permissions, neither tamper-proof nor a privileged global audit. A committed history record does not prove the source has remained unchanged since. Missing/stale/foreign operations cannot be repaired by replaying a committed or uncertain mutation; retain the logical operation ID and reconcile.
+
+This does not complete universal scripts/bundles, physical DDL, whole-store deployment orchestration, distributed migrations or full M27. Exact native acceptance must include compiling the generated C# and actually invoking it on MongoDB/SQLite/Neo4j, plus Up/Down history, stale/permission refusal and owned cleanup; source presence alone is insufficient.
