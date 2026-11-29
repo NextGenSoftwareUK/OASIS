@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo]
         default: all-xml
 
 permissions:
@@ -97,6 +97,8 @@ jobs:
             runner=Scripts/TestHosts/qualify_cosmic_concrete_partitions_sqlite.py
           elif [ "$CQL_XML_SUITE" = "concrete-catalogue-mongo" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_concrete_catalogue_mongo.py
+          elif [ "$CQL_XML_SUITE" = "concrete-catalogue-neo" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_concrete_catalogue_neo.py
           elif [ "$CQL_XML_SUITE" = "migration-job-batch" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_migration_job_batch_native.py
           elif [ "$CQL_XML_SUITE" = "resumable-migrations" ]; then
@@ -134,6 +136,7 @@ jobs:
           path: |
             OASIS/TestResults/Neo4jCurrent/concrete-catalogue-native.trx
             OASIS/TestResults/Neo4jCurrent/MongoDBOASIS-concrete-catalogue-native.json
+            OASIS/TestResults/Neo4jCurrent/Neo4jOASIS-concrete-catalogue-native.json
             OASIS/TestResults/Neo4jCurrent/source-concrete-catalogue.json
             OASIS/TestResults/Neo4jCurrent/concrete-partitions-native.trx
             OASIS/TestResults/Neo4jCurrent/SQLLiteDBOASIS-concrete-partitions-native.json
