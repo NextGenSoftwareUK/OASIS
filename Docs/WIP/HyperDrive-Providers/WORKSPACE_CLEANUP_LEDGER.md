@@ -10,11 +10,11 @@ Disk free reached 29.85 GiB after the first 1,800 files (2.62 GiB), and 32.4 GiB
 
 ## Old worktrees — integration before removal
 
-One already-integrated checkout has been removed after preserving its private/configuration files. Preserve unique commits and local configuration before removing the others. Main COSMIC/CQL checkout remains active and protected.
+Two integrated checkouts have been removed after preserving its private/configuration files. Preserve unique commits and local configuration before removing the others. Main COSMIC/CQL checkout remains active and protected.
 
 | Checkout | Review |
 |---|---|
-| C:/Source/OASIS2-dead | Unique local commit1669afab removes45commented source files; ONODE.Core and STAR gitlinks differ from its original parent. Submodule working trees inspected clean. Source review/integration pending. |
+| C:/Source/OASIS2-dead | Unique local commit1669afab removes45commented source files; ONODE.Core and STAR gitlinks differ from its original parent. All99comment-only root/ONODE/STAR deletions are integrated into Development b3834c4162d3148c55ccb5937eb55e1eab7e8ad8 after compiler CI46217706417 passed. REMOVED after integration:567protected files/20,602,285bytes preserved; source folder and Git registration independently verified absent. |
 | C:/Source/OASIS2-miden | Clean checkout, unique local Miden commits through0289f57c. Compare with accepted shipping Miden before integrating; do not overwrite newer source. |
 | C:/Source/OASIS2-trackers | Clean checkout, six unique capability commits through9d038517. Review/integrate before removal. |
 | C:/Source/OASIS2/.claude/worktrees/docs-hosting-9f52eb | REMOVED: HEADd91bf074 already in Development;91protected files/1,788,969bytes preserved under C:/Source/.cleanup-preserved-worktrees/2026-11-29/docs-hosting-9f52eb. Path and Git registration absent; preserved file sizes verified. CLI timed out; completion verified independently. |
@@ -28,4 +28,12 @@ Native provider baseline129/163, registry129/129, OPORTAL23/23selected journeys 
 
 All99previously staged deletions are still entirely commented-out files in current shipping source (45root,31ONODE.Core,23STAR). All14affected projects have no explicit Compile Include. Current paired compiler qualification46217706417 passed; no native/backend suite replay. Source hashes and original commit identities are in OLD_WORKTREE_COMMENT_CLEANUP_2026-11-29.json. The original Git push timed out but remote readback later confirmed1634b687was published; no repeated Development push or history rewrite was used.
 
-Compiler acceptance: CI46217706417 on e751cf80f1ae4ae72553bd1086658e9bc15f2b94. Original manifest validator and sync --check-ref passed, shipping STAR API/provider graph compiled, and owned CI outputs/cache cleanup passed. Compact399byte artifact15292273634 digestbe458668c4635d19162c712519056fe62e52ebf9917d7ff1dfa4d5a20c0acbd9. Zero backend calls/native replays. Two owned temporary files were removed; full private removal receipt is kept with the preserved configuration files, not in Temp. Development rollout remains pending until the verified batch is published.
+Compiler acceptance: CI46217706417 on e751cf80f1ae4ae72553bd1086658e9bc15f2b94. Original manifest validator and sync --check-ref passed, shipping STAR API/provider graph compiled, and owned CI outputs/cache cleanup passed. Compact399byte artifact15292273634 digestbe458668c4635d19162c712519056fe62e52ebf9917d7ff1dfa4d5a20c0acbd9. Zero backend calls/native replays. Two owned temporary files were removed; full private removal receipt is kept with the preserved configuration files, not in Temp. The verified batch is published as Development b3834c4162d3148c55ccb5937eb55e1eab7e8ad8; deployed revision acceptance remains separate.
+
+## 29 November 2026 — removal in progress
+
+The dead checkout inventory contains21,645files and1,441,102,815logical bytes;567protected file entries must be preserved before removal. Root status confirmed only the two reviewed private gitlinks. Two45-second status timeouts occurred before any mutation; the reusable helper now allows a bounded longer status check. The later check passed and preservation started. Do not count this checkout as removed until the receipt verifies its path and Git registration are absent. Fresh queued-run count was0before this documentation push. Main COSMIC/CQL and all remaining unique-work checkouts remain protected.
+
+## 29 November 2026 — dead checkout removal verified
+
+C:/Source/OASIS2-dead is absent and no worktree registration points to it. All567protected files/20,602,285bytes were preserved and verified under C:/Source/.cleanup-preserved-worktrees/2026-11-29/OASIS2-dead; original private commit patches are retained there. The initial Git removal timed out after partly removing the checkout, leaving a stale registration. An inspected prune dry-run selected only that registration; it was pruned. Residual deletion checked the exact absolute path, accepted Development commit and preserved-file receipt before removal. Final receipt records worktreeRemoved=true, pathAbsent=true, preservedVerified=true and zero registry entries. Logical checkout inventory was1,441,102,815bytes, with the protected bytes retained; this is not a physical allocation measurement. Latest drive free34.48GiB; concurrent changes are not credited. Both owned temporary cleanup scripts are deleted. No local builds, environments, runtimes or downloads were created. No new owner actions.
