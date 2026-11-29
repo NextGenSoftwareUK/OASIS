@@ -1,0 +1,21 @@
+name: Nile isolated driver diagnosis
+on:
+  push:
+    branches: [work/gpt-nile-native]
+    paths:
+      - .github/workflows/qualify-nile-protocol.yml
+      - .github/workflows/nile-native-storage.yml
+      - Scripts/TestHosts/run_nile_native.py
+      - Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests/**
+permissions:
+  contents: read
+concurrency:
+  group: nile-protocol-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  diagnose:
+    uses: ./.github/workflows/nile-native-storage.yml
+    with:
+      source: ${{ github.sha }}
+      protocol_only: true
+    secrets: inherit
