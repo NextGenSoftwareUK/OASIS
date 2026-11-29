@@ -42,7 +42,7 @@ public partial class HolonRepository
             for(var index=0;index<graph.Models.Count;index++)
             {
                 observed.TryGetValue(graph.Models[index].Id,out var previous);
-                PreserveExistingConcreteRoute(graph.Nodes[index],graph.Models[index],previous);
+                PreserveExistingConcreteRoute(graph.Nodes[index],graph.Models[index],previous,concrete);
             }
             ValidateSaveLifecycle(graph.Models,observed);
             var history=_versionControlEnabled();
@@ -88,7 +88,7 @@ public partial class HolonRepository
         var values=OasisJson.ParseStoredObject(row.MetaDataJson);
         return values.Property(CosmicConcreteTypeRoute.MetadataKey)!=null;
     }
-    private void PreserveExistingConcreteRoute(PlannedHolonWrite write,HolonModel model,HolonModel previous)
+    private void PreserveExistingConcreteRoute(PlannedHolonWrite write,HolonModel model,HolonModel previous,ConcreteReadScope concrete)
     {
         var incoming=CosmicConcreteTypeRoute.ReadFrom(write.Snapshot);
         if(incoming.IsError)throw new InvalidDataException(incoming.Message,incoming.Exception);
@@ -102,11 +102,11 @@ public partial class HolonRepository
         }
         if(incoming.Result!=null&&!incoming.Result.SameRoute(route))
             throw new InvalidDataException("An existing native concrete route is immutable.");
-        write.Snapshot.MetaData??=new();
-        write.Snapshot.MetaData[CosmicConcreteTypeRoute.MetadataKey]=route.ToMetadataValue();
-        var metadata=OasisJson.ParseStoredObject(model.MetaDataJson);
-        metadata[CosmicConcreteTypeRoute.MetadataKey]=route.ToMetadataValue();
-        model.MetaDataJson=metadata.ToString(Formatting.None);
+        // A legacy detached update may omit protected routing metadata. The
+        // actual stored route determines BOTH route and discriminator from this
+        // same native owner's enrolled catalog before lifecycle/persistence.
+        // Explicit conflicting discriminator values remain real errors.
+        StampCapturedConcreteValues(write.Snapshot,model,route,concrete.RequireConcreteCatalog());
     }
 
     private static void ResolveOrdinaryRoleManifest(PlannedHolonWrite write,HolonModel model,HolonModel previous)

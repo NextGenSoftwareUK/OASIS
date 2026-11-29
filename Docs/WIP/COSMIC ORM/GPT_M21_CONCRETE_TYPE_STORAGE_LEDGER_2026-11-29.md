@@ -14,3 +14,6 @@ Integrated the private SQLite physical read/write/conditional/UOW/replay/replica
 
 ### 2026-11-29 — first real SQLite TPC qualification pending
 The two namespace-only failures from compile46252313965 are corrected. SQLite real provider/catalog/held SPI and native capabilities are explicitly enabled only on this feature snapshot for one isolated native journey; MongoDB/Neo4j remain unenrolled. The existing qualifier builds actual WEB4 before database calls, then selects exactly1SQLite case covering real physical partitions/locators, abstract base CLR leaves, count/Take0, legacy ID/parent, update/history, foreign policy and hard deletion. Native acceptance remains0/3; full M21/main153/168 unchanged, no Development promotion.
+
+### 2026-11-29 — existing concrete-route detached save
+The ordinary SQLite save owner now restores both the original route and required type discriminator from its held native catalog when detached metadata is omitted. Explicit conflicting discriminator values remain errors. The same one-case/two-row native journey now verifies this update and refusal without expanding the test matrix. Native acceptance remains 0/3 pending CI; main parity 153/168, full M21 open. No Development promotion or local builds.

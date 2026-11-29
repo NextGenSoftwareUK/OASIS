@@ -106,9 +106,37 @@ public sealed partial class CqlV1Web4NativeTests
             var remaining=await Timed("tpc-after-hard-delete",()=>fresh.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).ToCosmicListAsync());
             Assert.IsFalse(remaining.IsError,remaining.Message+remaining.Exception);Assert.AreEqual(flag.Id,remaining.Result.Single().Id);
         }
-        return new NativeFixtureJourneyProof(10,3,new Dictionary<string,bool>{
+        // Reuse the surviving owned row. This is the real legacy ordinary
+        // provider write owner, outside a session/model or conditional request.
+        var detached=Newtonsoft.Json.JsonConvert.DeserializeObject<ConcreteJourneyFlag>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(flag))!;
+        detached.MetaData=new();detached.Name="ordinary-detached-without-metadata";
+        var beforeOrdinary=CosmicConcurrency.GetProviderRevisionId(flag,adapter.QueryProviderType);
+        var ordinary=await Timed("tpc-ordinary-detached",()=>provider.SaveHolonAsync(detached,saveChildren:false));
+        Assert.IsFalse(ordinary.IsError,ordinary.Message+ordinary.Exception);Assert.IsTrue(ordinary.IsSaved);
+        var ordinaryPoint=await Timed("tpc-ordinary-route-restored",()=>provider.LoadHolonAsync(flag.Id,loadChildren:false));
+        Assert.IsFalse(ordinaryPoint.IsError,ordinaryPoint.Message+ordinaryPoint.Exception);
+        Assert.AreEqual(detached.Name,ordinaryPoint.Result.Name);
+        Assert.AreEqual("flag",ordinaryPoint.Result.MetaData["tpc_kind"]?.ToString());
+        var restoredRoute=CosmicConcreteTypeRoute.ReadFrom(ordinaryPoint.Result);
+        Assert.IsFalse(restoredRoute.IsError,restoredRoute.Message);Assert.IsNotNull(restoredRoute.Result);
+        var afterOrdinary=CosmicConcurrency.GetProviderRevisionId(ordinaryPoint.Result,adapter.QueryProviderType);
+        Assert.AreNotEqual(beforeOrdinary,afterOrdinary);
+        var conflicting=Newtonsoft.Json.JsonConvert.DeserializeObject<ConcreteJourneyFlag>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(ordinary.Result))!;
+        conflicting.MetaData=new(){{"tpc_kind","text"}};conflicting.Name="must-never-be-persisted";
+        var refused=await Timed("tpc-ordinary-conflicting-discriminator",()=>provider.SaveHolonAsync(conflicting,saveChildren:false));
+        Assert.IsTrue(refused.IsError);Assert.IsFalse(refused.IsSaved);
+        var protectedPoint=await Timed("tpc-ordinary-conflict-unchanged",()=>provider.LoadHolonAsync(flag.Id,loadChildren:false));
+        Assert.IsFalse(protectedPoint.IsError,protectedPoint.Message+protectedPoint.Exception);
+        Assert.AreEqual(detached.Name,protectedPoint.Result.Name);
+        Assert.AreEqual("flag",protectedPoint.Result.MetaData["tpc_kind"]?.ToString());
+        Assert.AreEqual(afterOrdinary,CosmicConcurrency.GetProviderRevisionId(protectedPoint.Result,adapter.QueryProviderType));
+        await Timed("tpc-native-physical-ordinary",()=>PhysicalCheckpoint(1,Guid.Empty,flag.Id));
+        return new NativeFixtureJourneyProof(12,4,new Dictionary<string,bool>{
             ["realPhysicalPartitionsRegistered"]=true,["abstractBaseReturnsActualLeafTypes"]=true,
             ["nativePayloadSeparateFromMinimalLocator"]=true,
+            ["ordinaryDetachedRouteAndDiscriminatorRestored"]=true,["conflictingOrdinaryDiscriminatorRefusedAtomically"]=true,
             ["nativeBaseCountAndTakeZero"]=true,["legacyIdAndParentReturnFullPayload"]=true,
             ["actualStorageFencePublished"]=true,["nativeUpdateChangesRevision"]=true,
             ["archivedFullPayloadUnchanged"]=true,["actorReadPolicyPreserved"]=true,["hardDeleteRemovesGlobalRoute"]=true});
