@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — first-party Netlify Blobs qualification prepared
+
+Official @netlify/blobs11.1.12 exports its filesystem-backed BlobsServer for integration tests. Pin actual npm integrity, use the public shipping NetlifyBlobsOASIS(siteId,token,store,apiUrl) constructor and unchanged canonical26checks per mode plus2key round trips. Actual accepted providers are not rerun. This is an unaccepted first-party development-server cohort, not hosted consistency/IAM/durability. Only disposable CI owns npm/NuGet caches, server/storage/results/build outputs; graceful stop, listener absence, independent native data/metadata emptiness and final cleanup must pass. No local runtime/download/build/database/results, shared Atlas or535/543operations. Hosted owner action remains open.
+
 ## 2026-11-29 — remaining34rows audited without backend replays
 
 All34family rows lacking native credit are enumerated in [the eligibility audit](REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json). They include non-record-stores, obsolete/covered/runtime components,2controlled-only targets, the real Nile protocol blocker and unverified product-native/account/record-contract paths. Existing Claude Farcaster/Loom classifications are linked; generic family labels are preserved, so129/163is unchanged rather than inflated. Managed-service owner actions no longer claim Deno/Fauna/Nile lack local engines; PLAN endpoint context corrected from current source. No new owner action/backend call. Global broader-provider/hosted WEB4 gates remain open; accepted routing proofs preserved.

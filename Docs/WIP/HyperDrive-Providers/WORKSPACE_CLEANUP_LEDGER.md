@@ -3506,3 +3506,5 @@ CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c22
 2026-11-29 SUBSCRIPTION TARIFF CLEANUP VERIFIED. CI46212056512compact artifact15290276706confirms owned ignored outputs cleaned and cache/results directory absent. Laptop runtime/download/build/database/results0; current C:12.9GiBfree, owned Git-index temp dirs0. No unrelated deletion attempted.
 
 2026-11-29 REMAINING34ELIGIBILITY AUDIT. Git-object source/evidence reads only;0backend calls,0local runtime/download/build/test outputs. No deletion claimed. Existing native/CI receipts retained without replay; shared Atlas and535/543untouched.
+
+2026-11-29 NETLIFY FIRST-PARTY QUALIFICATION PREPARATION. One owned CI Node server/persisted filesystem, exact npm11.1.12/integrity, pinned .NET graph; finalizers stop official server, verify listener absence, copy compact JSON and remove owned npm/NuGet/data/results plus ignored outputs. Cleanup pending actual CI, not claimed complete. Laptop runtime/download/env/build/database/results0.
