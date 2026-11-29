@@ -18,7 +18,7 @@ public sealed class PlaceVisitService
         catch(Exception ex){return new(){IsError=true,Message="Nearby places could not be loaded: "+ex.Message};}
     }
     public Task<OASISResult<List<PlaceVisitRecord>>> Presence(Guid avatarId) => KarmaManager.Instance.GetActivePlaceVisitsAsync(avatarId);
-    public async Task<OASISResult<object>> Visits([FromQuery]int offset=0,[FromQuery]int limit=50)
+    public async Task<OASISResult<object>> Visits(Guid avatarId, int offset, int limit)
     {
         if(offset<0||limit<1||limit>100)return new(){IsError=true,Message="Invalid visit page."};
         var history=await KarmaManager.Instance.GetPlaceVisitsAsync(avatarId);
