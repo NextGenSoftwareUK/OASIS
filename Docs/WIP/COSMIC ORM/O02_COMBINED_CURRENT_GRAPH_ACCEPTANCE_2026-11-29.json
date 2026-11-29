@@ -360,7 +360,42 @@
     "logSha256": "ef0dce11e880650760660f477f2da6b4885789657f82046d111c946e1d12f3d9"
   },
   "packageRun": 46212804306,
-  "packageAccepted": false,
+  "packageAccepted": true,
   "deployed": false,
-  "sharedDatabaseCalls": 0
+  "sharedDatabaseCalls": 0,
+  "package": {
+    "artifact": 15289654827,
+    "sha256": "154f8593a50810d3746adb6168f8635c4c211efb71c1acd525828187b21d9998",
+    "entries": 2,
+    "trx": [],
+    "reports": [],
+    "sources": [
+      {
+        "source": "72672adb5ee13e340ec1bf88692505dda7f08d92",
+        "image": "ghcr.io/nextgensoftwareuk/oasis-web4@sha256:459e7deb7ed68bbae737813707724f646657311dd14ea1d0b0d162f1998d2545",
+        "profile": "cql-api",
+        "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:72672adb5ee13e340ec1bf88692505dda7f08d92",
+        "imageId": "sha256:459e7deb7ed68bbae737813707724f646657311dd14ea1d0b0d162f1998d2545",
+        "expectedHashes": {
+          "/app/host-sandbox-ipfs.cjs": "e46e40e5e9ed4bde45715e4c5f5f38b0f13b39075383242d983f7d6882a0030b"
+        },
+        "checks": {
+          "packagedSourceHashes": true,
+          "assemblies": 5,
+          "tronReaderPackaged": false,
+          "urbitReaderPackaged": false,
+          "infuraReaderPackaged": false,
+          "modelVersions": [],
+          "modelHashes": false,
+          "cqlRuntimeGraphVerified": true,
+          "apiQualified": false
+        },
+        "liveDeployment": false
+      },
+      {
+        "ownedContainerAbsent": true,
+        "dataWrites": 0
+      }
+    ]
+  }
 }
