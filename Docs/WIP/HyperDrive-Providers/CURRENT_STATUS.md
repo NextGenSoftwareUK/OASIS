@@ -1,6 +1,12 @@
 # HyperDrive/provider current status
 
-Implementation below is recorded from Development4ea97155. This documentation-only promotion does not advance production source or dependency pins.
+Implementation/evidence below is recorded from Development. This documentation-only promotion does not advance production source or dependency pins.
+
+## 2026-11-29 — Nile feature qualification continues; published baseline130/163
+
+Featurework/gpt-nile-native retains all unaccepted application changes. Driver diagnostic46232593279passes actual explicit-profile open/parameterized reads; public-constructor probe46233678970passes one real write/native row read and serializable transaction/isolation readback/rollback, all owned cleanup true. Full suite46233119612still fails avatar-save after activation(1/26each). The passing control used Poolingfalse and a different payload shape, so a single controlled-profile diagnostic0e1a70c4now holds the conformance payload constant across explicit pooling/reset choices. No isolation downgrade, same-operation retry,52-case replay or new native credit. [Evidence/feature boundary](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+
+OPORTAL documentation checkpoints are synchronized on dev4fb5d66e/main8a32e835; runtime assets/accepted23journeys remain unchanged. Latest verified laptop free34.87GiB; only the two active worktrees remain registered. No local runtime/build/env/test output, shared Atlas/535/543/worker/DNA change or new owner action.
 
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
