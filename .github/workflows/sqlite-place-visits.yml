@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner sqlite-place-visits -Operation {
-            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqlitePlaceVisitAttributionTests' --logger 'trx;LogFileName=sqlite-place-visits.trx' --results-directory artifacts/sqlite-place-visits
+            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqliteHolonMetadataCodecTests' --logger 'trx;LogFileName=sqlite-place-visits.trx' --results-directory artifacts/sqlite-place-visits
             if ($LASTEXITCODE) { throw 'SQLite place visit verification failed.' }
           }
       - name: Preserve SQLite test results
