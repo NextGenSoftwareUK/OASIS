@@ -49,6 +49,23 @@ Content-Type: application/json
 }
 ```
 
+### Computed columns on native stored rows
+
+MongoDB, SQLite and Neo4j support multiple CASE branches and nested COALESCE in ordinary stored-row projections. Branches and operands use matching exact scalar types. Use a typed NULL, such as `CAST(NULL AS STRING)`, when a CASE branch can return null.
+
+```sql
+SELECT CASE WHEN Version >= 2 THEN COALESCE(Description, Name)
+            WHEN Version = 1 THEN Name ELSE 'Old' END AS Label
+FROM MongoDBOASIS LIMIT 5
+```
+
+The typed projection route accepts a column with `alias` and `expression`. The tree is limited to 63 nodes and eight levels. General computed expressions apply to ordinary row projections.
+
+- `Case` takes `condition`, `whenTrue` and `whenFalse`. Its condition uses the typed WHERE tree and supports scalar predicates.
+- `Coalesce` takes `left` and `right`.
+- `Path` takes a canonical `field` or a `metadataPath` with its exact `valueType`.
+- `Literal` takes its exact `valueType` and `value`.
+
 ### Ordinal LIKE on native stored rows
 
 MongoDB, SQLite and Neo4j row queries support LIKE and NOT LIKE on admitted string fields. A percent sign matches zero or more Unicode scalar values. An unescaped underscore matches one scalar value. Use ESCAPE to match a literal percent sign, underscore, or escape character. Matching is ordinal and case-sensitive. NOT LIKE excludes null and missing values.

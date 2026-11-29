@@ -4158,7 +4158,7 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql/projection",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"orderBy\": \"Name\",\n  \"skip\": 0,\n  \"take\": 5,\n  \"columns\": [\n    {\n      \"expression\": {\n        \"kind\": \"Case\",\n        \"condition\": {\n          \"kind\": \"Filter\",\n          \"filter\": {\n            \"field\": \"Version\",\n            \"scalar\": \"Integer\",\n            \"operator\": \"GreaterThanOrEqual\",\n            \"value\": 2\n          }\n        },\n        \"whenTrue\": {\n          \"kind\": \"Coalesce\",\n          \"left\": {\n            \"kind\": \"Path\",\n            \"field\": \"Description\"\n          },\n          \"right\": {\n            \"kind\": \"Path\",\n            \"field\": \"Name\"\n          }\n        },\n        \"whenFalse\": {\n          \"kind\": \"Path\",\n          \"field\": \"Name\"\n        }\n      },\n      \"alias\": \"Label\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -1101,7 +1101,7 @@
       return { operator, value };
     }
 
-    function filter(allowRange = false) {
+    function filter(allowRange = false, allowBareBoolean = false) {
       const length = accept('LENGTH');
       if (length) expect('(');
       const cast = accept('CAST');
@@ -1142,8 +1142,9 @@
         if (cast) expect(')');
       } else {
         if (cast) throw new Error('Typed CAST filters require a metadata field.');
-        if (!Object.hasOwn(fields, name)) throw new Error('Unknown filter field.');
-        const [field, type] = fields[name];
+        if (!Object.hasOwn(fields, name) && !(allowBareBoolean && name === 'ispublic'))
+          throw new Error('Unknown filter field.');
+        const [field, type] = (allowBareBoolean && name === 'ispublic' ? projectionFields : fields)[name];
         selector = { field };
         scalar = type;
         if (accept('IS')) {
@@ -1170,6 +1171,8 @@
         return { ...selector, scalar: 'String', function: 'Utf16Length', operator,
           value: readLiteral('Integer', true) };
       }
+      if (allowBareBoolean && scalar === 'Boolean' && ['THEN', 'AND', 'OR', ')'].includes(peek()))
+        return { ...selector, scalar, operator: 'Equal', value: true };
       const literal = () => readLiteral(scalar, Boolean(selector.metadataPath));
       const negated = accept('NOT');
       if (accept('IN')) {
@@ -1453,7 +1456,7 @@
     const selectedCount = countDistinct || countValues;
     const hasSelection = selectedCount || operation && operation !== 'LongCount' && operation !== 'Any';
     const scalarSelection = selectedCount ? readSelection(true) : hasSelection ? readAggregateSelection(true, operation === 'Min' || operation === 'Max') : null;
-    if (utcDatePartNames.has(scalarSelection?.function) || ['TextCoalesce','BooleanTextCase','Int32Coalesce'].includes(scalarSelection?.function)) throw new Error('Computed scalar expressions currently support selected row columns, not scalar aggregates.');
+    if (scalarSelection?.expression || utcDatePartNames.has(scalarSelection?.function) || ['TextCoalesce','BooleanTextCase','Int32Coalesce'].includes(scalarSelection?.function)) throw new Error('Computed scalar expressions currently support selected row columns, not scalar aggregates.');
     if (operation && !hasSelection && !(operation === 'LongCount' && accept('1'))) expect('*');
     function readSelection(allowComputed = false) {
       if (allowComputed && Object.hasOwn(utcDateParts,peek())) {
@@ -1463,42 +1466,27 @@
           throw new Error('UTC date parts require CAST of metadata AS DATETIME.');
         return {...input,function:functionName,nullable:true};
       }
-      if (allowComputed && accept('CASE')) {
-        expect('WHEN');
-        const input = readSelection();
-        if (input.field ? !['IsActive','IsPublic'].includes(input.field) : input.valueType !== 'Boolean')
-          throw new Error('CASE requires a Boolean field or exact CAST of metadata AS BOOLEAN.');
-        function branch() {
-          const token = tokens[index++];
-          if (!/^'(?:[^']|'')*'$/.test(token ?? ''))
-            throw new Error('CASE requires quoted text branches or string parameters.');
-          const value = token.slice(1,-1).replace(/''/g, "'");
-          if (value.length > 512) throw new Error('CASE branch exceeds512 characters.');
-          return value;
+      if (allowComputed && (peek() === 'CASE' || peek() === 'COALESCE')) {
+        const expression = readConditionalScalar(1);
+        validateConditionalScalar(expression);
+        const { kind, condition, whenTrue, whenFalse, left, right } = expression;
+        if (kind === 'Case' && condition.kind === 'Filter' && condition.filter.scalar === 'Boolean'
+            && condition.filter.operator === 'Equal' && condition.filter.value === true
+            && (!condition.filter.field || ['IsActive', 'IsPublic'].includes(condition.filter.field))
+            && whenTrue.kind === 'Literal' && whenTrue.valueType === 'String' && whenTrue.value !== null
+            && whenFalse.kind === 'Literal' && whenFalse.valueType === 'String' && whenFalse.value !== null) {
+          const { field, metadataPath } = condition.filter;
+          return { ...(field ? { field } : { metadataPath, valueType: 'Boolean', nullable: false }),
+            function: 'BooleanTextCase', whenTrue: whenTrue.value, whenFalse: whenFalse.value };
         }
-        expect('THEN'); const whenTrue = branch();
-        expect('ELSE'); const whenFalse = branch();
-        expect('END');
-        return {...input,...(input.metadataPath ? {nullable:false} : {}),function:'BooleanTextCase',whenTrue,whenFalse};
-      }
-      if (allowComputed && accept('COALESCE')) {
-        expect('(');
-        const input = readSelection();
-        expect(',');
-        if (!input.field && input.valueType === 'Int32') {
-          const int32Replacement = integer(tokens[index++], -2147483648, 2147483647);
-          expect(')');
-          return {...input,function:'Int32Coalesce',int32Replacement};
+        if (kind === 'Coalesce' && left.kind === 'Path' && right.kind === 'Literal' && right.value !== null) {
+          const { kind: _, ...input } = left;
+          if (!input.field && input.valueType === 'Int32' && right.valueType === 'Int32')
+            return { ...input, function: 'Int32Coalesce', int32Replacement: right.value };
+          if ((['Name', 'Description'].includes(input.field) || input.valueType === 'String') && right.valueType === 'String')
+            return { ...input, function: 'TextCoalesce', nullReplacement: right.value };
         }
-        const token = tokens[index++];
-        if (!/^'(?:[^']|'')*'$/.test(token ?? ''))
-          throw new Error('COALESCE requires a non-null quoted text replacement or string parameter.');
-        const nullReplacement = token.slice(1,-1).replace(/''/g, "'");
-        if (nullReplacement.length > 512) throw new Error('COALESCE replacement exceeds512 characters.');
-        expect(')');
-        if (input.field ? !['Name','Description'].includes(input.field) : input.valueType !== 'String')
-          throw new Error('COALESCE requires a string field or CAST of metadata AS STRING.');
-        return {...input,function:'TextCoalesce',nullReplacement};
+        return { expression };
       }
       if (allowComputed && accept('LENGTH')) {
         expect('(');
@@ -1517,6 +1505,74 @@
       return readMetadataCast();
     }
 
+    function validateConditionalScalar(root) {
+      let nodes = 0;
+      function domain(node, depth) {
+        if (depth > 8 || ++nodes > 63)
+          throw new Error('Computed expressions allow at most 63 nodes and eight levels.');
+        if (node.kind === 'Literal') return { type: node.valueType, nullable: node.value === null };
+        if (node.kind === 'Path') {
+          const type = node.field === 'Version' ? 'Int32'
+            : node.field ? projectionFields[node.field.toLowerCase()][1] : node.valueType;
+          if (!type || type === 'HolonType') throw new Error('Use a supported exact scalar path for a computed expression.');
+          return { type, nullable: type === 'String' || Boolean(node.nullable) };
+        }
+        const left = domain(node.kind === 'Case' ? node.whenTrue : node.left, depth + 1);
+        const right = domain(node.kind === 'Case' ? node.whenFalse : node.right, depth + 1);
+        if (left.type !== right.type || node.kind === 'Coalesce' && !left.nullable && left.type !== 'String')
+          throw new Error('CASE and COALESCE require matching scalar domains; COALESCE input must be nullable.');
+        return { type: left.type, nullable: node.kind === 'Case' ? left.nullable || right.nullable : right.nullable };
+      }
+      domain(root, 1);
+    }
+
+    function readConditionalScalar(depth) {
+      if (depth > 8) throw new Error('CASE and COALESCE expressions have at most eight levels.');
+      if (accept('CASE')) {
+        const branches = [];
+        do {
+          expect('WHEN');
+          const condition = predicates(null, false, true);
+          expect('THEN');
+          branches.push({ condition, whenTrue: readConditionalScalar(depth + 1) });
+          if (branches.length > 7) throw new Error('CASE supports up to seven WHEN branches.');
+        } while (peek() === 'WHEN');
+        expect('ELSE');
+        const otherwise = readConditionalScalar(depth + 1);
+        expect('END');
+        return branches.reduceRight((whenFalse, branch) => ({ kind: 'Case', ...branch, whenFalse }), otherwise);
+      }
+      if (accept('COALESCE')) {
+        expect('(');
+        const operands = [readConditionalScalar(depth + 1)];
+        do {
+          expect(',');
+          operands.push(readConditionalScalar(depth + 1));
+          if (operands.length > 8) throw new Error('COALESCE supports up to eight operands.');
+        } while (peek() === ',');
+        expect(')');
+        const last = operands.pop();
+        return operands.reduceRight((right, left) => ({ kind: 'Coalesce', left, right }), last);
+      }
+      const token = tokens[index];
+      const literal = (valueType, value) => ({ kind: 'Literal', valueType, value });
+      if (/^'(?:[^']|'')*'$/.test(token ?? '')) return literal('String', readLiteral('String'));
+      if (peek() === 'TRUE' || peek() === 'FALSE') return literal('Boolean', readLiteral('Boolean'));
+      if (/^-?[0-9]+$/.test(token ?? '')) return literal('Int32', integer(tokens[index++], -2147483648, 2147483647));
+      if (/^-?[0-9]+\.[0-9]+(?:e[+-]?[0-9]+)?$/i.test(token ?? '')) return literal('Double', readLiteral('Double'));
+      if (peek() === 'CAST' && tokens[index+1] === '(' && tokens[index+2]?.toUpperCase() === 'NULL') {
+        index += 3;
+        expect('AS');
+        const nullTypes = { STRING: 'String', BOOLEAN: 'Boolean', INT32: 'Int32', INT64: 'Int64',
+          UINT64: 'UInt64', DECIMAL: 'Decimal', DOUBLE: 'Double', SINGLE: 'Single', GUID: 'Guid', DATETIME: 'DateTime' };
+        const type = tokens[index++]?.toUpperCase();
+        if (!Object.hasOwn(nullTypes, type)) throw new Error('Choose an exact type for a computed NULL literal.');
+        expect(')');
+        return literal(nullTypes[type], null);
+      }
+      return { kind: 'Path', ...readSelection() };
+    }
+
     function readMetadataCast() {
       expect('METADATA');
       const metadataPath = readMetadataPath();
@@ -1531,11 +1587,13 @@
 
     function readAggregateSelection(allowComputed = false, allowText = false) {
       const selection = readSelection(allowComputed);
+      if (selection.expression) throw new Error('General computed expressions require ordinary stored row projection.');
       if (!selection.function && selection.field !== 'Version' && !['Int32', 'Int64', 'UInt64', 'Decimal', 'Single', 'Double'].includes(selection.valueType) && !(allowText && selection.valueType === 'String'))
         throw new Error('Aggregate Version or exact numeric metadata using CAST.');
       return selection;
     }
     function selectionKey(column) {
+      if (column.expression) return JSON.stringify(column.expression);
       const input = column.field ?? JSON.stringify([column.valueType, ...column.metadataPath]);
       return column.function === 'BooleanTextCase' ? JSON.stringify([column.function,input,column.whenTrue,column.whenFalse])
         : column.function === 'Int32Coalesce' ? JSON.stringify([column.function,input,column.int32Replacement])
@@ -1573,7 +1631,7 @@
           continue;
         }
         const selection = readSelection(true);
-        const requiresAlias = selection.metadataPath || selection.function;
+        const requiresAlias = selection.metadataPath || selection.function || selection.expression;
         const alias = readColumnAlias(requiresAlias ? undefined : selection.field);
         if (requiresAlias && alias === undefined) throw new Error('Expected AS or a column alias.');
         if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(alias ?? ''))
@@ -1694,7 +1752,7 @@
       }
       return add(node) ? target : null;
     }
-    function predicates(target, allowChildren) {
+    function predicates(target, allowChildren, returnTree = false) {
       function term(depth) {
         if (depth > 16) throw new Error('WHERE parentheses are nested too deeply.');
         if (accept('NOT')) return { kind: 'Not', terms: [term(depth + 1)] };
@@ -1708,7 +1766,7 @@
           if (accept('(')) { match = alternatives(depth + 1); expect(')'); }
           return { kind: descendant ? 'Descendant' : 'Child', ...(match ? { match } : {}) };
         }
-        const value = filter(true);
+        const value = filter(true, returnTree);
         const leaf = filter => ({ kind: 'Filter', filter });
         return Array.isArray(value) ? combineWhere('And', value.map(leaf))
           : value.anyOf ? combineWhere('Or', value.anyOf.map(leaf)) : leaf(value);
@@ -1725,6 +1783,7 @@
       }
       const tree = alternatives(1);
       whereStats(tree);
+      if (returnTree) return tree;
       const flat = flatWhere(tree);
       if (flat) Object.assign(target, flat);
       else target.where = tree;
@@ -1747,6 +1806,8 @@
             ['Contains', 'StartsWith', 'EndsWith', 'NotContains', 'NotStartsWith', 'NotEndsWith'].includes(filter.operator) && filter.scalar !== 'String') ||
         body.anyOf || body.anyChildren || body.anyDescendants))
       throw new Error('Use zero to eight supported typed metadata comparison filters with a bounded Virtual Holon mapping.');
+    if (columns.some(column => column.expression) && (body.virtualMappingId || distinct || groupedAggregates.length || peek() === 'GROUP'))
+      throw new Error('General computed expressions require ordinary stored row projection.');
     if (distinct || groupedAggregates.length || peek() === 'GROUP') {
       if (columns.some(column => column.function))
         throw new Error('Computed SELECT grouping and DISTINCT require native grouped-function support.');
@@ -1984,7 +2045,7 @@
       if (order.length > 1 && !columns.length) {
         bindRowOrder(order);
       } else if (order.length > 1 || order.some(term =>
-          columns.some(column => column.function && column.alias.toLowerCase() === term.name?.toLowerCase()))) {
+          columns.some(column => (column.function || column.expression) && column.alias.toLowerCase() === term.name?.toLowerCase()))) {
         if (order.length > 8) throw new Error('Use up to eight selected ordering aliases.');
         selectedOrder = order.map(({ name, descending }) => {
           const column = columns.find(item => item.alias.toLowerCase() === name?.toLowerCase());

@@ -296,6 +296,7 @@ internal static class CqlRequestCapture
         if(columns.Length==0)throw new ArgumentException("Selected indexed intent requires at least one column.");
         return Array(columns,32,column=>column==null?throw new ArgumentException("Missing selected column."):
             new CqlProjectionV1Column{Alias=column.Alias,Field=column.Field,ValueType=column.ValueType,Nullable=column.Nullable,Function=column.Function,
+                Expression=column.Expression?.Clone(),
                 Int32Replacement=CaptureInt32Replacement(column),NullReplacement=CaptureTextReplacement(column),WhenTrue=CaptureConditionalBranch(column,true),WhenFalse=CaptureConditionalBranch(column,false),
                 MetadataPath=column.MetadataPath==null?null:Array(column.MetadataPath,8,item=>item)});
     }

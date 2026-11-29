@@ -452,7 +452,8 @@ public static partial class CqlV1Compiler
         }
         else
         {
-            if (filter.Field is not ("Id" or "Name" or "Description" or "Version" or "IsActive" or "ParentHolonId"))
+            if (filter.Field is not ("Id" or "Name" or "Description" or "Version" or "IsActive" or "ParentHolonId")
+                && !(projectionCondition && filter.Field == "IsPublic"))
                 throw new ArgumentException("Unsupported canonical query field.");
             // Reflection on an interface does not include inherited interfaces.
             // Bind the one declared contract member (e.g. IHolonBase.Name).
