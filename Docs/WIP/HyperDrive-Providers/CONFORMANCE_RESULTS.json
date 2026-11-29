@@ -1769,6 +1769,18 @@
     ],
     "Neo4jOASIS.Aura": [
       "Actual compatibility entry point on canonical Neo4j passed52/52 in CI46202018213. Removes obsolete duplicate storage/driver implementation and false code-generation admission. Same Neo4jOASIS identity, not a second HyperDrive provider. Hosted Aura/TLS/old graph/removed setter consumers/broader interfaces remain separate."
+    ],
+    "FarcasterOASIS": [
+      "Source/evidence audit2026-11-29: existing FARCASTER_STORAGE_CLASSIFICATION_2026-11-25.md classifies social protocol as non-record-store; capability/category correction remains open. No native storage pass; see REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json."
+    ],
+    "LoomOASIS": [
+      "Source/evidence audit2026-11-29: actual Loom video REST, not Loomchain; existing PLAN_LOOM_CLASSIFICATION_2026-11-25.md classifies non-record-store. Capability/category correction open; no native pass."
+    ],
+    "NileOASIS": [
+      "Official local first-party engine qualification46204722388/46205454787 blocked before suite by shipping Npgsql9.0.3 ParseComplete/RowDescriptionMessage mismatch.0/52; owned cleanup verified; hosted action separate. See NILE_NATIVE_2026-11-29.json."
+    ],
+    "PLANOASIS": [
+      "Current constructor default https://api.plan-systems.org/v1 differs from old audit api.plan.network. Backend/API identity remains unverified; existing owner decision retained. No native pass."
     ]
   },
   "suites": [

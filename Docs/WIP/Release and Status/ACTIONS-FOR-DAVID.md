@@ -1542,7 +1542,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ## Hosted-only providers: accounts needed for native storage tests (cloud-hyperdrive-A, 2026-11-25)
 
-- Context: these providers have no self-hostable backend, so their native storage suite (26/26 sync + async) can only run against a real hosted account. Each needs a dedicated, empty test project/database that CI may fill and clear. Never reuse a production database. Put the values in GitHub Actions secrets (names below), never in Git or chat.
+- Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile has an official local engine, but its shipping Npgsql protocol path is blocked before the suite. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
 - Steps, one account each (free tiers are enough):
   - Nile (thenile.dev): create a database `oasis-ci`, create a database user; secret `NILE_CI_CONNECTION_STRING`.
   - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`.
@@ -1555,7 +1555,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - LanceDB Cloud: create a project and API key; secrets `LANCEDB_CLOUD_URI`, `LANCEDB_CLOUD_API_KEY`.
   - Lens v2 (LensV2OASIS): a Lens profile on a test wallet and an access token from Lens auth; secrets `LENS_CI_PROFILE_ID`, `LENS_CI_ACCESS_TOKEN`. Not verified: the Lens v2 API may have been replaced by Lens Chain (LensOASIS already reads Lens Chain 232 publicly); if so, retire LensV2OASIS instead.
 - Decision needed, services that appear to be discontinued: Fauna (FaunaDB shut down in 2025), Vercel KV (sunset; existing stores moved to Upstash, which UpstashOASIS already covers) and Polybase (testnet no longer reachable; please confirm). Options: (a) mark FaunaOASIS, VercelKVOASIS and PolybaseOASIS as retired and remove them from the provider matrix, or (b) keep them as historical code with no test target. Engineering's recommendation is (a).
-- Reason: without these, these providers cannot be marked done; every self-hostable provider is being done meanwhile.
+- Reason: these accounts are needed for the listed managed-service acceptance, not for already accepted local/adapter proofs. Credentials alone do not close missing record contracts, social capability mismatches or the Nile protocol error. Preserve the decisions below; do not rerun accepted native suites merely to update this list.
 - Status: OPEN 2026-11-25. Claims marked BLOCKED in WORK-CLAIMS.md.
 
 ## Live CQL sandbox: demo databases and indexer keys (cloud-cql-C, 2026-11-25)
@@ -1763,7 +1763,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 
 ## PLANOASIS: what is the PLAN backend? (cloud-hyperdrive-A, 2026-11-25)
 
-- Context: PLANOASIS calls `https://api.plan.network/avatars/{id}` and similar REST paths, but its README is the generic template and no API documentation or self-hostable server could be found, so the native storage suite cannot be run. Details: `Docs/WIP/HyperDrive-Providers/PLAN_LOOM_CLASSIFICATION_2026-11-25.md`.
+- Context (corrected 2026-11-29): the current PLANOASIS constructor defaults to `https://api.plan-systems.org/v1`; the 25November review instead named `api.plan.network`. Neither endpoint/API contract has native verification. Its README is a generic template and no identified backend can be accepted yet. Keep the existing documentation/test-account or retirement decision; do not guess request shapes. Historical review: `Docs/WIP/HyperDrive-Providers/PLAN_LOOM_CLASSIFICATION_2026-11-25.md`.
 - Decision: either (a) point engineering at PLAN's API documentation and a dedicated test account (secret `PLAN_CI_API_KEY` if it uses one), or (b) retire PLANOASIS from the provider matrix. Engineering's recommendation is (b) unless PLAN is a live service you rely on.
 - Status: OPEN 2026-11-25. Claim marked BLOCKED.
 
