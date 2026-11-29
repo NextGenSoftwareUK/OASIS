@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated28November2026 23:59UTC; gpt-cosmic; work/gpt-q50. Main **150/168**, extension **4/13**. Nine full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17.
+Updated29November2026 00:20UTC; gpt-cosmic; work/gpt-q50. Main **150/168**, extension **4/13**. Nine full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17.
 
 ## Latest verified Development batch
 
@@ -18,9 +18,11 @@ M04 secondary XML fragments and canonical parent associations accepted3/3, inclu
 
 ## Current M20 continuation
 
-Guarded model/fragment-path source **1f630e6a/Core8d8acd78**, feature-only; focused CI **46200218454 SUCCESS**, all12artifact entries independently inspected (3managed controls +9native retained materialization cases). Opt-in per-type ownership/aliases, immutable snapshots/filter copies, dedicated fragment intent and explicit unenrolled-provider refusal implemented. **Native provider enrichment0/3**; no M20 functional/native credit. Core8d8acd78 adds reviewed native-translatable per-type identities, retaining classic split SHA-1 identities and formats; native query source work remains unenrolled. Next: protected native fragment lookup/integrity before predicates/order/projection/windows on shipping MongoDB/SQLite/Neo4j. Rootmetadata substitution, managed joins and postpage filtering are excluded by design. Native Mongo render/source work and snapshot/decoder/budget integration are now implemented but unenrolled; exact-source compile46203424528 is running. Native Neo4j operands/identity added; protected Neo4j/SQLite source integration remains open. Peer eef69613 Deno/Aura changes integrated into feature ae9f30bb without deployment.
+Native source **6d46756b/Core8d8acd78**, feature-only; combined three-store CI **46205429933 RUNNING**. Model/admission controls and retained materialization paths accepted in46200218454 and46203424528,12entries each inspected; neither gives native inheritance credit. Mongo-only corrected journey46204883782 running in parallel, retained for first-provider diagnosis. **Native inheritance verified0/3**, main150/168 unchanged.
 
-One CI cohort uses3managed controls(2newmodel+existingaccessor) and9existingnative materialization cases to check changed shared model/metadata paths; retain accepted other cohorts until their paths change. No repeated scalar matrix.
+Implemented immutable per-type model/fragment intent, exact native ID/scalar rendering in Mongo/SQLite/Neo4j, required runtime-segment integrity before predicates/windows, root+fragment source work/payload guards, snapshot ownership and protected empty windows/counts. Source refuses unsupported tenant/applicationfilter, graph/indexed/relationship and extended read-policy compositions. These remain explicit limitations; no managed query fallback or rootmetadata substitution. Three-store journey covers physical separation, runtime hydration, native filter/order/project/page, update/delete, fresh authorization and missing fragments. Native qualification and deployment acceptance remain pending.
+
+Peer eef69613 Deno/Aura runtime and ledgers integrated into featureae9f30bb. Core classic split SHA-1 identities/format unchanged. Cancelled known-invalid46204601531 after fixing native root-variable payload accounting; ownedMongo stop+absence succeeded. Current source excludes that error. M04 strict joined-subclass XML integration continues while CI runs.
 
 ## Remaining roadmap and coordination
 
@@ -28,4 +30,4 @@ One CI cohort uses3managed controls(2newmodel+existingaccessor) and9existingnati
 
 ## Cleanup and isolation
 
-No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/downloaded artifacts or new owner actions. Inspected archives in RAM and released buffers; compact receipts/source handoff retained. CI exact fixture cleanup and ownedMongo absence confirmed, including cancelled superseded runs. Owned alternate index removed after each snapshot. Last measured free31.38GiB; no reclaimed-space claim. Preserve unrelated physical Root changes and peer ledgers.
+No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/downloaded artifacts or new owner actions. Inspected archives in RAM and released buffers; compact receipts/source handoff retained. CI exact fixture cleanup and ownedMongo absence confirmed, including cancelled superseded runs. Owned alternate index removed after each snapshot. Last measured free17.32GiB; no reclaimed-space claim. Preserve unrelated physical Root changes and peer ledgers.
