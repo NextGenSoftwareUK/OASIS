@@ -11767,3 +11767,25 @@ Retain GptNetlifyPeerMerge.py and GPT_CQL_NETLIFY_PEER_STAGE_2026-11-29.json thr
 ## Qualified model batch evidence retention — 29 November 2026 UTC
 
 Retain compact inspected native19, focused guard3, portable and package proof JSON, GptNativeModelAcceptanceDocs.py and its exact stage receipt for reconciliation. Native archives were inspected in RAM and not retained locally; existing CI artifacts expire under their configured retention. This documentation producer creates only exact alternate-index/source-spool paths owned by GptNativeModelAcceptanceDocs and removes them in finally; no local builds, runtimes, environments, test databases, images, downloaded archives or results are created. No additional deletion or reclaimed disk space is claimed. Source/worktrees, credentials and user databases are untouched.
+
+### Resumable migration job batch — 29 November 2026 UTC
+Retain GptM26JobsIntegrate.py, GptM26ResumableJobsPatch.json, GptM26HeldIdentityPatch.py/GptM26HeldStorageIdentityPatch.json, GptM26ResumableJobsFixturePatch.json with its source .cs/runner, GptM26MigrationJobBatchPatch.json and GPT_M26_MIGRATION_JOB_BATCH_STAGE_2026-11-29.json while active. Owned alternate indexes/spools are removed after object preparation. No local build/runtime/database/environment or artifact ZIP created; unrelated configuration, data and source retained. Native11 acceptance is pending.
+
+### Resumable job canonical integer correction — 29 November 2026 UTC
+Retain GptM26JobIntegerCodecFixPatch.json, its source generator, GptM26JobIntegerCodecFixIntegrate.py and GPT_M26_JOB_INTEGER_CODEC_FIX_STAGE_2026-11-29.json while qualification/reconciliation is active. Source-only producer owns only GptM26JobIntegerCodecFixCore/Root.index and matching Spool directories; exact temporary paths are removed in finally. No local build, runtime, environment, database, test results, downloaded archive or image created; no deletion/reclaimed space claimed. Existing native cleanup remains recorded separately.
+
+### Qualified D1 peer integration — 29 November 2026 UTC
+Retain GptD1PeerMerge.py and GPT_CQL_D1_PEER_STAGE_2026-11-29.json through combined qualification/publication. Own alternate source index/spool removed after preparation. Pre-peer image46243750158 belongs to6f5bd0c7, not this combined source; retain remote output until combined qualification. No local download/archive/build/environment/database, source cleanup, or new reclaim.
+
+
+### 2026-11-29 — urgent disk cleanup follow-up (gpt-cosmic)
+
+Removed completed merge intermediate `LocalState/COSMIC/GptMasterDocsConflictInputs.json`: 2,682,134 bytes. A fresh ignored-binary sweep of the active root and Core submodules found no additional disposable DLL/PDB/test/build artifacts. Both peers confirm no owned local build, runtime, database or downloaded artifact environments are active. C: free space measured 32.58 GiB at this check (space changes independently during other applications’ activity).
+
+Retained: unpublished M21 source and active qualification evidence/helpers; the two registered worktrees are active and must be preserved. Temp inventory contains other sessions’ Claude artifacts and Visual Studio installer payloads; ownership/use was not established, so these were not deleted. No source, credentials, databases or unrelated installations removed. Compact receipts: `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json` and `GPT_BUILD_SWEEP_CLEANUP_2026-11-29.json`.
+
+### WEB4 bundled SDK Git prerequisite — 29 November 2026 UTC
+Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact selected SDK-bootstrap evidence through exact combined image/package/publication. Existing diagnostic artifacts remain source/proof only. Failed remote CI images and the single failed Railway rebuild are recorded, not retried here. No local binaries/downloads/environments/archives or additional reclaim; prior cleanup facts remain intact.
+
+### 2026-11-29 — latest verified D1/Vercel peer integration
+Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.

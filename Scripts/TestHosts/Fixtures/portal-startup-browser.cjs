@@ -1205,14 +1205,14 @@ async function main(){
     stage='Data search real metadata match';
     const filtered=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST');
     await page.locator('#data-search-btn').click();
-    const first=await(await filtered).json();assert.equal(first.isError,false,first.message);
+    const first=await(await filtered).json();assert.equal(first.isError,false,first.message);assert.equal(first.result.numberOfResults,1);
     assert.deepEqual(first.result.searchResultHolons.map(h=>h.id),[dataSearchRecords.find(r=>r.category==='nature').id]);
     await page.waitForFunction(()=>document.querySelectorAll('#data-search-results .data-holon-card').length===1);
     stage='Data search ignores hidden stale filter';
     await page.locator('#data-search-in-meta').uncheck();
     const unfiltered=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST');
     await page.locator('#data-search-btn').click();
-    const second=await(await unfiltered).json();assert.equal(second.isError,false,second.message);
+    const second=await(await unfiltered).json();assert.equal(second.isError,false,second.message);assert.equal(second.result.numberOfResults,2);
     assert.deepEqual(second.result.searchResultHolons.map(h=>h.id).sort(),dataSearchRecords.map(r=>r.id).sort());
     assert.ok(!second.result.searchResultHolons.some(h=>h.id===dataSearchForeignId),'Authenticated ownership excludes another avatar');
     await page.waitForFunction(()=>document.querySelectorAll('#data-search-results .data-holon-card').length===2);

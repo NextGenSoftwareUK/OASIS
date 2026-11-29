@@ -47,10 +47,11 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionIsolationStorageProvider
         finally{if(gateHeld)_lifecycleGate.Release();}
     }
 
-    private sealed class NeoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class NeoHeldTransactionCommands:ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly Neo4jOASIS provider;
         private readonly IAsyncSession session;
+        private readonly Uri storageEndpoint;
         private readonly CosmicNativeTransactionOptions options;
         private readonly System.Diagnostics.Stopwatch elapsed=System.Diagnostics.Stopwatch.StartNew();
         private bool commitDispatched,completed,disposed;
@@ -59,12 +60,28 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionIsolationStorageProvider
         public CosmicQueryReadAccess Access {get;}
         public NativeProviderType Authority=>NativeProviderType.Neo4jOASIS;
         public CosmicNativeTransactionIsolationLevel IsolationLevel=>provider.NativeIsolationLevel;
+        public async Task<OASISResult<CosmicStorageIdentity>> ReadStorageIdentityAsync(CancellationToken token)
+        {
+            try
+            {
+                using var cancellation=Bounded(token);
+                if(storageEndpoint==null)throw new InvalidOperationException("The captured native driver has no immutable endpoint binding.");
+                var cursor=await Transaction.RunAsync("CALL db.info() YIELD id,name RETURN id,name").ConfigureAwait(false);
+                var records=await cursor.ToListAsync().ConfigureAwait(false);
+                var identity=ReadStorageIdentity(records,storageEndpoint);
+                cancellation.Token.ThrowIfCancellationRequested();
+                return new(identity){IsLoaded=true};
+            }
+            catch(Exception cause)
+            {return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_TRANSACTION_STORAGE_IDENTITY_NOT_READY",
+                Message="The held native store identity could not be read; no identity was created or repaired.",Exception=cause};}
+        }
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;
         internal NeoHeldTransactionCommands(Neo4jOASIS provider,IDriver driver,IAsyncSession session,IAsyncTransaction transaction,
             CosmicQueryReadAccess access,CosmicNativeTransactionOptions options)
-        {this.provider=provider;Driver=driver;this.session=session;Transaction=transaction;Access=access;this.options=options;}
+        {this.provider=provider;Driver=driver;this.session=session;Transaction=transaction;Access=access;this.options=options;storageEndpoint=provider._storageDriverEndpoint;}
         private void RequireActive(bool requireSource=true)
         {
             if(disposed||completed||commitDispatched||requireSource&&(!provider.IsProviderActivated||!ReferenceEquals(provider._driver,Driver)))

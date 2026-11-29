@@ -107,18 +107,16 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 COPY --from=provider_node /usr/local/ /usr/local/
 
 COPY Docker/oasis-dependency-versions.env /tmp/oasis-dependency-versions.env
-RUN sed -i -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
-           -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources \
-    && apt-get update -o APT::Update::Error-Mode=any \
-    && apt-get install -y --no-install-recommends git \
+# The official SDK already supplies Git. Require that contract directly; do not
+# fetch unrelated Ubuntu indexes before an otherwise-ready pinned source clone.
+RUN git --version \
     && . /tmp/oasis-dependency-versions.env \
     && git clone --no-checkout "${LIBRARIES_REPO}" /NextGenSoftware-Libraries \
     && git -C /NextGenSoftware-Libraries fetch --no-tags origin "${LIBRARIES_COMMIT}" \
     && git -C /NextGenSoftware-Libraries checkout --detach "${LIBRARIES_COMMIT}" \
     && git clone --no-checkout "${HOLOCHAIN_REPO}" /holochain-client-csharp \
     && git -C /holochain-client-csharp fetch --no-tags origin "${HOLOCHAIN_COMMIT}" \
-    && git -C /holochain-client-csharp checkout --detach "${HOLOCHAIN_COMMIT}" \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    && git -C /holochain-client-csharp checkout --detach "${HOLOCHAIN_COMMIT}"
 
 COPY --from=provider_pouch /opt/pouchdb /opt/pouchdb
 
