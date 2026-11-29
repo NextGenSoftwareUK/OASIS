@@ -9,9 +9,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 public sealed partial class CqlV1Web4NativeTests
 {
     public sealed class MigrationBefore:Holon
-    {public int Score {get;set;} public string Caption {get;set;}=""; public string Legacy {get;set;}="";}
+    {public int Score {get;set;} public string Caption {get;set;}=""; public string Legacy {get;set;}=""; public decimal RetiredAmount {get;set;}}
     public sealed class MigrationAfter:Holon
-    {public long Score {get;set;} public string Caption {get;set;}=""; public string Added {get;set;}="";}
+    {public long Score {get;set;} public string Caption {get;set;}=""; public string Added {get;set;}=""; public decimal AddedAmount {get;set;}}
+    private const decimal MigrationPreciseRetired=12345678901234567890.12345678m;
+    private const decimal MigrationPreciseDefault=98765432109876543210.87654321m;
     public sealed class MigrationAssociationProfile:Holon
     {public Guid TargetId {get;set;}}
     private static CosmicModel MigrationBeforeModel()
@@ -20,6 +22,7 @@ public sealed partial class CqlV1Web4NativeTests
         entity.Property(r=>r.Score).HasMetadataKey("migration.left");
         entity.Property(r=>r.Caption).IsRequired().HasMaxLength(40).HasMetadataKey("migration.right");
         entity.Property(r=>r.Legacy).IsRequired().HasMetadataKey("migration.retire");
+        entity.Property(r=>r.RetiredAmount).HasMetadataKey("migration.retiredAmount");
         return builder.Build().Result;
     }
     private static CosmicModel MigrationAfterModel()
@@ -28,6 +31,7 @@ public sealed partial class CqlV1Web4NativeTests
         entity.Property(r=>r.Score).HasMetadataKey("migration.right");
         entity.Property(r=>r.Caption).IsRequired().HasMaxLength(40).HasMetadataKey("migration.left");
         entity.Property(r=>r.Added).IsRequired().HasMetadataKey("migration.added");
+        entity.Property(r=>r.AddedAmount).HasMetadataKey("migration.addedAmount");
         return builder.Build().Result;
     }
     [TestMethod]
@@ -37,15 +41,15 @@ public sealed partial class CqlV1Web4NativeTests
         var after=MigrationAfterModel().CaptureMigrationSnapshot<MigrationAfter>("native-migration","v2");
         Assert.IsFalse(before.IsError,before.Message+before.Exception);Assert.IsFalse(after.IsError,after.Message+after.Exception);
         Assert.ThrowsException<ArgumentException>(()=>new CosmicModelMigrationPlan(before.Result,after.Result));
-        var defaults=new Dictionary<string,object>{{"Added","explicit-default"}};
+        var defaults=new Dictionary<string,object>{{"Added","explicit-default"},{"AddedAmount",MigrationPreciseDefault}};
         var plan=new CosmicModelMigrationPlan(before.Result,after.Result,defaults);defaults["Added"]="changed-after-capture";
-        Assert.AreEqual(5,plan.Up.Count);Assert.AreEqual(5,plan.Down.Count);
+        Assert.AreEqual(7,plan.Up.Count);Assert.AreEqual(7,plan.Down.Count);
         Assert.AreEqual(CosmicModelMigrationStepKind.Add,plan.Up[0].Kind);
         CollectionAssert.AreEqual(plan.Up.Select(s=>s.PropertyName).Reverse().ToArray(),plan.Down.Select(s=>s.PropertyName).ToArray());
         Assert.AreNotEqual(before.Result.Fingerprint,after.Result.Fingerprint);
         Assert.AreEqual(before.Result.Fingerprint,MigrationBeforeModel().CaptureMigrationSnapshot<MigrationBefore>("native-migration","v1").Result.Fingerprint);
         Assert.AreEqual(plan.Fingerprint,new CosmicModelMigrationPlan(before.Result,after.Result,
-            new Dictionary<string,object>{{"Added","explicit-default"}}).Fingerprint);
+            new Dictionary<string,object>{{"Added","explicit-default"},{"AddedAmount",MigrationPreciseDefault}}).Fingerprint);
         Assert.IsTrue(MigrationBeforeModel().CaptureMigrationSnapshot<Holon>("native-migration","unsupported-contract").IsError);
         var composed=new CosmicModelBuilder();var linked=composed.Entity<MigrationAssociationProfile>();
         linked.Property(r=>r.TargetId).HasMetadataKey("migration.target");
@@ -72,9 +76,9 @@ public sealed partial class CqlV1Web4NativeTests
         var before=beforeModel.CaptureMigrationSnapshot<MigrationBefore>("native-migration","v1");
         var after=afterModel.CaptureMigrationSnapshot<MigrationAfter>("native-migration","v2");
         Assert.IsFalse(before.IsError,before.Message+before.Exception);Assert.IsFalse(after.IsError,after.Message+after.Exception);
-        var plan=new CosmicModelMigrationPlan(before.Result,after.Result,new Dictionary<string,object>{{"Added","explicit-default"}});
-        var rows=new[]{new MigrationBefore{Id=Guid.NewGuid(),Name="migration-one",Score=7,Caption="alpha",Legacy="preserve-one",IsActive=true,IsPublic=true},
-            new MigrationBefore{Id=Guid.NewGuid(),Name="migration-two",Score=9,Caption="beta",Legacy="preserve-two",IsActive=true,IsPublic=true}};
+        var plan=new CosmicModelMigrationPlan(before.Result,after.Result,new Dictionary<string,object>{{"Added","explicit-default"},{"AddedAmount",MigrationPreciseDefault}});
+        var rows=new[]{new MigrationBefore{Id=Guid.NewGuid(),Name="migration-one",Score=7,Caption="alpha",Legacy="preserve-one",RetiredAmount=MigrationPreciseRetired,IsActive=true,IsPublic=true},
+            new MigrationBefore{Id=Guid.NewGuid(),Name="migration-two",Score=9,Caption="beta",Legacy="preserve-two",RetiredAmount=MigrationPreciseRetired+1m,IsActive=true,IsPublic=true}};
         foreach(var row in rows){owned.Add(row.Id);row.MetaData["unmapped-preserved"]="unchanged";}
         async Task<T> Timed<T>(string name,Func<Task<T>> action)
         {var timer=System.Diagnostics.Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,timer.ElapsedMilliseconds);}}
@@ -103,7 +107,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(found.IsError,found.Message+found.Exception);
             CollectionAssert.AreEqual(new long[]{7,9},found.Result.Select(r=>r.Score).ToArray());
             CollectionAssert.AreEqual(new[]{"alpha","beta"},found.Result.Select(r=>r.Caption).ToArray());
-            Assert.IsTrue(found.Result.All(r=>r.Added=="explicit-default"&&r.MetaData["unmapped-preserved"].ToString()=="unchanged"));
+            Assert.IsTrue(found.Result.All(r=>r.Added=="explicit-default"&&r.AddedAmount==MigrationPreciseDefault&&r.MetaData["unmapped-preserved"].ToString()=="unchanged"));
             var changed=found.Result[0];changed.Added="new-business-value";
             var saved=await Timed("migration-added-business-edit",()=>read.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
@@ -129,7 +133,8 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(found.IsError,found.Message+found.Exception);
             CollectionAssert.AreEqual(new[]{7,9},found.Result.Select(r=>r.Score).ToArray());
             CollectionAssert.AreEqual(new[]{"preserve-one","preserve-two"},found.Result.Select(r=>r.Legacy).ToArray());
-            Assert.IsTrue(found.Result.All(r=>!r.MetaData.ContainsKey("migration.added")
+            CollectionAssert.AreEqual(new[]{MigrationPreciseRetired,MigrationPreciseRetired+1m},found.Result.Select(r=>r.RetiredAmount).ToArray());
+            Assert.IsTrue(found.Result.All(r=>!r.MetaData.ContainsKey("migration.added")&&!r.MetaData.ContainsKey("migration.addedAmount")
                 &&!r.MetaData.Keys.Any(k=>k.Contains(".retired."))&&r.MetaData["unmapped-preserved"].ToString()=="unchanged"));
         }
         var again=await Migrate("migration-up-again",CosmicModelMigrationDirection.Up,down.Result.Revisions);
@@ -140,9 +145,9 @@ public sealed partial class CqlV1Web4NativeTests
             var found=await Timed("migration-repeat-native-query",()=>read.Linq<MigrationAfter>().Result
                 .Where(r=>ids.Contains(r.Id)).OrderBy(r=>r.Score).ToCosmicListAsync());
             Assert.IsFalse(found.IsError,found.Message+found.Exception);Assert.AreEqual(2,found.Result.Count);
-            Assert.IsTrue(found.Result.All(r=>r.Added=="explicit-default"&&r.MetaData.Keys.Any(k=>k.Contains(".retired."))));
+            Assert.IsTrue(found.Result.All(r=>r.Added=="explicit-default"&&r.AddedAmount==MigrationPreciseDefault&&r.MetaData.Keys.Any(k=>k.Contains(".retired."))));
         }
-        Assert.AreEqual(7,rows[0].Score);Assert.AreEqual("preserve-one",rows[0].Legacy);
+        Assert.AreEqual(7,rows[0].Score);Assert.AreEqual("preserve-one",rows[0].Legacy);Assert.AreEqual(MigrationPreciseRetired,rows[0].RetiredAmount);
         return new NativeFixtureJourneyProof(12,6,new Dictionary<string,bool>{
             ["immutableLogicalModelSnapshots"]=true,["orderedReversibleMigrationPlan"]=true,
             ["aliasSwapBeforeWrite"]=true,["losslessNativeScalarDomainChange"]=true,
