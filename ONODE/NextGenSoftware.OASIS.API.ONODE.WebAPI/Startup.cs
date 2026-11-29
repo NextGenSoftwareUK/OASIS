@@ -812,7 +812,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 provider.GetServices<Services.Cql.CqlPublicReadCatalogue>()));
             services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<Services.Cql.CqlHostedSources>());
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,storageUsagePolicy);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,
+                    context => GraphQL.GraphQlPlacesUsageAdmission.SelectUsagePolicy(context, storageUsagePolicy(context)));
             if (subscriptionUsageEnabled)
             {
                 Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Subscription.SubscriptionUsageExpiryWorker>(services, Configuration);
