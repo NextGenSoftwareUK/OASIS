@@ -536,6 +536,15 @@ console.log(JSON.stringify(b));
                 safe_stage = re.search(r'PORTAL_STARTUP_BROWSER_FAILURE stage=([^;\n]+)', browser.stderr)
                 raise RuntimeError('Owned portal Startup browser failed at ' + (safe_stage.group(1) if safe_stage else 'unreported stage'))
             assert 'PORTAL_STARTUP_BROWSER_PROOF:' in browser.stdout
+            if popup_group == 'startup-timing':
+                match = re.search(r'PORTAL_STARTUP_TIMINGS:(\{[^\n]*\})', browser.stdout)
+                assert match, 'Startup phase timings missing.'
+                timings = json.loads(match.group(1))
+                assert set(timings) == {'documentReadyMs','submitToAuthResponseMs','authResponseToDashboardMs','sameOriginScriptRequests'}
+                assert all(type(value) is int and value >= 0 for value in timings.values())
+                assert timings['sameOriginScriptRequests'] > 0
+                (out/'portal-startup-timings.json').write_text(json.dumps(timings,indent=2))
+                print('PORTAL_STARTUP_TIMINGS:'+json.dumps(timings,separators=(',',':')),flush=True)
             if places_graphql_billing:
                 assert 'GraphQL catalogue POST and mixed storage settlement.' in browser.stdout
                 ids = re.search(r'PORTAL_STARTUP_GRAPHQL_BILLING_IDS:(\[[^\n]+\])', browser.stdout)
