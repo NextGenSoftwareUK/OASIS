@@ -225,11 +225,12 @@ async function main(){
      if(url.pathname==='/api/data/load-holons-for-parent'){
       assert.equal(++dataReads,1,'Only initial Data browse');assert.equal(request.postDataJSON().id,account.avatar.id);ownedOperation=true;
      }else if(url.pathname==='/api/search'){
-      assert.ok(++dataSearchRequests<=2,'Only the two changed visible search requests');
+      assert.ok(++dataSearchRequests<=3,'Two visible queries and one real invalid-parameter request');
       const body=request.postDataJSON();assert.equal(body.searchOnlyForCurrentAvatar,true);assert.equal(body.avatarId,undefined);
       assert.equal(body.recursive,false);assert.equal(body.searchGroups[0].searchQuery,dataName);
       if(dataSearchRequests===1)assert.deepEqual(body.filterByMetaData,{category:'nature'});
       else assert.equal(body.filterByMetaData,undefined,'Hidden stale metadata cannot filter the search');
+      if(dataSearchRequests===3)assert.equal(body.metaKeyValuePairMatchMode,2147483647,'Actual provider validation rejects the undefined mode');
       ownedOperation=true;
      }
     }
@@ -1221,6 +1222,21 @@ async function main(){
     await page.locator('#data-search-btn').click();
     await page.waitForFunction(()=>document.getElementById('data-modal-status').textContent.includes('Enter the metadata value'));
     assert.equal(dataSearchRequests,2);assert.equal(dataReads,1);
+    stage='Data search real provider validation';
+    const [invalidResponse,invalidReply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST'),
+     page.evaluate(async query=>{
+      const reply=await window.oasisClient.search.search({searchOnlyForCurrentAvatar:true,recursive:false,
+       metaKeyValuePairMatchMode:2147483647,
+       searchGroups:[{kind:'text',searchQuery:query,holonType:'All',searchHolons:true,searchAvatars:false,
+        holonSearchParams:{searchAllFields:false,name:true,description:true,metaData:false}}]});
+      return {isError:reply.isError,noResult:reply.result==null};
+     },dataName)
+    ]);
+    assert.equal(invalidResponse.status(),200,'Logical provider validation reached the actual action, not HTTP model rejection');
+    assert.equal(invalidReply.isError,true,'Legacy test-data configuration cannot fabricate search success');
+    assert.equal(invalidReply.noResult,true);assert.equal(dataSearchRequests,3);
+
    });
    await checkPopup('DataWrite','#data-modal-close-btn',async()=>{
     stage='Data create form';await page.locator('#dash-card-holons').click();
