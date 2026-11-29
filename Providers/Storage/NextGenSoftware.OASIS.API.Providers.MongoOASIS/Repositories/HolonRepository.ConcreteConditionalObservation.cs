@@ -169,7 +169,7 @@ public partial class HolonRepository
         var partition=manifest.Partitions.Single(item=>item.Name==route.PartitionName);
         if(metadata.TryGetValue(manifest.DiscriminatorMetadataKey,out var value))
         {
-            var token=Core.Serialization.StoredRecordJson.CaptureOwnedValueToken(value);
+            var token=Core.Serialization.StoredRecordJson.CaptureInputToken(value);
             using var parsed=System.Text.Json.JsonDocument.Parse(token.ToString(Newtonsoft.Json.Formatting.None));
             if(parsed.RootElement.ValueKind!=System.Text.Json.JsonValueKind.String||parsed.RootElement.GetString()!=partition.DiscriminatorValue)
                 throw new InvalidDataException("The submitted discriminator differs from its enrolled concrete partition.");

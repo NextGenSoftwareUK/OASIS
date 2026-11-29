@@ -77,7 +77,7 @@ public partial class MongoDBOASIS
                 result.HasAnyHolonsChanged=false;result.SavedCount=0;result.DeletedCount=0;result.Result=null;
                 result.ErrorCode=commitAttempted?"COSMIC_WRITE_RECONCILIATION_REQUIRED"
                     :cause is OperationCanceledException?"COSMIC_CONDITIONAL_WRITE_CANCELLED":"COSMIC_CONDITIONAL_WRITE_INVALID";
-                result.Exception=commitAttempted?new Repositories.MongoTransactionReconciliationException(sessionId,transactionNumber,cause):cause;
+                result.Exception=commitAttempted?new MongoTransactionReconciliationException(sessionId,transactionNumber,cause):cause;
                 result.Message=commitAttempted?"Mongo commit outcome requires reconciliation; no retry was attempted.":"Mongo conditional native admission failed.";
                 if(!commitAttempted&&session?.IsInTransaction==true)
                     try{await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false);}

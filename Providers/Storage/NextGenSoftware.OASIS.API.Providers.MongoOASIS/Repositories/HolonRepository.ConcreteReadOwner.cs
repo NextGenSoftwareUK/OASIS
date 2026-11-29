@@ -74,7 +74,7 @@ public partial class HolonRepository
         var typed=_dbContext.Holon;
         var raw=typed.Database.GetCollection<BsonDocument>(typed.CollectionNamespace.CollectionName,typed.Settings);
         var rendered=filter.Render(new RenderArgs<Entities.Holon>(typed.DocumentSerializer,typed.Settings.SerializerRegistry));
-        var matches=await raw.Find(rendered).Limit(2).MaxTime(TimeSpan.FromSeconds(30)).ToListAsync(deadline.Token).ConfigureAwait(false);
+        var matches=await raw.Find(rendered, new FindOptions { MaxTime = TimeSpan.FromSeconds(30) }).Limit(2).ToListAsync(deadline.Token).ConfigureAwait(false);
         if(matches.Count>1)throw new NextGenSoftware.OASIS.Common.StorageIdentityAmbiguousException();
         if(matches.Count==0)return null;
         var native=BsonSerializer.Deserialize<Entities.Holon>(matches[0]);

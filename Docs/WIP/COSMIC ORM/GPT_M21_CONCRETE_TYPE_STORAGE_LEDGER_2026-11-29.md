@@ -23,3 +23,6 @@ CI 46253619215 failed at native query admission. SQLite now registers concrete p
 
 ### 2026-11-29 — SQLite history qualification setup
 CI 46255003248 passed the concrete admission failure point and reached the immutable history assertion. The shared isolated fixture constructs SQLite with versioning disabled, while this journey explicitly verifies archival. The journey now enables history only on its owned provider and asserts an addressable committed version and an archive acknowledgement. The same native case remains pending. M21 remains 0/3.
+
+### 2026-11-29 — MongoDB compile corrections
+Compile run 46255538821 reported three MongoDB errors. The private owner now uses the provider reconciliation exception, the public strict input token capture, and the driver find options for the server timeout. The exact successor will compile actual WEB4 and run the corrected SQLite fixture together. MongoDB enrollment stays off. Native M21 0/3.
