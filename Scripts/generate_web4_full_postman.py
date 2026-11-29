@@ -163,6 +163,8 @@ def build():
             if verb in ("POST", "PUT", "PATCH", "DELETE"):
                 headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
             request = {"method": verb, "header": headers, "url": pm_url(path)}
+            if key == ("GET", "/api/subscription/app-owner/{appid}/settings"):
+                request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
             if verb in ("POST", "PUT", "PATCH"):
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
