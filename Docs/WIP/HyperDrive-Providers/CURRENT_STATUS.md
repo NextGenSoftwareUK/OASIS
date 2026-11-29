@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+- 2026-11-29: Shared place visits passed isolated SQLite 1/1 at b5fd496d. [Result and cleanup](PLACE_VISITS_SQLITE_2026-11-29.md).
+
 ## 2026-11-29 — Data search accepted on isolated shipping API
 
 Data search CI46252470358/job141313612082 passes1/1 new journey against shipping image source5a6aa7c5a93c3c7fa5ef28696a7271f81f5809ec, digestsha256:0b01d066be4b55aa5436ea130b73f009691ba0e62ccd51b686b23049688934fa and OPORTALc13efb7240134ad13b06915e13426b2419124177. Real isolated Mongo verifies metadata match, hidden-filter reset, owner isolation, visible counts1/2, incomplete input without a request and actual provider-error propagation without fabricated test data;3search requests. Normal close passes. Selected representative cohort24/24 across45source surfaces; this is not whole-site100%, hosted acceptance, CQL certification or global HyperDrive acceptance. Provider baseline133/163 unchanged.

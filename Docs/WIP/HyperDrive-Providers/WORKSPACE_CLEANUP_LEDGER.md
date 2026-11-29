@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-29: Shared place visits passed isolated SQLite 1/1 at b5fd496d. [Result and cleanup](PLACE_VISITS_SQLITE_2026-11-29.md).
+
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
 ## Accepted Nile native continuation
