@@ -74,4 +74,15 @@ async function qualifyMcpPlaces(endpoint, bearer, point) {
     return observed.id;
 }
 
+if (require.main === module) {
+    (async () => {
+        const { endpoint, bearer, point } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+        const id = await qualifyMcpPlaces(endpoint, bearer, point);
+        console.log('MCP_PLACES_PROOF:' + id);
+    })().catch(error => {
+        console.error('MCP_PLACES_FAILURE:' + (error.code === 'ERR_ASSERTION' ? 'ASSERTION_FAILED' : 'REQUEST_FAILED'));
+        process.exitCode = 1;
+    });
+}
+
 module.exports = { qualifyMcpPlaces };
