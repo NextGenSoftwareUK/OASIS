@@ -30,6 +30,8 @@ public partial class MongoDBOASIS
         }
         try
         {
+            // A cancelled caller is reported as cancelled, before any admission outcome.
+            cancellationToken.ThrowIfCancellationRequested();
             if(request==null)throw new ArgumentNullException(nameof(request));
             if(!IsProviderActivated||_holonRepository is not NativeRepository repository)
                 throw new InvalidOperationException("Activate the native MongoDB repository before conditional writes.");
