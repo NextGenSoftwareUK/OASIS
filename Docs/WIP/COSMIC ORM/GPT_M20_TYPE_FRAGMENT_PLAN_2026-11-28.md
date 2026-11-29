@@ -37,3 +37,6 @@ Protected native exact-ID fragment lookup and typed scalar renderers implemented
 
 ### Native source ownership and whole-source proof
 Mongo source bounds10,000 root-segment work units and64MiB root+fragment payload before businessfilters/windows; protected sentinel survives empty/page/scalar execution. All applicable runtime subtype segments are validated even for basequeries. Commands require actual SDK snapshots for protected sources without requesting unrelated membership checks; held sessions remain borrowed. Final entity decoding strips carriers only after payload accounting. This source is unenrolled and awaits compile/native provider tests; no M20 credit.
+
+### Mongo native execution qualification requested
+Feature-only Mongo query/projection capabilities now admit type-fragment paths under explicit protected-source profile restrictions. Existing focused cohort adds one Mongo inheritance journey (8groups/18timings/5IDs/6ackops) alongside9materialization cases and actualWEB4. SQLite/Neo4j remain unenrolled. No native credit before evidence inspection; no deployment of this implementation.
