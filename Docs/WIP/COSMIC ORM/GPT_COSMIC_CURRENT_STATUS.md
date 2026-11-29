@@ -200,3 +200,11 @@ CI 46260338786 verified explicit registration, real native collections and catal
 ### 2026-11-29: Q57 ordinal LIKE and combined qualification
 
 Ordinal LIKE and NOT LIKE on admitted stored-row text passed on MongoDB, SQLite and Neo4j in [CI 46285653613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46285653613) and on the combined Development candidate e02e47f1/Core 1afcccf0 in [CI 46286951497](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46286951497). The combined run built WEB4 and verified each provider’s owned-fixture cleanup. The combined revision keeps Development 5933b076’s GraphQL billing changes and the previously qualified M04 XML namespace and assembly defaults. Exact combined image and package qualification are pending. Case- and culture-aware comparison and authenticated hosted acceptance remain open. Main parity 153/168 and extensions 4/13.
+
+### 2026-11-29: Development rollout and Ask regression
+
+Development e02e47f1/Core 1afcccf0 includes the M04 XML type defaults, Q57 stored-row ordinal LIKE and the peer GraphQL billing batch. Image 46286946030 and immutable package inspection 46288766697 passed. Railway deployment 01d556ed-7479-41b4-a621-1ee1c6c5f5df reported SUCCESS, and the WEB4 public health endpoint returned HTTP 200 and healthy. Authenticated SQL and WEB6 execution remain unverified on this deployment.
+
+The Ask public-example scope guard passed six shipping-WEB4 compiler cases in [CI 46288434004](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46288434004) on 594d291d/Core 1afcccf0. The first run stopped at fixture compilation because it used xUnit attributes in an MSTest project. The corrected run built WEB4. Image 46289349160 passed and package inspection is pending. No real WEB6 request was made.
+
+The general Q55 SQL CASE and COALESCE candidate f361f902/Core 8f57af5d is on the task branch. Existing backend parser controls passed in memory (47) and isolated shipping WEB4 plus native provider qualification is running in [CI 46290196898](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46290196898). Main parity remains 153/168 and extensions 4/13.
