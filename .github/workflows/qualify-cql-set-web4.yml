@@ -66,14 +66,8 @@ jobs:
       - name: Compile private COSMIC source against actual WEB4
         if: ${{ inputs.compile_only }}
         working-directory: OASIS
-        shell: pwsh
-        run: |
-          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner cosmic-source-compile-ci -Operation {
-            dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI /m:2 /nr:false /p:UseSharedCompilation=false
-            if ($LASTEXITCODE) { throw 'Actual WEB4 source composition failed to compile' }
-            python3 -B Scripts/TestHosts/record_cosmic_source_compile.py
-            if ($LASTEXITCODE) { throw 'Exact private source compile evidence failed' }
-          }
+        shell: bash
+        run: python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cosmic-source-compile-ci -- python3 -B Scripts/TestHosts/record_cosmic_source_compile.py --build
       - uses: actions/upload-artifact@v7
         if: always()
         with:

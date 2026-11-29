@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 CORE=ROOT/'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
 def git(*args,cwd=ROOT):return subprocess.check_output(['git',*args],cwd=cwd,text=True).strip()
+if __import__('sys').argv[1:]==['--build']:
+    subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI','-m:2','-nr:false','-p:UseSharedCompilation=false'],cwd=ROOT,check=True)
+elif __import__('sys').argv[1:]:
+    raise SystemExit('Only --build is supported.')
 source=git('rev-parse','HEAD');core=git('rev-parse','HEAD',cwd=CORE)
 assert source==os.environ['GITHUB_SHA']
 manifest=(ROOT/'Docker/oasis-dependency-versions.env').read_text()
