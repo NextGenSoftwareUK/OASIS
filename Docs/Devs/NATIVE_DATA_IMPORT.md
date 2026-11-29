@@ -342,3 +342,13 @@ Both SQLite and Mongo target workflows pass the same no-op/update/private-visibi
 scenario. This does not certify reverse imports, schema migration tooling, encryption,
 automatic replication/failover, distributed transactions or chain migration.
 
+
+## Database-first scalar models
+
+MongoDB, SQLite and Neo4j implement optional `INativeDataSchemaProvider.DiscoverNativeSchemaAsync`. It uses the existing native-import connection admission and reads at most 128 records plus one truncation probe. The descriptor contains field names, exact normalized scalar types, nullability, native-key metadata where available and explicitly sampled evidence; it contains no row values or credentials. Empty, all-null, mixed, nested and unsupported domains require explicit mapping rather than guessed types. A bounded sample does not prove an entire source has one schema.
+
+`NativeDataScaffolder.Generate(schema, namespaceName, className, contractName, propertyNames)` returns deterministic C# class and mapping source strings. It does not write files, install a compiler or import data. Application names are validated; native names become escaped literals and stable metadata aliases. The generated `ReadNativeRecord` preserves the opaque source/key separately from the ordinary CLR value. It never fabricates a Guid property for an external key.
+
+The generated mapping supplies `BuildModel`, `ReadNativeRecord` and `CreateImportMapping`. Use the latter with the existing authorized `NativeDataImportManager` to bind imported Holons to that ordinary-class contract before saving. Typed mappings snapshot aliases and exclusions, require exact normalized field domains, reject reserved metadata and refuse cross-contract replacement. Reimport keeps the existing owner/provider/source/key/connection-derived identity. `TypedContract` is a C# host option excluded from both JSON serializers; no new REST request field is introduced.
+
+A generated `CosmicPocoContext` queries imported OASIS envelopes through real native providers. It does not directly bind LINQ to the original application table, collection or label. That source can still be read through the native import/source APIs; virtual mappings remain the separate workflow for querying data without a full import. Automatic relationships, arbitrary nested schemas and full database-designer compatibility are not claimed by this scalar slice. Current verification and deployment status is recorded in `Docs/WIP/COSMIC ORM/GPT_M28_SCAFFOLD_LEDGER_2026-11-29.md`.

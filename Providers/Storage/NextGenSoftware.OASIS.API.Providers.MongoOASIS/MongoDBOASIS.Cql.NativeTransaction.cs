@@ -10,8 +10,10 @@ using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 using NextGenSoftware.OASIS.Common;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
+public partial class MongoDBOASIS:ICosmicNativeTransactionIsolationStorageProvider
 {
+
+    public CosmicNativeTransactionIsolationLevel NativeIsolationLevel=>CosmicNativeTransactionIsolationLevel.Snapshot;
 
     public async Task<OASISResult<ICosmicNativeTransactionCommands>> OpenCosmicNativeTransactionAsync(
         CosmicQueryReadAccess access,CosmicNativeTransactionOptions options,CancellationToken token=default)
@@ -21,6 +23,8 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             if(access==null||access.ActorId==Guid.Empty||options==null
                 ||access.Authority.HasValue&&access.Authority.Value!=NativeProviderType.MongoDBOASIS)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="Bind one native MongoDB actor and transaction bounds."};
+            var isolation=CosmicNativeTransactionIsolationAdmission.Admit(options,NativeIsolationLevel);
+            if(isolation.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=isolation.ErrorCode,Message=isolation.Message};
             if(!IsProviderActivated||_holonRepository is not HolonRepository repository)
                 return new(){IsError=true,ErrorCount=1,ErrorCode="CQL_PROVIDER_NOT_READY",Message="Activate MongoDB before opening a held transaction."};
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);deadline.CancelAfter(options.Duration);
@@ -32,7 +36,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -42,6 +46,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
         internal IClientSessionHandle Session {get;}
         public CosmicQueryReadAccess Access {get;}
         public NativeProviderType Authority=>NativeProviderType.MongoDBOASIS;
+        public CosmicNativeTransactionIsolationLevel IsolationLevel=>provider.NativeIsolationLevel;
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;
@@ -259,6 +264,26 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionStorageProvider
             using var cancellation=Bounded(cancellationToken);
             return await provider.ExecuteCqlEntityCountAsync(plan,cancellation.Token,this).ConfigureAwait(false);
         }
+        public CosmicPessimisticWriteLockScope WriteLockScope=>CosmicPessimisticWriteLockScope.Record;
+        public async Task<OASISResult<IHolon>> AcquireWriteLockAsync(Guid id,Guid expectedRevision,CancellationToken token)
+        {
+            using var cancellation=Bounded(token);
+            if(id==Guid.Empty||expectedRevision==Guid.Empty||!provider.IsProviderActivated
+                ||!ReferenceEquals(provider._holonRepository,Repository))
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The native MongoDB lock changed its identity, revision or captured source."};
+            try
+            {
+                var acquired=await Repository.AcquireHeldWriteLockAsync(id,expectedRevision,Access.ActorId,
+                    Session,Remaining,cancellation.Token).ConfigureAwait(false);
+                if(!acquired)return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_WRITE_LOCK_CONFLICT",
+                    Message="The record no longer matches the authorized creator/revision or its reserved lock slot is occupied."};
+                return await ReadAuthorityRecordAsync(id,cancellation.Token).ConfigureAwait(false);
+            }
+            catch(Exception cause)
+            {return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_WRITE_LOCK_FAILED",
+                Message="MongoDB could not acquire and clean its native write lock; rollback is required.",Exception=cause};}
+        }
+
         public async Task<OASISResult<IHolon>> ReadAuthorityRecordAsync(Guid id,CancellationToken token)
         {
             using var cancellation=Bounded(token);

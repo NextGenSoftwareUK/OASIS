@@ -1,0 +1,246 @@
+{
+  "run": 46213597373,
+  "artifact": 15290763287,
+  "sha256": "012aca3defd00fdd363fefe342c7932346edf921ef83890356a6b2b5da66cbf6",
+  "bytes": 21553,
+  "reports": [
+    {
+      "provider": "MongoDBOASIS",
+      "checks": 8,
+      "ownedCleanupIds": 0,
+      "successfulHolonWrites": 0,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 32,
+        "dbfirst-generate": 10,
+        "dbfirst-compile": 4422,
+        "dbfirst-native-read": 29,
+        "dbfirst-materialize": 3,
+        "dbfirst-model-build": 61,
+        "dbfirst-model-use": 96,
+        "dbfirst-source-preserved": 0
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true
+      },
+      "exactCleanupVerified": true
+    },
+    {
+      "provider": "MongoDBOASIS",
+      "checks": 12,
+      "ownedCleanupIds": 2,
+      "successfulHolonWrites": 2,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 27,
+        "dbfirst-generate": 11,
+        "dbfirst-compile": 1121,
+        "dbfirst-native-read": 33,
+        "dbfirst-materialize": 3,
+        "dbfirst-model-build": 70,
+        "dbfirst-model-use": 142,
+        "dbfirst-typed-import": 482,
+        "dbfirst-typed-query": 150,
+        "dbfirst-typed-reimport": 23,
+        "dbfirst-typed-requery": 12,
+        "dbfirst-typed-identities": 10,
+        "dbfirst-typed-foreign": 5,
+        "dbfirst-source-preserved": 2
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true,
+        "typedContractBeforeAuthorizedImport": true,
+        "generatedPopulatedNativeQuery": true,
+        "stableReimportAndStoredContractDecode": true,
+        "typedCallerVisibilityPreserved": true
+      },
+      "exactCleanupVerified": true
+    },
+    {
+      "provider": "Neo4jOASIS",
+      "checks": 8,
+      "ownedCleanupIds": 0,
+      "successfulHolonWrites": 0,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 215,
+        "dbfirst-generate": 0,
+        "dbfirst-compile": 1064,
+        "dbfirst-native-read": 69,
+        "dbfirst-materialize": 1,
+        "dbfirst-model-build": 1,
+        "dbfirst-model-use": 470,
+        "dbfirst-source-preserved": 3
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true
+      },
+      "exactCleanupVerified": true
+    },
+    {
+      "provider": "Neo4jOASIS",
+      "checks": 12,
+      "ownedCleanupIds": 2,
+      "successfulHolonWrites": 2,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 77,
+        "dbfirst-generate": 0,
+        "dbfirst-compile": 1049,
+        "dbfirst-native-read": 53,
+        "dbfirst-materialize": 1,
+        "dbfirst-model-build": 1,
+        "dbfirst-model-use": 40,
+        "dbfirst-typed-import": 608,
+        "dbfirst-typed-query": 968,
+        "dbfirst-typed-reimport": 38,
+        "dbfirst-typed-requery": 49,
+        "dbfirst-typed-identities": 872,
+        "dbfirst-typed-foreign": 16,
+        "dbfirst-source-preserved": 4
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true,
+        "typedContractBeforeAuthorizedImport": true,
+        "generatedPopulatedNativeQuery": true,
+        "stableReimportAndStoredContractDecode": true,
+        "typedCallerVisibilityPreserved": true
+      },
+      "exactCleanupVerified": true
+    },
+    {
+      "provider": "SQLLiteDBOASIS",
+      "checks": 8,
+      "ownedCleanupIds": 0,
+      "successfulHolonWrites": 0,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 19,
+        "dbfirst-generate": 0,
+        "dbfirst-compile": 1069,
+        "dbfirst-native-read": 14,
+        "dbfirst-materialize": 1,
+        "dbfirst-model-build": 1,
+        "dbfirst-model-use": 151,
+        "dbfirst-source-preserved": 0
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true
+      },
+      "exactCleanupVerified": true
+    },
+    {
+      "provider": "SQLLiteDBOASIS",
+      "checks": 12,
+      "ownedCleanupIds": 2,
+      "successfulHolonWrites": 2,
+      "queryElapsedMilliseconds": {
+        "dbfirst-discover": 19,
+        "dbfirst-generate": 0,
+        "dbfirst-compile": 1081,
+        "dbfirst-native-read": 13,
+        "dbfirst-materialize": 1,
+        "dbfirst-model-build": 2,
+        "dbfirst-model-use": 152,
+        "dbfirst-typed-import": 467,
+        "dbfirst-typed-query": 38,
+        "dbfirst-typed-reimport": 6,
+        "dbfirst-typed-requery": 8,
+        "dbfirst-typed-identities": 12,
+        "dbfirst-typed-foreign": 2,
+        "dbfirst-source-preserved": 0
+      },
+      "nativeProviderVerified": true,
+      "evidence": {
+        "realNativeSchemaEvidence": true,
+        "deterministicSafeSourceGeneration": true,
+        "generatedCSharpCompiled": true,
+        "readonlyNativeRecordMaterialization": true,
+        "opaqueNativeIdentityPreserved": true,
+        "generatedOrdinaryModelBuildAndUse": true,
+        "directSourceBindingExplicitlyUnclaimed": true,
+        "nativeSourcePreservedAndCleaned": true,
+        "typedContractBeforeAuthorizedImport": true,
+        "generatedPopulatedNativeQuery": true,
+        "stableReimportAndStoredContractDecode": true,
+        "typedCallerVisibilityPreserved": true
+      },
+      "exactCleanupVerified": true
+    }
+  ],
+  "controls": [
+    {
+      "file": "dbfirst-scaffold-managed.trx",
+      "passed": 3
+    },
+    {
+      "file": "dbfirst-scaffold-native.trx",
+      "passed": 3
+    },
+    {
+      "file": "dbfirst-typed-import-native.trx",
+      "passed": 3
+    }
+  ],
+  "source": {
+    "source": "2161ff40a7b084ed262fc15b06f196585158d424",
+    "core": "d6766da3e36ba2012a8a63e8419c972dad28b2c9",
+    "managedControlsPassed": 3,
+    "nativeProvidersPassed": 3,
+    "nativeCasesPassed": 6,
+    "generatedSourcesCompiled": 6,
+    "readonlyNativeMaterializationVerified": true,
+    "sourcePreservationVerified": true,
+    "sourceFixtureRowsPerProvider": 2,
+    "holonWrites": 6,
+    "dataImports": 6,
+    "typedImportProvidersPassed": 3,
+    "typedReimportPreservesIdentity": true,
+    "directNativeQueryBinding": false,
+    "fullM28Complete": false,
+    "actualWeb4Compiled": true,
+    "ownedFixturesAbsent": true,
+    "sharedDatabaseCalls": 0,
+    "deployed": false
+  },
+  "entries": 34,
+  "namedM28ScalarDatabaseFirstBreadthVerified": true,
+  "fullArbitrarySchemaRelationshipAndDirectSourceLinqSupport": false,
+  "mainDone": 153,
+  "mainTotal": 168
+}

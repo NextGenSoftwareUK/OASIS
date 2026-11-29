@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
+namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
+public sealed partial class CqlV1Web4NativeTests
+{
+    private sealed class IndexModelHolon:Holon
+    {public IndexModelHolon(){} public string CustomScalar {get;set;}="";}
+    private sealed class IndexHostAdmission:ICosmicNativeIndexOperatorAdmission
+    {
+        private readonly bool allowed;
+        public int Calls;
+        public IndexHostAdmission(bool allowed){this.allowed=allowed;}
+        public Task<OASISResult<bool>> AuthorizeSchemaAsync(ProviderType provider,CosmicNativeIndexOperation operation,CancellationToken cancellationToken)
+        {Calls++;return Task.FromResult(new OASISResult<bool>(allowed));}
+    }
+    private sealed class IndexAdmissionProbe:ICosmicNativeIndexSchemaProvider
+    {
+        public int Calls;
+        public ProviderType NativeIndexProviderType=>ProviderType.SQLLiteDBOASIS;
+        public Task<OASISResult<CosmicNativeIndexReceipt>> ExecuteNativeModelIndexAsync(CosmicNativeIndexSpecification specification,CosmicNativeIndexOperation operation,CancellationToken cancellationToken=default)
+        {Calls++;throw new InvalidOperationException("Denied admission must never reach the native provider.");}
+    }
+    [TestMethod]
+    public void ModelIndexesFreezeCanonicalNonuniqueCollectionWideDeclarations()
+    {
+        var builder=new CosmicModelBuilder();builder.Entity<IndexModelHolon>().HasIndex("by_name_version",row=>row.Name,row=>row.Version);
+        var first=builder.Build();Assert.IsFalse(first.IsError,first.Message+first.Exception);
+        builder.Entity<IndexModelHolon>().HasIndex("by_name_version",row=>row.Description);
+        var second=builder.Build();Assert.IsFalse(second.IsError,second.Message+second.Exception);
+        CollectionAssert.AreEqual(new[]{"Name","Version"},first.Result.Indexes.Single().Fields.ToArray());
+        CollectionAssert.AreEqual(new[]{"Description"},second.Result.Indexes.Single().Fields.ToArray());
+        Assert.AreEqual("CollectionWide",first.Result.Indexes.Single().Scope);Assert.IsFalse(first.Result.Indexes.Single().IsUnique);
+        CollectionAssert.AreEqual(new[]{"Name","Version"},first.Result.WithoutQueryFilters().Indexes.Single().Fields.ToArray());
+        Assert.ThrowsException<ArgumentException>(()=>builder.Entity<IndexModelHolon>().HasIndex("metadata",row=>row.CustomScalar));
+        Assert.ThrowsException<ArgumentException>(()=>builder.Entity<IndexModelHolon>().HasIndex("expression",row=>row.Name.ToUpperInvariant()));
+        Assert.ThrowsException<ArgumentException>(()=>builder.Entity<IndexModelHolon>().HasIndex("duplicate",row=>row.Name,row=>row.Name));
+    }
+    [TestMethod]
+    public async Task ModelIndexOperatorDenialAndUndefinedOperationsNeverDispatch()
+    {
+        var builder=new CosmicModelBuilder();builder.Entity<Holon>().HasIndex("by_name",row=>row.Name);
+        var model=builder.Build().Result;var probe=new IndexAdmissionProbe();var authority=new IndexHostAdmission(false);
+        var schema=new CosmicNativeIndexOperator(model,probe,authority);
+        var denied=await schema.ExecuteAsync(model.Indexes.Single(),CosmicNativeIndexOperation.Create);
+        Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MODEL_INDEX_OPERATOR_REQUIRED",denied.ErrorCode);
+        Assert.AreEqual(0,probe.Calls);Assert.AreEqual(1,authority.Calls);
+        Assert.IsTrue((await schema.ExecuteAsync(model.Indexes.Single(),(CosmicNativeIndexOperation)99)).IsError);
+        var other=new CosmicModelBuilder();other.Entity<Holon>().HasIndex("by_name",row=>row.Name);
+        Assert.IsTrue((await schema.ExecuteAsync(other.Build().Result.Indexes.Single(),CosmicNativeIndexOperation.Drop)).IsError);
+        Assert.AreEqual(0,probe.Calls);Assert.AreEqual(1,authority.Calls);
+    }
+    [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
+    public Task NativeModelIndexesCreateInspectDropWithoutChangingDataOrActorVisibility(string providerName)
+        =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyModelIndexes,
+            nativeJourneySuffix:"-model-index-native.json");
+
+    private static async Task<NativeFixtureJourneyProof> VerifyModelIndexes(IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
+    {
+        var adapter=(ICosmicQueryStorageProvider)provider;var authority=adapter.QueryProviderType;
+        var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
+            StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
+        var registry=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoReplicationEnabled=false,IsAutoLoadBalanceEnabled=false};
+        var manager=new HolonManager(provider,dna,registry);var actor=Guid.NewGuid();
+        var access=CosmicQueryReadAccess.OwnerOrPublic(actor).Result;var scope=CosmicQueryScope.Named(authority).Result;
+        async Task<T> Timed<T>(string name,Func<Task<T>> action)
+        {var clock=Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,clock.ElapsedMilliseconds);}}
+        var row=new Holon{Id=Guid.NewGuid(),Name="model_index_"+Guid.NewGuid().ToString("N"),Description="unchanged",
+            CreatedByAvatarId=actor,CreatedDate=DateTime.UtcNow,IsActive=true,IsPublic=false,IsNewHolon=true,Version=1,VersionId=Guid.NewGuid()};
+        owned.Add(row.Id);
+        // Use the shipping authorized owned save path: in particular Neo4j must create the real CQL projection relationship.
+        var request=new ConditionalHolonUnitOfWorkRequest(new ConditionalHolonWrite(Guid.NewGuid(),actor,authority,
+            new[]{new HolonWriteCondition(row.Id,null)}),new[]{new ConditionalHolonUnitOfWorkEntry(row,ConditionalHolonOperation.Save)});
+        var opened=await CosmicNativeTransaction.BeginAsync(manager,adapter,access);Assert.IsFalse(opened.IsError,opened.Message+opened.Exception);
+        await using(var transaction=opened.Result)
+        {
+            var staged=await Timed("index-row-stage",()=>transaction.StageAsync(request));Assert.IsFalse(staged.IsError,staged.Message+staged.Exception);
+            var saved=await Timed("index-row-commit",()=>transaction.CommitAsync());Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
+        }
+        async Task<IReadOnlyList<Holon>> Read(CosmicQueryReadAccess policy)
+        {
+            var query=CosmicQuery<Holon>.Create(scope).WithReadAccess(policy).Result.Where(entity=>entity.Id==row.Id).Result.Take(2).Result;
+            var source=CosmicLinq.Create(manager,adapter,query,maximumResults:4);Assert.IsFalse(source.IsError,source.Message);
+            var result=await source.Result.ToCosmicListAsync();Assert.IsFalse(result.IsError,result.Message+result.Exception);return result.Result;
+        }
+        var foreign=CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
+        var before=(await Timed("index-owner-before",()=>Read(access))).Single();
+        Assert.AreEqual(0,(await Timed("index-foreign-before",()=>Read(foreign))).Count);
+        var revision=CosmicConcurrency.GetProviderRevisionId(before,authority);Assert.IsTrue(revision.HasValue);
+        var builder=new CosmicModelBuilder();builder.Entity<Holon>().HasIndex("native_fixture",entity=>entity.Name,entity=>entity.Version,entity=>entity.IsPublic);
+        var model=builder.Build();Assert.IsFalse(model.IsError,model.Message+model.Exception);
+        var schema=new CosmicNativeIndexOperator(model.Result,(ICosmicNativeIndexSchemaProvider)provider,new IndexHostAdmission(true));
+        var declaration=model.Result.Indexes.Single();
+        try
+        {
+            var absent=await Timed("index-catalog-before",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(absent.IsError,absent.Message+absent.Exception);Assert.IsFalse(absent.Result.Exists);
+            var deniedSchema=new CosmicNativeIndexOperator(model.Result,(ICosmicNativeIndexSchemaProvider)provider,new IndexHostAdmission(false));
+            var denied=await Timed("index-operator-denied",()=>deniedSchema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Create));
+            Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MODEL_INDEX_OPERATOR_REQUIRED",denied.ErrorCode);
+            var create=await Timed("index-create",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Create));
+            Assert.IsFalse(create.IsError,create.Message+create.Exception);
+            Assert.IsTrue(create.Result.Exists);Assert.IsTrue(create.Result.SchemaChanged);Assert.IsFalse(create.IsSaved);
+            Assert.AreEqual("CollectionWide",create.Result.Specification.Scope);Assert.IsFalse(create.Result.Specification.OptimizerUsageProven);
+            Assert.IsFalse(create.Result.Specification.IsUnique);
+            var present=await Timed("index-catalog-created",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(present.IsError,present.Message+present.Exception);Assert.IsTrue(present.Result.Exists);Assert.IsFalse(present.Result.SchemaChanged);
+            Assert.AreEqual(create.Result.Specification.NativeName,present.Result.Specification.NativeName);
+            var after=(await Timed("index-owner-after",()=>Read(access))).Single();
+            Assert.AreEqual(before.Name,after.Name);Assert.AreEqual(before.Description,after.Description);Assert.AreEqual(before.Version,after.Version);
+            Assert.AreEqual(before.VersionId,after.VersionId);Assert.AreEqual(before.CreatedByAvatarId,after.CreatedByAvatarId);
+            Assert.AreEqual(revision,CosmicConcurrency.GetProviderRevisionId(after,authority));
+            Assert.AreEqual(0,(await Timed("index-foreign-after",()=>Read(foreign))).Count);
+            var drop=await Timed("index-drop",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Drop));
+            Assert.IsFalse(drop.IsError,drop.Message+drop.Exception);Assert.IsFalse(drop.Result.Exists);Assert.IsTrue(drop.Result.SchemaChanged);
+            var removed=await Timed("index-catalog-removed",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(removed.IsError,removed.Message+removed.Exception);Assert.IsFalse(removed.Result.Exists);
+        }
+        finally
+        {
+            // Inspect the exact full specification after any ambiguous server acknowledgement; never remove by prefix.
+            var current=await schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect);
+            Assert.IsFalse(current.IsError,current.Message+current.Exception);
+            if(current.Result.Exists)
+            {
+                var cleanup=await schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Drop);
+                Assert.IsFalse(cleanup.IsError,cleanup.Message+cleanup.Exception);Assert.IsFalse(cleanup.Result.Exists);
+            }
+        }
+        return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{
+            ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
+            ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true});
+    }
+}

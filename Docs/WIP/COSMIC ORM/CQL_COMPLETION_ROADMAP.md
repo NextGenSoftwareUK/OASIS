@@ -1,6 +1,14 @@
 ## Next phases (set by David, 2026-11-26)
 
-Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **151/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **153/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+
+### Latest native acceptance — M28, 29 November 2026
+
+Named scalar database-first breadth is accepted **3/3** on MongoDB, SQLite and Neo4j in [46213597373](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46213597373), source2161ff40/Cored6766da3. Three managed controls, three read-only native journeys and three typed import/query/reimport journeys passed; six generated models compiled, six actual acknowledged Holon saves, original source fingerprints and private cleanup verified. Actual WEB4 compiled; shared database calls0. Artifact15290763287 has34 inspected entries (21,553bytes, SHA256012aca3defd00fdd363fefe342c7932346edf921ef83890356a6b2b5da66cbf6).
+
+This closes the named scalar M28 checklist breadth, not universal database-first reconstruction. Discovery remains bounded sampled evidence; unsupported mixed/nested domains and relationships refuse explicitly. Universal schema/catalog/relationship mapping and direct raw-source LINQ remain open. The inspected source flag `fullM28Complete=false` and `DirectNativeQueryBinding=false` are retained. This CI acceptance is not hosted/deployment acceptance.
+
+Compact evidence: `M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json`; full local inspection: `LocalState/COSMIC/GPT_M28_NATIVE_INSPECTED_2026-11-29.json`. Phase 1 retains15 open main rows; later provider/import/virtual/hybrid/hosting phases remain unchanged.
 
 ### Phase 2a: SQL-like and free-text queries as API endpoints — DONE
 
@@ -21,7 +29,7 @@ Both text endpoints accept `execute:false` for review without provider execution
 - Goal: every checklist feature works on all OASIS providers (238 tracked provider projects, including legacy variants), not just the three.
 - Native translation where the provider can express it; otherwise a clearly flagged fallback (OASIS reads the records through the provider and evaluates the query in memory). No silent emulation.
 - Providers that cannot store data (read-only chain adapters, "no record store" service providers) support the read-only query kinds only.
-- Tracked as a provider x feature matrix in done/total form. Priority providers first, breadth first. Depends on HyperDrive native storage (128/163 storage-role matrix rows have recorded native core-storage baselines;238tracked projects in total, not238eligible stores or hosted certifications).
+- Tracked as a provider x feature matrix in done/total form. Priority providers first, breadth first. Depends on HyperDrive native storage (129/163 storage-role matrix rows have recorded native core-storage baselines;238tracked projects in total, not238eligible stores or hosted certifications).
 
 ### Phase 2c: native data import and virtual holon mappings on every provider
 
@@ -366,3 +374,15 @@ queue. Keep David's Oracle and PostgreSQL placement deferrals in force and
 skip accepted MongoDB scopes. Managed endpoints and local compatibility
 runtimes require separate evidence. The ranking measures database popularity
 and does not rank chains, cloud account services or OASIS adapter readiness.
+
+## Qualified model breadth checkpoint - 29 November 2026 UTC
+
+Native model batch [46228213165](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46228213165) passed17cases (5managed/12native) on Root159ad90a/Core6151355f: M04 fixed typed references4, M26 logical migrations4, canonical indexes5 and mapped scalar indexes4. All21artifact entries, four separate source receipts/TRX families, actual WEB4 compilation and exact owned cleanup were inspected in memory; ZIP not retained.
+
+Corrected M26 precision/changed-added-value guard [46230009891](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230009891) passed4cases (1managed/3native) on frozen Root282d21be/Coref282f4fc. Each provider12groups/13timings/2owned IDs; successfulHolonWrites=6 counts acknowledged batches, not rows. Exact Decimal defaults/retired restoration and a one-unit-at-eight-decimal-places business edit are checked without extra cases, IDs or write batches.
+
+Exact282d [portable46230013418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230013418) compiled Core net10.0, Core netstandard2.1 and HoloOASIS.Unity netstandard2.1; three hashed outputs, no backend calls/native tests/conductor, owned ignored outputs/caches absent. This is compiler evidence, not native Unity/runtime acceptance.
+
+Read-only159ad90a→282d Git-object comparison found only M26 plan/fixture, its ledger, Core pin/gitlink changed. M04 and canonical/mapped-index shipping files are byte-identical, so their accepted native proofs are retained without replay. Image282d run46230417580 is still building at this receipt; package and hosted/deployment acceptance remain pending. Full M04/M25/M26 remain OPEN; main153/168 and extensions4/13 unchanged. No optimizer-use, native FK/target-existence, physical DDL/full-store migration, universal uniqueness or full parity credit.
+
+Next claimed source families are inverse typed collections, explicitly opted-in native stored-domain uniqueness, and M27 deterministic migration bundles/private history with actual generated C# compile+apply fixtures. These remain nonshipping/pending; full logical uniqueness and universal migrations remain part of the ultimate parity goal. Prior owner placement decisions, retained delivery obligations and accepted provider cohorts remain unchanged; no unrelated matrix replay. Compact proofs: [17-case native](GPT_MODEL_BATCH_159ad90a_NATIVE_ACCEPTANCE_2026-11-29.json), [corrected precision native](GPT_M26_282d21be_NATIVE_ACCEPTANCE_2026-11-29.json), [portable outputs](GPT_MODEL_BATCH_282d21be_PORTABLE_ACCEPTANCE_2026-11-29.json), [unchanged-scope identity](GPT_MODEL_BATCH_282d21be_UNCHANGED_SCOPE_2026-11-29.json).

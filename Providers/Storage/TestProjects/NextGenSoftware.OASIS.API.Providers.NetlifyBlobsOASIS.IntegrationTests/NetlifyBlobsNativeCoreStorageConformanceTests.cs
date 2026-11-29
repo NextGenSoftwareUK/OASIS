@@ -19,7 +19,7 @@ public sealed class NetlifyBlobsNativeCoreStorageConformanceTests
         var endpoint=new Uri(Environment.GetEnvironmentVariable("OASIS_NETLIFY_NATIVE_ENDPOINT")??throw new InvalidOperationException("Owned endpoint required."));
         Assert.IsTrue(endpoint.IsLoopback&&endpoint.Scheme=="http");
         var token=Environment.GetEnvironmentVariable("OASIS_NETLIFY_NATIVE_TOKEN");Assert.IsFalse(string.IsNullOrWhiteSpace(token));
-        var provider=new Provider("oasis-ci",token!,"oasis",endpoint.AbsoluteUri);
+        using var provider=Provider.FromRuntime("oasis-ci",token!,endpoint,"oasis");
         Assert.AreEqual(ProviderType.NetlifyBlobsOASIS,provider.ProviderType.Value);
         var mode=synchronous?"sync":"async";var path=Path.Combine(fixture,mode+".json");
         Assert.IsFalse(File.Exists(path)||File.Exists(path+".next"));
@@ -38,6 +38,6 @@ public sealed class NetlifyBlobsNativeCoreStorageConformanceTests
         Console.WriteLine("NETLIFY_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
-        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="NetlifyBlobsOASIS",providerKeyRoundTrip=identityVerified}));
+        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="NetlifyBlobsOASIS",providerKeyRoundTrip=identityVerified,transport="official-uncached-runtime",apiTransportAccepted=false}));
     }
 }

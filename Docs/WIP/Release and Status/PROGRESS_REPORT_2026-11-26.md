@@ -1,8 +1,15 @@
 # OASIS progress report: 26 November 2026
 
+## Current provider and OPORTAL checkpoint — 29 November 2026
+
+Native storage baseline is **131/163** storage/specialized project rows; **238** tracked projects include **75** non-storage rows. Registry **131/131** binds the accepted native evidence. LanceDB adds26sync+26async checks and two persisted-key modes from real SDK CI46230679032; its obsolete cloud examples made the enclosing run red and were removed. Focused green CI46231538878 adds a real derived-record/exact-decimal/fresh-instance check and14ownership controls without replaying the accepted52baseline checks. Nile joins from real official-engine CI46234560520/sourceb16869c2:52/52plus2Nile-key modes, independently empty tables/all cleanup, ordinary1218ms sync/2214ms async. Implementation/evidence source is qualified; managed cloud/legacy migration/current merged graph/global HyperDrive gates remain separate. **32** storage/specialized rows still lack native baseline.
+
+OPORTAL remains **23/23 selected representative journeys**, **45/45 inventoried source surfaces**, not whole-site100%acceptance. Paid/hosted/device/AI and public place-catalogue gates remain open. Five reviewed inactive worktrees were integrated/reconciled and removed; the latest disk check is **34.87GiB free**, with only the active COSMIC and designated HyperDrive worktrees registered. No local SDK/runtime/build/environment/test results were created during the CI continuation. Shared Atlas and protected535/543remain untouched; no new David action. Older checkpoints below retain their original dates and evidence. See [current status](../HyperDrive-Providers/CURRENT_STATUS.md), [provider matrix](../HyperDrive-Providers/PROVIDER_MATRIX.md) and [release gates](../HyperDrive-Providers/HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md).
+
+
 Progress is written as done/total. Sources: the status docs and checklists on Development (`CQL_PARITY_CHECKLIST.md`, `HyperDrive-Providers/CURRENT_STATUS.md`, `PROVIDER_MATRIX.md`, `NATIVE_DATA_IMPORT.md`) and the sessions' reports.
 
-## Provider and OPORTAL checkpoint — 28 November
+## Historical provider and OPORTAL checkpoint — 28 November
 
 Native storage127/163within238tracked projects(75non-storage); Fauna46195023225 and FlyIO46196363775 pass52/52 each on real official local backends with independent empty stores and owned cleanup. Registry95/127hash-bound native reports; retained reconciliation38/70,32missing, no accepted-suite replay. OPORTAL selected new representative journeys23/23; whole portal, paid/hosted/device/AI and global HyperDrive gates remain open. Qualified provider source is in Development6dfface2; docs-master3d502482. These figures supersede only the historical HyperDrive/OPORTAL snapshot below, not COSMIC or other owners’ figures.
 

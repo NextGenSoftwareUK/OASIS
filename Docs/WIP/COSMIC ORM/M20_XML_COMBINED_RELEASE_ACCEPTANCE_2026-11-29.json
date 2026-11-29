@@ -2051,5 +2051,8 @@
     "O02Source": "93009cd24095558175369daa5f81e224a3aa3ed9",
     "O02Core": "26dc1aeea1dad67d15bd89ddcf5bf3d1c98e0b3a",
     "M28": "source-only schema/scaffolding work"
-  }
+  },
+  "publishedDevelopment": "af8a6392708354a29aad638ebe52ba5a178e05d8",
+  "publishedAt": "2026-11-29T01:00:16.392Z",
+  "deploymentStatus": "pending exactrevision"
 }

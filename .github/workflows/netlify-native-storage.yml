@@ -61,8 +61,12 @@ jobs:
       - name: Clean exact owned native runtime and build outputs
         if: always()
         working-directory: OASIS
-        shell: bash
-        run: python3 -B Scripts/TestHosts/run_netlify_native.py --cleanup
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner netlify-native-cleanup-ci -Operation {
+            python3 -B Scripts/TestHosts/run_netlify_native.py --cleanup
+            if ($LASTEXITCODE) { throw 'Owned Netlify native cleanup failed.' }
+          }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

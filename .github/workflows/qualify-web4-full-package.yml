@@ -10,11 +10,12 @@ on:
       - Scripts/TestHosts/owned_docker_resources.py
   workflow_dispatch:
     inputs:
-      netlify_native:
-        description: Verify shipping Netlify Blobs on the official isolated filesystem server
+      lancedb_mode:
+        description: LanceDB real SDK acceptance or changed controlled protocol checks
         required: false
-        type: boolean
-        default: false
+        type: choice
+        options: [none, native, protocol, derived]
+        default: none
       subscription_tariff_contract:
         description: Verify only the three failed ordinary storage tariff matrix cases
         required: false
@@ -159,7 +160,7 @@ jobs:
       - name: Verify startup probe error contract without native images
         run: python3 -B Scripts/TestHosts/test_web4_combined_startup.py
   package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.netlify_native && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.lancedb_mode == '' || inputs.lancedb_mode == 'none') && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && inputs.startup_popup_group != 'web5-celestial' && inputs.startup_popup_group != 'web5-competition' && inputs.startup_popup_group != 'web5-records' && inputs.startup_popup_group != 'map-geo' && inputs.startup_popup_group != 'web5-depth' && inputs.startup_popup_group != 'web5-errors' && inputs.startup_popup_group != 'web5-diff'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -380,7 +381,7 @@ jobs:
           retention-days: 30
 
   web5-depth:
-    if: github.event_name == 'workflow_dispatch' && !inputs.netlify_native && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
+    if: github.event_name == 'workflow_dispatch' && !inputs.subscription_tariff_contract && !inputs.clan_actor_compile && !inputs.wallet_key_contract && !inputs.star_api_compile && (inputs.lancedb_mode == '' || inputs.lancedb_mode == 'none') && !inputs.fauna_native && !inputs.flyio_native && !inputs.deno_native && !inputs.aura_native && !inputs.zilliz_native && !inputs.holo_unity_native && !inputs.holo_unity_compile && (inputs.startup_popup_group == 'web5-celestial' || inputs.startup_popup_group == 'web5-competition' || inputs.startup_popup_group == 'web5-records' || inputs.startup_popup_group == 'map-geo' || inputs.startup_popup_group == 'web5-depth' || inputs.startup_popup_group == 'web5-errors' || inputs.startup_popup_group == 'web5-diff')
     uses: ./.github/workflows/oportal-web5-startup-qualification.yml
     with:
       portal: ${{ inputs.startup_portal }}
@@ -435,7 +436,7 @@ jobs:
           test "$(realpath -m "$owned")" = "$owned"
           printf '%s\n' "DOTNET_CLI_HOME=$owned/dotnet-home" "NUGET_PACKAGES=$owned/nuget" "NUGET_HTTP_CACHE_PATH=$owned/nuget-http" "DOTNET_CLI_TELEMETRY_OPTOUT=1" "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1" "DOTNET_GENERATE_ASPNET_CERTIFICATE=false" >> "$GITHUB_ENV"
       - name: Compile actual shipping MCP tools against paired Core
-        if: ${{ !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.netlify_native && !inputs.subscription_tariff_contract }}
+        if: ${{ !inputs.wallet_key_contract && !inputs.star_api_compile && !inputs.subscription_tariff_contract }}
         id: compile
         working-directory: OASIS
         shell: pwsh
@@ -569,9 +570,11 @@ jobs:
       source: ${{ inputs.source }}
     secrets: inherit
 
-  netlify-native:
-    if: github.event_name == 'workflow_dispatch' && inputs.netlify_native
-    uses: ./.github/workflows/netlify-native-storage.yml
+  lancedb-native:
+    if: github.event_name == 'workflow_dispatch' && (inputs.lancedb_mode == 'native' || inputs.lancedb_mode == 'protocol' || inputs.lancedb_mode == 'derived')
+    uses: ./.github/workflows/lancedb-native-storage.yml
     with:
       source: ${{ inputs.source }}
+      protocol_only: ${{ inputs.lancedb_mode == 'protocol' }}
+      derived_only: ${{ inputs.lancedb_mode == 'derived' }}
     secrets: inherit

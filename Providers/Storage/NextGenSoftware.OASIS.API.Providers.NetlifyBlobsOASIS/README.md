@@ -1,21 +1,19 @@
 # NetlifyBlobsOASIS
 
-Netlify Blobs - globally distributed key-value blob store.
+Stores avatars, avatar details and holons through Netlify Blobs using the shared encrypted OASIS record, graph, index and version policy.
 
-Part of the [OASIS HOT-Swappable Provider Architecture](https://oasisomniverse.one).
+## API transport
 
-## Usage
+The public constructor takes siteId, accessToken, optional storeName (oasis) and optional apiUrl (https://api.netlify.com). Use a token from the deployment secret store. Reads/writes obtain signed URLs; API listings and deletes are direct. API credentials are never forwarded to signed URLs. No API failure changes transports.
 
-Register in your `OASIS_DNA.json`:
+## Runtime transport
 
-```json
-{
-  "DefaultProviders": ["NetlifyBlobsOASIS"]
-}
-```
+FromRuntime(siteId, runtimeToken, uncachedEdgeUrl, storeName) selects the official runtime protocol explicitly. Supply the uncached edge origin and runtime token provided by Netlify's runtime environment. The uncached endpoint is required for strong reads; a cached edge origin is not interchangeable. Do not pass an API token or derive an uncached endpoint by rewriting an API hostname. Absolute HTTPS origins are required; HTTP loopback is supported for an isolated first-party development server.
 
-## Links
+The provider sends authenticated runtime requests directly using the same site/store/key layout as the API transport. It does not switch transports on failure, filter an unscoped listing in memory or patch the service. Dispose the provider after use to close its owned HTTP clients. Deactivation marks the provider inactive; final disposal ends the client lifetime.
 
-- [OASIS Website](https://oasisomniverse.one)
-- [GitHub](https://github.com/NextGenSoftwareUK/OASIS)
-- [NuGet](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/)
+## Verification boundaries
+
+The original API-mode native run failed prefix-isolated parent queries in the official development server; the pinned server reconstructs API URLs without incoming query parameters. That is an open API-transport qualification issue. The explicit runtime path is being qualified separately on the unmodified official @netlify/blobs11.1.12 BlobsServer. No native pass or managed global consistency, IAM, durability or deployment acceptance is implied by source presence.
+
+[Official runtime/API request selection](https://github.com/netlify/primitives/blob/9aaef511171ed36ef22e802f51baec04b5f9e143/packages/blobs/src/client.ts). [Scoped qualification status](../../../Docs/WIP/HyperDrive-Providers/NETLIFY_RUNTIME_TRANSPORT_2026-11-29.md).

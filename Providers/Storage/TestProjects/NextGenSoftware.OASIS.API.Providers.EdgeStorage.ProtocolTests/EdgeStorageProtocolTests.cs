@@ -446,7 +446,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
 
                 var blobKey = path[(storePath.Length + 1)..];
                 if (req.Method == HttpMethod.Delete) { _blobs.TryRemove(blobKey, out _); return FakeService.Status(HttpStatusCode.NoContent); }
-                Assert.AreEqual("application/json;type=signed-url", req.Headers.GetValues("Accept").Single());
+                Assert.AreEqual("application/json;type=signed-url", req.Headers.Accept.Single().ToString().Replace(" ", string.Empty));
                 if (req.Method == HttpMethod.Get && !_blobs.ContainsKey(blobKey)) return FakeService.Status(HttpStatusCode.NotFound);
                 return FakeService.Json(new { url = $"https://signed.example/{blobKey}" });
             });

@@ -10,6 +10,12 @@ on:
       - "Scripts/TestHosts/qualify_cosmic_xml_version_native.py"
       - ".github/workflows/qualify-cql-nhibernate-xml-native.yml"
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Focused native XML/model slice
+        type: choice
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch]
+        default: all-xml
 
 permissions:
   contents: read
@@ -79,10 +85,20 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
-      - name: Verify XML versions and custom scalars and build WEB4
+      - name: Verify the selected native model batch and build WEB4
         working-directory: OASIS
         shell: bash
-        run: python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-m04-version -- python3 -B Scripts/TestHosts/qualify_cosmic_xml_version_native.py
+        env:
+          CQL_XML_SUITE: ${{ inputs.suite || 'all-xml' }}
+        run: |
+          if [ "$CQL_XML_SUITE" = "model-batch" ] || [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
+          elif [ "$CQL_XML_SUITE" = "typed-references" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
+          else
+            runner=Scripts/TestHosts/qualify_cosmic_xml_version_native.py
+          fi
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-m04-m26 -- python3 -B "$runner"
       - name: Stop owned Mongo
         if: always()
         run: docker rm -f -v cql-where-mongo
@@ -97,6 +113,17 @@ jobs:
           name: cql-xml-version-native
           path: |
             OASIS/TestResults/Neo4jCurrent/xml-version-native.trx
+            OASIS/TestResults/Neo4jCurrent/xml-fixed-reference-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-xml-fixed-reference-native.json
+            OASIS/TestResults/Neo4jCurrent/logical-migrations-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-logical-migrations-native.json
+            OASIS/TestResults/Neo4jCurrent/source-logical-migrations.json
+            OASIS/TestResults/Neo4jCurrent/source-fixed-references.json
+            OASIS/TestResults/Neo4jCurrent/model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/metadata-model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-model-index-native.json
+            OASIS/TestResults/Neo4jCurrent/source-model-index.json
+            OASIS/TestResults/Neo4jCurrent/source-metadata-model-index.json
             OASIS/TestResults/Neo4jCurrent/*-xml-version-native.json
             OASIS/TestResults/Neo4jCurrent/*-xml-user-type-native.json
             OASIS/TestResults/Neo4jCurrent/*-poco-xml-conversion-native.json
