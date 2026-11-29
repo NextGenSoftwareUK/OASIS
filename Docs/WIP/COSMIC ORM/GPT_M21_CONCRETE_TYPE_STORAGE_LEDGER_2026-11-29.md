@@ -35,3 +35,6 @@ Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38
 
 ### 2026-11-29 — Neo4j compile corrections
 Run 46256310069 found an ambiguous graph driver node type and a colliding cursor local. The corrected source names the native driver type and its schema cursor explicitly. The catalogue absence check also rejects any protected locator property. Native qualification remains 1/3 with Neo4j enrollment off.
+
+### 2026-11-29 — MongoDB historical receipt owner
+The existing read-only snapshot now captures the actual target catalogue for concrete receipt verification. It verifies the original acknowledgement without reading current business records, and ordinary requests still validate their intent before opening a session. MongoDB enrollment and native qualification remain pending.
