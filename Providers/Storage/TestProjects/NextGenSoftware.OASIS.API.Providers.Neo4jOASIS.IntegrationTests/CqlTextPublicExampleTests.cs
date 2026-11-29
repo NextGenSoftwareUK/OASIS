@@ -1,9 +1,12 @@
+extern alias ShippingWeb4;
+
 using System.Text.Json;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using CqlTextCompiler = ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlTextCompiler;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 
+[TestClass]
 public sealed class CqlTextPublicExampleTests
 {
     private const string Provider = "TRONOASIS";
@@ -11,13 +14,13 @@ public sealed class CqlTextPublicExampleTests
     private const string Reviewed = Prefix + "IN ('1', '2') LIMIT 3 TIMEOUT 200";
     private readonly CqlTextCompiler compiler = new();
 
-    [Theory]
-    [InlineData(Prefix + "IN ('2', '1') LIMIT 2 TIMEOUT 200", true)]
-    [InlineData(Prefix + "IN ('1', '3') LIMIT 2 TIMEOUT 200", false)]
-    [InlineData(Prefix + "IN ('1', '2') LIMIT 1 TIMEOUT 200", false)]
-    [InlineData(Prefix + "IN ('1', '2') LIMIT 3 TIMEOUT 201", false)]
-    [InlineData(Prefix + "IN ('1', '2') LIMIT 2 OFFSET 1 TIMEOUT 200", false)]
-    [InlineData("SELECT * FROM MongoDBOASIS LIMIT 2", false)]
+    [DataTestMethod]
+    [DataRow(Prefix + "IN ('2', '1') LIMIT 2 TIMEOUT 200", true)]
+    [DataRow(Prefix + "IN ('1', '3') LIMIT 2 TIMEOUT 200", false)]
+    [DataRow(Prefix + "IN ('1', '2') LIMIT 1 TIMEOUT 200", false)]
+    [DataRow(Prefix + "IN ('1', '2') LIMIT 3 TIMEOUT 201", false)]
+    [DataRow(Prefix + "IN ('1', '2') LIMIT 2 OFFSET 1 TIMEOUT 200", false)]
+    [DataRow("SELECT * FROM MongoDBOASIS LIMIT 2", false)]
     public void PublicExamplePreservesTheReviewedScope(string draft, bool accepted)
     {
         var example = compiler.Compile(Reviewed);
@@ -27,6 +30,6 @@ public sealed class CqlTextPublicExampleTests
             available = true,
             examples = new[] { new { id = "public-records", operation = "Rows", available = true, request = example.Body } }
         } });
-        Assert.Equal(accepted, compiler.MatchesPublicExample(compiler.Compile(draft), catalogue, Provider));
+        Assert.AreEqual(accepted, compiler.MatchesPublicExample(compiler.Compile(draft), catalogue, Provider));
     }
 }
