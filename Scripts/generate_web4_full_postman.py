@@ -146,6 +146,14 @@ EXAMPLE_BODIES = {
 }
 
 
+CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
+CHECKOUT_PROVIDER_ROUTES = {
+    ("GET", "/api/subscription/checkout/session/{sessionid}"),
+    ("POST", "/api/subscription/checkout/operations/{operationid}/reconcile"),
+    ("POST", "/api/subscription/checkout/operations/{operationid}/cancel"),
+}
+
+
 def build():
     folders = []
     total = 0
@@ -165,6 +173,8 @@ def build():
             request = {"method": verb, "header": headers, "url": pm_url(path)}
             if key == ("GET", "/api/subscription/app-owner/{appid}/settings"):
                 request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
+            if key in CHECKOUT_PROVIDER_ROUTES:
+                request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
             if verb in ("POST", "PUT", "PATCH"):
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
