@@ -339,7 +339,7 @@ console.log(JSON.stringify(b));
             parsed_ip = ipaddress.ip_address(private_ip)
             assert parsed_ip.version == 4 and parsed_ip.is_private, 'Owned internal API IPv4 required.'
             bridge=processes.enter_context(OwnedApiBridge(private_ip))
-            browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url)
+            browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
             if popup_group == 'map-search':
