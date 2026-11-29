@@ -1,0 +1,75 @@
+name: VercelKV client ownership checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ownership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired dependencies
+        id: pins
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Check only changed client ownership behavior
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner vercel-kv-ownership-ci -Operation {
+            dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests --filter "FullyQualifiedName~VercelKvOwnershipTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=vercel-kv-ownership.trx" --results-directory "$env:RUNNER_TEMP/vercel-kv-ownership"
+            if ($LASTEXITCODE) { throw 'VercelKV ownership checks failed.' }
+          }
+      - name: Remove owned ignored compiler outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner vercel-kv-ownership-cleanup-ci -Operation {
+            git clean -fdX
+            if ($LASTEXITCODE) { throw 'Owned root cleanup failed.' }
+            git submodule foreach --recursive git clean -fdX
+            if ($LASTEXITCODE) { throw 'Owned submodule cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: vercel-kv-ownership
+          path: ${{ runner.temp }}/vercel-kv-ownership/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded test receipt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/vercel-kv-ownership"
+          test "$(realpath -m "$target")" = "$(realpath "$RUNNER_TEMP")/vercel-kv-ownership"
+          test ! -L "$target"
+          if test -d "$target"; then rm -r -- "$target"; fi
+          test ! -e "$target"

@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+29 November: VercelKV owned HTTP client leak correction is in progress on work/gpt-vercel-kv-lifecycle. Two changed ownership controls pending; no hosted calls/native credit or accepted suite replay. Baseline133/163.
+
 ## 2026-11-29 — D1 soft-delete compatibility verified;133/163 unchanged
 
 Original D1 default soft deletion is restored through the shared lifecycle owner. Native46243576954/sourcefd5103fb passes2sync/async modes: default Guid/key retained tombstones, preserved owner/name, fresh-instance read, deleted child exclusion and explicit permanent purge. SDK native count0/all owned cleanup true. Native baseline133/163 and earlier52source-bound proof are retained without52/legacy-case replay. Hosted/migration/current-runtime/other-interface/global gates remain open; no local output. [Compatibility ledger](D1_SOFT_DELETE_COMPATIBILITY_2026-11-29.md).
