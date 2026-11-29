@@ -74,18 +74,20 @@ public sealed class CqlTextCompiler
         return engine.Evaluate(ExampleTextScript).AsString();
     }));
 
+    /// <summary>Checks a compiled row request against this host's reviewed public examples.</summary>
+    public bool MatchesPublicExample(CqlTextQuery query, string sourcesJson, string provider)
+        => query.Path == "data/query-cql" && Run(engine =>
+        {
+            engine.SetValue("queryBodyJson", query.Body.GetRawText());
+            engine.SetValue("sourcesJson", sourcesJson);
+            engine.SetValue("provider", provider);
+            return engine.Evaluate("CqlText.matchesPublicExample(JSON.parse(queryBodyJson), JSON.parse(sourcesJson), provider)").AsBoolean();
+        });
+
     private const string ExampleTextScript = @"(() => {
   const sources = JSON.parse(sourcesJson);
   const profiles = CqlText.discoverKeyProfiles(sources);
-  const texts = {};
-  for (const source of sources) for (const row of source.examples ?? []) {
-    if (!['public-records', 'public-posts', 'public-subset'].includes(row.id) || row.operation !== 'Rows') continue;
-    try {
-      const text = CqlText.publicExample(source.provider, row.request, profiles);
-      if (text) texts[source.provider + '/' + row.id] = text;
-    } catch (error) { /* an example with no SQL-like form simply has no text */ }
-  }
-  return JSON.stringify(texts);
+  return JSON.stringify(CqlText.publicExampleTexts(sources, profiles));
 })()";
 
     private static T Run<T>(Func<Engine, T> evaluate)

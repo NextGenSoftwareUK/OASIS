@@ -13,6 +13,10 @@ on:
         description: "Compile private COSMIC source and actual WEB4 without tests or databases"
         type: boolean
         default: false
+      ask_public_example:
+        description: "Verify the backend Ask public-example scope without starting databases"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,7 +55,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Verify canonical set source DTO, capture, occurrence output and WEB4
-        if: ${{ !inputs.compile_only }}
+        if: ${{ !inputs.compile_only && !inputs.ask_public_example }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -68,6 +72,15 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cosmic-source-compile-ci -- python3 -B Scripts/TestHosts/record_cosmic_source_compile.py --build
+      - name: Verify backend Ask public-example scope
+        if: ${{ inputs.ask_public_example }}
+        working-directory: OASIS
+        shell: bash
+        run: |
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cql-ask-public-example -- bash -e -c '
+            dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~CqlTextPublicExampleTests --results-directory TestResults/SetContract --logger "trx;LogFileName=ask-public-example.trx"
+            dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI -m:2 -nr:false -p:UseSharedCompilation=false
+          '
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -75,5 +88,6 @@ jobs:
           path: |
             OASIS/TestResults/SetContract/entry.trx
             OASIS/TestResults/SetContract/source-compile.json
+            OASIS/TestResults/SetContract/ask-public-example.trx
           if-no-files-found: ignore
           retention-days: 2

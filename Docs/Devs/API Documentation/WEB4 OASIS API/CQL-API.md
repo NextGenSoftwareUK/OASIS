@@ -28,6 +28,10 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 | POST | `/api/data/query-cql/join` | Bounded join of two sources |
 | POST | `/api/data/query-cql/composition` | Staged composition over a projection |
 | POST | `/api/data/query-cql/federation` | One query across several providers |
+| POST | `/api/data/query-cql/sql` | Compile and optionally run a SQL-like statement |
+| POST | `/api/data/query-cql/ask` | Draft CQL through WEB6 and optionally run it through the typed WEB4 endpoint |
+
+For Ask, send `question` and set `execute` to `false` to review the draft. Set `publicExample` to `true` with the selected `provider` to require the draft to preserve a reviewed public row example, including its keys and timeout. WEB4 rejects a different source, filter, or out-of-bounds page with HTTP 422 before executing a query. A public example and a saved virtual mapping are mutually exclusive.
 
 ### Example
 

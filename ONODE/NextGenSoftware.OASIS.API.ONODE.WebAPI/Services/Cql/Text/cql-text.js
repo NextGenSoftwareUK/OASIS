@@ -2109,7 +2109,43 @@
     return text;
   }
 
-  const api = { providers: Object.freeze([...providers]), compile, publicExample, discoverKeyProfiles };
+  function publicExampleTexts(sources, profiles) {
+    const texts = {};
+    for (const source of sources) for (const row of source.examples ?? []) {
+      if (!['public-records', 'public-posts', 'public-subset'].includes(row.id) ||
+          row.operation !== 'Rows' || row.available === false) continue;
+      try {
+        const text = publicExample(source.provider, row.request, profiles);
+        if (text) texts[source.provider + '/' + row.id] = text;
+      } catch (error) { /* an example with no SQL-like form simply has no text */ }
+    }
+    return texts;
+  }
+
+  function matchesPublicExample(body, sources, provider) {
+    if (body.provider !== provider || body.filters?.length !== 1) return false;
+    const [filter] = body.filters;
+    const values = candidate => candidate.operator === 'Equal' ? [candidate.value]
+      : candidate.operator === 'In' && Array.isArray(candidate.value) ? candidate.value : null;
+    const keySet = values(filter);
+    if (!keySet) return false;
+    const profiles = discoverKeyProfiles(sources);
+    const providerSources = sources.filter(source => source.available && source.provider === provider);
+    const signatures = Object.values(publicExampleTexts(providerSources, profiles));
+    return signatures.some(text => {
+      const { body: expected } = compile(text, profiles);
+      const [expectedFilter] = expected.filters;
+      const expectedKeys = values(expectedFilter);
+      if (JSON.stringify([...keySet].sort()) !== JSON.stringify([...expectedKeys].sort()) ||
+          body.take < expectedKeys.length || body.take > expected.take)
+        return false;
+      const normalizedFilter = { ...filter, operator: expectedFilter.operator, value: expectedFilter.value };
+      return JSON.stringify({ ...body, take: expected.take, filters: [normalizedFilter] }) === JSON.stringify(expected);
+    });
+  }
+
+  const api = { providers: Object.freeze([...providers]), compile, publicExample, publicExampleTexts,
+    matchesPublicExample, discoverKeyProfiles };
   if (typeof module !== 'undefined') module.exports = api;
   else root.CqlText = api;
 })(globalThis);
