@@ -50,7 +50,7 @@ public partial class Neo4jOASIS
             using(var schema=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
             {
                 foreach(var command in NeoConcreteTypeStorage.RegistrationSchemaCommands(manifest))
-                {token.ThrowIfCancellationRequested();var cursor=await schema.RunAsync(command).ConfigureAwait(false);await cursor.ConsumeAsync().ConfigureAwait(false);}
+                {token.ThrowIfCancellationRequested();var schemaCursor=await schema.RunAsync(command).ConfigureAwait(false);await schemaCursor.ConsumeAsync().ConfigureAwait(false);}
                 token.ThrowIfCancellationRequested();schemaCommitEntered=true;await schema.CommitAsync().ConfigureAwait(false);schemaCommitted=true;
             }
             using var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);

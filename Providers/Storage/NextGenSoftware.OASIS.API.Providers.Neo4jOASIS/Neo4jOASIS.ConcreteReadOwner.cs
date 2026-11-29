@@ -62,7 +62,10 @@ public partial class Neo4jOASIS
         var needed=required.ToArray();
         if(counts[0]["n"].As<long>()==0)
         {
-            var cursor=await transaction.RunAsync("MATCH (h:Holon) WHERE h.ConcreteRoute IS NOT NULL RETURN 1 AS invalid LIMIT 1").ConfigureAwait(false);
+            var cursor = await transaction.RunAsync(
+                "MATCH (h:Holon) WHERE any(key IN keys(h) WHERE key IN $protectedKeys) RETURN 1 AS invalid LIMIT 1",
+                new Dictionary<string, object> { ["protectedKeys"] = new[] { "ConcreteRoute", "ConcreteManifest", "ConcretePartition", "ConcreteContract" } })
+                .ConfigureAwait(false);
             var unknown=await cursor.ToListAsync().ConfigureAwait(false);check();
             if(unknown.Count!=0||needed.Length!=0)throw new InvalidDataException("A concrete source has no actual enrolled catalogue.");
             return new NeoConcreteReadOwner(null,null);

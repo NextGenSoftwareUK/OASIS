@@ -6,6 +6,7 @@ using System.Text;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using System.Threading.Tasks;
 using Neo4j.Driver;
+using INode = Neo4j.Driver.INode;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 

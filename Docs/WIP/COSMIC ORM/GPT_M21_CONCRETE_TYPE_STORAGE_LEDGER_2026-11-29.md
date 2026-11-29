@@ -32,3 +32,6 @@ The feature source carries immutable Neo4j endpoints into pooled and held read t
 
 ### 2026-11-29 — SQLite native M21 evidence accepted
 Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38d9f3c and Core f3e5e3aded5d27b380178a6dccf612798d507139. Verified actual WEB4 compile, one native SQLite test, 12 assertion groups, 19 timing samples, four durable acknowledgements and five mutations, and verified cleanup from artifact 15308024459 inspected in memory. The journey covered physical partition persistence, abstract queries, count and Take(0), ordinary and historical reads, actor scoping, deletion and detached saves. M21 native qualification is 1/3. Main parity remains 153/168 and extensions 4/13. MongoDB and Neo4j native qualification and Development promotion remain pending.
+
+### 2026-11-29 — Neo4j compile corrections
+Run 46256310069 found an ambiguous graph driver node type and a colliding cursor local. The corrected source names the native driver type and its schema cursor explicitly. The catalogue absence check also rejects any protected locator property. Native qualification remains 1/3 with Neo4j enrollment off.
