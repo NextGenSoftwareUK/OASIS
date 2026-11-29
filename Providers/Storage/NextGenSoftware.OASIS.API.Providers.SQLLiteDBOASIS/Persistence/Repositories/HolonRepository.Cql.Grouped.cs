@@ -43,6 +43,9 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$resultTake", (object)query.ResultLimit ?? DBNull.Value));
             var sql = translator.TranslateGroups(query, predicate, ordering);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -69,7 +72,7 @@ public partial class HolonRepository
                     await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
                     using var command = connection.CreateCommand();
                     command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                    command.CommandText = sql;
+                    command.CommandText=ConcreteSql(sql);
                     foreach (var parameter in translator.Parameters)
                         command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                     var rows = new List<CosmicGroupedRow>(); long bytes = 0;

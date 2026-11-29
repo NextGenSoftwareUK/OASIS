@@ -37,6 +37,8 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(expectedStorage);
+        if (request?.SourceConcreteTypes != null)
+            return await ApplyReplicaAsync(request, false, expectedStorage, cancellationToken).ConfigureAwait(false);
         await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -97,6 +99,13 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         {
             cancellationToken.ThrowIfCancellationRequested();
             CommittedHolonReplicaPlan.ValidateNativeDestination(request,expectedStorage);
+            if (request.SourceConcreteTypes != null)
+            {
+                var frozen = CommittedHolonReplicaPayload.Read(CommittedHolonReplicaPayload.Capture(request));
+                return await RunConcreteWriteOwnerAsync(frozen.OperationId, frozen.Roots, frozen.SaveChildren, frozen.Recursive,
+                    frozen.MaxChildDepth, (transaction, endpoint, deadline) => PrepareConcreteReplicaWriteAsync(
+                        transaction, endpoint, frozen, initialize, expectedStorage, deadline), cancellationToken).ConfigureAwait(false);
+            }
             var plan=initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request,ReplicaProviderType.Neo4jOASIS)
                 :CommittedHolonReplicaPlan.Create(request,ReplicaProviderType.Neo4jOASIS);
             return await SaveHolonSnapshotsAsync(request.Roots,request.SaveChildren,request.Recursive,request.MaxChildDepth,0,

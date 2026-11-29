@@ -137,11 +137,19 @@ public partial class Neo4jOASIS : ICosmicQueryStorageProvider, ICosmicJoinFetchS
             if(explain!=null){explain(query,translator.Parameters);return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};}
             using var budget=readBudget=new NeoCqlReadBudget(plan.Query.GraphOptions?.MaximumPayloadBytes??32*1024*1024,cancellationToken);
             budget.Check();
-            async Task<OASISResult<CqlReadOutcome>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            async Task<OASISResult<CqlReadOutcome>> ReadWithinOwner(IAsyncTransaction readTransaction, Uri endpoint)
             {
                 budget.Check();
                 if (joinFetch != null) joinFetch.NativeCommands++;
-                var cursor = await readTransaction.RunAsync(query, translator.Parameters).ConfigureAwait(false);
+                NeoConcreteReadOwner concrete = null;
+                var boundQuery = query;
+                if (CqlCapabilities.SupportsConcreteTypePartitions)
+                {
+                    concrete = await CaptureConcreteReadOwnerAsync(readTransaction, endpoint,
+                        ConcreteRequirements(plan.Query, set), budget.Check, budget.Token).ConfigureAwait(false);
+                    boundQuery = concrete.Bind(query, translator.Parameters);
+                }
+                var cursor = await readTransaction.RunAsync(boundQuery, translator.Parameters).ConfigureAwait(false);
                 long nativeCount=0;
                 var options=composition?.Options??(set==null?null:new CosmicEntityCompositionOptions(
                     Math.Max(set.Options.MaximumLeftInputRows,set.Options.MaximumRightInputRows),set.Options.MaximumInputPayloadBytes));
@@ -161,18 +169,19 @@ public partial class Neo4jOASIS : ICosmicQueryStorageProvider, ICosmicJoinFetchS
                     rows=graph.Result;
                 }
                 budget.Check();
-                return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(rows,nativeCount)) { IsLoaded = true };
+                var loaded = new OASISResult<CqlReadOutcome>(new CqlReadOutcome(rows,nativeCount)) { IsLoaded = true };
+                return concrete == null ? loaded : concrete.Complete(loaded);
             }
             if(held!=null)
             {
                 if(!ReferenceEquals(_driver,held.Driver)||!authorityRead&&(plan.Query.ReadAccess==null||!plan.Query.ReadAccess.SamePolicy(held.Access)))
                     return Error("COSMIC_TRANSACTION_SCOPE_INVALID","The held Neo4j read changed its source driver or actor policy.");
-                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+                return await ReadWithinOwner(held.Transaction, held.StorageEndpoint).ConfigureAwait(false);
             }
             await using var readOwner=await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session=readOwner.Driver.AsyncSession(config=>config.WithDefaultAccessMode(AccessMode.Read));
             using var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
-            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            var result=await ReadWithinOwner(transaction, readOwner.Endpoint).ConfigureAwait(false);
             if(result.IsError)return result;
             budget.Check();await transaction.CommitAsync().ConfigureAwait(false);budget.Check();return result;
         }

@@ -15,10 +15,11 @@ internal sealed class MongoCqlProjectionCommand
     internal bool HasTraversalEnvelope { get; }
     internal bool IsEmpty { get; }
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal int EntityOrderingKeyCount { get; }
     internal MongoCqlProjectionCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool traverses, bool empty,
-        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount; }
+        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null || (concreteTypeManifests?.Count??0)>0; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount;ConcreteTypeManifests=System.Array.AsReadOnly((concreteTypeManifests??System.Array.Empty<CosmicConcreteTypeManifest>()).ToArray()); }
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -38,7 +39,7 @@ internal sealed partial class MongoCqlTranslator
             cells.Add(ProjectionCell(plan.Selection.Query.Columns[index],"cqlep"+index));
         pipeline.Add(new("$project",new BsonDocument { {"_id",0},{"cells",cells} }));
         ValidatePipeline(pipeline);
-        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition);
+        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     internal MongoCqlProjectionCommand CompileProjection<T, TResult>(CosmicProjectionQuery<T, TResult> query, int maximumResults) where T : IHolon
@@ -56,7 +57,7 @@ internal sealed partial class MongoCqlTranslator
         if (traverses) FinishDescendantEnvelope(source, page); else source.AddRange(page);
         ValidatePipeline(source);
         var membership = query.Source.Predicates.Any(HasRelationships);
-        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0);
+        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     private static List<BsonDocument> SelectedWindow<T>(CosmicQuery<T> query, int? limit) where T : IHolon

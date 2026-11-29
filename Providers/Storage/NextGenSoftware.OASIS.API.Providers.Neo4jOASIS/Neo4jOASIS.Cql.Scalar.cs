@@ -51,7 +51,7 @@ public partial class Neo4jOASIS : ICosmicQueryScalarStorageProvider
                 : inputType == typeof(double) ? CosmicFloatingAggregateResults.DoubleLimbCount : 0;
             // An empty result window cannot suppress protected relationship
             // validation. Only an unprotected empty query can avoid native I/O.
-            var plainEmpty = source.Limit == 0 && !compiled.Translator.HasRelationship && !compiled.RequiresSourceValidation;
+            var plainEmpty = !CqlCapabilities.SupportsConcreteTypePartitions && source.Limit == 0 && !compiled.Translator.HasRelationship && !compiled.RequiresSourceValidation;
             if (plainEmpty && plan.Query.UsesInt64DoubleAverage)
                 return CosmicNumericScalarResults.FromCheckedInt64AverageParts(plan.Query, 0, 0, 0, false);
             if (plainEmpty && numeric && floatingWidth != 0)
@@ -88,10 +88,18 @@ public partial class Neo4jOASIS : ICosmicQueryScalarStorageProvider
             // selected scalar itself retains the common exact 32 MiB bound.
             using var budget = readBudget = new NeoCqlReadBudget(selected ? CosmicProjectionResults.MaximumPayloadLimit + 32 : 1024, cancellationToken);
             budget.Check();
-            async Task<OASISResult<TResult>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            async Task<OASISResult<TResult>> ReadWithinOwner(IAsyncTransaction readTransaction, Uri endpoint)
             {
                 budget.Check();
-                var cursor = await readTransaction.RunAsync(query, parameters).ConfigureAwait(false);
+                var boundQuery = query;
+                var boundParameters = parameters;
+                if (CqlCapabilities.SupportsConcreteTypePartitions)
+                {
+                    var concrete = await CaptureConcreteReadOwnerAsync(readTransaction, endpoint,
+                        source.ConcreteTypeManifests, budget.Check, budget.Token).ConfigureAwait(false);
+                    boundQuery = concrete.Bind(boundQuery, boundParameters);
+                }
+                var cursor = await readTransaction.RunAsync(boundQuery, boundParameters).ConfigureAwait(false);
                 var observed = false;
                 long count = 0;
                 object selectedValue = null;
@@ -149,12 +157,12 @@ public partial class Neo4jOASIS : ICosmicQueryScalarStorageProvider
                 return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, selectedValue, hasSelectedValue)
                     : CosmicScalarResults.FromCount(plan.Query, count);
             }
-            if(held!=null)return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+            if(held!=null)return await ReadWithinOwner(held.Transaction, held.StorageEndpoint).ConfigureAwait(false);
             await using var readOwner = await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session = readOwner.Driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            var result=await ReadWithinOwner(transaction, readOwner.Endpoint).ConfigureAwait(false);
             await transaction.CommitAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch (Exception cause) when (cancellationToken.IsCancellationRequested)

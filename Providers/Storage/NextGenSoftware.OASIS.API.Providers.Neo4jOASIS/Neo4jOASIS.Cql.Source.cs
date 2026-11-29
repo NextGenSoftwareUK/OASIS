@@ -41,7 +41,8 @@ public partial class Neo4jOASIS
             ? " AND any(parent IN leftInput WHERE parent.valid AND p.f_ParentHolonId=parent.id AND p.f_Id<>parent.id "
                 + "AND (NOT parent.hasChildManifest OR p.f_Id IN parent.childIds))"
             : "";
-        var source = "MATCH (h:Holon) OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
+        var source = (CqlCapabilities.SupportsConcreteTypePartitions ? ConcreteSourceToken(scopeChildren) : "MATCH (h:Holon) ")
+            + "OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
             + "WITH h,collect(p) AS projections" + carried
             + " WITH h,head(projections) AS p,size(projections)=1 AS uniqueProjection" + carried
             + " WITH h,p" + carried + ",coalesce(uniqueProjection AND p.SchemaVersion=$schema AND p.f_Id=toLower(h.Id) AND p.f_HasChildManifest IN [true,false] AND p.f_ChildIds IS NOT NULL AND h.SnapshotJson IS NOT NULL "

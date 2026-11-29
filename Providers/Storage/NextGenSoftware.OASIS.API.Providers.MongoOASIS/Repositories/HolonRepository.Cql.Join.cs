@@ -51,7 +51,7 @@ public partial class HolonRepository
                 limits.MaximumRightPayloadBytes).ConfigureAwait(false);
             var rows = new List<CosmicJoinRow>(); long bytes = 0, pairCount = 0;
             var receivedFacet = false;
-            using (var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Pairs,
+            using (var cursor = await AggregateConcreteSourceAsync(session, command.Pairs,
                 Options(), deadline.Token).ConfigureAwait(false))
                 while (await cursor.MoveNextAsync(deadline.Token).ConfigureAwait(false))
                     foreach (var data in cursor.Current)

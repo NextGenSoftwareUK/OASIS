@@ -46,23 +46,40 @@ public partial class HolonRepository
                 ||!ReferenceEquals(_dbContext.Database.CurrentTransaction?.GetDbTransaction(),native))
                 throw new InvalidOperationException("The held SQLite transaction must own this exact enlisted connection.");
             var parentId = request.Write.OperationId.ToString("D");
-            string storedParent = null;
+            string storedParent=null,storedParentJson=null;
             using (var read = connection.CreateCommand())
             {
                 read.Transaction = native;
-                read.CommandText = "SELECT RequestHash FROM CosmicWriteReceipt WHERE OperationId = $id";
+                read.CommandText = "SELECT RequestHash,ResultJson FROM CosmicWriteReceipt WHERE OperationId = $id";
                 read.Parameters.AddWithValue("$id", parentId);
-                storedParent = read.ExecuteScalar() as string;
+                using var reader=read.ExecuteReader();
+                if(reader.Read()){storedParent=reader.GetString(0);storedParentJson=reader.GetString(1);}
             }
-            if (storedParent != null && storedParent != request.ParentFingerprint)
+            // One actual owner freezes both parts before computing the parent
+            // fingerprint. Part execution reuses these observations, not a
+            // second read or another application object capture.
+            var uncapturedWrite=new ConditionalHolonWrite(request.Write.OperationId,request.Write.ActorId,request.Write.Authority,
+                request.Write.Conditions,request.Write.ReplicationEnrollment);
+            var legacyParentFingerprint=new ConditionalHolonUnitOfWorkRequest(uncapturedWrite,request.Entries,
+                request.SubmittedRelationships,request.UniqueKeys).ParentFingerprint;
+            using var concrete=OpenConcreteReadScope(pointOnly:true,token:token);
+            var saveObservation=ObserveConcretePart(connection,native,concrete,save,token);
+            var deleteObservation=ObserveConcretePart(connection,native,concrete,delete,token);
+            request=NormalizeConcreteUnitOfWork(request,concrete,saveObservation,deleteObservation);
+            (save,delete)=request.CreatePartRequests();
+            if(saveObservation!=null)saveObservation=saveObservation with {Request=save};
+            if(deleteObservation!=null)deleteObservation=deleteObservation with {Request=delete};
+            var legacyEnvelope=storedParent!=null&&ValidateConcreteParentReceipt(storedParentJson,request);
+            var parentFingerprint=legacyEnvelope?legacyParentFingerprint:request.ParentFingerprint;
+            if (storedParent != null && storedParent != parentFingerprint)
                 return Rollback(ConditionalError("COSMIC_OPERATION_ID_REUSED", "This operation ID is already bound to different write content or actor."));
             if(storedParent!=null&&!owned)
                 return Rollback(ConditionalError("COSMIC_TRANSACTION_OPERATION_ALREADY_COMMITTED","A held transaction requires a fresh operation identity."));
-            if (storedParent != null && !PartReceiptsExist(connection, native, request))
+            if (storedParent != null && (saveObservation!=null&&saveObservation.ReceiptJson==null||deleteObservation!=null&&deleteObservation.ReceiptJson==null))
                 return Rollback(ConditionalError("COSMIC_RECEIPT_INVALID", "The unit-of-work receipt is missing a committed part."));
-            var saved = save == null ? Empty() : ExecuteAtomicHolonWrite(save, null, token, ambient: native);
+            var saved = save == null ? Empty() : ExecuteAtomicHolonWrite(save, null, token, ambient: native,concreteObservation:saveObservation);
             if (saved == null || saved.IsError) return Rollback(saved);
-            var deleted = delete == null ? Empty() : ExecuteAtomicHolonWrite(delete, null, token, ambient: native);
+            var deleted = delete == null ? Empty() : ExecuteAtomicHolonWrite(delete, null, token, ambient: native,concreteObservation:deleteObservation);
             if (deleted == null || deleted.IsError) return Rollback(deleted);
             if (storedParent == null)
             {
@@ -75,9 +92,8 @@ public partial class HolonRepository
                     receipt.Transaction = native;
                     receipt.CommandText = "INSERT INTO CosmicWriteReceipt(OperationId, RequestHash, ResultJson, CommittedAtUtc) VALUES ($id, $hash, $json, $at)";
                     receipt.Parameters.AddWithValue("$id", parentId);
-                    receipt.Parameters.AddWithValue("$hash", request.ParentFingerprint);
-                    receipt.Parameters.AddWithValue("$json", Newtonsoft.Json.JsonConvert.SerializeObject(new {
-                        kind = ConditionalHolonUnitOfWorkRequest.ReceiptKind, save = request.SaveOperationId, delete = request.DeleteOperationId }));
+                    receipt.Parameters.AddWithValue("$hash", parentFingerprint);
+                    receipt.Parameters.AddWithValue("$json", ConcreteParentReceipt(request));
                     receipt.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("O"));
                     receipt.ExecuteNonQuery();
                 }

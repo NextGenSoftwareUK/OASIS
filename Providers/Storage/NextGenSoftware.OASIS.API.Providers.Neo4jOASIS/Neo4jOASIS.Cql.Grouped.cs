@@ -104,10 +104,20 @@ public partial class Neo4jOASIS : ICosmicQueryGroupedStorageProvider
             var command = CompileCqlGrouped(plan.Query, maximumGroups, maximumPayloadBytes);
             using var budget = readBudget = new NeoCqlReadBudget(maximumPayloadBytes, cancellationToken);
             budget.Check();
-            async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ReadWithinOwner(IAsyncTransaction readTransaction, Uri endpoint)
             {
                 budget.Check();
-                var cursor = await readTransaction.RunAsync(command.Query, command.Parameters).ConfigureAwait(false);
+                var boundQuery = command.Query;
+                var boundParameters = command.Parameters;
+                if (CqlCapabilities.SupportsConcreteTypePartitions)
+                {
+                    var concrete = await CaptureConcreteReadOwnerAsync(readTransaction, endpoint,
+                        plan.Query.Source.ConcreteTypeManifests, budget.Check, budget.Token).ConfigureAwait(false);
+                    var mutableParameters = new Dictionary<string, object>(command.Parameters);
+                    boundQuery = concrete.Bind(boundQuery, mutableParameters);
+                    boundParameters = mutableParameters;
+                }
+                var cursor = await readTransaction.RunAsync(boundQuery, boundParameters).ConfigureAwait(false);
                 var rows = new List<CosmicGroupedRow>();
                 long work = 0;
                 while (true)
@@ -132,13 +142,13 @@ public partial class Neo4jOASIS : ICosmicQueryGroupedStorageProvider
             if(held!=null)
             {
                 if(!ReferenceEquals(_driver,held.Driver))return GroupedCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
-                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+                return await ReadWithinOwner(held.Transaction, held.StorageEndpoint).ConfigureAwait(false);
             }
             await using var readOwner = await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session = readOwner.Driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            var result=await ReadWithinOwner(transaction, readOwner.Endpoint).ConfigureAwait(false);
             await transaction.RollbackAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch (Exception cause) when (cancellationToken.IsCancellationRequested)

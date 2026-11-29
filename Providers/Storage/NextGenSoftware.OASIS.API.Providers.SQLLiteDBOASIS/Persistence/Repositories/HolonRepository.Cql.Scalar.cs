@@ -30,12 +30,15 @@ public partial class HolonRepository
             var translator = new CqlSqlTranslator(source.ReadAccess);
             var predicate = translator.TranslateSource(source.Predicates);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             var selected = plan.Query.Selector != null;
             var numeric = plan.Query.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average;
             var all = plan.Query.Operation == CosmicScalarOperation.All;
             var postWindow = plan.Query.TerminalPredicate != null;
             // Empty output cannot suppress protected relationship validation.
-            // Plain empty queries still avoid opening an unnecessary connection.
+            // Concrete catalogue/locator integrity precedes even empty output.
             if (source.Limit == 0 && !translator.HasRelationship && !typeFragments) return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
                 : CosmicScalarResults.FromCount(plan.Query, 0);
 
@@ -95,7 +98,7 @@ public partial class HolonRepository
                         await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
                         using var command = connection.CreateCommand();
                         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText = sql;
+                        command.CommandText = ConcreteSql(sql);
                         foreach (var parameter in translator.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -145,7 +148,7 @@ public partial class HolonRepository
                     {
                         if (postWindow)
                             await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
-                        var count = await _dbContext.Database.SqlQueryRaw<long>(sql, translator.Parameters.Cast<object>().ToArray())
+                        var count = await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql(sql), translator.Parameters.Cast<object>().ToArray())
                             .SingleAsync(cancellationToken).ConfigureAwait(false);
                         result = CosmicScalarResults.FromCount(plan.Query, count);
                     }
