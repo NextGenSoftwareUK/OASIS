@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
         {
             using var handler = new OwnershipHandler();
             var backend = new UpstashRestBackend("https://kv.invalid", "test-only", handler);
-            var provider = new VercelKVOASIS(backend);
+            var provider = new VercelKVOASIS.VercelKVOASIS(backend);
             Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
             Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
             Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
