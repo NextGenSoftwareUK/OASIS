@@ -1,0 +1,45 @@
+name: SQLite exact metadata
+on:
+  push:
+    branches: [work/gpt-sqlite-exact-metadata]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-exact-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate pinned dependencies and check out sibling sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Verify canonical SQLite metadata after provider restart
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner sqlite-exact-metadata -Operation {
+            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqliteHolonMetadataCodecTests' --logger 'trx;LogFileName=sqlite-exact-metadata.trx' --results-directory artifacts/sqlite-exact-metadata
+            if ($LASTEXITCODE) { throw 'SQLite exact metadata verification failed.' }
+          }
+      - name: Preserve SQLite test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sqlite-exact-metadata
+          path: artifacts/sqlite-exact-metadata/*.trx
+          if-no-files-found: error
