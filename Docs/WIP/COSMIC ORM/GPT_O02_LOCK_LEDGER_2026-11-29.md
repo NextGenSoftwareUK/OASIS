@@ -9,3 +9,6 @@ SQLite reports existing BEGINIMMEDIATE database write reservation truthfully. Mo
 Representative managed/native concurrentwriter, revision/permission, rollback/release, untouchedstate and exactcleanup qualification pending. This feature-only source is excluded from release candidate71f87c7e/Coredd87babb and current image46207361273.
 
 Officialnative lock contracts: [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/), [Neo4j concurrent access](https://neo4j.com/docs/operations-manual/current/database-internals/concurrent-data-access/), [SQLite transactions](https://www.sqlite.org/lang_transaction.html). No local builds/envs/databases/downloads or sharedAtlas/PIPER calls.
+
+## Native acceptance
+46208129795 SUCCESS on93009cd/Core26dc1aee. Artifact15288847377(20173B/18entries/SHA8225587c200dcee05178eca2a5f16105079448dad87f3584291bb6108d0e3ae5) inspected inRAM;2managed/15native, allcurrentheldcohorts retained,3native lockcases9groups26timings each. Actualwriterexclusion Mongo10ms/SQLite1053ms/Neo2364ms observed inisolatedCI, not hostedbenchmarks or strictdeadline guarantee. Originalvalues/revisions preserved; nativeoutcomes/cleanup verified. Main152/168, image/deployment pendingnextscopedbatch.

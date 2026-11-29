@@ -1,6 +1,6 @@
 # COSMIC current status
 
-Updated29November2026 00:20UTC; gpt-cosmic; work/gpt-q50. Main **151/168**, extension **4/13**. Ten full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20.
+Updated29November2026 00:20UTC; gpt-cosmic; work/gpt-q50. Main **152/168**, extension **4/13**. Eleven full rows completed this session: O07,M01,M09,Q50,Q51,Q53,Q54,O03,M17,M20,O02.
 
 ## Latest verified Development batch
 
@@ -26,7 +26,7 @@ Peer eef69613 Deno/Aura runtime and ledgers integrated into featureae9f30bb. Cor
 
 ## Remaining roadmap and coordination
 
-17main rows remain: M04,M21,M25,M26,M27,M28,M30,Q55,Q57,Q58,Q59,O02,O04,O05,O06,O09,O10. Provider/import/virtual/hybrid/hosting phases retained. Backend SQL/AI engines exclusively POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched. Review peers every30min; next normal own Development batch>=23:30:05UTC, qualified scoped batch only. No empty/unverified deployment.
+16main rows remain: M04,M21,M25,M26,M27,M28,M30,Q55,Q57,Q58,Q59,O04,O05,O06,O09,O10. Provider/import/virtual/hybrid/hosting phases retained. Backend SQL/AI engines exclusively POST /api/data/query-cql/sql and /ask; browser cql-text.js/cql-ask.js untouched. Review peers every30min; next normal own Development batch>=23:30:05UTC, qualified scoped batch only. No empty/unverified deployment.
 
 ## Cleanup and isolation
 
@@ -34,3 +34,8 @@ No Atlas/PIPER/535/543 operations, local builds/runtime/env/database/worktree/do
 
 ## Current release qualification
 Combined71f87c7e/Coredd87babb preserves verified peer2bc4e300 Zilliz/recoveredreceipts. Image46207361273, held46207404503 and pairedCQL46207407950 running. Native XML/TPT77ac runtime paths accepted; image/currentgraph gates pending. O02source26dc deliberately excluded. No Development runtime push of unqualifiedsource.
+
+## 29November native lock acceptance and rollout
+O02namedWRITE profile accepted3/3 in46208129795 exact93009cd/Core26dc1aee:2managed+15native, actualWEB4/cleanup,18entries inspected;9groups26timings/store. Creator-only, truthfulDatabase vsRecordscope, serverdeadlinegranularity; no all-lockmodes/grants claim. Main152/168 globallyverified; currentselectedDevelopmentaf8a6392/Coredd87 is151/168 and excludesO02 pendingnextimage. M28schema/scaffolding claimed14384295, sourceonly, directnativecontextbinding stillopen.
+
+Developmentbatchaf8a6392 published01:00:16UTC after52native/package entries, immutableimage42b85f82, all gatespassed; awaitingexactRailwaymetadata. No nextnormalownDevpush before01:30:17UTC; continuefeaturework meanwhile.
