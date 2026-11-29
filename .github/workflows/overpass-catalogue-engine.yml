@@ -30,7 +30,7 @@ jobs:
           curl --fail --silent --show-error --max-time 30 --max-filesize 4000000 \
             "https://download.geofabrik.de/europe/liechtenstein/$extract" --output "$owned/$extract"
           echo "a2b39f601f22f8f9fb76a1f6d134ac64a97a919036767ac30e1e14a0e144df2e  $owned/$extract" | sha256sum --check
-          container=$(docker run --detach --network none --memory 2g --cpus 2 \
+          container=$(docker run --detach --network none --memory 2g --cpus 2 --health-interval 3s \
             --mount "type=bind,source=$owned,target=/input,readonly" \
             -e OVERPASS_MODE=init -e OVERPASS_STOP_AFTER_INIT=false -e OVERPASS_USE_AREAS=false \
             -e "OVERPASS_PLANET_URL=file:///input/$extract" \
@@ -39,8 +39,7 @@ jobs:
           ready=false
           for attempt in $(seq 1 45); do
             if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then break; fi
-            if docker exec "$container" test -f /db/init_done &&
-              docker exec "$container" curl --fail --silent --max-time 2 http://127.0.0.1/api/status >/dev/null; then
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" == healthy ]]; then
               ready=true
               break
             fi

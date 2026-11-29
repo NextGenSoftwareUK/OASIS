@@ -119,7 +119,7 @@ def main():
                 raise RuntimeError('Unexpected OSM extract identity.')
             (extract_dir/'region.osm.pbf').write_bytes(extract)
             docker('create','--name',overpass,'--label','oasis.startup.owner='+marker,
-                '--network',network,'--network-alias','overpass','--memory','2g','--cpus','2',
+                '--network',network,'--network-alias','overpass','--memory','2g','--cpus','2','--health-interval','3s',
                 '--mount',f'type=bind,source={extract_dir},target=/input,readonly',
                 '-e','OVERPASS_MODE=init','-e','OVERPASS_STOP_AFTER_INIT=false','-e','OVERPASS_USE_AREAS=false',
                 '-e','OVERPASS_PLANET_URL=file:///input/region.osm.pbf',
@@ -131,9 +131,7 @@ def main():
             while True:
                 if docker('inspect','--format','{{.State.Running}}',overpass).stdout.strip() != 'true':
                     raise RuntimeError('Owned Overpass exited before readiness.')
-                if docker('exec',overpass,'test','-f','/db/init_done',check=False).returncode==0 and docker(
-                        'exec',overpass,'curl','--fail','--silent','--max-time','2','http://127.0.0.1/api/status',check=False,
-                        timeout=5).returncode==0:
+                if docker('inspect','--format','{{.State.Health.Status}}',overpass).stdout.strip() == 'healthy':
                     break
                 if time.monotonic()>deadline:
                     raise RuntimeError('Owned Overpass readiness deadline.')
