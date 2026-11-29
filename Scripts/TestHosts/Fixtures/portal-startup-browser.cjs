@@ -139,6 +139,25 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  let ownedInvoiceId, foreignOrdersToken;
+  const invoiceDescription='Isolated November subscription invoice';
+  if(popupGroup==='subscription-orders'){
+   stage='Seed owned native subscription invoice';
+   ownedToken=await admitFree(account);
+   const other=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   foreignOrdersToken=(await other.call('other invoice avatar','POST','/api/avatar/authenticate',{username:other.username,password:other.password},undefined,true)).jwtToken;
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   ownedInvoiceId='in_isolated_'+require('node:crypto').randomBytes(8).toString('hex');
+   const record={_id:ownedInvoiceId,StripeInvoiceId:ownedInvoiceId,UserId:account.avatar.id,
+    PlanId:'bronze',Description:invoiceDescription,Currency:'GBP',Status:'paid'};
+   const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_orders';
+   const write='const result='+collection+'.insertOne({...'+JSON.stringify(record)+
+    ',Amount:NumberDecimal("9.00"),BilledAmount:NumberDecimal("9.00"),CreatedAt:new Date()});print(JSON.stringify({acknowledged:result.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',write],{encoding:'utf8',timeout:15000})).acknowledged,true);
+  }
   let checkoutOperation, checkoutForeignToken;
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Seed unfinished checkout in isolated native journal';
