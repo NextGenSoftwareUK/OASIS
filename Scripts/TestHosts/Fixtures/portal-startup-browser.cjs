@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -139,6 +139,28 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  let billingAppId, billingForeignToken, billingAppName;
+  if(popupGroup==='app-owner-startup'){
+   stage='Isolated app account setup';
+   ownedToken=await admitFree(account);
+   const other=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   const login=await other.call('ordinary non-owner sign-in','POST','/api/avatar/authenticate',{username:other.username,password:other.password},undefined,true);
+   billingForeignToken=login.jwtToken;
+   assert.notEqual(account.avatar.id,other.avatar.id);
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   const label=execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim();
+   assert.equal(label,owner);
+   billingAppId='owned-app-'+require('node:crypto').randomBytes(6).toString('hex');
+   billingAppName='Owned subscription app';
+   const record={_id:billingAppId,Name:billingAppName,PlanId:'enterprise',Status:'active',
+    OwnerAvatarIds:[account.avatar.id],Overrides:{OwnerViewEnabled:true}};
+   const db='db.getSiblingDB('+JSON.stringify(owner+'_accounting')+').subscription_app_accounts';
+   const setup='const result='+db+'.insertOne('+JSON.stringify(record)+');print(JSON.stringify({acknowledged:result.acknowledged}));';
+   const ack=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',setup],{encoding:'utf8',timeout:15000}));
+   assert.equal(ack.acknowledged,true);
+  }
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
    stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
@@ -161,6 +183,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(popupGroup==='data-export'?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
+  let ownerSettingsWrites=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -178,6 +201,11 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
+     assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
+     assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
+     ownedOperation=true;
+    }
     if(selectedPopups.includes('Clan')){
      if(request.method()==='POST'&&url.pathname==='/api/clan'){
       assert.equal(++clanCreates,1);assert.deepEqual(request.postDataJSON(),{name:clanName,description:'Owned clan journey'});ownedOperation=true;
@@ -482,6 +510,56 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='app-owner-startup'){
+   stage='Normal OPORTAL app-owner subscription panel';
+   const prefix='/api/subscription/app-owner/';
+   const ownerRead=path=>page.waitForResponse(r=>new URL(r.url()).pathname===prefix+path&&r.request().method()==='GET');
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const [list]=await Promise.all([ownerRead('apps'),modal.getByRole('button',{name:'Usage',exact:true}).click()]);
+   assert.equal(list.status(),200);
+   const apps=(await list.json()).result;
+   assert.deepEqual(apps.map(app=>app.appId),[billingAppId]);
+   await modal.getByText(billingAppName,{exact:false}).waitFor({state:'visible'});
+   const replies=await Promise.all([
+    ...['usage','settings','payg'].map(suffix=>ownerRead(billingAppId+'/'+suffix)),
+    modal.locator('.uo-open[data-app="'+billingAppId+'"]').click()]);
+   for(const reply of replies.slice(0,3))assert.equal(reply.status(),200);
+   const detail=modal.locator('.uo-detail[data-detail="'+billingAppId+'"]');
+   await detail.getByRole('heading',{name:'Pay-as-you-go for this app'}).waitFor({state:'visible'});
+   stage='Owner saves warning preference';
+   const settingsPath=prefix+billingAppId+'/settings';
+   const save=detail.getByRole('button',{name:'Save app settings'});
+   await detail.getByLabel('Usage warnings').selectOption('off');
+   const [saveReply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===settingsPath&&r.request().method()==='POST'),save.click()]);
+   assert.equal(saveReply.status(),200);
+   await detail.getByText('Saved.',{exact:true}).waitFor({state:'visible'});
+   assert.equal(ownerSettingsWrites,1);
+   const ownerHeaders={Authorization:'Bearer '+ownedToken};
+   const readSettings=async()=>{
+    const response=await context.request.get(proxyOrigin+settingsPath,{headers:ownerHeaders});
+    assert.equal(response.status(),200);
+    const body=await response.json();assert.equal(body.isError,false);
+    return body.result.overrides;
+   };
+   assert.equal((await readSettings()).warningsEnabled,false);
+   stage='Ordinary non-owner isolation';
+   const headers={Authorization:'Bearer '+billingForeignToken};
+   const foreignApps=await context.request.get(proxyOrigin+prefix+'apps',{headers});
+   assert.equal(foreignApps.status(),200);assert.deepEqual((await foreignApps.json()).result,[]);
+   const refused=await context.request.get(proxyOrigin+prefix+billingAppId+'/payg',{headers});
+   assert.equal(refused.status(),403);
+   const refusedWrite=await context.request.post(proxyOrigin+settingsPath,{headers,data:{warningsEnabled:true}});
+   assert.equal(refusedWrite.status(),403);
+   assert.equal((await readSettings()).warningsEnabled,false);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: normal subscription Startup delivered app-owner usage, settings and billing with non-owner isolation and close.');
+   return;
+  }
   if(popupGroup==='data-export'){
    stage='Data export actual record provision';
    dataExportRecordId=require('node:crypto').randomUUID();const operationId=require('node:crypto').randomUUID();
