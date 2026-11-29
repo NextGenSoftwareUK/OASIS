@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -238,6 +238,14 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='security-history'&&request.method()==='POST'){
+     if(url.pathname.toLowerCase()==='/api/avatar/holon-seal'){
+      assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
+     }
+     if(url.pathname.toLowerCase()==='/api/avatar/version-purge'){
+      assert.deepEqual(request.postDataJSON(),{enabled:false,days:null});ownedOperation=true;
+     }
+    }
     if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
      url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
@@ -683,6 +691,54 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='security-history'){
+   stage='Open Security history preferences';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const security=settings.getByRole('button',{name:'Security',exact:true});
+   const seal=settings.locator('#settings-seal-toggle');
+   const purge=settings.locator('#settings-purge-select');
+   const historyPaths=['/api/avatar/holon-seal','/api/avatar/version-purge'];
+   const responseFor=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()===method);
+   const read=async()=>{
+    const replies=await Promise.all([...historyPaths.map(path=>responseFor(path,'GET')),security.click()]);
+    for(const reply of replies.slice(0,2))assert.equal(reply.status(),200);
+    return Promise.all(replies.slice(0,2).map(async reply=>{
+     const {result}=await reply.json();
+     assert.equal(result.isError,false);
+     return result.result;
+    }));
+   };
+   const [initialSeal,initialPurge]=await read();
+   assert.equal(initialSeal.nodeAvailable,false);
+   assert.equal(initialPurge.nodeAvailable,false);
+   assert.equal(initialPurge.globalDays,47);
+   assert.equal(initialPurge.enabled,null,'Inheritance must be an explicit null on the wire');
+   assert.equal(initialPurge.days,null,'Inherited retention must be an explicit null on the wire');
+   stage='Persist only the avatar preferences';
+   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
+   const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
+   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),sealTrack.click()]);
+   assert.equal(await seal.isChecked(),true);
+   assert.equal(sealed.status(),200);
+   const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
+   assert.equal(purged.status(),200);
+   await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
+    document.getElementById('settings-purge-badge')?.textContent==='Never');
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   stage='Fresh Security read confirms stored preferences';
+   await page.locator('#dash-card-plan').click();
+   const [storedSeal,storedPurge]=await read();
+   assert.equal(storedSeal.enabled,true);
+   assert.equal(storedPurge.enabled,false);
+   assert.equal(storedPurge.days,null);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   return;
+  }
   if(popupGroup==='startup-timing'){
    const dashboardReady=performance.now(), auth=await authentication;
    assert.equal(auth.status,200);

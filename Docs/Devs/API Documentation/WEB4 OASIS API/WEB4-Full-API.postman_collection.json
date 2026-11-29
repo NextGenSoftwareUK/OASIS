@@ -3120,7 +3120,9 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/avatar/version-purge"
+            "url": "{{web4BaseUrl}}/api/avatar/version-purge",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting.",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting."
           }
         },
         {
@@ -3142,6 +3144,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/version-purge",
+            "description": "The response includes enabled and days. Explicit null means the avatar inherits that setting.",
             "body": {
               "mode": "raw",
               "raw": "{}",
