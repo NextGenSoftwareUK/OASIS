@@ -1,6 +1,6 @@
 # NetlifyBlobsOASIS
 
-Stores avatars, avatar details and holons through Netlify Blobs using the shared encrypted OASIS record, graph, index and version policy.
+Stores avatars, avatar details and holons through Netlify Blobs using the shared OASIS record, graph, index and version policy. This adapter serializes stored records with the shared codec; callers must apply their required record encryption policy. It does not itself wrap records in a private encrypted backend.
 
 ## API transport
 
