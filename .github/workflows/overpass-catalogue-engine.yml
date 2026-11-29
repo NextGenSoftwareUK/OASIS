@@ -37,8 +37,11 @@ jobs:
           ready=false
           for attempt in $(seq 1 45); do
             if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then break; fi
-            if docker exec "$container" test -f /db/init_done && docker exec "$container" \
-              curl --silent --max-time 2 --output /dev/null http://127.0.0.1/; then
+            if docker exec "$container" test -S /db/db/osm3s_osm_base; then
+              docker exec "$container" chgrp nginx /db/db/osm3s_osm_base
+              docker exec "$container" chmod 660 /db/db/osm3s_osm_base
+            fi
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" == healthy ]]; then
               ready=true
               break
             fi
