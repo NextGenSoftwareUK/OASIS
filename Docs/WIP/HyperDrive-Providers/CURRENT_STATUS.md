@@ -1,8 +1,10 @@
 # HyperDrive/provider current status
 
-## 2026-11-29 — LanceDB first-party SDK implementation in progress
+## 2026-11-29 — LanceDB real SDK checks passed; changed protocol gate pending
 
-Existing LanceDB record bookkeeping and dummy-vector schema are replaced on the feature branch by shared storage semantics and a real key/value table. Explicit embedded SDK and managed Arrow transports share that contract; old cloud document tables are untouched. SDK0.41.0and locked dependencies are packaged for real consumers. Native/affected-protocol/shipping checks remain pending;129/163unchanged. Metadata-only lock generation used no local SDK/runtime install, and its temporary cache is removed. No shared Atlas or DNA changes. [Ledger](LANCEDB_NATIVE_IMPLEMENTATION_2026-11-29.md).
+Official embedded SDK0.41.0 on immutable source e865a6f0 passed both native cases:26sync+26async, two persisted provider-key round trips through fresh public instances, actual CQL point-read, independent SDK empty-table/schema inspection and stopped worker processes. Artifact15297772216 SHA2568db7126491a0f09d036ac176d22732b5dc462a23ce45f3e3694adfd721801e65 was verified in memory without local files. Owned fixture/cache/process/build-output cleanup passed.
+
+The enclosing workflow46230679032 is red because four obsolete cloud examples were also discovered and two tried placeholder db.lancedb.com/APIKEY. Those examples are removed at their source; genuine52native checks are retained without replay. Protocol-only CI46230932238 qualifies the changed cloud schema, acknowledgements, ownership, framing and CQL guards separately. Workflow modes share one choice input to respect GitHub's25input limit.129/163 remains the published baseline until that changed gate and integration are complete. Hosted cloud/migration/device/other-interface acceptance remains separate. No shared Atlas/DNA changes or local runtime installation. [Receipt](LANCEDB_NATIVE_RECEIPT_2026-11-29.json), [ledger](LANCEDB_NATIVE_IMPLEMENTATION_2026-11-29.md).
 
 ## 2026-11-29 — cleanup complete: 5/5 reviewed old worktrees removed
 
