@@ -64,7 +64,7 @@ public partial class HolonRepository
             else if(input.GuardTranslator!=null)
                 await ValidateCqlRelationshipScopeAsync(input.GuardTranslator,input.GuardPredicate,budget,traversal,cancellationToken).ConfigureAwait(false);
             var sourceRows=0;
-            var sourceQuery=_dbContext.Holons.FromSqlRaw(input.Sql,
+            var sourceQuery=_dbContext.Holons.FromSqlRaw(ConcreteSql(input.Sql),
                 entitySql.Parameters.Cast<object>().ToArray()).AsNoTracking();
             await foreach(var row in sourceQuery.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
             {
@@ -77,13 +77,13 @@ public partial class HolonRepository
         long work = 0;
         for (var index = 0; index < entitySql.StageCounts.Count; index++)
         {
-            var count = await _dbContext.Database.SqlQueryRaw<long>(entitySql.StageCounts[index],
+            var count = await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql(entitySql.StageCounts[index]),
                 entitySql.Parameters.Cast<object>().ToArray()).SingleAsync(cancellationToken).ConfigureAwait(false);
             work = checked(work + count);
             if (count < 0 || work > options.MaximumStageRows)
                 throw new SqliteCqlResourceException("Entity composition exceeds its cumulative native stage-work budget.");
             if (entitySql.ProtectedScopes[index] != null)
-                await _dbContext.Database.SqlQueryRaw<long>(entitySql.ProtectedScopes[index],
+                await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql(entitySql.ProtectedScopes[index]),
                     entitySql.Parameters.Cast<object>().ToArray()).SingleAsync(cancellationToken).ConfigureAwait(false);
             budget.Check(); traversal?.Check();
         }

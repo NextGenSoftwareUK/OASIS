@@ -11806,3 +11806,6 @@ Two compact CI receipts were inspected in RAM; no local ZIP, build, test databas
 
 ### 2026-11-29 — preserved backup audit and final disk check
 C: free space 30.64 GiB. Read-only inventory of `C:/Source/.cleanup-preserved-worktrees/2026-11-29` found28.66MiB total, including saved source patches/configuration and14.20MiB under mixed generated/configuration paths. These are preserved recovery copies, not registered active build checkouts; no blanket deletion or unsupported git-clean operation was performed. `C:/Source/core.tar` is a7,639,040-byte source archive with unverified backup provenance and is retained. Both retained paths/reasons are added to the compact cleanup receipt. No local runtime/build/test database/download/archive or additional reclaim was created/claimed. Previous disposable cleanup and active worktree protections remain intact.
+
+### 2026-11-29 — SQLite owner compile source retention
+Retain GptM21SqlitePrivateOwnersCombinedPatch.json and compact source/compile receipts through native qualification. Source-only producer removes its own alternate index/spool. No local DLL/build/database/runtime/environment/download/archive or accepted-cohort replay.

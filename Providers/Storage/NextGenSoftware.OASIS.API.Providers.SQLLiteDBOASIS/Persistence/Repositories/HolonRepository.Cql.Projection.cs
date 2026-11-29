@@ -81,6 +81,9 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$projectionLimit", fetch));
             translator.Parameters.Add(new SqliteParameter("$projectionOffset", source.Offset));
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);concrete.AdmitSet(setProjection?.Source);
+            concrete.RequireSourceProof();
             if (entitySql == null && fetch == 0 && !translator.HasRelationship && !typeFragments) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
 
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
@@ -122,6 +125,7 @@ public partial class HolonRepository
                     if (entitySql != null)
                         command.CommandText="/* COSMIC entity-stage projection */ SELECT " + columns + " FROM (" + entitySql.Rows
                             + ") AS Holon ORDER BY " + ordering + " LIMIT $projectionLimit";
+                    command.CommandText=ConcreteSql(command.CommandText);
                     foreach (var parameter in translator.Parameters)
                         command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                     var rows=await ReadProjectionCellsWithinOwnerAsync(command,plan.Query.Columns,maximumResults,maximumPayloadBytes,budget,traversal,cancellationToken).ConfigureAwait(false);

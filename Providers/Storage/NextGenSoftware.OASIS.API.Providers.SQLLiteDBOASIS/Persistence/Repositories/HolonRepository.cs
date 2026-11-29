@@ -34,26 +34,27 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, 0);
-                var row = version==0 ? _dbContext.Holons.AsNoTracking().FirstOrDefault(p => p.Id == id.ToString()) : null;
-                var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(row);
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var row = version==0 ? concrete.PointRows.AsNoTracking().FirstOrDefault(p => p.Id == id.ToString()) : null;
+                var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(concrete.HydratePoint(row));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, _dbContext.Holons.AsNoTracking().ToList(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntity, concrete.Rows.AsNoTracking().ToList(), recursive, maxChildDepth);
                 if (holonEntity == null)
-                    return new OASISResult<IHolon>
+                    return concrete.Complete(new OASISResult<IHolon>
                     {
                         IsLoaded = false,
                         IsError = false,
                         ErrorCode = OASISResultErrorCodes.RecordNotFound,
                         Message = "No Holon Found"
-                    };
-                return new OASISResult<IHolon>
+                    });
+                return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = true,
                     LoadedCount = 1,
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntity
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -74,26 +75,27 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, 0);
-                var row = version==0 ? await _dbContext.Holons.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id.ToString()) : null;
-                var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(row);
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var row = version==0 ? await concrete.PointRows.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id.ToString()) : null;
+                var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(concrete.HydratePoint(row));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, await _dbContext.Holons.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntity, await concrete.Rows.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
                 if (holonEntity == null)
-                    return new OASISResult<IHolon>
+                    return concrete.Complete(new OASISResult<IHolon>
                     {
                         IsLoaded = false,
                         IsError = false,
                         ErrorCode = OASISResultErrorCodes.RecordNotFound,
                         Message = "No Holon Found"
-                    };
-                return new OASISResult<IHolon>
+                    });
+                return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = true,
                     LoadedCount = 1,
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntity
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -114,22 +116,23 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, 0);
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
                 ArgumentException.ThrowIfNullOrWhiteSpace(providerKey);
-                var holonEntities = version>0 ? ReadHolonRevision(providerKey,version) : _dbContext.Holons.AsNoTracking()
+                var holonEntities = version>0 ? ReadHolonRevision(providerKey,version) : concrete.PointRows.AsNoTracking()
                     .Where(p => p.LocalProviderKey == providerKey)
                     .ToList()
-                    .Select(GetHolonFromEntity)
+                    .Select(row=>GetHolonFromEntity(concrete.HydratePoint(row)))
                     .SingleOrDefault();
                 if (holonEntities != null && loadChildren)
-                    AttachLoadedChildren(holonEntities, _dbContext.Holons.AsNoTracking().ToList(), recursive, maxChildDepth);
-                return new OASISResult<IHolon>
+                    AttachLoadedChildren(holonEntities, concrete.Rows.AsNoTracking().ToList(), recursive, maxChildDepth);
+                return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntities != null,
                     IsError = false,
                     ErrorCode = holonEntities == null ? OASISResultErrorCodes.RecordNotFound : null,
                     Message = holonEntities == null ? "No Holon Found" : "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -149,19 +152,20 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, 0);
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
                 ArgumentException.ThrowIfNullOrWhiteSpace(providerKey);
-                var stored = version==0 ? await _dbContext.Holons.AsNoTracking().SingleOrDefaultAsync(p => p.LocalProviderKey == providerKey) : null;
-                var holonEntity = version>0 ? ReadHolonRevision(providerKey,version) : stored == null ? null : GetHolonFromEntity(stored);
+                var stored = version==0 ? await concrete.PointRows.AsNoTracking().SingleOrDefaultAsync(p => p.LocalProviderKey == providerKey) : null;
+                var holonEntity = version>0 ? ReadHolonRevision(providerKey,version) : stored == null ? null : GetHolonFromEntity(concrete.HydratePoint(stored));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, await _dbContext.Holons.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
-                return new OASISResult<IHolon>
+                    AttachLoadedChildren(holonEntity, await concrete.Rows.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
+                return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntity != null,
                     IsError = false,
                     ErrorCode = holonEntity == null ? OASISResultErrorCodes.RecordNotFound : null,
                     Message = holonEntity == null ? "No Holon Found" : "Holon Loaded successfully",
                     Result = holonEntity
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -182,25 +186,26 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
                 var holonEntities = version>0 ? ReadHolonRevisions(version,type,id) :
-                    _dbContext.Holons.AsNoTracking()
+                    concrete.Rows.AsNoTracking()
                         .Where(p => p.ParentHolonId == id.ToString() && (version == 0 || p.Version == version) && (type == HolonType.All || p.HolonType == type))
                         .ToList()
                         .Select(GetHolonFromEntity)
                         .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = _dbContext.Holons.AsNoTracking().ToList();
+                    var graphRows = concrete.Rows.AsNoTracking().ToList();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -222,7 +227,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
-                var rows = version==0 ? await _dbContext.Holons.AsNoTracking()
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var rows = version==0 ? await concrete.Rows.AsNoTracking()
                     .Where(p => p.ParentHolonId == id.ToString() && (version == 0 || p.Version == version) && (type == HolonType.All || p.HolonType == type))
                     .ToListAsync() : new List<HolonModel>();
                 var holonEntities = version>0 ? ReadHolonRevisions(version,type,id) : rows
@@ -230,17 +236,17 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = await _dbContext.Holons.AsNoTracking().ToListAsync();
+                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -262,25 +268,26 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
-                var holonEntities = version>0 ? ReadHistoricalChildren(providerKey,version,type) : _dbContext.Holons.AsNoTracking()
-                    .Where(p => _dbContext.Holons.AsNoTracking().Any(parent => parent.LocalProviderKey == providerKey && parent.Id == p.ParentHolonId)
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var holonEntities = version>0 ? ReadHistoricalChildren(providerKey,version,type) : concrete.Rows.AsNoTracking()
+                    .Where(p => concrete.Rows.AsNoTracking().Any(parent => parent.LocalProviderKey == providerKey && parent.Id == p.ParentHolonId)
                         && (version == 0 || p.Version == version) && (type == HolonType.All || p.HolonType == type))
                     .ToList()
                     .Select(GetHolonFromEntity)
                     .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = _dbContext.Holons.AsNoTracking().ToList();
+                    var graphRows = concrete.Rows.AsNoTracking().ToList();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -302,24 +309,25 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
-                var rows = version==0 ? await _dbContext.Holons.AsNoTracking()
-                    .Where(p => _dbContext.Holons.AsNoTracking().Any(parent => parent.LocalProviderKey == providerKey && parent.Id == p.ParentHolonId)
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var rows = version==0 ? await concrete.Rows.AsNoTracking()
+                    .Where(p => concrete.Rows.AsNoTracking().Any(parent => parent.LocalProviderKey == providerKey && parent.Id == p.ParentHolonId)
                         && (version == 0 || p.Version == version) && (type == HolonType.All || p.HolonType == type))
                     .ToListAsync() : new List<HolonModel>();
                 var holonEntities = version>0 ? ReadHistoricalChildren(providerKey,version,type) : rows.Select(GetHolonFromEntity).ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = await _dbContext.Holons.AsNoTracking().ToListAsync();
+                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -341,24 +349,25 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
-                var holonEntities = version>0 ? ReadHolonRevisions(version,type) : _dbContext.Holons.AsNoTracking()
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var holonEntities = version>0 ? ReadHolonRevisions(version,type) : concrete.Rows.AsNoTracking()
                     .Where(p => type == HolonType.All || p.HolonType == type)
                     .ToList()
                     .Select(GetHolonFromEntity)
                     .ToList();
                 if (loadChildren)
                 {
-                    var graphRows = _dbContext.Holons.AsNoTracking().ToList();
+                    var graphRows = concrete.Rows.AsNoTracking().ToList();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, curentChildDepth);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -380,22 +389,23 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             {
                 SqliteReadVersion.Validate(version);
                 ValidateReadTraversal(maxChildDepth, curentChildDepth);
-                var rows = version==0 ? await _dbContext.Holons.AsNoTracking()
+                using var concrete=OpenConcreteReadScope(pointOnly:!loadChildren);
+                var rows = version==0 ? await concrete.Rows.AsNoTracking()
                     .Where(p => type == HolonType.All || p.HolonType == type).ToListAsync() : new List<HolonModel>();
                 var holonEntities = version>0 ? ReadHolonRevisions(version,type) : rows.Select(GetHolonFromEntity).ToList();
                 if (loadChildren)
                 {
-                    var graphRows = await _dbContext.Holons.AsNoTracking().ToListAsync();
+                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, curentChildDepth);
                 }
-                return new OASISResult<IEnumerable<IHolon>>
+                return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
                 {
                     IsLoaded = true,
                     LoadedCount = holonEntities.Count(),
                     IsError = false,
                     Message = "Holon Loaded successfully",
                     Result = holonEntities
-                };
+                });
             }
             catch (Exception ex)
             {
@@ -559,13 +569,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
 
         // Public OASIS Id is the persistence identity. Provider keys and lifecycle/audit
         // hints are not available to stateless REST or JavaScript callers.
-        private HolonModel AddOrUpdateHolon(HolonModel holon,bool committedReplica=false,Action<HolonModel> capturePrevious=null)
+        private HolonModel AddOrUpdateHolon(HolonModel holon,bool committedReplica=false,Action<HolonModel> capturePrevious=null,HolonModel capturedFullPrevious=null)
         {
             // Local concurrency state is never supplied by callers or copied from another authority.
             holon.ProviderRevisionId = Guid.NewGuid();
             if (holon.VersionId == Guid.Empty) holon.VersionId = Guid.NewGuid();
             var tracked = _dbContext.Holons.Local.SingleOrDefault(existing => existing.Id == holon.Id);
-            HolonModel persistedHolon = _dbContext.Holons
+            HolonModel persistedHolon = capturedFullPrevious ?? _dbContext.Holons
                 .AsNoTracking()
                 .FirstOrDefault(existingHolon => existingHolon.Id == holon.Id);
 
@@ -597,6 +607,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             if (tracked != null)
             {
                 _dbContext.Entry(tracked).CurrentValues.SetValues(holon);
+                // A full tracked payload may equal its previous CLR values while
+                // the physical canonical row is only a locator. Write all
+                // columns before the native payload move, not just EF deltas.
+                if(capturedFullPrevious!=null)_dbContext.Entry(tracked).State=EntityState.Modified;
                 return tracked;
             }
             _dbContext.Holons.Update(holon);

@@ -14,16 +14,17 @@ public async Task<OASISResult<NativeDataSchema>> DiscoverNativeSchemaAsync(strin
  try {
  if(string.IsNullOrWhiteSpace(sourceName)||sourceName.Length>1024)throw new NotSupportedException("Select one native table.");
  using var lease=await OpenNativeAsync(connection,cancellationToken).ConfigureAwait(false);
+ await RequireExternalNativeSourceAsync(lease,sourceName,cancellationToken).ConfigureAwait(false);
  using var budget=new SqliteCqlReadBudget(lease.Connection,cancellationToken,deadline:NativeImportOptions.ReadTimeout);
- await NativeTableColumnsAsync(lease.Connection,sourceName,cancellationToken).ConfigureAwait(false);
+ await NativeTableColumnsAsync(lease.Connection,sourceName,cancellationToken,lease.Transaction).ConfigureAwait(false);
  var declarations=new Dictionary<string,(bool Nullable,bool Key)>(StringComparer.Ordinal);
  var integerPrimaryKeys=new List<string>();
- using(var command=lease.Connection.CreateCommand()){command.CommandText=$"PRAGMA table_xinfo({Quote(sourceName)})";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+ using(var command=lease.CreateCommand()){command.CommandText=$"PRAGMA table_xinfo({Quote(sourceName)})";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
  while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false)){budget.Check();if(declarations.Count==128||reader.GetInt64(6)!=0)throw new NotSupportedException("Hidden/generated columns or more than128 fields require mapping.");declarations.Add(reader.GetString(1),(reader.GetInt64(3)==0,reader.GetInt64(5)>0));if(reader.GetInt64(5)>0&&string.Equals(reader.GetString(2).Trim(),"INTEGER",StringComparison.OrdinalIgnoreCase))integerPrimaryKeys.Add(reader.GetString(1));}}
- using(var command=lease.Connection.CreateCommand()){command.CommandText=$"PRAGMA foreign_key_list({Quote(sourceName)})";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);if(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))throw new NotSupportedException("Foreign-key scaffolding requires explicit mapping.");}
+ using(var command=lease.CreateCommand()){command.CommandText=$"PRAGMA foreign_key_list({Quote(sourceName)})";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);if(await reader.ReadAsync(cancellationToken).ConfigureAwait(false))throw new NotSupportedException("Foreign-key scaffolding requires explicit mapping.");}
  if(declarations.Count(pair=>pair.Value.Key)==1&&integerPrimaryKeys.Count==1)declarations[integerPrimaryKeys[0]]=(false,true);
  var names=declarations.Keys.ToArray();var slots=new Dictionary<string,NativeSchemaSlot>(StringComparer.Ordinal);var rows=0;var truncated=false;
- using(var command=lease.Connection.CreateCommand()){command.CommandText="SELECT "+string.Join(",",names.Select(name=>"typeof("+Quote(name)+")"))+" FROM "+Quote(sourceName)+" ORDER BY rowid LIMIT 129";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+ using(var command=lease.CreateCommand()){command.CommandText="SELECT "+string.Join(",",names.Select(name=>"typeof("+Quote(name)+")"))+" FROM "+Quote(sourceName)+" ORDER BY rowid LIMIT 129";using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
  while(await reader.ReadAsync(cancellationToken).ConfigureAwait(false)){budget.Check();if(rows==128){truncated=true;break;}
  var fields=names.Select((name,index)=>new KeyValuePair<string,string>(name,reader.GetString(index))).ToDictionary(pair=>pair.Key,pair=>pair.Value,StringComparer.Ordinal);
  ObserveNativeSchema(slots,fields,kind=>kind switch{"integer"=>typeof(long),"real"=>typeof(double),"text"=>typeof(string),_=>null});rows++;}}

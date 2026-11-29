@@ -90,6 +90,7 @@ internal sealed class SqliteConcreteTypeStorage
             }
         }
         var catalog=new CosmicConcreteTypeCatalog(identity,manifests);var root=Columns("Holon");
+        if(manifests.Count!=0)ValidateCanonicalIndexDomain();
         foreach(var route in catalog.Routes)PhysicalSchema(route.PartitionName,root);
         // Ownership comes from the exact catalogue, never a naming prefix.
         // Unknown protected canonical locators still fail ValidateIntegrity;
@@ -99,6 +100,7 @@ internal sealed class SqliteConcreteTypeStorage
     internal CosmicConcreteTypeRegistration Register(CosmicConcreteTypeManifest manifest)
     {
         if(manifest==null)throw new ArgumentNullException(nameof(manifest));var catalog=ReadCatalog();
+        ValidateCanonicalIndexDomain();
         var prior=catalog.Manifests.SingleOrDefault(item=>item.RootContractIdentity==manifest.RootContractIdentity);
         if(prior!=null)
         {
@@ -131,6 +133,34 @@ internal sealed class SqliteConcreteTypeStorage
         Execute("INSERT INTO "+Q(CatalogTable)+"(Root,ManifestFingerprint,ManifestJson,StorageBinding) VALUES($root,$fingerprint,$json,$storage)",
             ("$root",manifest.RootContractIdentity),("$fingerprint",manifest.Fingerprint),("$json",manifest.ToJson()),("$storage",identity.BindingFingerprint));
         ValidateIntegrity(next);return new CosmicConcreteTypeRegistration(ReadCatalog(),manifest.Fingerprint,true);
+    }
+    // A canonical business index would otherwise constrain only redacted
+    // locators. Refuse that unsupported profile before any schema mutation.
+    // Envelope-only native indexes still observe every global identity.
+    internal void ValidateCanonicalIndexDomain()
+    {
+        var payload=new HashSet<string>(new[]{"Name","Description","CustomHolonType","MetaDataJson","PersistentValueJson"},StringComparer.Ordinal);
+        var names=new List<string>();
+        using(var command=Command("PRAGMA main.index_list('Holon')"))
+        using(var reader=command.ExecuteReader())
+            while(reader.Read())
+            {
+                if(reader.GetInt64(4)!=0)throw new NotSupportedException("Concrete storage does not yet admit partial canonical indexes.");
+                names.Add(reader.GetString(1));
+                if(names.Count>256)throw new SqliteCqlResourceException("Canonical index admission exceeds its metadata work bound.");
+            }
+        foreach(var name in names)
+        {
+            using var command=Command("PRAGMA main.index_xinfo("+Q(name)+")");
+            using var reader=command.ExecuteReader();
+            while(reader.Read())
+            {
+                if(reader.GetInt64(5)==0)continue; // auxiliary row identifier
+                if(reader.IsDBNull(2)||reader.GetInt64(1)<0||payload.Contains(reader.GetString(2)))
+                    throw new NotSupportedException("A canonical business/expression index requires concrete-partition index support before enrollment.");
+            }
+        }
+        check();
     }
     private static string Marker(string alias)=>"json_extract("+alias+".MetaDataJson,"+S(RoutePath)+")";
     private static string HasMarker(string alias)=>"EXISTS(SELECT 1 FROM json_each("+alias+".MetaDataJson) AS routeKey WHERE lower(routeKey.key)="+S(CosmicConcreteTypeRoute.MetadataKey)+")";
@@ -211,6 +241,11 @@ internal sealed class SqliteConcreteTypeStorage
     // Caller has written the complete authorized graph row under this same write
     // reservation. Copy native columns without CLR conversion, then redact only
     // the canonical locator. No full business payload remains there at commit.
+    internal string PointSelect(CosmicConcreteTypeCatalog catalog,CosmicConcreteTypeRoute requested)
+    {
+        var route=catalog.Resolve(requested);
+        return "SELECT p.* FROM "+Q(route.PartitionName)+" AS p JOIN main.Holon AS h ON h.Id=p.Id WHERE h.Id={0}";
+    }
     internal void MoveWrittenPayload(CosmicConcreteTypeCatalog catalog,Guid id,CosmicConcreteTypeRoute capturedRoute)
     {
         var route=catalog.Resolve(capturedRoute);var columns=Columns("Holon");

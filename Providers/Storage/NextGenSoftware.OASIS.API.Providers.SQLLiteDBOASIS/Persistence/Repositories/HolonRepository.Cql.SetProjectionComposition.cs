@@ -96,7 +96,7 @@ public partial class HolonRepository
         var limit=translator.Bind((long)limits.MaximumInputRows+1);
         using var command=connection.CreateCommand();
         command.Transaction=_dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-        command.CommandText="SELECT "+columns+" FROM ("+entity.Rows+") AS Holon ORDER BY Holon."+entity.Position+" LIMIT "+limit;
+        command.CommandText=ConcreteSql("SELECT "+columns+" FROM ("+entity.Rows+") AS Holon ORDER BY Holon."+entity.Position+" LIMIT "+limit);
         foreach(var parameter in translator.Parameters)
             command.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
         return await ReadProjectionCellsWithinOwnerAsync(command,plan.Selection.Query.Columns,limits.MaximumInputRows,
@@ -117,7 +117,7 @@ public partial class HolonRepository
         using(var command=connection.CreateCommand())
         {
             command.Transaction=_dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-            command.CommandText=sql;
+            command.CommandText=ConcreteSql(sql);
             foreach(var parameter in native.Selection.Parameters)
                 command.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
             await using var reader=await command.ExecuteReaderAsync(token).ConfigureAwait(false);

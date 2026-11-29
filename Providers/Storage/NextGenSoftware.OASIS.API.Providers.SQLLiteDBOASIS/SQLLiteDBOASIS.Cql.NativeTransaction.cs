@@ -84,6 +84,24 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
             {return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_TRANSACTION_STORAGE_IDENTITY_NOT_READY",
                 Message="The held native store identity could not be read; no identity was created or repaired.",Exception=cause};}
         }
+        // Kept unenrolled until every concrete source/write owner is complete.
+        public Task<OASISResult<CosmicConcreteTypeCatalog>> ReadConcreteTypeCatalogAsync(CancellationToken token=default)
+        {
+            try
+            {
+                using var cancellation=Bounded(token);
+                var connection=(SqliteConnection)context.Database.GetDbConnection();
+                using var budget=new SqliteCqlReadBudget(connection,cancellation.Token);
+                var identity=SqliteStorageIdentity.Read(connection,native);
+                var storage=new SqliteConcreteTypeStorage(connection,native,identity,budget.Check);
+                var catalog=storage.ReadCatalog();budget.Check();
+                return Task.FromResult(new OASISResult<CosmicConcreteTypeCatalog>(catalog){IsLoaded=true});
+            }
+            catch(Exception cause)
+            {return Task.FromResult(new OASISResult<CosmicConcreteTypeCatalog>{IsError=true,ErrorCount=1,
+                ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_CONCRETE_CATALOG_UNAVAILABLE",
+                Message="The actual held SQLite concrete catalog could not be read; no schema or identity was created.",Exception=cause});}
+        }
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;
