@@ -366,7 +366,8 @@ console.log(JSON.stringify(b));
                     'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
                     'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_web6_outbox'
                 }
-                web6_envfile = Path(tmp)/'web6-environment'
+                web6_temp = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-web6-',dir=os.environ['RUNNER_TEMP']))
+                web6_envfile = Path(web6_temp)/'web6-environment'
                 web6_envfile.write_text(''.join(k+'='+v+'\n' for k,v in web6_env.items()))
                 web6_envfile.chmod(0o600)
                 docker('create', '--name', web6, '--label', 'oasis.startup.owner='+marker,

@@ -223,7 +223,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs "$RUNNER_TEMP/eggs-collection-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/portal-startup-browser.cjs "$RUNNER_TEMP/portal-startup-browser.cjs"
           cp Scripts/TestHosts/Fixtures/profile-browser-runtime.json "$RUNNER_TEMP/profile-browser-runtime.json"
-          if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql || "$POPUP_GROUP" == map-places-mcp ]]; then
+          if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql ]]; then
             probe="$RUNNER_TEMP/oasis-map-search-owned"
             test "$probe" = "$RUNNER_TEMP/oasis-map-search-owned"
             test ! -e "$probe"

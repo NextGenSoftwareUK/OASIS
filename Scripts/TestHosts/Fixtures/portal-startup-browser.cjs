@@ -700,6 +700,16 @@ async function main(){
    assert.equal(catalogue.isError,false);assert.ok(Array.isArray(catalogue.result));
    const point=catalogue.result.find(row=>row.source==='OpenStreetMap'&&String(row.id).startsWith('osm:node:')&&Number.isFinite(row.latitude)&&Number.isFinite(row.longitude));
    assert.ok(point,'The real catalogue must supply a point venue; no synthetic place substitution');mapPlaceId=point.id;
+   if(process.env.OASIS_STARTUP_PLACES_MCP_URL){
+    stage='Shipping WEB6 Places MCP operations';
+    const {qualifyMcpPlaces}=require(path.join(process.env.RUNNER_TEMP,'places-mcp-probe.cjs'));
+    const id=await qualifyMcpPlaces(process.env.OASIS_STARTUP_PLACES_MCP_URL,ownedToken,point);
+    const rest=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:1}));
+    assert.equal(rest.isError,false);assert.equal(rest.result.total,1);
+    assert.deepEqual(rest.result.items.map(row=>row.id),[id]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: shipping WEB6 MCP Places calls and independent WEB4 REST readback.');
+    return;
+   }
    if(process.env.OASIS_STARTUP_PLACES_GRAPHQL==='true'){
     stage='Authenticated GraphQL place operations';
     const anonymous=await context.request.get(proxyOrigin+'/graphql',{params:{query:'query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) {isError}}'}});

@@ -22,6 +22,7 @@ async function qualifyMcpPlaces(endpoint, bearer, point) {
                 Authorization: 'Bearer ' + bearer,
                 'Content-Type': 'application/json',
                 'MCP-Protocol-Version': protocol,
+                'X-Forwarded-Proto': 'https',
                 'Idempotency-Key': operation,
                 'X-COSMIC-Operation-Id': operation
             },
