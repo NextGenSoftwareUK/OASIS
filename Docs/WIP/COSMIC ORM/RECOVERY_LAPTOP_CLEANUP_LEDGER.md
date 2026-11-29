@@ -11714,3 +11714,6 @@ Retain compact source helpers GptM26Integrate.py, GptM26LogicalModelMigrationsPa
 
 ### M26 correction and M25 accepted CI - 29 November 2026 UTC
 Retain owned source-only GptM26AdmissionCorrection.py and GptM26AdmissionCorrectionPatch.json until corrected native acceptance. The superseded owned run46224875583 was cancelled; Stop owned Mongo and Verify owned Mongo stopped both passed. Corrected exact source28946252/Core8b16e13c is independently queued in46225468184. M25 artifact15296020746 was inspected in memory, no ZIP retained; compact acceptance receipt retained in git. No local runtime/database/build output created.
+
+### Current compact helpers and portable proof - 29 November 2026 UTC
+Retain GptM26PortableHashCorrection.py/.json and prior source integration helpers while active orchestration/source artifacts depend on their functions. They create no local build/runtime/database environment. Portable artifact15296395443 was inspected entirely in memory; compact proof retained in git and ZIP not saved. Railway observations reuse the existing private token in memory, print only selected deployment metadata, and create no credential copy. Source-only local helpers and temporary pointers remain scoped to LocalState/COSMIC; owned temporary indexes/spools are removed on normal producer completion. Free space last observed34.4GiB.
