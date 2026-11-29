@@ -220,3 +220,7 @@ The Ask scope fix also passed immutable package inspection [CI 46290570517](http
 ILIKE and NOT ILIKE passed native 3/3 plus WEB4 in 46292739348. The scoped stored-owner index passed native 3/3 plus WEB4 in 46292991093. The Q55 image and package inspection passed 46291777781 and 46293036482. The next proposed Development batch 4b697c28/Core 84468eaa combines those verified features and the Ask gate with peer Development e73e83f1. Its exact image is queued in 46294276809. The earlier narrower image run 46293733965 was cancelled while pending and had no jobs assigned.
 
 NHibernate XML union-subclass is staged separately on 42cafd9e/Core 640c0da5. Its focused isolated CI 46293922054 is running. Main parity 153/168, extensions 4/13. Live authenticated acceptance and public companion rollout remain pending.
+
+### 2026-11-29 — verified XML concrete inheritance
+
+NHibernate union-subclass import passed one managed control, three isolated native provider journeys and the actual WEB4 build in CI 46293922054. Artifact 15323486754 was inspected in memory and verified native point bindings and owned cleanup. The final release candidate is 42cafd9e/Core 640c0da5 with the peer subscription policy. Its exact image is [CI 46294831628](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46294831628). The two narrower combined requests were superseded before any runner started. Main parity 153/168 and extensions 4/13. Authenticated hosted execution is awaiting an eligible protected Development session.
