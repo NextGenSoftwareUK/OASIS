@@ -101,6 +101,7 @@ public partial class HolonRepository
         internal CapturedHolonReadOwner(HolonRepository repository,ConcreteReadOwner source,IClientSessionHandle session,
             Func<AggregateOptions> options,CancellationToken token)
         {this.repository=repository;this.source=source;this.session=session;this.options=options;this.token=token;}
+        internal CosmicConcreteTypeCatalog Catalog => source.Catalog;
         internal CosmicStorageIdentity ConcreteStorageIdentity=>source.Catalog.Manifests.Count==0?null:source.Catalog.StorageIdentity;
         internal async Task<List<BsonDocument>> ReadDocumentsAsync(FilterDefinition<Entities.Holon> filter,int maximumRows=10000)
         {

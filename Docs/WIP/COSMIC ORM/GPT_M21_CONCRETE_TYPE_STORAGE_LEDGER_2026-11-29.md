@@ -50,3 +50,6 @@ Actual WEB4 and provider assemblies compiled in isolated CI 46257427183 at 1a14a
 
 ### 2026-11-29 — Neo4j conditional concrete write source
 The feature source freezes explicit concrete requests, captures the actual catalogue in one held write transaction, uses locked full before-images for membership and concurrency, and moves or deletes selected native payloads before receipt and commit. Actual WEB4 compile and native runtime qualification are pending. Neo4j enrollment stays off and native M21 remains 1/3.
+
+### 2026-11-29 — MongoDB catalogue owner staged
+The internal catalogue facade uses the existing snapshot owner for reads and a held write transaction for explicit registration and reconciliation. MongoDB enrollment stays off. WEB4 compile and isolated database qualification remain pending. Native M21 remains 1/3.
