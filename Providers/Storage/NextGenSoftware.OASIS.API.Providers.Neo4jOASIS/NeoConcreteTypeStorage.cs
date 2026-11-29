@@ -237,7 +237,7 @@ internal sealed class NeoConcreteTypeStorage
         // The existing conditional owner has already checked/replaced this full
         // authorized row and native projection. Copy native values before the
         // one transaction redacts its canonical identity locator.
-        var locator="{Id:g.Id,ProviderKey:g.ProviderKey,ProviderRevisionId:g.ProviderRevisionId,ParentHolonId:p.f_ParentHolonId,HolonType:p.f_HolonType,"
+        var locator="{Id:g.Id,ProviderKey:g.ProviderKey,ProviderRevisionId:g.ProviderRevisionId,ParentHolonId:p.f_ParentHolonId,HolonType:g.HolonType,"
             +"CreatedByAvatarId:p.f_CreatedByAvatarId,ModifiedByAvatarId:p.f_ModifiedByAvatarId,DeletedByAvatarId:p.f_DeletedByAvatarId,"
             +"IsPublic:p.f_IsPublic,IsActive:p.f_IsActive,IsDeleted:p.f_IsDeleted,Version:p.f_Version,VersionId:p.f_VersionId,PreviousVersionId:p.f_PreviousVersionId,"
             +"ConcreteRoute:$route,ConcreteManifest:$manifest,ConcretePartition:$partition,ConcreteContract:$contract}";
