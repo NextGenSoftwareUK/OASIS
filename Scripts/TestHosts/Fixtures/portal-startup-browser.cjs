@@ -1230,7 +1230,7 @@ async function main(){
        metaKeyValuePairMatchMode:2147483647,
        searchGroups:[{kind:'text',searchQuery:query,holonType:'All',searchHolons:true,searchAvatars:false,
         holonSearchParams:{searchAllFields:false,name:true,description:true,metaData:false}}]});
-      return {isError:reply.isError,noResult:reply.result==null};
+      return {isError:reply.isError,noResult:reply.raw?.result==null};
      },dataName)
     ]);
     assert.equal(invalidResponse.status(),200,'Logical provider validation reached the actual action, not HTTP model rejection');
