@@ -102,7 +102,7 @@ public partial class HolonRepository
             Func<AggregateOptions> options,CancellationToken token)
         {this.repository=repository;this.source=source;this.session=session;this.options=options;this.token=token;}
         internal CosmicConcreteTypeCatalog Catalog => source.Catalog;
-        internal CosmicStorageIdentity ConcreteStorageIdentity=>source.Catalog.Manifests.Count==0?null:source.Catalog.StorageIdentity;
+        internal CosmicStorageIdentity ConcreteStorageIdentity=>source == null || source.Catalog.Manifests.Count == 0 ? null : source.Catalog.StorageIdentity;
         internal async Task<List<BsonDocument>> ReadDocumentsAsync(FilterDefinition<Entities.Holon> filter,int maximumRows=10000)
         {
             if(filter==null)throw new ArgumentNullException(nameof(filter));
@@ -111,10 +111,19 @@ public partial class HolonRepository
             var collection=repository._dbContext.Holon;
             var rendered=filter.Render(new RenderArgs<Entities.Holon>(collection.DocumentSerializer,collection.Settings.SerializerRegistry));
             var pipeline=new[]{new BsonDocument("$match",rendered),new BsonDocument("$limit",maximumRows+1)};
-            using var cursor=await collection.AggregateAsync<BsonDocument>(session,source.Pipeline(pipeline),options(),token).ConfigureAwait(false);
+            using var cursor = source == null
+                ? await collection.AggregateAsync<BsonDocument>(pipeline, options(), token).ConfigureAwait(false)
+                : await collection.AggregateAsync<BsonDocument>(session, source.Pipeline(pipeline), options(), token).ConfigureAwait(false);
             var rows=new List<BsonDocument>();
             while(await cursor.MoveNextAsync(token).ConfigureAwait(false))foreach(var row in cursor.Current)
             {
+                if (source == null)
+                {
+                    var native = BsonSerializer.Deserialize<Entities.Holon>(row);
+                    var route = CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon { Id = native.HolonId, MetaData = native.MetaData });
+                    if (route.IsError || route.Result != null)
+                        throw new InvalidDataException("Standalone MongoDB cannot hydrate a native concrete locator.", route.Exception);
+                }
                 if(rows.Count>=maximumRows||++rowsObserved>10000)throw new MongoCqlLimitException();
                 bytesObserved=checked(bytesObserved+row.ToBson().Length);if(bytesObserved>67108864)throw new MongoCqlLimitException();rows.Add(row);
             }
@@ -123,7 +132,7 @@ public partial class HolonRepository
     }
 
     internal async Task<TResult> WithinCapturedHolonReadAsync<TResult>(Func<CapturedHolonReadOwner,Task<TResult>> read,
-        CancellationToken cancellationToken=default)
+        CancellationToken cancellationToken=default, bool allowStandaloneLegacy = false)
     {
         if(read==null)throw new ArgumentNullException(nameof(read));
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);deadline.CancelAfter(TimeSpan.FromSeconds(30));
@@ -136,6 +145,24 @@ public partial class HolonRepository
         }
         try
         {
+            if (allowStandaloneLegacy)
+            {
+                var hello = await _dbContext.MongoClient.GetDatabase("admin").RunCommandAsync<BsonDocument>(
+                    new BsonDocument("hello", 1), cancellationToken: deadline.Token).ConfigureAwait(false);
+                var replica = hello.TryGetValue("setName", out var setName) && setName.IsString;
+                var router = hello.TryGetValue("msg", out var message) && message.IsString && message.AsString == "isdbgrid";
+                if (!replica && !router && !hello.Contains("isreplicaset"))
+                {
+                    var catalogue = NativeTransactionDatabase.GetCollection<BsonDocument>(MongoConcreteTypeStorage.CatalogCollection);
+                    var enrolled = await catalogue.Find(FilterDefinition<BsonDocument>.Empty,
+                        new FindOptions { MaxTime = Options().MaxTime }).Limit(1).FirstOrDefaultAsync(deadline.Token).ConfigureAwait(false);
+                    if (enrolled != null)
+                        throw new InvalidDataException("Standalone MongoDB cannot read an enrolled native concrete source.");
+                    var legacy = await read(new CapturedHolonReadOwner(this, null, null, Options, deadline.Token)).ConfigureAwait(false);
+                    deadline.Token.ThrowIfCancellationRequested();
+                    return legacy;
+                }
+            }
             using var session=await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
             var source=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token).ConfigureAwait(false);
             var result=await read(new CapturedHolonReadOwner(this,source,session,Options,deadline.Token)).ConfigureAwait(false);

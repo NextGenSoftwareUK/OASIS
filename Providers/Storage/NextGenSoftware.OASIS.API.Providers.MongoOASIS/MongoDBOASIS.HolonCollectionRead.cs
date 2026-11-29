@@ -85,7 +85,7 @@ public partial class MongoDBOASIS
                 row=>OasisJson.Deserialize<Holon>(OasisJson.Serialize(row)),rootsAreChildren:parent.HasValue);
             result.Result=roots.Select(root=>project(byId[root.HolonId])).ToList();result.IsLoaded=true;result.LoadedCount=roots.Count;
             return result;
-            }).ConfigureAwait(false);
+            }, allowStandaloneLegacy: true).ConfigureAwait(false);
         }
         catch(Exception cause)
         {
