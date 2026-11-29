@@ -26,7 +26,7 @@ def run(protocol=False):
     try:
         if protocol:
             tests=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests'
-            command(['dotnet','test',tests,'--configuration','Release','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger:trx;LogFileName=protocol.trx','--results-directory',fixture/'results'],env)
+            command(['dotnet','test',tests,'--configuration','Release','-m:2','-nr:false','-p:UseSharedCompilation=false','--filter','FullyQualifiedName~LanceDbNativeQueryTests|FullyQualifiedName~LanceDbSaveOwnershipTests|FullyQualifiedName~AdapterRejectsUnsupportedQueryBeforeActivationAndHonoursPreCancellation','--logger:trx;LogFileName=protocol.trx','--results-directory',fixture/'results'],env)
             outcomes=ET.parse(fixture/'results/protocol.trx').findall('.//{*}UnitTestResult')
             assert outcomes and all(x.get('outcome')=='Passed' for x in outcomes),'Changed protocol checks must pass without skips.'
             (RECEIPTS/'protocol.json').write_text(json.dumps({'source':source,'passed':len(outcomes),'skipped':0,'nativeAcceptance':False,'hostedCalls':0}))

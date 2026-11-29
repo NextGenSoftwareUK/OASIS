@@ -7,6 +7,7 @@ using Apache.Arrow.Types;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests;
 
@@ -73,11 +74,11 @@ public class LanceDbSaveOwnershipTests
             var key = ((StringArray)batch.Column(0)).GetString(0);
             StringAssert.StartsWith(key, "oasis/holon/");
             var id = Guid.ParseExact(key["oasis/holon/".Length..], "N");
-            using var payload = JsonDocument.Parse(((StringArray)batch.Column(1)).GetString(0));
-            Assert.AreEqual(id, payload.RootElement.GetProperty("Id").GetGuid());
-            Assert.AreEqual("coffee", payload.RootElement.GetProperty("Category").GetString());
-            Assert.AreEqual(1234567890.123456789012345678m, payload.RootElement.GetProperty("MetaData").GetProperty("precision").GetDecimal());
-            Assert.AreEqual(id.ToString("D"), payload.RootElement.GetProperty("ProviderUniqueStorageKey").GetProperty("LanceDBOASIS").GetString());
+            var payload = OasisJson.DeserializeStored<Coffee>(((StringArray)batch.Column(1)).GetString(0));
+            Assert.AreEqual(id, payload.Id);
+            Assert.AreEqual("coffee", payload.Category);
+            Assert.AreEqual(1234567890.123456789012345678m, Convert.ToDecimal(payload.MetaData["precision"]));
+            Assert.AreEqual(id.ToString("D"), payload.ProviderUniqueStorageKey[ProviderType.LanceDBOASIS]);
             Assert.IsNull(await reader.ReadNextRecordBatchAsync(token));
             if (mode == "disconnect") throw new HttpRequestException("Unknown write outcome");
             if (mode == "oversized") return Json(new { padding = new string('x', 65537) });
@@ -90,7 +91,7 @@ public class LanceDbSaveOwnershipTests
         var provider = new LanceDBOASIS(http, "http://native.invalid", "test-key", "test-project") { IsVersionControlEnabled = mode == "history" };
         var result = await provider.SaveHolonAsync(holon, saveChildren: false);
         var success = mode is "insert" or "update" or "history";
-        Assert.AreEqual(success, !result.IsError, result.Message);
+        Assert.AreEqual(success, !result.IsError, result.Message + result.Exception);
         Assert.AreEqual(success, result.IsSaved);
         Assert.AreEqual(success ? 1 : 0, result.SavedCount);
         Assert.AreEqual(2, transport.Calls);

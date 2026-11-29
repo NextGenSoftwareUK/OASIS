@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests;
@@ -84,7 +85,7 @@ public class LanceDbNativeQueryTests
                     {
                         keys.Append("oasis/holon/" + id.ToString("N"));
                         if (mode == "null") docs.AppendNull();
-                        else docs.Append(mode == "docsize" ? new string('x', 1024 * 1024 + 1) : OasisJson.Serialize(new Holon
+                        else docs.Append(mode == "docsize" ? new string('x', 1024 * 1024 + 1) : OasisJson.Serialize<IHolon>(new Holon
                         { Id = mode == "payload" ? Guid.NewGuid() : id, CreatedByAvatarId = actor, DeletedDate = mode == "deleted" ? DateTime.UtcNow : default }));
                     }
                     using var batch = new RecordBatch(schema, new IArrowArray[] { keys.Build(), mode == "type" ? new Int32Array.Builder().Append(1).Build() : docs.Build() }, mode == "empty" ? 0 : 1);
@@ -128,7 +129,7 @@ public class LanceDbNativeQueryTests
             using var batch = new RecordBatch(schema, new IArrowArray[]
             {
                 new StringArray.Builder().Append("oasis/holon/" + id.ToString("N")).Build(),
-                new StringArray.Builder().Append(OasisJson.Serialize(new Holon { Id = mode == "payload" ? Guid.NewGuid() : id, Name = "native coffee" })).Build()
+                new StringArray.Builder().Append(OasisJson.Serialize<IHolon>(new Holon { Id = mode == "payload" ? Guid.NewGuid() : id, Name = "native coffee" })).Build()
             }, 1);
             await writer.WriteRecordBatchAsync(batch);
             await writer.WriteEndAsync();

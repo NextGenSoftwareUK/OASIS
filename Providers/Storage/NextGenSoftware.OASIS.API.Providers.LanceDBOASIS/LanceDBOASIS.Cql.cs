@@ -26,6 +26,7 @@ public partial class LanceDBOASIS : ICosmicQueryStorageProvider
             => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = cause };
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (plan == null || plan.Targets.Count != 1 || plan.Targets[0].Provider != QueryProviderType)
                 return Error("CQL_PLAN_TARGET_UNAVAILABLE", "One explicit LanceDB target required.");
             if (maximumResults < 1 || maximumResults > 10000)
