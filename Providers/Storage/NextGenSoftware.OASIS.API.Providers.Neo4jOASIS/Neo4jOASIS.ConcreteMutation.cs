@@ -124,6 +124,15 @@ public partial class Neo4jOASIS
             throw new ArgumentException("Property selections belong to another write.", nameof(propertyWrite));
         var frozen = FreezeConcreteWriteRequest(request);
         var frozenProperty = propertyWrite == null ? null : new ConditionalHolonPropertyWriteRequest(frozen, propertyWrite.Selections);
+        return await RunConcreteWriteOwnerAsync(frozen.Write.OperationId, frozen.Roots, frozen.SaveChildren, frozen.Recursive,
+            frozen.MaxChildDepth, (transaction, endpoint, deadline) => PrepareConcreteConditionalWriteAsync(
+                transaction, endpoint, frozen, enrollment, frozenProperty, expected, deadline), token).ConfigureAwait(false);
+    }
+
+    private async Task<OASISResult<IEnumerable<IHolon>>> RunConcreteWriteOwnerAsync(Guid operationId,
+        IEnumerable<IHolon> roots, bool saveChildren, bool recursive, int maxChildDepth,
+        Func<IAsyncTransaction, Uri, CancellationToken, Task<NeoAtomicHolonWrite>> prepare, CancellationToken token)
+    {
         var duration = TimeSpan.FromSeconds(30);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(duration);
@@ -140,11 +149,10 @@ public partial class Neo4jOASIS
             var endpoint = _storageDriverEndpoint;
             session = _driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Write));
             transaction = await session.BeginTransactionAsync(config => config.WithTimeout(duration)
-                .WithMetadata(new Dictionary<string, object> { ["COSMIC.OperationId"] = frozen.Write.OperationId.ToString("D") }))
+                .WithMetadata(new Dictionary<string, object> { ["COSMIC.OperationId"] = operationId.ToString("D") }))
                 .ConfigureAwait(false);
-            write = await PrepareConcreteConditionalWriteAsync(transaction, endpoint, frozen, enrollment, frozenProperty,
-                expected, deadline.Token).ConfigureAwait(false);
-            result = await ExecutePreparedConcreteWriteAsync(write, frozen).ConfigureAwait(false);
+            write = await prepare(transaction, endpoint, deadline.Token).ConfigureAwait(false);
+            result = await ExecutePreparedConcreteWriteAsync(write, roots, saveChildren, recursive, maxChildDepth).ConfigureAwait(false);
         }
         catch (Exception cause) { failure = cause; }
         finally
@@ -161,14 +169,40 @@ public partial class Neo4jOASIS
         throw failure;
     }
 
+    private static async Task<NeoAtomicHolonWrite> PrepareConcreteReplicaWriteAsync(
+        IAsyncTransaction transaction, Uri endpoint, CommittedHolonReplicaRequest request, bool initialize,
+        CosmicStorageIdentity expectedStorage, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(expectedStorage);
+        CommittedHolonReplicaPlan.ValidateNativeDestination(request, expectedStorage);
+        var owner = await CaptureConcreteReadOwnerAsync(transaction, endpoint,
+            Array.Empty<CosmicConcreteTypeManifest>(), token.ThrowIfCancellationRequested, token).ConfigureAwait(false);
+        if (owner.Catalog == null || owner.Catalog.StorageIdentity.BindingFingerprint != expectedStorage.BindingFingerprint)
+            throw new InvalidDataException("The held Neo4j catalogue does not match the required native receiver.");
+
+        var graph = HolonGraphWritePlan.Create(request.Roots, request.SaveChildren, request.Recursive, request.MaxChildDepth, 0);
+        var target = request.SourceConcreteTypes.CaptureReceiver(owner.Catalog, graph.Nodes.Select(node => node.Snapshot));
+        if (target.IsError || !target.IsLoaded || target.Result == null)
+            throw new InvalidDataException("The concrete replica is not admitted by the held Neo4j target.", target.Exception);
+        var authority = Core.Enums.ProviderType.Neo4jOASIS;
+        var plan = initialize
+            ? CommittedHolonReplicaPlan.CreateInitialBaseline(request, authority, null, target.Result)
+            : CommittedHolonReplicaPlan.Create(request, authority, null, target.Result);
+        return new NeoAtomicHolonWrite(plan, request.ActorId, token)
+        {
+            ExpectedStorage = expectedStorage,
+            Ambient = transaction,
+            ConcreteMutation = new NeoConcreteMutation(transaction, owner.Storage, target.Result)
+        };
+    }
+
     private async Task<OASISResult<IEnumerable<IHolon>>> ExecutePreparedConcreteWriteAsync(
-        NeoAtomicHolonWrite write, ConditionalHolonWriteRequest frozen)
+        NeoAtomicHolonWrite write, IEnumerable<IHolon> roots, bool saveChildren, bool recursive, int maxChildDepth)
     {
         var result = new OASISResult<IEnumerable<IHolon>>();
         try
         {
-            result = await SaveHolonSnapshotsAsync(frozen.Roots, frozen.SaveChildren, frozen.Recursive,
-                frozen.MaxChildDepth, 0, write).ConfigureAwait(false);
+            result = await SaveHolonSnapshotsAsync(roots, saveChildren, recursive, maxChildDepth, 0, write).ConfigureAwait(false);
             if (result.IsError || write.AmbientReplayed)
             {
                 write.KnownCommitted = !result.IsError && write.AmbientReplayed;
