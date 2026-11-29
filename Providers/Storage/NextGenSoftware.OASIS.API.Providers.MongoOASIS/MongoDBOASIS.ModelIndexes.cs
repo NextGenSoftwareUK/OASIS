@@ -25,6 +25,19 @@ public partial class MongoDBOASIS : ICosmicNativeIndexSchemaProvider
             await _modelIndexGate.WaitAsync(cancellationToken).ConfigureAwait(false);entered=true;
             if(!IsProviderActivated||Database?.MongoDB==null)return Error("COSMIC_MODEL_INDEX_UNAVAILABLE","The MongoDB provider must be activated.");
             var collection=Database.MongoDB.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName);
+            BsonDocument Partial()
+            {
+                if(!specification.HasMetadata)return null;
+                var filter=new BsonDocument("MetaData",new BsonDocument("$type","object"));
+                foreach(var field in specification.Bindings.Where(field=>field.IsMetadata))
+                {
+                    BsonValue type=field.Kind==CosmicModelIndexFieldKind.String?new BsonString("string"):
+                        field.Kind==CosmicModelIndexFieldKind.Boolean?new BsonString("bool"):new BsonArray{"int","long"};
+                    filter.Add("MetaData."+field.StorageName,new BsonDocument("$type",type));
+                }
+                return filter;
+            }
+            var partial=Partial();
             async Task<BsonDocument> Read()
             {
                 using var cursor=await collection.Indexes.ListAsync(cancellationToken).ConfigureAwait(false);
@@ -40,7 +53,8 @@ public partial class MongoDBOASIS : ICosmicNativeIndexSchemaProvider
                 var expected=new BsonDocument(specification.Fields.Select(field=>new BsonElement(field,1)));
                 if(!found.GetValue("key",BsonNull.Value).Equals(expected)
                     ||found.GetValue("unique",false).ToBoolean()||found.GetValue("sparse",false).ToBoolean()
-                    ||found.Contains("partialFilterExpression")||found.Contains("expireAfterSeconds")||found.Contains("wildcardProjection")
+                    ||(partial==null?found.Contains("partialFilterExpression"):!found.GetValue("partialFilterExpression",BsonNull.Value).Equals(partial))
+                    ||found.Contains("expireAfterSeconds")||found.Contains("wildcardProjection")
                     ||found.GetValue("hidden",false).ToBoolean()
                     ||found.TryGetValue("collation",out var collation)&&(!collation.IsBsonDocument||collation.AsBsonDocument.GetValue("locale","").AsString!="simple"))
                     throw new InvalidOperationException("The reserved index name belongs to a different native index specification.");
@@ -51,7 +65,7 @@ public partial class MongoDBOASIS : ICosmicNativeIndexSchemaProvider
             {
                 var keys=new BsonDocument(specification.Fields.Select(field=>new BsonElement(field,1)));
                 await collection.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(keys,
-                    new CreateIndexOptions{Name=specification.NativeName,Unique=false,Collation=Collation.Simple}),cancellationToken:cancellationToken).ConfigureAwait(false);
+                    new CreateIndexOptions<BsonDocument>{Name=specification.NativeName,Unique=false,Collation=Collation.Simple,PartialFilterExpression=partial}),cancellationToken:cancellationToken).ConfigureAwait(false);
                 changed=true;existing=await Read().ConfigureAwait(false);
                 if(existing==null)throw new InvalidOperationException("MongoDB did not publish the exact created index.");
             }

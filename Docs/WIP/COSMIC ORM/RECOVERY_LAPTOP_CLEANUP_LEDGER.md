@@ -11706,6 +11706,10 @@ Early overlapping scoped attempts returned nonzero after directories disappeared
 
 Active source-only helper LocalState/COSMIC/GptCosmicTask.py is retained for the current goal. Retired cleanup/inspection helpers and duplicate cleanup plan were removed after their processes stopped. Compact cleanup and M28 evidence plus unapplied O05 source handoffs are retained; no local builds or runtime environments.
 
+### Combined qualification helper retention - 29 November 2026 UTC
+Retain LocalState/COSMIC/GptBatchQualification.py until exact batch publication/verification finishes. Compact qualification receipts are retained; artifact ZIPs were inspected in memory and were not saved on this laptop. No local build, database or runtime environment created.
+
+
 ### M25 canonical native model indexes - 29 November 2026 UTC
 Retain owned source helpers LocalState/COSMIC/GptM25Integrate.py and GptBatchQualification.py until their integration/qualification work and owned processes finish. Retain GptM25CanonicalNativeIndexesPatch.json and the compact O05 acceptance handoff until scoped acceptance is recorded. M25 producer uses only its own temporary blob spools/alternate indexes and removes those exact files on normal completion. No new local build output, environment, downloaded SDK, database or user data was created for this integration.
 
@@ -11720,3 +11724,6 @@ Retain GptM26PortableHashCorrection.py/.json and prior source integration helper
 
 ### M04 fixed typed to-one references - 29 November 2026 UTC
 Retain compact source artifacts LocalState/COSMIC/GptM04FixedTypedReferencesPatch.json, GptM04FixedTypedReferencesFixturePatch.json and GptM04FixedReferencesIntegrate.py until scoped publication/qualification is complete; retain the compact GPT_M04_TYPED_REFERENCE_INTEGRATION_STAGE_2026-11-29.json receipt. These are owned source work, not disposable test output. The producer uses only GptM04FixedReferencesIntegrateCore.index/GptM04FixedReferencesIntegrateRoot.index and matching *Spool directories and removes those verified exact temporary paths on completion. Unexpected retained .lock files are reported for inspection. No new build output, database, runtime/environment or download was created.
+
+### M25 mapped scalar metadata indexes and focused model batch - 29 November 2026 UTC
+Retain owned GptM25MetadataIntegrate.py and GptM25MappedMetadataIndexesPatch.json through source/qualification completion; its exact owned temporary index/spools self-remove normally. Existing GptBatchQualification.py and M04/M26 compact handoffs remain retained. No local build/runtime/environment/download/database/user-data operation occurred.

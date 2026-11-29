@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch]
         default: all-xml
 
 permissions:
@@ -85,13 +85,13 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
-      - name: Verify XML versions and custom scalars and build WEB4
+      - name: Verify the selected native model batch and build WEB4
         working-directory: OASIS
         shell: bash
         env:
           CQL_XML_SUITE: ${{ inputs.suite || 'all-xml' }}
         run: |
-          if [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
+          if [ "$CQL_XML_SUITE" = "model-batch" ] || [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
           elif [ "$CQL_XML_SUITE" = "typed-references" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
@@ -119,6 +119,11 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/*-logical-migrations-native.json
             OASIS/TestResults/Neo4jCurrent/source-logical-migrations.json
             OASIS/TestResults/Neo4jCurrent/source-fixed-references.json
+            OASIS/TestResults/Neo4jCurrent/model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/metadata-model-index-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-model-index-native.json
+            OASIS/TestResults/Neo4jCurrent/source-model-index.json
+            OASIS/TestResults/Neo4jCurrent/source-metadata-model-index.json
             OASIS/TestResults/Neo4jCurrent/*-xml-version-native.json
             OASIS/TestResults/Neo4jCurrent/*-xml-user-type-native.json
             OASIS/TestResults/Neo4jCurrent/*-poco-xml-conversion-native.json

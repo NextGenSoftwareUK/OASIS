@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading;
@@ -31,6 +30,23 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
             {
                 using var transaction=connection.BeginTransaction(IsolationLevel.Serializable,deferred:operation==CosmicNativeIndexOperation.Inspect);
                 static string Quoted(string value)=>"\""+value.Replace("\"","\"\"")+"\"";
+                string Path(CosmicModelIndexField field)=>"'$."+field.StorageName+"'";
+                string Operand(CosmicModelIndexField field)=>field.IsMetadata
+                    ?"json_extract(\"MetaDataJson\","+Path(field)+")":Quoted(field.StorageName);
+                string Guard(CosmicModelIndexField field)
+                {
+                    var kind="json_type(\"MetaDataJson\","+Path(field)+")";
+                    return field.Kind switch
+                    {
+                        CosmicModelIndexFieldKind.String=>kind+"='text'",
+                        CosmicModelIndexFieldKind.Int64=>kind+"='integer' AND typeof("+Operand(field)+")='integer'",
+                        CosmicModelIndexFieldKind.Boolean=>kind+" IN ('true','false')",
+                        _=>throw new InvalidOperationException("Unsupported metadata index domain.")
+                    };
+                }
+                var expectedSql="CREATE INDEX "+Quoted(specification.NativeName)+" ON \"Holon\" ("+
+                    string.Join(",",specification.Bindings.Select(field=>Operand(field)+" COLLATE BINARY ASC"))+")";
+                if(specification.HasMetadata)expectedSql+=" WHERE "+string.Join(" AND ",specification.Bindings.Where(field=>field.IsMetadata).Select(field=>"("+Guard(field)+")"));
                 async Task<bool> Read()
                 {
                     var exists=false;
@@ -41,7 +57,7 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                         while(await rows.ReadAsync(cancellationToken).ConfigureAwait(false))
                             if(rows.GetString(1)==specification.NativeName)
                             {
-                                if(exists||rows.GetInt64(2)!=0||rows.GetString(3)!="c"||rows.GetInt64(4)!=0)
+                                if(exists||rows.GetInt64(2)!=0||rows.GetString(3)!="c"||rows.GetInt64(4)!=(specification.HasMetadata?1:0))
                                     throw new InvalidOperationException("The reserved index name belongs to a different native index specification.");
                                 exists=true;
                             }
@@ -55,29 +71,40 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
                             throw new InvalidOperationException("The reserved schema name belongs to a different object.");
                         return false;
                     }
-                    var fields=new List<string>();
+                    var count=0;
                     using(var command=connection.CreateCommand())
                     {
                         command.Transaction=transaction;command.CommandText="PRAGMA main.index_xinfo("+Quoted(specification.NativeName)+")";
                         using var rows=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                         while(await rows.ReadAsync(cancellationToken).ConfigureAwait(false))
                         {
-                            if(rows.GetInt64(5)==0)continue; // Native auxiliary rowid is not an indexed key.
-                            if(rows.GetInt64(1)<0||rows.GetInt64(3)!=0||rows.GetString(4)!="BINARY")
-                                throw new InvalidOperationException("The owned index must contain only ascending BINARY canonical columns.");
-                            fields.Add(rows.GetString(2));
+                            if(rows.GetInt64(5)==0)continue;
+                            if(count>=specification.Bindings.Count||rows.GetInt64(0)!=count||rows.GetInt64(3)!=0||rows.GetString(4)!="BINARY")
+                                throw new InvalidOperationException("The owned index must contain only its ordered ascending BINARY operands.");
+                            var field=specification.Bindings[count++];
+                            if(field.IsMetadata?rows.GetInt64(1)!=-2||!rows.IsDBNull(2):
+                                rows.GetInt64(1)<0||rows.IsDBNull(2)||rows.GetString(2)!=field.StorageName)
+                                throw new InvalidOperationException("The reserved index has a different native operand list.");
                         }
                     }
-                    if(!fields.SequenceEqual(specification.Fields,StringComparer.Ordinal))
-                        throw new InvalidOperationException("The reserved index name belongs to a different native field list.");
+                    if(count!=specification.Bindings.Count)throw new InvalidOperationException("The reserved index has a different native operand count.");
+                    if(specification.HasMetadata)
+                    {
+                        using var definition=connection.CreateCommand();definition.Transaction=transaction;
+                        definition.CommandText="SELECT sql FROM main.sqlite_master WHERE type='index' AND tbl_name='Holon' AND name=$name";
+                        definition.Parameters.AddWithValue("$name",specification.NativeName);
+                        var sql=await definition.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+                        // SQLite removes the schema qualifier from stored CREATE INDEX SQL. One canonical renderer owns this exact definition.
+                        if(!string.Equals(sql,expectedSql,StringComparison.Ordinal))
+                            throw new InvalidOperationException("The reserved metadata index has a different expression, domain filter or collation.");
+                    }
                     return true;
                 }
                 var exists=await Read().ConfigureAwait(false);var changed=false;
                 if(operation==CosmicNativeIndexOperation.Create&&!exists)
                 {
                     using var create=connection.CreateCommand();create.Transaction=transaction;
-                    create.CommandText="CREATE INDEX main."+Quoted(specification.NativeName)+" ON \"Holon\" ("+
-                        string.Join(",",specification.Fields.Select(field=>Quoted(field)+" COLLATE BINARY ASC"))+")";
+                    create.CommandText="CREATE INDEX main."+expectedSql.Substring("CREATE INDEX ".Length);
                     await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);changed=true;
                     exists=await Read().ConfigureAwait(false);if(!exists)throw new InvalidOperationException("SQLite did not publish the created native index.");
                 }

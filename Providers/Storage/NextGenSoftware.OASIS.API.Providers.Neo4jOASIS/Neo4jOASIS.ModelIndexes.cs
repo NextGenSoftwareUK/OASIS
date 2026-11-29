@@ -17,6 +17,12 @@ public partial class Neo4jOASIS : ICosmicNativeIndexSchemaProvider
         OASISResult<CosmicNativeIndexReceipt> Error(string code,string message,Exception cause=null)=>new(){IsError=true,ErrorCount=1,ErrorCode=code,Message=message,Exception=cause};
         if(specification==null||specification.Provider!=NativeIndexProviderType||!Enum.IsDefined(typeof(CosmicNativeIndexOperation),operation))
             return Error("COSMIC_MODEL_INDEX_INVALID","A matching native model index specification is required.");
+        // Verify the descriptor against the existing persisted projection-key owner before opening the SDK session.
+        var storedFields=specification.Bindings.SelectMany(field=>field.IsMetadata
+            ?new[]{NeoCqlProjection.PathKey(new[]{field.StorageName})+"_kind",NeoCqlProjection.PathKey(new[]{field.StorageName})+"_value"}
+            :new[]{"f_"+field.StorageName}).ToArray();
+        if(!storedFields.SequenceEqual(specification.Fields,StringComparer.Ordinal))
+            return Error("COSMIC_MODEL_INDEX_INVALID","The metadata index does not match the shipping projection path identity.");
         var entered=false;
         try
         {
