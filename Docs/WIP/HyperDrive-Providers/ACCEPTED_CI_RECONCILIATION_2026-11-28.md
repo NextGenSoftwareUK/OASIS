@@ -29,3 +29,13 @@ The matrix now records115/163storage/specialized projects with an explicit nativ
 Additional accepted receipts: KeyDBOASIS and DragonflyOASIS, CI45753785312 at6b5464451fe3. The dedicated workflow requires26checks each mode and independent DBSIZE0before/after. Both current provider trees exactly match; no rerun.
 
 Compact hash-bound receipts are in NativeEvidence/*-ci-reconciled-2026-11-28.json; they are not raw case reports. No new provider runs, local builds, SDK downloads, databases, worktrees or shared Atlas operations. Only Git objects and compact evidence retained. Hosted owner actions already exist; no new owner action.
+
+## 2026-11-29 — Holo Unity accepted; native baseline129/163
+
+Actual portable Unity constructor CI46209140460on68ea2f573235371c2d870a20e094f08cd4460389/Core2d0765b35425210626e05b822b8fc87de568231bpasses26async+26sync plus2provider-key round trips on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity, not another admitted HyperDrive provider. Artifact15289031582(3415B,SHA256d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb) proves conductor/process teardown, admin port absent and owned native fixture/cache/ignored-output cleanup. No old canonical/Desktop/backend replay or local runtime. Android/player/device/multi-device/other-interface/hosted gates remain separate.
+
+Five Core files now compile for both .NET10andnetstandard2.1: four internal set parameter types are portable, three null guards equivalent, and split-fragment batches keep the same bounded ordered Guid arrays and all access/identity/payload checks. Actual Holo native acceptance is not full current-graph CQL certification. First two failed build receipts and cleanup are retained in the Holo Unity report.
+
+## 2026-11-29 — original missing native receipts70/70 recovered
+
+All70previously documented native successes missing from the registry are now hash-bound to original successful jobs, actual constructors, canonical26-per-mode assertions, source/workflow/log hashes and explicit original cleanup limits. This last group adds16retained receipts; combined pending batch adds19including Eclipse/Telos/SEEDS. No accepted backend rerun or new provider credit. With the newly accepted Unity compatibility row, registry129/129 matches native baseline129/163;34storage/specialized rows still lack native baseline. Tracked projects238(non-storage75) unchanged. Native project rows are historical scoped proofs, not129hosted/all-interface/unique-provider/current-graph certifications. OPORTAL23/23selected journeys and45/45source inventory remain separate from full-site acceptance. No new David action/shared Atlas/535/543/DNA/worker changes.

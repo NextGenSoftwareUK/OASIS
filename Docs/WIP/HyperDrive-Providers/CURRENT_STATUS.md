@@ -1,13 +1,23 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — Holo Unity accepted; native baseline129/163
+
+Actual portable Unity constructor CI46209140460on68ea2f573235371c2d870a20e094f08cd4460389/Core2d0765b35425210626e05b822b8fc87de568231bpasses26async+26sync plus2provider-key round trips on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity, not another admitted HyperDrive provider. Artifact15289031582(3415B,SHA256d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb) proves conductor/process teardown, admin port absent and owned native fixture/cache/ignored-output cleanup. No old canonical/Desktop/backend replay or local runtime. Android/player/device/multi-device/other-interface/hosted gates remain separate.
+
+Five Core files now compile for both .NET10andnetstandard2.1: four internal set parameter types are portable, three null guards equivalent, and split-fragment batches keep the same bounded ordered Guid arrays and all access/identity/payload checks. Actual Holo native acceptance is not full current-graph CQL certification. First two failed build receipts and cleanup are retained in the Holo Unity report.
+
+## 2026-11-29 — original missing native receipts70/70 recovered
+
+All70previously documented native successes missing from the registry are now hash-bound to original successful jobs, actual constructors, canonical26-per-mode assertions, source/workflow/log hashes and explicit original cleanup limits. This last group adds16retained receipts; combined pending batch adds19including Eclipse/Telos/SEEDS. No accepted backend rerun or new provider credit. With the newly accepted Unity compatibility row, registry129/129 matches native baseline129/163;34storage/specialized rows still lack native baseline. Tracked projects238(non-storage75) unchanged. Native project rows are historical scoped proofs, not129hosted/all-interface/unique-provider/current-graph certifications. OPORTAL23/23selected journeys and45/45source inventory remain separate from full-site acceptance. No new David action/shared Atlas/535/543/DNA/worker changes.
+
 Updated29November2026UTC. Native project-row baselines are scoped historical receipts, not full hosted/current-graph or all-interface certifications.
 
 | Scope | Done/total |
 |---|---|
 | Tracked provider projects |238/238|
-| Native storage/specialized project rows |128/163|
-| Hash-bound native registry |109/128|
-| Original missing native receipt recovery |51/70|
+| Native storage/specialized project rows |129/163|
+| Hash-bound native registry |129/129|
+| Original missing native receipt recovery |70/70|
 | OPORTAL selected new representative journeys |23/23|
 | OPORTAL source surfaces inventoried |45/45|
 
@@ -19,11 +29,9 @@ CI46203812436 on 06d09a8db363ab5fefb51f0087e5c992b7dc5e97 passed26async+26sync, 
 
 Thirteen existing product-native successes from CI45535697095 are now hash-bound: CouchbaseOASIS, ClickHouseOASIS, PgVectorOASIS, ChromaOASIS, QuestDBOASIS, ArangoDBOASIS, PouchDBOASIS, InfluxDBOASIS, NATSJetStreamOASIS, NostrOASIS, SurrealDBOASIS, ArcadeDBOASIS, CouchDBOASIS. Both original data rows, real shipping constructors, successful per-provider2/2cases and immutable26-per-mode/fixture cleanup assertions verified;12provider trees unchanged, current-source differences are recorded explicitly. Original physical image/cache/build-output/fixture-absence assertions were not present and are not invented. Registry109/128; original missing-native reconciliation51/70,19missing. Baseline128/163 unchanged by recovery; global/hosted/all-interface gates stay open. No accepted backend reruns, local runtime/download/environment/build/database/results, shared Atlas operations,535/543/worker/DNA changes or new David actions.
 
-## 2026-11-29 — Holo Unity actual constructor native acceptance started
+## 2026-11-29 — delegated native receipts recovered without replay
 
-Claim3a46d443 preserves peer473c0d0e. The portable wrapper now exposes canonical admin-discovered app-interface construction, preserving existing supplied-client/explicit-app constructors and HoloOASIS identity. A dedicated CI mode selects only two Unity wrapper native modes (26checks each plus key round trips), excludes accepted canonical/obsolete Desktop tests and the Desktop reference, and uses official pinned Holochain0.7.1 plus the provenance-verified shipped hApp. Android/player/device, multi-device gossip and all-interface gates remain separate. No acceptance credit until CI; baseline128/163, hash-bound registry109/128, retained recovery51/70.
-
-Owned CI cleanup checks conductor teardown/closed admin port, removes exact fixture/native database/cache/ignored builds, uploads compact JSON only and removes the uploaded local receipt. Tracked bundled source executables remain in the hosted checkout until runner disposal; no laptop runtime/build/download/env/database/test output. The laptop ignored-output audit timed out before enumerating targets and deleted nothing; free space13.5GiB at last observation, temporary indexes0. Protected retained data/keys, shared caches and foreign builds were not removed. No shared Atlas operations,535/543/DNA/worker changes or new David action.
+Original Eclipse46101901966, Telos46101946563andSEEDS46101275004real-native successes are now hash-bound. Actual constructors,26checks per mode and the delegated identity helper prove avatar save/load/update and holon key round trips carry the outer identity and reject inner Solana/EOSIO keys. Antelope independently verifies empty native tables; original fixture-absence/owned-process cleanup and build/cache limitations are explicit. Recovery54/70, registry112/128,16missing; baseline128/163 unchanged. No native reruns, new owner action, laptop runtime/build/download/env/database/result or shared Atlas/535/543/DNA/worker changes.
 
 ## Next work and release boundaries
 

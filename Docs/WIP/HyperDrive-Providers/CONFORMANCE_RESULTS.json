@@ -1337,6 +1337,246 @@
       "blockers": [
         "Retained native CI45535697095: actual constructor,26sync+26async, fixture cleanup required. Historical scope and original physical-cleanup limits explicit; no rerun or hosted/current-shared-graph certification."
       ]
+    },
+    {
+      "provider": "EclipseOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/eclipseoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "9ca0847c9e4ac90ce6b08f50109aea639a01eb70595605be3f768fc5dafe024e",
+      "blockers": [
+        "Accepted native CI46101901966 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
+    },
+    {
+      "provider": "TelosOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/telosoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "5c791185c3a1c9f31216a2a5b629ed513a11c066cdb0c7f238e6e4038fbf4847",
+      "blockers": [
+        "Accepted native CI46101946563 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
+    },
+    {
+      "provider": "SEEDSOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/seedsoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "75b10e4a4c84b86b8c52a9004b736b212e266a28e1066e58006c3ba7a1c91d81",
+      "blockers": [
+        "Accepted native CI46101275004 and real composing-provider keys in both modes; original source and cleanup limits explicit. Hosted/current-shared-graph/other interfaces remain separate; no replay."
+      ]
+    },
+    {
+      "provider": "AlgorandOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/algorandoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "7f3e8cce8a690e56ff843b063cf491778641f156be59ce01f5bb66eca6a296e3",
+      "blockers": [
+        "Retained real native CI45521035555; original52checks and cleanup assertions, source/physical-cleanup limits explicit. No rerun or hosted/current graph/all-interface certification."
+      ]
+    },
+    {
+      "provider": "AptosOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/aptosoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "d386d8803700728ad9069b19d54001a2729d183cffd99280d720caa021ac3198",
+      "blockers": [
+        "Retained real native CI45401436064; original52checks and cleanup assertions, source/physical-cleanup limits explicit. No rerun or hosted/current graph/all-interface certification."
+      ]
+    },
+    {
+      "provider": "BitcoinOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/bitcoinoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "615f11d534651d3768801e5fb5a644a7692df9e40765314efe0d2846e37a9bcf",
+      "blockers": [
+        "Retained real native CI45401435914; original52checks and cleanup assertions, source/physical-cleanup limits explicit. No rerun or hosted/current graph/all-interface certification."
+      ]
+    },
+    {
+      "provider": "CardanoOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cardanooasis-ci-reconciled-2026-11-29.json",
+      "sha256": "d5945b474edecfe8e29bfe1d17cf01e561180224f3645778faa26e066c9c1e06",
+      "blockers": [
+        "Retained real native CI45506976925; original52checks and cleanup assertions, source/physical-cleanup limits explicit. No rerun or hosted/current graph/all-interface certification."
+      ]
+    },
+    {
+      "provider": "AztecOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/aztecoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "bb05083d9bb311772a96e6997da5c240685b7d2bb2c0781454a797c958c8c2fe",
+      "blockers": [
+        "Original native CI45743829006 passed52/52 on its documented real isolated backend. Source/cleanup/hosted/current-graph limits explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "BlockStackOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/blockstackoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "6252e5d9284b42cc52c10cf643a71870a2357e065fc60411ad601f77d2bc0cdd",
+      "blockers": [
+        "Original native CI45740673393 passed52/52 on its documented real isolated backend. Source/cleanup/hosted/current-graph limits explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "ElrondOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/elrondoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "e1dbed1c04e52d5c834e687178a0cf56af0e1bf87c5fd13f90a86fbcc81fe97f",
+      "blockers": [
+        "Original native CI45524444807 passed52/52 on its documented real isolated backend. Source/cleanup/hosted/current-graph limits explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "FlowOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/flowoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "d7f79d6b86d4c944d5e46e6226d8712489054405a880c829818b1156201520bd",
+      "blockers": [
+        "Original native CI45721795717 passed52/52 on its documented real isolated backend. Source/cleanup/hosted/current-graph limits explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "StarknetOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/starknetoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "b116ba5d3af5d34b1c6727ce59f2ab977b51a7e487bcb7959c6c7c17ef541faa",
+      "blockers": [
+        "Original native CI45506976924 passes52/52 on the documented real isolated ledger. Source/cleanup/hosted/current-shared-graph scope explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "StellarOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/stellaroasis-ci-reconciled-2026-11-29.json",
+      "sha256": "404edd1be044b605ed2aa68d72bd70de57930303467ad4c01180b3e80286d1bd",
+      "blockers": [
+        "Original native CI45433439621 passes52/52 on the documented real isolated ledger. Source/cleanup/hosted/current-shared-graph scope explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "XRPLOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/xrploasis-ci-reconciled-2026-11-29.json",
+      "sha256": "e693a2e0e84e16762da0464267e2b41a5d4dfe751d521b3fd770ad8586c74ef6",
+      "blockers": [
+        "Original native CI45428788230 passes52/52 on the documented real isolated ledger. Source/cleanup/hosted/current-shared-graph scope explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "ZcashOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/zcashoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "3f209cc8c83c4964b7770df69a7ba1e9812982cdafe172349d7870f6f6088ea4",
+      "blockers": [
+        "Original native CI45675708274 passes52/52 on the documented real isolated ledger. Source/cleanup/hosted/current-shared-graph scope explicit; no rerun."
+      ]
+    },
+    {
+      "provider": "PinotOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/pinotoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "471b935c2c748d90a07178234a5c58740bd4d39107d60b309fe9d12df2f010d0",
+      "blockers": [
+        "Original native CI45713760017 passes52/52 on its documented first-party real isolated backend. Source/cleanup/current-graph/hosted limits explicit; no accepted-suite rerun."
+      ]
+    },
+    {
+      "provider": "MarqoOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/marqooasis-ci-reconciled-2026-11-29.json",
+      "sha256": "bdc29729896ede8aec47985e7a208e5df87a5af8a17d049e47a58cbff0ff4dee",
+      "blockers": [
+        "Original native CI45713760017 passes52/52 on its documented first-party real isolated backend. Source/cleanup/current-graph/hosted limits explicit; no accepted-suite rerun."
+      ]
+    },
+    {
+      "provider": "DruidOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/druidoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "29230f1c5daba2041161161f48e072966630010f97fada35bf27ce011a112d47",
+      "blockers": [
+        "Original native CI45506976958 passes52/52 on its documented first-party real isolated backend. Source/cleanup/current-graph/hosted limits explicit; no accepted-suite rerun."
+      ]
+    },
+    {
+      "provider": "NeonOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/neonoasis-ci-reconciled-2026-11-29.json",
+      "sha256": "fed11b5fd4998d4c2bffbffbab87569ccf2ff2f702f72900f03329433a32bc3b",
+      "blockers": [
+        "Original native CI43022056613 passes52/52 on its documented first-party real isolated backend. Source/cleanup/current-graph/hosted limits explicit; no accepted-suite rerun."
+      ]
+    },
+    {
+      "provider": "HoloOASIS.Unity",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/holooasis-unity-native-2026-11-29.json",
+      "sha256": "8fd9dc95d7c6f300120b615401d7a45ca9f0033cd3ca525cd5da59fd5df91839",
+      "blockers": [
+        "Actual Unity constructor CI46209140460passes52/52plus2canonical Holo key modes with owned conductor/fixture/cache/build cleanup. Same Holo identity; physical Unity/Android/multi-device/hosted/other interfaces remain separate."
+      ]
     }
   ],
   "providerBlockers": {
