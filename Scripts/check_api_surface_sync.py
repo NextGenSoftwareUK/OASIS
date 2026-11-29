@@ -14,7 +14,8 @@ Scripts/api_surface_allowlist.json   routes that intentionally have no SDK metho
 Scripts/api_surface_backlog.json     gaps that existed when the check was added. Not intentional:
                                      it may only shrink.
 
-An MCP tool covers a route when it calls that verb and path through OASISRestClient, is named
+An MCP tool covers a route when it can call it through <api>_api_call (ApiRouteCatalogue.json), or has a
+dedicated tool. A dedicated tool is one that calls that verb and path through OASISRestClient, is named
 web<n>_<controller>_<method>, or is mapped in the allowlist.
 """
 import argparse
@@ -83,7 +84,7 @@ def sdk_routes(api, sdk_root):
 
 
 def mcp_index():
-    """(names of all tools, {api: routes called over REST}).
+    """(names of all tools, {api: routes called over REST}, {api: routes reachable through <api>_api_call}).
 
     The MCP tools live in the private WEB6 submodule, so a snapshot of the index is committed for CI;
     --update-backlog refreshes it from the sources.
@@ -93,7 +94,8 @@ def mcp_index():
         if not snapshot.exists():
             return None
         data = json.loads(snapshot.read_text(encoding="utf-8"))
-        return set(data["tools"]), {api: set(v) for api, v in data["called"].items()}
+        return (set(data["tools"]), {api: set(v) for api, v in data["called"].items()},
+                {api: set(v) for api, v in data["gateway"].items()})
     names, called = set(), {}
     call = re.compile(r"OASISRestClient\.(Get|Post|Put|Delete|PostForm|PostFile|GetRedirect)Async\(\s*\$?\"([^\"]*)\"")
     for path in MCP_TOOLS.glob("*.cs"):
@@ -109,7 +111,13 @@ def mcp_index():
                 url = re.sub(r"^https?://[^/]+", "", url)
                 url = re.sub(r"\{(?:Uri\.|Esc|Encode)[^{}]*\}", "{}", url)
                 called.setdefault(api, set()).add(norm(verb, url))
-    return names, called
+    catalogue = MCP_TOOLS / "ApiRouteCatalogue.json"
+    gateway = {}
+    if catalogue.exists():
+        for api, lines in json.loads(catalogue.read_text(encoding="utf-8")).items():
+            if f"{api.lower()}_api_call" in names:
+                gateway[api] = {norm(*line.split(" ", 1)) for line in lines}
+    return names, called, gateway
 
 
 def postman_routes(api):
@@ -179,24 +187,27 @@ def main():
                 row.append("skipped")
                 continue
             rules = allow.get("intentional", {}).get(surface, {})
-            wanted, missing = 0, []
+            wanted, missing, with_tool = 0, [], 0
             for norm_key, (verb, path, controller, method) in sorted(routes.items()):
                 label = f"{api} {verb} {path}"
                 if any(fnmatch.fnmatchcase(label.lower(), p.lower()) for p in rules):
                     continue
                 wanted += 1
                 if surface == "mcp":
-                    names, called = mcp
+                    names, called, gateway = mcp
                     tool = allow.get("mcpToolMap", {}).get(label)
                     method_slug = re.sub(r"async$", "", method.lower())
-                    covered = (norm_key in called.get(api, ())
+                    dedicated = (norm_key in called.get(api, ())
                                or tool in names
                                or any(slug(n) == slug(api + controller + method_slug) for n in names))
+                    with_tool += dedicated
+                    covered = dedicated or norm_key in gateway.get(api, ())
                 else:
                     covered = norm_key in sources[surface]
                 if not covered:
                     missing.append(f"{verb} {path}")
-            row.append(f"{wanted - len(missing)}/{wanted}")
+            row.append(f"{wanted - len(missing)}/{wanted}"
+                       + (f" ({with_tool} dedicated)" if surface == "mcp" else ""))
             new_backlog[key] = missing
             known = set(backlog.get(key, []))
             failures += [f"{key}: {m}" for m in missing if m not in known]
@@ -219,9 +230,10 @@ def main():
             encoding="utf-8", newline="\n")
     if args.update_backlog:
         if MCP_TOOLS.is_dir():
-            names, called = mcp
+            names, called, gateway = mcp
             (HERE / "api_surface_mcp_index.json").write_text(
-                json.dumps({"tools": sorted(names), "called": {a: sorted(v) for a, v in sorted(called.items())}}, indent=1)
+                json.dumps({"tools": sorted(names), "called": {a: sorted(v) for a, v in sorted(called.items())},
+                            "gateway": {a: sorted(v) for a, v in sorted(gateway.items())}}, indent=1)
                 + "\n", encoding="utf-8", newline="\n")
         (HERE / "api_surface_backlog.json").write_text(
             json.dumps({k: v for k, v in sorted(new_backlog.items()) if v}, indent=1) + "\n",

@@ -1845,3 +1845,13 @@ Engineering will first review the authenticated request scope and shared-Atlas i
 Open2026-11-27, gpt-hyperdrive. This concerns future hosted storage acceptance, not the isolated native CI. Reuse the approved custody route to provision a persistent Miden RPC endpoint, public account carrying the `oasis::kv` component and its signing seed, a Kubo API endpoint, and a32-byte base64 record-encryption key. Account initialization/real-fee funding must be owner-controlled; the agent will not transfer real crypto. Keep dev/staging/production identities and secrets separate as intended.
 
 The shipping constructor reads `OASIS_MIDEN_RPC_URL`, `OASIS_MIDEN_STORAGE_ACCOUNT`, `OASIS_MIDEN_STORAGE_KEY_SEED`, `OASIS_MIDEN_KUBO`, `OASIS_MIDEN_STORAGE_KEY` from the service environment. Configure credentials only in the environment secret store, never source DNA or this document. No values are requested in chat. Current integration source: `work/gpt-miden-native-integration`; original native52/52 CI45753725053 is preserved; current published-SDK/native lifecycle CI46106768815passed52/52 plus worker-loss/reopen/disposal. Hosted acceptance remains open. Engineering will verify the deployed revision and selected sanitized configuration before any hosted write.
+
+## API-SURFACE-MCP-URLS-2026-11-29 - Set the API base URLs on the hosted MCP server and publish it
+
+Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were told not to change Railway settings.
+
+1. On the Railway WEB6 service (each environment) make sure these point at that environment's own APIs:
+   `WEB4_API_BASE_URL`, `WEB5_API_BASE_URL`, `WEB6_API_BASE_URL`, `WEB7_API_BASE_URL`, `WEB8_API_BASE_URL`,
+   `WEB9_API_BASE_URL`, `WEB10_API_BASE_URL`. Without one, `web<n>_api_call` returns "not configured" for that API.
+2. Publish the MCP server (now 529 tools): `gh workflow run publish-mcp.yml -R NextGenSoftwareUK/OASIS -f version=<next> -f publish=true`
+3. The WEB4 SDK publish step in API-SURFACE-PUBLISH-2026-11-27 still applies if not yet done.
