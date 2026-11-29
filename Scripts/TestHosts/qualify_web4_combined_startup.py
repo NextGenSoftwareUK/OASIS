@@ -130,7 +130,8 @@ def main():
                     raise RuntimeError('Owned Overpass exited before readiness.')
                 socket = '/db/db/osm3s_osm_base'
                 if docker('exec',overpass,'test','-S',socket,check=False).returncode == 0:
-                    docker('exec',overpass,'chgrp','nginx',socket)
+                    docker('exec',overpass,'chgrp','nginx','/db',socket)
+                    docker('exec',overpass,'chmod','710','/db')
                     docker('exec',overpass,'chmod','660',socket)
                 if docker('inspect','--format','{{.State.Health.Status}}',overpass).stdout.strip() == 'healthy':
                     break
