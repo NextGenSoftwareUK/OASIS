@@ -532,6 +532,31 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='subscription-orders'){
+   stage='Read the stored invoice from Orders';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const path='/api/subscription/orders/me';
+   const [orders]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
+    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
+   assert.equal(orders.status(),200);
+   const body=await orders.json();
+   assert.equal(body.isError,false);
+   assert.deepEqual(body.result.map(o=>[o.id,o.currency,o.amount,o.status]),[[ownedInvoiceId,'GBP',9,'paid']]);
+   await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible'});
+   await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+   stage='Orders exclude a foreign invoice';
+   const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
+   assert.equal(other.status(),200);
+   assert.deepEqual((await other.json()).result,[]);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the owned invoice and a separate avatar received an empty list.');
+   return;
+  }
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Review unfinished checkout from My Subscription';
    await page.locator('#dash-card-plan').click();
@@ -606,6 +631,31 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='subscription-orders'){
+   stage='Read the stored invoice from Orders';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const path='/api/subscription/orders/me';
+   const [orders]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
+    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
+   assert.equal(orders.status(),200);
+   const body=await orders.json();
+   assert.equal(body.isError,false);
+   assert.deepEqual(body.result.map(o=>[o.id,o.currency,o.amount,o.status]),[[ownedInvoiceId,'GBP',9,'paid']]);
+   await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible'});
+   await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+   stage='Orders exclude a foreign invoice';
+   const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
+   assert.equal(other.status(),200);
+   assert.deepEqual((await other.json()).result,[]);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the owned invoice and a separate avatar received an empty list.');
+   return;
+  }
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
    stage='Review unfinished checkout from My Subscription';
    await page.locator('#dash-card-plan').click();
