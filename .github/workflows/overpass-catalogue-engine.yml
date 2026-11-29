@@ -31,6 +31,7 @@ jobs:
             "https://download.geofabrik.de/europe/liechtenstein/$extract" --output "$owned/$extract"
           echo "a2b39f601f22f8f9fb76a1f6d134ac64a97a919036767ac30e1e14a0e144df2e  $owned/$extract" | sha256sum --check
           container=$(docker run --detach --network none --memory 2g --cpus 2 --health-interval 3s \
+            --health-cmd "curl --fail --silent --max-time 5 --get --data-urlencode 'data=[out:json][timeout:4];node(around:5100,47.11,9.57)[natural=peak];out 1;' http://127.0.0.1/api/interpreter | jq -e '.elements | length == 1'" \
             --mount "type=bind,source=$owned,target=/input,readonly" \
             -e OVERPASS_MODE=init -e OVERPASS_STOP_AFTER_INIT=false -e OVERPASS_USE_AREAS=false \
             -e "OVERPASS_PLANET_URL=file:///input/$extract" \
