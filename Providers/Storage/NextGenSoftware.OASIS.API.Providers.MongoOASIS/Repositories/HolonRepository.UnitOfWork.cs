@@ -93,12 +93,18 @@ public partial class HolonRepository
 
     internal IMongoDatabase NativeTransactionDatabase=>_dbContext.Holon.Database;
 
-    internal async Task<IClientSessionHandle> OpenHeldTransactionAsync(CancellationToken token)
+    internal Task<IClientSessionHandle> OpenHeldTransactionAsync(CancellationToken token)
+        => OpenHeldTransactionAsync(ReadConcern.Snapshot, token);
+
+    internal Task<IClientSessionHandle> OpenConcreteSchemaTransactionAsync(CancellationToken token)
+        => OpenHeldTransactionAsync(ReadConcern.Local, token);
+
+    private async Task<IClientSessionHandle> OpenHeldTransactionAsync(ReadConcern readConcern, CancellationToken token)
     {
         var session=await _dbContext.MongoDB.Client.StartSessionAsync(cancellationToken:token).ConfigureAwait(false);
         try
         {
-            session.StartTransaction(new TransactionOptions(readConcern:ReadConcern.Snapshot,
+            session.StartTransaction(new TransactionOptions(readConcern:readConcern,
                 writeConcern:WriteConcern.WMajority.With(journal:true),readPreference:ReadPreference.Primary));
             return session;
         }

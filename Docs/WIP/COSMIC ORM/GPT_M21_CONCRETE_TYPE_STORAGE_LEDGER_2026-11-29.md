@@ -56,3 +56,6 @@ The internal catalogue facade uses the existing snapshot owner for reads and a h
 
 ### 2026-11-29 — Neo4j conditional write compile accepted
 Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4ed48. Artifact 15308522818 was verified in memory without retaining the archive. This successor also binds locked before-image reads by locator before hydration and requires compile and native verification. Neo4j enrollment remains off. M21 native remains 1/3.
+
+### 2026-11-29 — MongoDB explicit schema transaction
+MongoDB requires local read concern for explicit collection creation inside a transaction. Only the concrete schema owner now opens that transaction mode, with primary read preference and journaled majority commit unchanged. Existing data-write transactions retain snapshot read concern. Native registration qualification is pending.

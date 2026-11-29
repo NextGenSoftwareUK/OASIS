@@ -56,7 +56,7 @@ public partial class MongoDBOASIS
             ArgumentNullException.ThrowIfNull(manifest);
             if (!IsProviderActivated || _holonRepository is not NativeRepository repository)
                 throw new InvalidOperationException("Activate the native MongoDB schema owner before registration.");
-            session = await repository.OpenHeldTransactionAsync(deadline.Token).ConfigureAwait(false);
+            session = await repository.OpenConcreteSchemaTransactionAsync(deadline.Token).ConfigureAwait(false);
             var registered = await repository.RegisterConcreteManifestWithinTransactionAsync(session, manifest, Options, deadline.Token)
                 .ConfigureAwait(false);
             if (registered.SchemaChanged)
