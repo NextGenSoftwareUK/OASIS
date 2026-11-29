@@ -1116,6 +1116,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 endpoints.MapGrpcService<EOSIOGrpcService>();
                 endpoints.MapGrpcService<HolochainGrpcService>();
                 endpoints.MapGrpcService<MapGrpcService>();
+                endpoints.MapGrpcService<PlacesGrpcService>();
                 endpoints.MapGrpcService<OLandGrpcService>();
                 endpoints.MapGrpcService<ShareGrpcService>();
                 endpoints.MapGrpcService<SolanaGrpcService>();

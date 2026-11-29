@@ -151,6 +151,7 @@
     <Protobuf Include="Protos\eosio.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\holochain.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\map.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\places.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\oland.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\share.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\solana.proto" GrpcServices="Server" />
