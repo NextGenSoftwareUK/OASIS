@@ -563,7 +563,10 @@ async function main(){
    assert.equal(initialPurge.nodeAvailable,false);
    assert.equal(initialPurge.globalDays,47);
    stage='Persist only the avatar preferences';
-   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),seal.check()]);
+   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
+   const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
+   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),sealTrack.click()]);
+   assert.equal(await seal.isChecked(),true);
    assert.equal(sealed.status(),200);
    const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
    assert.equal(purged.status(),200);
@@ -757,7 +760,10 @@ async function main(){
    assert.equal(initialPurge.nodeAvailable,false);
    assert.equal(initialPurge.globalDays,47);
    stage='Persist only the avatar preferences';
-   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),seal.check()]);
+   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
+   const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
+   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),sealTrack.click()]);
+   assert.equal(await seal.isChecked(),true);
    assert.equal(sealed.status(),200);
    const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
    assert.equal(purged.status(),200);
