@@ -1813,6 +1813,8 @@ Status: open. Owner of the follow-up: testharness-build-fix session (work/tracke
 
 Status: OPEN (2026-11-27). Details: `API_SURFACE_SYNC_STATUS.md`. npm publishing needs your account.
 
+2026-11-29 WEB4 update. `main` is now `7f8f4abe8d` with the app-owner history policy types and docs. npm tests passed in [run 46292192899](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/actions/runs/46292192899), but the publish of `@oasisomniverse/web4-api@2.0.18` returned registry E404. Use the existing A1/A2 publication or trusted-publishing steps.
+
 1. WEB4 SDK (repo main `4e49abe`, package 2.0.18, npm has 2.0.17). In an up-to-date checkout of main:
    `git checkout main && git pull && npm publish --access public`
 2. MCP server with 511 tools (adds web4_cql_sql, web4_cql_ask, web4_admin_cql_sidecars): run the "Build and Publish MCP
