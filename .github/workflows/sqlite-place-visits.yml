@@ -1,0 +1,45 @@
+name: Shared place visits SQLite
+on:
+  push:
+    branches: [work/gpt-place-visits-sqlite]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-place-visits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate pinned dependencies and check out sibling sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Verify place visit persistence against isolated SQLite
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner sqlite-place-visits -Operation {
+            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqlitePlaceVisitAttributionTests' --logger 'trx;LogFileName=sqlite-place-visits.trx' --results-directory artifacts/sqlite-place-visits
+            if ($LASTEXITCODE) { throw 'SQLite place visit verification failed.' }
+          }
+      - name: Preserve SQLite test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sqlite-place-visits
+          path: artifacts/sqlite-place-visits/*.trx
+          if-no-files-found: error
