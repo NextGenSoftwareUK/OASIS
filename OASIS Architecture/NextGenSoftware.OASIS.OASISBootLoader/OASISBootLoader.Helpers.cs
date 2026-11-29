@@ -108,7 +108,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     foreach (string provider in providers)
                     {
                         if (Enum.TryParse(typeof(ProviderType), provider.Trim(), out providerTypeObject))
-                            providerTypes.Add((ProviderType)providerTypeObject);
+                        {
+                            // HyperDrive routes, replicates and fails over only to providers this host really has.
+                            if (ProviderHosting.CanHost(OASISDNA, providerTypeObject.ToString(), out string unavailable))
+                                providerTypes.Add((ProviderType)providerTypeObject);
+                            else
+                                LoggingManager.Log($"{providerTypeObject} skipped in {providerListName}: {unavailable}.", LogType.Info);
+                        }
                         else
                             throw new ArgumentOutOfRangeException(providerListName,
                                 string.Concat("ERROR: The OASIS DNA file ", OASISDNAPath,
