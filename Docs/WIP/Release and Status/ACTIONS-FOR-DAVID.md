@@ -1738,7 +1738,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   1. COSMIC sessions treat `ParentHolonId` as the persisted truth and `ParentHolon` as a non-persisted navigation. The legacy derivation stays for non-COSMIC STAR/ODK callers only. A05 then ships with fix-up. Recommended.
   2. Keep the legacy behaviour everywhere. A05 is then marked as not applicable, documenting that `ParentHolon` assignment is a write.
 - Reason: either choice changes what a save writes, which affects STAR/ODK celestial graphs, so it is your call.
-- Status: OPEN 2026-11-25 08:40 UTC. The claim in WORK-CLAIMS.md is marked BLOCKED; other rows continue.
+- Status: RESOLVED 2026-11-26: another session delivered A05 as a separate non-persisted inverse navigation (Core e754929), so `ParentHolon` save semantics were left unchanged. No reply needed.
 
 ## Approve deleting the six LOST_METHODS_REVIEW files
 
@@ -1877,3 +1877,15 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 - Step 3: run the workflow "MongoDB Atlas read smoke test" once (Actions > Run workflow), or tell an agent to.
 - Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
   credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
+
+## COSMIC O09/O10 caching (Redis) - decisions - 2026-11-29 (cloud-cosmic-B)
+
+- Context: rows O09 (second-level entity/collection cache) and O10 (query cache). The checklist said "Redis is excluded by policy"; you confirmed Redis is allowed. The repo already has a Redis provider with native CI (`redis-native-cql.yml`).
+- What David needs to do:
+  1. Decide which Redis to use. Recommended: one Redis per environment (dev, staging, production) on Railway, each connection string stored as a Railway/GitHub secret, never in source. Only your account can create these. Until they exist, the code is built and tested against a local Redis container in CI only.
+  2. Decide whether cache hits re-check permissions. Recommended: yes, every hit is checked against the reader's current permissions, exactly as an uncached read is. Alternatives: cache only public rows, or keep a separate cache per user. Both are simpler but much less useful.
+- Defaults the agent is building with unless you say otherwise:
+  - your own writes are visible immediately; other servers' writes within about 30 seconds (time limit plus invalidation over Redis pub/sub);
+  - only the stored encrypted form is cached, never decrypted values;
+  - caching is off unless a model or session turns it on.
+- Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.
