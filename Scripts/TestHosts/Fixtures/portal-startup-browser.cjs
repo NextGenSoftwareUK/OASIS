@@ -720,6 +720,15 @@ async function main(){
    assert.deepEqual(visits.result.items.map(row=>row.id).sort(),mapVisitIds.slice().sort());
    const after=await page.evaluate(id=>window.oasisClient.http.get('api/karma/get-karma-stats/'+id),account.avatar.id);
    assert.equal(after.isError,false);assert.equal(after.result.totalKarma,mapKarmaBefore+150);
+   stage='Independent avatar audit readback';
+   const audit=await page.evaluate(id=>window.oasisClient.http.get('api/karma/get-karma-akashic-records-for-avatar/'+id),account.avatar.id);
+   assert.equal(audit.isError,false);assert.ok(Array.isArray(audit.result));
+   for(const [index,label,amount,total] of [[0,'Our World',100,100],[1,'Shared Places CI',50,150]]){
+    const marker=' [place-visit:'+mapVisitIds[index]+']';
+    const entries=audit.result.filter(entry=>entry.karmaSourceDesc?.endsWith(marker));
+    assert.equal(entries.length,1);assert.equal(entries[0].karma,amount);
+    assert.equal(entries[0].karmaSourceTitle,label+' \u2014 Places');assert.equal(entries[0].totalKarma,mapKarmaBefore+total);
+   }
   }
   if(popupGroup==='web5-depth'){
    stage='Catalogue create actual OAPP graph';const operationId=require('node:crypto').randomUUID();
