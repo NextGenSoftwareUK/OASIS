@@ -46,9 +46,9 @@ public partial class Neo4jOASIS
         {
             if (!ReferenceEquals(owner, transaction) || consumed || !capture.Routes.TryGetValue(id, out var expected))
                 throw new InvalidOperationException("The selected concrete before-image belongs to the held graph transaction.");
-            var parameters = new Dictionary<string, object> { ["selectedId"] = id.ToString("D") };
-            var query = storage.HydratedSource(capture.Catalog, "selected", parameters)
-                + "WHERE selected.Id=$selectedId RETURN selected LIMIT 2";
+            var parameters = new Dictionary<string, object>();
+            var query = storage.HydratedSource(capture.Catalog, "selected", parameters, selectedId: id)
+                + "RETURN selected LIMIT 2";
             var cursor = await owner.RunAsync(query, parameters).ConfigureAwait(false);
             var rows = await cursor.ToListAsync().ConfigureAwait(false);
             if (rows.Count != 1)

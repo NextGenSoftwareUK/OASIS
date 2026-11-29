@@ -138,13 +138,17 @@ internal sealed class NeoConcreteTypeStorage
     }
     // Binds the full physical node before the existing native projection,
     // predicates, relationship expansion, ordering, count or window execute.
-    internal string HydratedSource(CosmicConcreteTypeCatalog catalog,string fullAlias,IDictionary<string,object> parameters,IReadOnlyList<string> carried=null)
+    internal string HydratedSource(CosmicConcreteTypeCatalog catalog,string fullAlias,IDictionary<string,object> parameters,IReadOnlyList<string> carried=null,Guid? selectedId=null)
     {
         Bound(catalog);Alias(fullAlias);if(parameters==null)throw new ArgumentNullException(nameof(parameters));
         if(validatedCatalogFingerprint!=catalog.Fingerprint)throw new InvalidOperationException("Validate the actual held native layout before binding its business source.");
         var carry=carried?.ToArray()??Array.Empty<string>();foreach(var name in carry)Alias(name);
         if(carry.Length>16||carry.Distinct(StringComparer.Ordinal).Count()!=carry.Length||carry.Contains(fullAlias))throw new ArgumentException("A bounded distinct carried native scope is required.");
-        var locator=fullAlias+"ConcreteLocator";var clauses="MATCH ("+locator+":Holon) ";var candidates=new List<string>();
+        var locator=fullAlias+"ConcreteLocator";
+        var clauses = selectedId.HasValue
+            ? "MATCH ("+locator+":Holon {Id:"+Parameter(parameters,selectedId.Value.ToString("D"))+"}) "
+            : "MATCH ("+locator+":Holon) ";
+        var candidates=new List<string>();
         for(var index=0;index<catalog.Routes.Count;index++)
         {
             var route=catalog.Routes[index];var payload=fullAlias+"ConcretePayload"+index;
