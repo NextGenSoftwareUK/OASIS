@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — disk cleanup and old worktree preservation
+
+Removed8,954verified ignored compiler files (approximately2.79GiB) from OASIS2-dead. One already-integrated docs-hosting checkout is removed;91protected files/1,788,969bytes preserved and verified outside it. Drive33.38GiBfree at latest readback; concurrent cleanup is not credited. Existing99comment-only source deletions (45root/31ONODE/23STAR) are verified against current shipping parents; paired compiler qualification pending before integration/removing that checkout. Remaining Miden/tracker/WEB4memory unique work is preserved for review. No local build/runtime/download, shared Atlas/535/543or DNA setting change. Native129/163, registry129/129and OPORTAL23/23selected journeys remain unchanged. [Audit](OLD_WORKTREE_COMMENT_CLEANUP_2026-11-29.json).
+
 ## 2026-11-29 — remaining34rows audited without backend replays
 
 All34family rows lacking native credit are enumerated in [the eligibility audit](REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json). They include non-record-stores, obsolete/covered/runtime components,2controlled-only targets, the real Nile protocol blocker and unverified product-native/account/record-contract paths. Existing Claude Farcaster/Loom classifications are linked; generic family labels are preserved, so129/163is unchanged rather than inflated. Managed-service owner actions no longer claim Deno/Fauna/Nile lack local engines; PLAN endpoint context corrected from current source. No new owner action/backend call. Global broader-provider/hosted WEB4 gates remain open; accepted routing proofs preserved.

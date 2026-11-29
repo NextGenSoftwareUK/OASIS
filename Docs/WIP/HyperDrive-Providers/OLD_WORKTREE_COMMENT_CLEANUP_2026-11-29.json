@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "source": "ac9cbce03d3de48f4754ef7ae4407f29bc569453",
+  "originalLocalCommits": {
+    "root": "1669afab761766f459d89e2ee80f308a83e80980",
+    "onode": "752978600951e89f11b97abd11a7d9f9d15c0328",
+    "star": "fb9dfdb87b7d673396dec4d48ca6fab74794eab0"
+  },
+  "progress": {
+    "commentOnlyFiles": 99,
+    "totalReviewed": 99,
+    "root": 45,
+    "onode": 31,
+    "star": 23,
+    "affectedProjectsChecked": 14
+  },
+  "validation": "Every nonblank current-source line starts with // after removing the UTF-8 BOM. All14affected projects use SDK default compile globs with no explicit Compile Include. No active C# token or endpoint is deleted. Original staged deletions are applied to current shipping parents, preserving current CQL/provider source.",
+  "files": [
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint/OASISAPI.cs",
+      "sha": "90a59525a1cd1a4bbc0fb697e0dc257a460099ed"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint/OASISProviders.cs",
+      "sha": "b1ef3bb0e48e3485d84b4bc06cf147038069091c"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/CargoController.cs",
+      "sha": "0e3941975b1be7eda39d3fbfbc609009db5b7ad0"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSContacts.cs",
+      "sha": "1366fc9a39c145a676148d626dfc658c3352c428"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSContracts.cs",
+      "sha": "5fbeeed8b39c0fd282d9803e8b56bd32b43d711b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSDeliveries.cs",
+      "sha": "0b58b7ebee5bb6abb5753ede5cc53cc9c6052ff7"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSDeliveryItems.cs",
+      "sha": "60cc19bf9b048a417a1ddd8d89ddb772435d96af"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSDrawings.cs",
+      "sha": "ab9769083859e3241f7a96d82f2ccd22e6bccdda"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSFiles.cs",
+      "sha": "8623961f0b31d43a7e0afd6a2dd850e384de3887"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSHandovers.cs",
+      "sha": "d8e435084efbca3709675496044e5db6c818fbff"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSLinks.cs",
+      "sha": "e6328e5f1802e5f8b44342251a3d6f8f53adc293"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSLogs.cs",
+      "sha": "1993263fdecba922fc83badfd30838fc227b0266"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSMaterials.cs",
+      "sha": "5d65c26790b0779b78d06379044f054f73f3037c"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSNotes.cs",
+      "sha": "75a366b44e72ee8a4f5f179f7ffc6ae00ab72ee4"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSPhases.cs",
+      "sha": "85c7580675ae964803666b939ca492a32460f2dd"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSSequences.cs",
+      "sha": "1a76166c2d8f98630592c1d0f773787994d8ed79"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SCMSTriggers.cs",
+      "sha": "4c9fd60b3e690614870cc80cb0db93dd392c16e5"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/TelosController.cs",
+      "sha": "b62b3372b6de203414e83244af599b41e1fa6e8d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Entities/Account.cs",
+      "sha": "49e83785ea21d4e4db2ad69108d1b6dfc134ea01"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Entities/RefreshToken.cs",
+      "sha": "1a5688aa898c1ee9176631d45c6a975128287e78"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Entities/Role.cs",
+      "sha": "e91c4745d2a53dda4c40c075e0a821595b0831a2"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/BasicAuthenticationHandler.cs",
+      "sha": "920091210eb3ac066ac42a99f1be59a5b1302b6b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/ValidationHelpers.cs",
+      "sha": "f49b02a7b8ca67d4b5e63528bd6afcdf71d36579"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Interfaces/ICargoService.cs",
+      "sha": "e45724d389d307946734813a4451900656a94b3e"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Interfaces/ISCMSService.cs",
+      "sha": "49fdfc4cbb58659808c8de525f6100736f6fe014"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Middleware/ErrorHandlingFilter.cs",
+      "sha": "86dd2ae5ed97d5dbfbcd249728c574cfc83107a4"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Models/AuthenticateModel.cs",
+      "sha": "9710d995a9d411927f6ca9f92c1ed436268dbdbd"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Models/Avatar/AvatarPortrait.cs",
+      "sha": "58e09757edc7269e17fe90597d7b4e1f7fd01aa3"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Models/Security/AccountResponse.cs",
+      "sha": "a9e1725c154c1cc3520537713114aebee1eedba6"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Models/Security/AuthenticateResponse.cs",
+      "sha": "1746e093259835574457ec495ab8ed8d1b6857ad"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Repositories/SCMSRepository.cs",
+      "sha": "2913265964e13fe2375a815be8b6f8e0731ae1aa"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/BridgeService.cs",
+      "sha": "16649091b13e3799dc462d6fac3917e67c23276d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EOSNewYork.EOSCore/Utilities/KeyManager.cs",
+      "sha": "00148dd30858b23bd1bb98d474f3d72e8678e4fd"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EOSNewYork.EOSCore/Utilities/WifUtility.cs",
+      "sha": "209440f725c5a5b865a784750c39c2e255672d13"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/Infrastructure/Repository/IEosTransactionRepositoryBase.cs",
+      "sha": "29b7cf7c795c267c2b0db7b3f45dec900cacd8c8"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/Entities/DTOs/Responses/GetBalanceResult.cs",
+      "sha": "3893b591e9aa876ae63d70dbd50949f225bb089b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS/Entities/Entity.cs",
+      "sha": "b238e16001e0f526a2dafdfbd518630aea4f220f"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Core.ARC.Membrane/DeviceManager.cs",
+      "sha": "d0541888ffb988aa1ef25cf8572b084fd6f6623a"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS/Infrastructure/Handlers/Commands/CancelSaleHandler.cs",
+      "sha": "3541e6f4c76ad422a9e3200ab726c08f04a1b9eb"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS/Infrastructure/Handlers/Commands/CreateAccountHandler.cs",
+      "sha": "7a16e2e2ebc06fd2015a55a1d486e144c588b09b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS/Infrastructure/Handlers/Queries/GetListCollectiblesByProjectIdHandler.cs",
+      "sha": "23a752aeaec2de927df4d3810493bd70bbc6df9b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS/Infrastructure/Handlers/Queries/GetOrdersHandler.cs",
+      "sha": "bcf002e7667a8f2aef32ded63b318c498a7f2966"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS/Infrastructure/Handlers/Queries/GetUserTokensByContractHandler.cs",
+      "sha": "e71a46f48a86390530640927227282593c22bbd7"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Infrastructure/Serializers/AvatarGiftSerializer.cs",
+      "sha": "76f9ab7fff8b65ce5df92ce150868ff61364fb03"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS",
+      "path": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2/DataBaseModels/AvatarModel.cs",
+      "sha": "42ca26447090318fa71e11d8f7c87a11559f7edc"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Enums/NFTProviderType.cs",
+      "sha": "d4422f301ceb3ae2bf0191dce00937dad25d632d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Enums/STARNET System/ExternalDependencyType.cs",
+      "sha": "b7fff94888d8382c1dce3f8d09744d5a9393a4d2"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Enums/STARNET System/OAPP System/OAPP/OAPPType.cs",
+      "sha": "6e08196b581f3af8a192f901357a5ccfab93b9af"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Enums/STARNET System/OAPP System/Runtime/RuntimeType.cs",
+      "sha": "8411fcd976aa229d9bab894939ee7c49871c3cf8"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Events/OAPP System/OAPP/OAPPDownloadStatusEventArgs.cs",
+      "sha": "24974350443e8970db7cb2f2f0c2a0587f769bbc"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Holons/STARNET/OAPP System/OAPPBase.cs",
+      "sha": "51fea108cdb46f841c901aa2afefc7a7dd5034ab"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Holons/STARNET/Quest System/InventoryItem.cs",
+      "sha": "42a1810fc1c21a0716ccbbde24c63354a7f8c260"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Holons/STARNET/Quest System/MissionData.cs",
+      "sha": "700a4c1e7fcbc49c1709c7db202525a3cfd0878a"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Holons/STARNET/STARNET System/STARNETHolon.cs",
+      "sha": "868394e814347977df656a1a78d8cd8beac6b350"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/IExternalDependency.cs",
+      "sha": "1d425a27c8c633b3abd6d2aacbba1cc377162d4c"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/ISTARNETHolonMetaData.cs",
+      "sha": "f81c910c23e96b1d8d12c4f5bb8a36681d29884d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/OAPP System/ILibrary.cs",
+      "sha": "09d6e81851c00f1bcab96a6bc4590812692417fb"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/OAPP System/IOAPP.cs",
+      "sha": "552c1686b9242dd4541266bb3cdca51bd0d524d8"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/OAPP System/IOAPPBase.cs",
+      "sha": "8f1253c21a406c7166398a0a2b9e821e97f02757"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/OAPP System/IOAPPTemplate.cs",
+      "sha": "13bdcf35dcf134da8ae1cdad5bf81a32e9a27dc7"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/OAPP System/IRuntime.cs",
+      "sha": "3c398755e3a81ac314d2f39315cd48e4914c9fa1"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/Quest System/IInventoryItem.cs",
+      "sha": "eb5b5caa537f0d20a87b795e9564f87352a68ddb"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/Quest System/IQuest.cs",
+      "sha": "e28f6dbaff82e47d1dde4c2518dec176f3038105"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/Quest System/IQuestBase.cs",
+      "sha": "4197d0885f7ffa6ec1538825ee6b3e46bef0e55d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/Quest System/ITaskBase.cs",
+      "sha": "8ce8772c3e9faea851ca40015daf78ab4817f324"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Holons/STARNET/STARNET System/ISTARNETHolon.cs",
+      "sha": "e3564dadf5b80e1906ffc140e6c572c17dabc3d1"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Objects/ICreateNftTransactionRequest.cs",
+      "sha": "7ea51a1f0a5ceea5b2163710aead0843725e01bb"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Objects/STARNET/OAPP System/IMetaHolonTag.cs",
+      "sha": "c07036ec0850f99f4187b49749a7da2a85f35154"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Interfaces/Objects/STARNET/OAPP System/IOAPPDNA.cs",
+      "sha": "0571b6d687019e229c6730a372207ddcc88b1f3d"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Managers/FileManager.cs",
+      "sha": "f0cd7473a64d9b788b920fcc4e45a36f1a85038f"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Managers/SearchManager.cs",
+      "sha": "9c252a65db346a60c533fa235175a814318b056e"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Objects/CreateNftTransactionRequest.cs",
+      "sha": "1ac9f732dff67210c8e420c3d3c0c1b1a1bc04f9"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Objects/STARNET/OAPP System/MetaHolonTag.cs",
+      "sha": "b43c9f548ee8976ee3b1df2b137986c9cc29ff3c"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Objects/STARNET/STARNET System/STARNETDNA.cs",
+      "sha": "825407dbee0aafb7279a6a08f07021f97e205e77"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Objects/STARNET/STARNET System/STARNETDependency.cs",
+      "sha": "e6a1bec5c697fec526a3dcac2198bbe6ed5bd63e"
+    },
+    {
+      "repository": "NextGenSoftwareUK/OASIS-ONODE-Core",
+      "path": "Objects/STARNET/STARNETDependencies.cs",
+      "sha": "e918c5abd4e537357b8476768ad527e8e4da4431"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Data.cs",
+      "sha": "0c899f3b695c4ca57b22e297c2030f95638c797e"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/OAPPBase.cs",
+      "sha": "6665494e9be5cc497c85033faf9b5c67f93e9de3"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Avatars.cs",
+      "sha": "d923a85e589e5a05f716932d319146c320e92135"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Events.cs",
+      "sha": "24c232d313464eb478d508673d374fa19a8b5821"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - GeoHotSpots.cs",
+      "sha": "487ab78696cb43e304972dca1174bf89c856b098"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - GeoNFTs.cs",
+      "sha": "32b601adf050e1448c1ec8622d72f9c4f5728440"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - InventoryItems.cs",
+      "sha": "a3962fb25868cd837e2de3a142017c840d0f8557"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Missions.cs",
+      "sha": "cab4c54f662ad82d4734677be5ecedaf8f67d3cb"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - OAPP Templates - Copy.cs",
+      "sha": "c957c6e1fad490011d2aa9b2d71e4431af7e20b6"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - OAPPs.cs",
+      "sha": "828c19ad1a3918fe3a68aa0bb6ed3da7e7263d6b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Quests.cs",
+      "sha": "8852ea17dc3980006d398b7f0466e42ea289dcd0"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Runtimes.cs",
+      "sha": "ed0c7a3f02aa9814bdcb5f644f3c5d679b8f3aae"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Tests.cs",
+      "sha": "94b5d9af2c7a8eb4940a8fec1e515015468cd70b"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.CLI.Lib/Obsolete/STARCLI - Zomes & Holons.cs",
+      "sha": "766c6c25c613b526e162a6031fc1108a387bb2d2"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.TestHarness/CelestialBodyDNA-MultipleZomes/SuperZome.cs",
+      "sha": "3aff97114b94618ac55eca0482f3a800d9bd6804"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.WebAPI/Controllers/ChatController.cs",
+      "sha": "e3d695b28ca7f689e6242cfe6bc374e5197a6951"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.WebAPI/Controllers/EggsController.cs",
+      "sha": "56b6e1982783109a1beeeffc3a9bee48d7014c76"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR.WebAPI/Controllers/MessagingController.cs",
+      "sha": "0328bff7cba0d9488715bcd71e891de45dd6e494"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR/Enums/OAPPType.cs",
+      "sha": "f3be820b74802c48b2cc3e2475a5415ec7026ff0"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR/EventArgs/ZomeErrorEventArgs.cs",
+      "sha": "b2ec5881cfabaee0f0c65baba9ab044c299de241"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR/ExtentionMethods/ExtentionMethods.cs",
+      "sha": "e6adbf728449339c806fb4d6441b13ec1ebfae40"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR/Interfaces/ICoronalEjection.cs",
+      "sha": "18c57a3fc721e03916a28128d76685c37f91e2a4"
+    },
+    {
+      "repository": "NextGenSoftwareUK/STAR-ODK",
+      "path": "NextGenSoftware.OASIS.STAR/Objects/CoronalEjection.cs",
+      "sha": "ec6e661b49024a4f873dedeb22de6adb941c6e42"
+    }
+  ],
+  "newPrivateCandidates": {
+    "onode": "7611a1b5b86a6e13ab034388e57edbae99d5a151",
+    "star": "c894de07e3a371e0933da671f87dfcb71dd14d63"
+  },
+  "verificationScope": "Source proof complete; current paired shipping compiler qualification pending. No accepted native provider/browser suite replay, backend call, local build/download or monetary transaction.",
+  "cleanup": {
+    "ignoredCompilerFilesRemoved": 8954,
+    "approxGiB": 2.79,
+    "alreadyIntegratedDocsWorktreeRemoved": true,
+    "removedWorktree": "C:/Source/OASIS2/.claude/worktrees/docs-hosting-9f52eb",
+    "removedHead": "d91bf074fa16a7e6f15f78fd87ad7314c90d72c7",
+    "headAlreadyAncestorOfDevelopment": true,
+    "preservedFiles": 91,
+    "preservedBytes": 1788969,
+    "preservedRoot": "C:/Source/.cleanup-preserved-worktrees/2026-11-29/docs-hosting-9f52eb",
+    "pathAndRegistryAbsentVerified": true,
+    "allPreservedFileSizesVerified": true,
+    "gitRemovalTimedOut": true,
+    "freeGiBObserved": 33.38,
+    "otherCleanupNotCredited": true
+  },
+  "remainingWorktrees": [
+    "C:/Source/OASIS2-dead",
+    "C:/Source/OASIS2-miden",
+    "C:/Source/OASIS2-trackers",
+    "C:/Source/OASIS2/.claude/worktrees/web4-memory-654103"
+  ],
+  "providerBaseline": "129/163 historical scoped native project rows; registry129/129 unchanged.",
+  "protected": "Source/configuration and tracked evidence preserved. Shared Atlas and deliveries535/543 untouched. No DNA setting changes; only paired dependency pins."
+}
