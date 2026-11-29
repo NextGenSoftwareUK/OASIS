@@ -28,7 +28,8 @@ public sealed class SubscriptionAppOwnerController(MongoSubscriptionUsageReposit
     }
 
     [HttpGet("{appId}/settings")]
-    public Task<IActionResult> Settings(string appId)
+    public Task<IActionResult> Settings(string appId, [FromServices] Services.Seal.HolonSealPolicy sealPolicy,
+        [FromServices] Services.Purge.HolonPurgePolicy purgePolicy)
     {
         return Run(async actor =>
         {
