@@ -87,7 +87,8 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
-    isolated_catalogue = popup_group == 'map-places-isolated'
+    places_graphql = popup_group == 'map-places-graphql'
+    isolated_catalogue = places_graphql or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
     if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
@@ -269,6 +270,8 @@ def main():
                     GEOAPIFY_API_KEY='')
             if popup_group == 'map-places':
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
+                if places_graphql:
+                    admission['routes'].append({'method':'POST','path':'/graphql','policy':dict(write_policy)})
                 catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                 admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                     for operation in ('LoadAvatar','LoadAvatarDetail','SaveAvatarDetail')]
@@ -343,6 +346,8 @@ console.log(JSON.stringify(b));
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
+            if places_graphql:
+                browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
             if popup_group == 'map-search':
                 browser_env['OASIS_STARTUP_MAP_GRPC_URL']='http://'+private_ip+':5002'
             if web5_app:
