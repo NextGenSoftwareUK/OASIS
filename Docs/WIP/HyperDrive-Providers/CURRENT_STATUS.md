@@ -1,8 +1,8 @@
 # HyperDrive/provider current status
 
-## 2026-11-29 — bounded Nile startup diagnosis in progress
+## 2026-11-29 — Nile activation repaired; first write under diagnosis
 
-Feature branch work/gpt-nile-native/fd20370a retains the two original pre-suite failures and compares real Npgsql catalogue startup with its documented explicit type-loading-disabled profile. One read-only official-engine diagnostic checks actual parameterized UUID/text/bool/int queries and no created storage tables; it does not select the52-check suite or change shipping driver settings. Current paired Coref282f4fc retained. No shared Atlas/local installation/runtime/build/database; owned CI cleanup is required and pending. Native130/163 and global/managed gates unchanged. [Diagnostic ledger](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
+Actual official-engine driver diagnosis46232593279passes1/1: default catalogue loading fails at open, explicit builtin-type profile opens and runs real parameterized queries; all owned cleanup true. Featurecf1e7286routes all12PostgreSQL acquisitions through one default-preserving factory and gives Nile an owned reusable/closeable profile. Real suite46233119612now activates in both modes but fails avatar-save acknowledgement(1/26each), so no native acceptance. A single fresh owned public-constructor save and serializable-transaction diagnostic captures only result flags/error types/SQLstates/method names/native row count; it does not repeat the26-case suite or weaken isolation. No shared Atlas/local runtime/env/build/download,130/163baseline unchanged. [Ledger](NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md).
 
 ## 2026-11-29 — LanceDB embedded accepted; native baseline130/163
 
