@@ -328,7 +328,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | D1 default-delete compatibility: retain original soft deletion through the shared lifecycle owner, explicit hard purge and affected native deletion checks only | HyperDrive providers compatibility | local: gpt-hyperdrive | work/gpt-cloudflare-d1-native | 2026-11-29T08:35:00Z | DONE 22a1f93ab07ba12e7e6ea1768f0b8323289125d3; real Miniflare deletion modes2/2 CI46243576954, native count0/all cleanup; retained original52 without replay, baseline133/163 |
 
-| VercelKV owned HTTP client lifecycle leak: final provider disposal and focused ownership checks | HyperDrive provider correctness | local: gpt-hyperdrive | work/gpt-vercel-kv-lifecycle | 2026-11-29T09:00:00Z | IN PROGRESS; shipping constructor owns HttpClient without disposal. Scoped source fix/changed ownership checks only; no hosted calls/native credit or duplicate hosted claim |
+| VercelKV owned HTTP client lifecycle leak: final provider disposal and focused ownership checks | HyperDrive provider correctness | local: gpt-hyperdrive | work/gpt-vercel-kv-lifecycle | 2026-11-29T09:00:00Z | DONE Development888401c60b41237bb8ea6616c17cec8966a96b05; ownership2/2 CI46245994866,0skips/all owned cleanup. No hosted calls/native credit;133/163unchanged |
 
 | OPORTAL Data search hidden metadata controls: ignore disabled metadata values and align required-value help with shipping search contract | OPORTAL data UI | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-29T09:09:00Z | DONE OPORTALdevc13efb7240134ad13b06915e13426b2419124177/docs-main97d84967; three changed request conditions pass against actual popup source; exact scratch removed/absence verified, no native search credit |
 
