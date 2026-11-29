@@ -32,8 +32,6 @@ try {
     const db = await mf.getD1Database('OASIS');
     observationPhase = 'record-count';
     const row = await db.prepare('SELECT COUNT(*) AS n FROM oasis_records_v2').first();
-    observationPhase = 'engine-version';
-    const engine = await db.prepare('SELECT sqlite_version() AS version').first();
     observationPhase = 'legacy-catalogue';
     const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('oasis_avatars','oasis_avatar_details','oasis_holons')").all();
     const legacyCounts = {};
@@ -41,7 +39,7 @@ try {
       if (!['oasis_avatars','oasis_avatar_details','oasis_holons'].includes(name)) throw new Error('Unexpected legacy table.');
       legacyCounts[name] = (await db.prepare('SELECT COUNT(*) AS n FROM ' + name).first()).n;
     }
-    observation = { nativeRecordCount: row.n, sqliteVersion: engine.version, legacyCounts };
+    observation = { nativeRecordCount: row.n, legacyCounts };
   } catch (error) {
     observation = { nativeObservationError: error.name, phase: observationPhase, message: String(error.message).slice(0, 600) };
   } finally {
