@@ -37,3 +37,12 @@ Protected native exact-ID fragment lookup and typed scalar renderers implemented
 
 ### Native source ownership and whole-source proof
 Mongo source bounds10,000 root-segment work units and64MiB root+fragment payload before businessfilters/windows; protected sentinel survives empty/page/scalar execution. All applicable runtime subtype segments are validated even for basequeries. Commands require actual SDK snapshots for protected sources without requesting unrelated membership checks; held sessions remain borrowed. Final entity decoding strips carriers only after payload accounting. This source is unenrolled and awaits compile/native provider tests; no M20 credit.
+
+### Mongo native execution qualification requested
+Feature-only Mongo query/projection capabilities now admit type-fragment paths under explicit protected-source profile restrictions. Existing focused cohort adds one Mongo inheritance journey (8groups/18timings/5IDs/6ackops) alongside9materialization cases and actualWEB4. SQLite/Neo4j remain unenrolled. No native credit before evidence inspection; no deployment of this implementation.
+
+### Native SQLite/Neo4j complete-source guards implemented
+SQLite same-serializable-owner native aggregate proof covers runtime-required parts before row/scalar/projection/group/set/keyed windows. Neo4j shared source validates native projection/ID/parent/access with bounded native references and a protected budget sentinel before businessfilters/windows. Both remain unenrolled pending representative CI; all source profiles explicitly refuse unsupported tenant/graph/relationship/catalogue compositions. No native acceptance or fullM20 credit.
+
+### 2026-11-29 — M20 representative functional breadth accepted3/3
+Exact6d46756b/Core8d8acd78 passed46205429933:3managed controls,9retained materialization cases,3native inheritance journeys, actualWEB4 and exactcleanup. Nativejourneys cover8groups/store; source runner validates5ownedIDs/6ackops/18timings and evidence before success. Retained artifact12entries/TRX[3,12] inspected. Detailed inheritanceJSON omitted by old uploadlist, now corrected; preserve accepted functional CI, qualify changed SQLite budget and XML aliases in next cohesive batch. Source flagfullM20Complete=false remains conservative legacy runner bookkeeping; acceptance is named functional M20 breadth, not all EFcrossproducts/deployment. Main151/168; explicit unsupported crossfeature profiles retained.
