@@ -67,14 +67,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 using (var session = driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read)))
                 using (var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
                 {
-                    NeoConcreteReadOwner owner = null;
-                    async Task<Holon> ReadSelectedAsync(Neo4j.Driver.INode node)
-                    {
-                        if (!IsConcreteLocator(node)) return ReadHolonNode(node);
-                        owner ??= await CaptureConcreteReadOwnerAsync(transaction, endpoint, Array.Empty<Core.Queries.CosmicConcreteTypeManifest>(),
-                            CancellationToken.None.ThrowIfCancellationRequested, CancellationToken.None).ConfigureAwait(false);
-                        return await ReadConcreteLocatorAsync(transaction, owner, node, CancellationToken.None).ConfigureAwait(false);
-                    }
+                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                    var concrete = new NeoLegacyConcreteReadScope(transaction, endpoint, deadline.Token);
                     var result = await transaction.RunAsync(query, parameters);
                     var records = await result.ToListAsync();
                     
@@ -82,11 +76,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     foreach (var record in records)
                     {
                         var node = record["h"].As<Neo4j.Driver.INode>();
-                        var child = await ReadSelectedAsync(node).ConfigureAwait(false);
+                        var child = await concrete.ReadAsync(node).ConfigureAwait(false);
                         if (child.Id == id || child.ParentHolonId != id || holons.Any(existing => existing.Id == child.Id))
                             throw new StorageLifecycleConflictException("Neo4j native child identity or parent edge is inconsistent.");
                         if (loadChildren && recursive && (maxChildDepth == 0 || ((long)curentChildDepth + 1) < maxChildDepth))
-                            await HydrateNativeChildrenAsync(transaction, child, true, maxChildDepth, ((long)curentChildDepth + 1), new HashSet<Guid> { id, child.Id }, continueOnError, failures, ReadSelectedAsync);
+                            await HydrateNativeChildrenAsync(transaction, child, true, maxChildDepth, ((long)curentChildDepth + 1), new HashSet<Guid> { id, child.Id }, continueOnError, failures, concrete.ReadAsync);
                         holons.Add(child);
                     }
                     
@@ -95,10 +89,10 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     response.LoadedCount = response.Result.Count();
                     response.IsError = false;
                     await transaction.RollbackAsync().ConfigureAwait(false);
-                    if (owner?.Catalog != null)
+                    if (concrete.StorageBinding != null)
                     {
                         response.MetaData ??= new Dictionary<string, string>();
-                        response.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = owner.Catalog.StorageIdentity.BindingFingerprint;
+                        response.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = concrete.StorageBinding;
                     }
                     response.Message = "Child holons loaded successfully from Neo4j";
                 }

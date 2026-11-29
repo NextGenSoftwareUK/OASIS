@@ -11,6 +11,21 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
 public partial class Neo4jOASIS
 {
+    private sealed class NeoLegacyConcreteReadScope(IAsyncTransaction transaction, Uri endpoint, CancellationToken token)
+    {
+        private NeoConcreteReadOwner owner;
+        internal string StorageBinding => owner?.Catalog?.StorageIdentity.BindingFingerprint;
+
+        internal async Task<Holon> ReadAsync(Neo4j.Driver.INode node)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!IsConcreteLocator(node)) return ReadHolonNode(node);
+            owner ??= await CaptureConcreteReadOwnerAsync(transaction, endpoint, Array.Empty<CosmicConcreteTypeManifest>(),
+                token.ThrowIfCancellationRequested, token).ConfigureAwait(false);
+            return await ReadConcreteLocatorAsync(transaction, owner, node, token).ConfigureAwait(false);
+        }
+    }
+
     private static bool IsConcreteLocator(Neo4j.Driver.INode node)
         => node.Properties.ContainsKey("ConcreteRoute") || node.Properties.ContainsKey("ConcreteManifest")
             || node.Properties.ContainsKey("ConcretePartition") || node.Properties.ContainsKey("ConcreteContract");

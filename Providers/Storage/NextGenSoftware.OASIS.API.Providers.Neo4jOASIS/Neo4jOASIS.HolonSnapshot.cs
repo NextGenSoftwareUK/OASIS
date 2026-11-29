@@ -48,28 +48,22 @@ public partial class Neo4jOASIS
             using (var session = driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read)))
             using (var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
             {
-                NeoConcreteReadOwner owner = null;
-                async Task<Holon> ReadSelectedAsync(Neo4j.Driver.INode node)
-                {
-                    if (!IsConcreteLocator(node)) return ReadHolonNode(node);
-                    owner ??= await CaptureConcreteReadOwnerAsync(transaction, endpoint, Array.Empty<Core.Queries.CosmicConcreteTypeManifest>(),
-                        () => { }, CancellationToken.None).ConfigureAwait(false);
-                    return await ReadConcreteLocatorAsync(transaction, owner, node, CancellationToken.None).ConfigureAwait(false);
-                }
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var concrete = new NeoLegacyConcreteReadScope(transaction, endpoint, deadline.Token);
                 var rows = await (await transaction.RunAsync("MATCH (h:Holon {" + field + ":$value}) RETURN h LIMIT 2", new { value })).ToListAsync();
                 if (rows.Count == 0) return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Holon not found in Neo4j." };
                 if (rows.Count != 1) throw new Core.Helpers.StorageLifecycleConflictException("Neo4j holon identity is not unique.");
-                var root = await ReadSelectedAsync(rows[0]["h"].As<Neo4j.Driver.INode>()).ConfigureAwait(false);
+                var root = await concrete.ReadAsync(rows[0]["h"].As<Neo4j.Driver.INode>()).ConfigureAwait(false);
                 root=await ReadStoredVersionAsync(transaction,"Holon",root,version,json=>OasisJson.DeserializeStored<Holon>(json));
                 if(root==null)return new OASISResult<IHolon>{IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Requested Neo4j holon version was not found."};
                 if (children) await HydrateNativeChildrenAsync(transaction, root, recursive, maximumDepth, 0, new HashSet<Guid> { root.Id },
-                    continueOnError, failures, ReadSelectedAsync);
+                    continueOnError, failures, concrete.ReadAsync);
                 await transaction.RollbackAsync().ConfigureAwait(false);
                 result.Result = root;
-                if (owner?.Catalog != null)
+                if (concrete.StorageBinding != null)
                 {
                     result.MetaData ??= new Dictionary<string, string>();
-                    result.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = owner.Catalog.StorageIdentity.BindingFingerprint;
+                    result.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = concrete.StorageBinding;
                 }
             }
             result.IsLoaded = true;

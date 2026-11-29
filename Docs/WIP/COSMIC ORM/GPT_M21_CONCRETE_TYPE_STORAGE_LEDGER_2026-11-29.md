@@ -80,3 +80,6 @@ Neo4j keeps provider keys on minimal locators and hydrates selected concrete pay
 
 ### 2026-11-29 — Neo4j parent reads and bound replica compile
 Legacy parent collections and recursive child reads now hydrate concrete payloads within the same native read transaction. Compile and native verification of that change are pending. WEB4 run 46259937881 compiled the earlier bound replica and outbox source at 14ee1d417; artifact 15310121022 was verified in memory. Native M21 remains 1/3.
+
+### 2026-11-29 — Neo4j legacy read scope
+Point and parent graph reads now use the same deadline-aware concrete hydrator. It captures the catalogue once per native transaction when a concrete locator is encountered and reports its actual binding only after successful reading. Compile and native verification are pending. Native M21 remains 1/3.
