@@ -46,13 +46,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return new WalletManager(result.Result);
         }
 
-        private static SearchManager CreateSearchManager()
-        {
-            var result = Task.Run(
-                OASISBootLoader.OASISBootLoader.GetAndActivateDefaultStorageProviderAsync).Result;
-            return new SearchManager(result.Result);
-        }
-
         // ── Avatar ────────────────────────────────────────────────────────────────
 
         public async Task<IAvatar?> GetAvatarById(Guid id)
@@ -176,16 +169,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Search ────────────────────────────────────────────────────────────────
 
-        public async Task<ISearchResults?> Search(Guid avatarId, bool searchOnlyForCurrentAvatar = false)
+        public async Task<ISearchResults?> Search(Guid avatarId, bool searchOnlyForCurrentAvatar = false,
+            [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor = null)
         {
-            var manager = CreateSearchManager();
-            var searchParams = new SearchParams
+            var parameters = new SearchParams
             {
                 AvatarId = avatarId,
-                SearchOnlyForCurrentAvatar = searchOnlyForCurrentAvatar,
+                SearchOnlyForCurrentAvatar = searchOnlyForCurrentAvatar
             };
-            var result = await manager.SearchAsync(searchParams);
-            return result.IsError ? null : result.Result;
+            var result = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.AuthenticatedSearchExecution
+                .ExecuteAsync(httpContextAccessor?.HttpContext, parameters);
+            if (result.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message)
+                    .SetCode(result.ErrorCode ?? "OASIS_SEARCH_FAILED").Build());
+            return result.Result;
         }
 
         // ── Social ────────────────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ on:
         description: LanceDB SDK acceptance or scoped provider ownership checks
         required: false
         type: choice
-        options: [none, native, protocol, derived, vercel-kv-ownership]
+        options: [none, native, protocol, derived, vercel-kv-ownership, search-contract, search-tariff]
         default: none
       subscription_tariff_contract:
         description: Verify only the three failed ordinary storage tariff matrix cases
@@ -129,7 +129,7 @@ on:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, activity-populated, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
+        options: [none, activity-populated, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, data-search, files-write, map-route, messaging, messaging-read, chat, chat-directory, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -584,4 +584,12 @@ jobs:
     uses: ./.github/workflows/vercel-kv-ownership.yml
     with:
       source: ${{ inputs.source }}
+    secrets: inherit
+
+  search-json-contracts:
+    if: github.event_name == 'workflow_dispatch' && (inputs.lancedb_mode == 'search-contract' || inputs.lancedb_mode == 'search-tariff')
+    uses: ./.github/workflows/search-json-contracts.yml
+    with:
+      source: ${{ inputs.source }}
+      tariff_only: ${{ inputs.lancedb_mode == 'search-tariff' }}
     secrets: inherit

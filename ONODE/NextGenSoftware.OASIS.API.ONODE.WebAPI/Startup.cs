@@ -140,6 +140,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                     x.JsonSerializerOptions.Converters.Add(new ISTARNETDNAJsonConverter());
                     x.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
                     Helpers.HolonJsonContracts.Configure(x.JsonSerializerOptions);
+                    NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
                     Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
                 });
             services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());

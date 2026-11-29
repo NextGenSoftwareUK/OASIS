@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -40,6 +40,7 @@ async function main(){
  let fileId,fileUploads=0,fileDeletes=0;
  let routeId,routeCreates=0,routeUpdates=0;
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
+ let dataSearchRequests=0;const dataSearchRecords=[];let dataSearchForeignId;
  const dataName='Owned portal record '+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
  if(api5){assert.equal(api5.hostname,'127.0.0.1');assert.equal(api5.protocol,'http:');}
  function readOwnedVerificationToken(username,avatarId){
@@ -139,7 +140,7 @@ async function main(){
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
    stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
-   if(selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
+   if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
@@ -218,6 +219,19 @@ async function main(){
       assert.equal(++routeUpdates,1,'One explicit owned rename');const body=request.postDataJSON();
       assert.equal(body.name,'Renamed owned walk');assert.equal(body.isPublic,false);
       assert.equal(body.providerType,'MongoDBOASIS');assert.equal(Object.keys(body.expectedRevisions).length,2);ownedOperation=true;
+     }
+    }
+    if(popupGroup==='data-search'&&request.method()==='POST'){
+     if(url.pathname==='/api/data/load-holons-for-parent'){
+      assert.equal(++dataReads,1,'Only initial Data browse');assert.equal(request.postDataJSON().id,account.avatar.id);ownedOperation=true;
+     }else if(url.pathname==='/api/search'){
+      assert.ok(++dataSearchRequests<=3,'Two visible queries and one real invalid-parameter request');
+      const body=request.postDataJSON();assert.equal(body.searchOnlyForCurrentAvatar,true);assert.equal(body.avatarId,undefined);
+      assert.equal(body.recursive,false);assert.equal(body.searchGroups[0].searchQuery,dataName);
+      if(dataSearchRequests===1)assert.deepEqual(body.filterByMetaData,{category:'nature'});
+      else assert.equal(body.filterByMetaData,undefined,'Hidden stale metadata cannot filter the search');
+      if(dataSearchRequests===3)assert.equal(body.metaKeyValuePairMatchMode,2147483647,'Actual provider validation rejects the undefined mode');
+      ownedOperation=true;
      }
     }
     if(['data-crud','data-edit'].includes(popupGroup)){
@@ -463,6 +477,21 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='data-search'){
+   stage='Data search owned real records';
+   for(const [writer,token,category] of [[account,ownedToken,'nature'],[account,ownedToken,'city'],[recipient,recipientToken,'nature']]){
+    const id=require('node:crypto').randomUUID(),operationId=require('node:crypto').randomUUID();
+    const response=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+     headers:{Authorization:'Bearer '+token,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+     data:{holon:{id,name:dataName,description:'Owned Data search fixture',parentHolonId:writer.avatar.id,metaData:{category}},
+      saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[id]:null}}});
+    const raw=await response.json(),saved=raw.result;
+    assert.equal(response.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);
+    assert.equal(saved.result.id,id);assert.equal(saved.result.createdByAvatarId,writer.avatar.id);
+    if(writer===account)dataSearchRecords.push({id,category});else dataSearchForeignId=id;
+   }
+   assert.equal(dataSearchRecords.length,2);assert.ok(dataSearchForeignId);
+  }
   if(popupGroup==='provider-migration'){
    stage='Migration actual source graph create';
    migrationRootId=require('node:crypto').randomUUID();migrationChildId=require('node:crypto').randomUUID();const operation=require('node:crypto').randomUUID();
@@ -1166,6 +1195,48 @@ async function main(){
    await page.waitForFunction(n=>document.getElementById('data-modal-status').hidden&&
     document.querySelectorAll('#data-browse-grid .data-holon-card').length===n,raw.result.result.length);
    assert.equal(dataReads,1);
+   });
+   await checkPopup('DataSearch','#data-modal-close-btn',async()=>{
+    stage='Data search initial browse';await page.locator('#dash-card-holons').click();
+    await page.waitForFunction(()=>document.getElementById('data-modal-status').hidden);
+    await page.locator('#data-modal-block [data-tab="search"]').click();
+    await page.locator('#data-search-query').fill(dataName);
+    await page.locator('#data-search-in-meta').check();
+    await page.locator('#data-search-meta-key').fill('category');await page.locator('#data-search-meta-val').fill('nature');
+    stage='Data search real metadata match';
+    const filtered=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST');
+    await page.locator('#data-search-btn').click();
+    const first=await(await filtered).json();assert.equal(first.isError,false,first.message);assert.equal(first.result.numberOfResults,1);
+    assert.deepEqual(first.result.searchResultHolons.map(h=>h.id),[dataSearchRecords.find(r=>r.category==='nature').id]);
+    await page.waitForFunction(()=>document.querySelectorAll('#data-search-results .data-holon-card').length===1);
+    stage='Data search ignores hidden stale filter';
+    await page.locator('#data-search-in-meta').uncheck();
+    const unfiltered=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST');
+    await page.locator('#data-search-btn').click();
+    const second=await(await unfiltered).json();assert.equal(second.isError,false,second.message);assert.equal(second.result.numberOfResults,2);
+    assert.deepEqual(second.result.searchResultHolons.map(h=>h.id).sort(),dataSearchRecords.map(r=>r.id).sort());
+    assert.ok(!second.result.searchResultHolons.some(h=>h.id===dataSearchForeignId),'Authenticated ownership excludes another avatar');
+    await page.waitForFunction(()=>document.querySelectorAll('#data-search-results .data-holon-card').length===2);
+    stage='Data search incomplete metadata is explicit';
+    await page.locator('#data-search-in-meta').check();await page.locator('#data-search-meta-val').fill('');
+    await page.locator('#data-search-btn').click();
+    await page.waitForFunction(()=>document.getElementById('data-modal-status').textContent.includes('Enter the metadata value'));
+    assert.equal(dataSearchRequests,2);assert.equal(dataReads,1);
+    stage='Data search real provider validation';
+    const [invalidResponse,invalidReply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/search'&&r.request().method()==='POST'),
+     page.evaluate(async query=>{
+      const reply=await window.oasisClient.search.search({searchOnlyForCurrentAvatar:true,recursive:false,
+       metaKeyValuePairMatchMode:2147483647,
+       searchGroups:[{kind:'text',searchQuery:query,holonType:'All',searchHolons:true,searchAvatars:false,
+        holonSearchParams:{searchAllFields:false,name:true,description:true,metaData:false}}]});
+      return {isError:reply.isError,noResult:reply.raw?.result==null};
+     },dataName)
+    ]);
+    assert.equal(invalidResponse.status(),200,'Logical provider validation reached the actual action, not HTTP model rejection');
+    assert.equal(invalidReply.isError,true,'Legacy test-data configuration cannot fabricate search success');
+    assert.equal(invalidReply.noResult,true);assert.equal(dataSearchRequests,3);
+
    });
    await checkPopup('DataWrite','#data-modal-close-btn',async()=>{
     stage='Data create form';await page.locator('#dash-card-holons').click();

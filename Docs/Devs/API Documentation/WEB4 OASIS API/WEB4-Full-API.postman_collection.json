@@ -16246,7 +16246,7 @@
             "url": "{{web4BaseUrl}}/api/Search",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"searchOnlyForCurrentAvatar\": true,\n  \"recursive\": false,\n  \"searchGroups\": [\n    {\n      \"kind\": \"text\",\n      \"searchQuery\": \"walk\",\n      \"holonType\": \"All\",\n      \"searchHolons\": true,\n      \"searchAvatars\": false,\n      \"holonSearchParams\": {\n        \"searchAllFields\": false,\n        \"name\": true,\n        \"description\": true,\n        \"metaData\": false\n      }\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
