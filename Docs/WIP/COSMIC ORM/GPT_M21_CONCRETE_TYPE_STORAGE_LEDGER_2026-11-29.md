@@ -101,3 +101,6 @@ Ordinary Neo4j graph writes now preserve the route and discriminator from locked
 
 ### 2026-11-29 — Neo4j native lifecycle accepted
 [Isolated CI 46266693944](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46266693944) passed at root d5a371e5b0 and Core f3e5e3aded. Artifact 15313100324 was verified in memory. The fixture verified physical payload and locator separation, base queries, caller visibility, full archived payloads, hard deletion, detached ordinary saves and atomic refusal of discriminator changes. Four batches acknowledged five row mutations, and owned fixture cleanup passed. Native lifecycle qualification is 3/3 across SQLite, MongoDB and Neo4j. Receipt recovery and replay are under test in CI 46267749932. Wider replication evidence and Development rollout remain open.
+
+### 2026-11-29 — Neo4j conditional delete recovery and replay accepted
+[Isolated CI 46267749932](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46267749932) passed at root ccfaef704e and Core f3e5e3aded. Artifact 15313550247 was verified in memory. A committed hard deletion was verified through the read-only receipt API and replayed with the original operation ID. The fixture recorded 13 checks, five acknowledged batches and six row mutations, with all three owned record IDs cleaned up. Cross-provider replication and Development rollout remain open.
