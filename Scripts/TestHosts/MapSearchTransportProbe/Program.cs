@@ -88,10 +88,20 @@ static async Task<int> ProbePlaces(GrpcChannel channel, ProbeInput input)
         using var json = JsonDocument.Parse(result.Json);
         return json.RootElement.Clone();
     }
-    var nearby = Payload(await client.NearbyAsync(new PlacesNearbyRequest
+    var location = new PlacesNearbyRequest
     {
         Category = "Mountain", Latitude = input.Latitude, Longitude = input.Longitude
-    }, AvatarHeaders(Guid.NewGuid()), deadline: Deadline()));
+    };
+    try
+    {
+        await client.NearbyAsync(location, new Metadata { { "x-forwarded-proto", "https" } }, deadline: Deadline());
+        throw new InvalidOperationException("Anonymous place lookup was not rejected.");
+    }
+    catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated)
+    {
+        // The signed-in request below must succeed against the very same method.
+    }
+    var nearby = Payload(await client.NearbyAsync(location, AvatarHeaders(Guid.NewGuid()), deadline: Deadline()));
     if (!nearby.EnumerateArray().Any(row => row.GetProperty("id").GetString() == input.PlaceId))
         throw new InvalidOperationException("Catalogue place identity did not match.");
     var empty = new Google.Protobuf.WellKnownTypes.Empty();

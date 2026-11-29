@@ -702,6 +702,11 @@ async function main(){
    assert.ok(point,'The real catalogue must supply a point venue; no synthetic place substitution');mapPlaceId=point.id;
    if(process.env.OASIS_STARTUP_PLACES_GRAPHQL==='true'){
     stage='Authenticated GraphQL place operations';
+    const anonymous=await context.request.get(proxyOrigin+'/graphql',{params:{query:'query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) {isError}}'}});
+    const denied=await anonymous.json();
+    assert.equal(anonymous.status(),200);
+    assert.equal(denied.errors?.[0]?.extensions?.code,'AUTH_NOT_AUTHENTICATED');
+    assert.equal(denied.data?.placesNearby??null,null);
     const selection='{isError isWarning message json}';
     async function graph(field,query){
      const operation=require('node:crypto').randomUUID();
