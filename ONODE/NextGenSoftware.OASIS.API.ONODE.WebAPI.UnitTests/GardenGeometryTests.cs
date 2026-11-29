@@ -2,6 +2,25 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 
 public sealed class GardenGeometryTests
 {
+    [Theory]
+    [InlineData(null, "https://overpass-api.de/api/interpreter")]
+    [InlineData("http://overpass/api/interpreter", "http://overpass/api/interpreter")]
+    public void OverpassEndpointSelectsAnExplicitInterpreter(string configured, string expected)
+    {
+        Assert.Equal(expected, WorldscapePlaceCatalogue.ReadOverpassEndpoint(configured).AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/api/interpreter")]
+    [InlineData("https://user@overpass/api/interpreter")]
+    [InlineData("https://overpass/api/interpreter?data=x")]
+    [InlineData("https://overpass/api/interpreter#query")]
+    public void OverpassEndpointRejectsInvalidConfiguration(string configured)
+    {
+        Assert.Throws<InvalidOperationException>(() => WorldscapePlaceCatalogue.ReadOverpassEndpoint(configured));
+    }
+
     [Fact] public void RefillMeasuresDistanceToTheStreamRatherThanItsCentre()
     {
         var stream=new WorldscapePlace{Latitude=21,Longitude=-86,Boundary=new[]{new[]{21d,-86d},new[]{21d,-85.98d}}};
