@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-29",
+  "source": "aee6ec1a2d7548e58419f4e8244fa0187b43c8bd",
+  "core": "b28ff9399d0437778512bffdfd0af903f05e62ec",
+  "web6": "f6095f1e3b37e79f69ada051e29d65247847e9bf",
+  "run": 46248588524,
+  "job": 141301334580,
+  "passed": 3,
+  "total": 3,
+  "failed": 0,
+  "skipped": 0,
+  "backendCalls": 0,
+  "builds": [
+    "Core net10.0",
+    "Core netstandard2.1",
+    "actual shipping MCP tools"
+  ],
+  "checks": [
+    "typed-query-roundtrip",
+    "unregistered-kind-rejected",
+    "actual-mcp-invalid-query-error"
+  ],
+  "cleanup": {
+    "ignoredRootAndSubmoduleOutputs": true,
+    "uploadedReceiptDirectoryRemoved": true,
+    "localZipSaved": false
+  },
+  "artifact": {
+    "id": 15304383688,
+    "bytes": 305,
+    "sha256": "95319c49fe3ddb525f52dee24474f3e5eb362720235347a2642f9d848ed930a2",
+    "readAndHashedInRam": true
+  },
+  "scope": "Controlled query/serializer contracts and compiler acceptance only; not real backend search or hosted/global/native provider credit"
+}
