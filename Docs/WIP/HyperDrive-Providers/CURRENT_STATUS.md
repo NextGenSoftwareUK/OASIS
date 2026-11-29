@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 — map/alias SDK inventory corrected; native131/163 unchanged
+
+Current source already implements Google Routes/Places/Geocoding, HERE Routing/Search and configurable MapLibre OSRM/Nominatim clients. Neo4jOASIS2 uses its canonical driver; Lance's pinned official SDK bridge is recognized. Niantic/WRLD report explicit unavailable errors; Holo Desktop stays obsolete. Removed stale October46/47-success-stub/missing-client claims without new native or hosted credit. Source SDK unknown1, current hash-bound missing-adapter negatives0; historical source reviews remain historical.
+
+Exact tracked-byte hashes repaired for10native receipts whose previous hashes match only CRLF expansion; no receipt outcomes changed. Offline inventory46237802263 passed13unaffected checks; corrected source-hash/file-set guard passes46238086974 without replaying those13. Generated source projection preserves prior read-only capability/compatibility roles in structured metadata. Only8scoped matrix rows changed; existing native engine/date limits retained. [Evidence and decisions](MAP_SOURCE_INVENTORY_RECONCILIATION_2026-11-29.md).
+
+OPORTAL docs now131/163 on dev5e499203/mainbe0f391b;23/23selected journeys and45/45source surfaces remain partial acceptance. No local build/download/env/results or shared Atlas operation;5/5inactive worktrees removed, last34.56GiBfree. Native/global/hosted/other-interface gates remain open.
+
 ## 2026-11-29 — Nile native accepted; baseline131/163
 
 Actual public constructor on official Nile image83735c90 passes26sync+26async plus2Nile-key modes in CI46234560520/sourceb16869c2. Independent tenant-relation/product identity and all three raw native tables0 verified; owned container/volumes/image-if-new/cache/fixture/build outputs removed. Ordinary suite1218ms sync/2214ms async includes normal storage/key work, not hosted latency. Native registry131/131;32storage/specialized rows remain within238tracked projects/non-storage75. This verified source batch follows the30minute cadence; deployed/running revision is tracked separately, with no hosted/global/full-interface certification.
