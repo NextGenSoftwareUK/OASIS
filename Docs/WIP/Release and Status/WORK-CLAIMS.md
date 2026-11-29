@@ -364,3 +364,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC Q58 raw native read queries over actor-filtered views | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-29 | IN PROGRESS |
 
 - CLAIMED 2026-11-29 by CQL sandbox session (local_b7903255): Mongo CQL 8000 regression (M21 snapshot path, 1f27f268) - MongoOASIS HolonRepository read sites. gpt-cosmic: please do not edit those read sites until DONE.
+| COSMIC M30 EDMX model import | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-29T21:13:18+00:00 | IN PROGRESS: EF6 EDMX conceptual/store/model mapping import and deterministic diagnostics for unsupported mapping profiles, starting with an isolated representative model. Full M30 open. |
