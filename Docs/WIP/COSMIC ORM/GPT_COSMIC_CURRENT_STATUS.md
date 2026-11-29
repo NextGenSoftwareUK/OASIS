@@ -166,3 +166,6 @@ The ordinary SQLite save owner now restores both the original route and required
 
 ### 2026-11-29 — SQLite native capability registration
 CI 46253619215 failed at native query admission. SQLite now registers concrete partitions on the shared immutable contract used by provider planning and repository execution. The same isolated fixture will qualify this fix and the detached-save controls together. M21 native remains 0/3, main parity 153/168, extensions 4/13.
+
+### 2026-11-29 — SQLite history qualification setup
+CI 46255003248 passed the concrete admission failure point and reached the immutable history assertion. The shared isolated fixture constructs SQLite with versioning disabled, while this journey explicitly verifies archival. The journey now enables history only on its owned provider and asserts an addressable committed version and an archive acknowledgement. The same native case remains pending. M21 remains 0/3.

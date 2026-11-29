@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.DNA;
+using SqliteProvider = NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS;
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 public sealed partial class CqlV1Web4NativeTests
 {
@@ -18,6 +19,7 @@ public sealed partial class CqlV1Web4NativeTests
     private static async Task<NativeFixtureJourneyProof> VerifySqliteConcretePartitions(
         IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
     {
+        ((SqliteProvider)provider).IsVersionControlEnabled = true;
         var adapter=(ICosmicQueryStorageProvider)provider;
         var schema=provider as ICosmicConcreteTypeStorageProvider;
         Assert.IsNotNull(schema,"The positive journey requires deliberate complete-owner SPI enrollment.");
@@ -88,8 +90,10 @@ public sealed partial class CqlV1Web4NativeTests
         var update=await Timed("tpc-update",()=>reader.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsFalse(update.IsError,update.Message+update.Exception);Assert.IsTrue(update.IsSaved);
         Assert.AreNotEqual(oldRevision,CosmicConcurrency.GetProviderRevisionId(selected,adapter.QueryProviderType));
+        Assert.IsTrue(oldVersion > 0, "The original committed version must address an immutable revision.");
         var archived=await Timed("tpc-immutable-version",()=>provider.LoadHolonAsync(text.Id,loadChildren:false,version:oldVersion));
         Assert.IsFalse(archived.IsError,archived.Message+archived.Exception);
+        Assert.IsNotNull(archived.Result, "The original version must exist in the enabled native archive.");
         Assert.AreEqual(oldRevision,CosmicConcurrency.GetProviderRevisionId(archived.Result,adapter.QueryProviderType));
         Assert.AreEqual("native-business-text",archived.Result.MetaData["tpc_code"]?.ToString());
         using(var foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result,model).Result)
