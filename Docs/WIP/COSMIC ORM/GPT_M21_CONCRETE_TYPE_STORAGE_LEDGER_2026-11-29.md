@@ -1,0 +1,4 @@
+
+
+### M21 private concrete-type source — 29 November 2026 UTC
+M21 implementation is in progress: immutable concrete partition manifests, trusted same-owner write capture, abstract-source intent preservation and atomic concrete-leaf materialization are authored with private native MongoDB/SQLite primitives. Provider registration/capability enrollment is OFF; shipping owner coverage is not complete. Native qualification 0/3; owner families qualified 0/6. This source-only increment requires actual WEB4 and portable Core compile checks; a compile is not native feature acceptance. Full M21 remains OPEN, main153/168 unchanged. Existing authoritative parent routing and replica collection-completeness rules are unchanged; local partition integrity does not prove replica completeness. No data migration, database calls or deployment is authorized by this source snapshot.

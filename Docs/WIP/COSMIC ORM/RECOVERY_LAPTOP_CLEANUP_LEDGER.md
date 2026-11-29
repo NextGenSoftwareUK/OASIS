@@ -11789,3 +11789,6 @@ Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact sele
 
 ### 2026-11-29 — latest verified D1/Vercel peer integration
 Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.
+
+### M21 private concrete-type source — 29 November 2026 UTC
+Retain compact GptM21 source patches, this integration helper and stage pointer while implementation is active. Owned alternate indexes/spools are removed after source-object preparation. No local build/test output, runtime, database, environment, download or artifact ZIP is created. Native0/3; no source/worktree cleanup performed.
