@@ -4,7 +4,7 @@ Uses the shared OASIS record, graph, index, serialization, import/export and ver
 
 The existing public constructor accepts accountId, databaseId and apiToken and uses the Cloudflare hosted query API. Obtain credentials from the deployment secret store. HTTP requests and responses are disposed, and final provider disposal closes its owned client.
 
-FromLocalExplorer(origin, databaseId) explicitly selects Cloudflare's first-party local D1 Explorer raw API. The origin must be loopback; it does not rewrite hosted requests or fall back after a failure. The response format is selected by this factory, not guessed from a failed parse. The same SQL/record policy is used for both transports.
+FromLocalExplorer(explorerApi, databaseId) explicitly selects Cloudflare's first-party local D1 Explorer raw API. Supply the loopback API root advertised by that specific installed Explorer, ending in /api/. The pinned SDK uses /cdn-cgi/explorer/api/; newer tool versions may advertise another explicit root. It does not rewrite hosted requests or fall back after a failure. The response format is selected by this factory, not guessed from a failed parse. The same SQL/record policy is used for both transports.
 
 Canonical records use oasis_records_v2(record_key TEXT PRIMARY KEY,record_value TEXT NOT NULL). Prefix selection uses escaped SQLite GLOB and the primary-key index rather than interpolated SQL or unscoped client-side filtering. Parameters carry all keys and values.
 

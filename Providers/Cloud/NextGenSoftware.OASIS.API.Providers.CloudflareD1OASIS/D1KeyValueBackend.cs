@@ -35,15 +35,15 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
                 Uri.EscapeDataString(accountId) + "/d1/database/" + Uri.EscapeDataString(databaseId) + "/query"), apiToken, false);
         }
 
-        internal static D1KeyValueBackend ForLocalExplorer(Uri origin, string databaseId)
+        internal static D1KeyValueBackend ForLocalExplorer(Uri explorerApi, string databaseId)
         {
             Require(databaseId, nameof(databaseId));
-            if (origin == null || !origin.IsAbsoluteUri || !origin.IsLoopback ||
-                (origin.Scheme != Uri.UriSchemeHttp && origin.Scheme != Uri.UriSchemeHttps) ||
-                origin.AbsolutePath != "/" || !string.IsNullOrEmpty(origin.Query) ||
-                !string.IsNullOrEmpty(origin.Fragment) || !string.IsNullOrEmpty(origin.UserInfo))
-                throw new ArgumentException("An explicit loopback origin of Cloudflare's local Explorer is required.", nameof(origin));
-            return new D1KeyValueBackend(new Uri(origin, "/cdn-cgi/local/explorer/api/d1/database/" +
+            if (explorerApi == null || !explorerApi.IsAbsoluteUri || !explorerApi.IsLoopback ||
+                (explorerApi.Scheme != Uri.UriSchemeHttp && explorerApi.Scheme != Uri.UriSchemeHttps) ||
+                !explorerApi.AbsolutePath.EndsWith("/api/", StringComparison.Ordinal) || !string.IsNullOrEmpty(explorerApi.Query) ||
+                !string.IsNullOrEmpty(explorerApi.Fragment) || !string.IsNullOrEmpty(explorerApi.UserInfo))
+                throw new ArgumentException("An explicit loopback Explorer API root ending in /api/ is required.", nameof(explorerApi));
+            return new D1KeyValueBackend(new Uri(explorerApi, "d1/database/" +
                 Uri.EscapeDataString(databaseId) + "/raw"), null, true);
         }
 
@@ -102,8 +102,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
             {
                 var table = row["name"].GetString() ?? throw new InvalidDataException("D1 table name is null.");
                 if (!LegacyTables.Contains(table, StringComparer.Ordinal)) throw new InvalidDataException("Unexpected legacy D1 table identity.");
-                var counts = await QueryAsync("SELECT COUNT(*) AS n FROM " + table, Array.Empty<string>(), cancellationToken);
-                if (counts.Single()["n"].GetInt64() != 0)
+                var present = await QueryAsync("SELECT 1 AS present FROM " + table + " LIMIT 1", Array.Empty<string>(), cancellationToken);
+                if (present.Count != 0)
                     throw new InvalidOperationException("CLOUDFLARE_D1_LEGACY_MIGRATION_REQUIRED: populated legacy tables are preserved and require an explicit reviewed migration before using the canonical record catalogue.");
             }
             await QueryAsync("CREATE TABLE IF NOT EXISTS " + Table + " (record_key TEXT NOT NULL PRIMARY KEY, record_value TEXT NOT NULL)", Array.Empty<string>(), cancellationToken);

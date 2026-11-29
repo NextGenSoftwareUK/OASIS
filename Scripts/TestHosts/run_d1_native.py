@@ -1,5 +1,5 @@
 """Official Cloudflare D1 filesystem server; only isolated CI owns processes and storage."""
-import argparse,hashlib,json,os,platform,re,shutil,signal,socket,subprocess,sys,time
+import argparse,hashlib,json,os,platform,re,shutil,signal,socket,subprocess,sys,time,urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 VERSION='4.20260730.0'
@@ -31,7 +31,7 @@ def stop_owned(owned,state):
         command=(proc/'cmdline').read_bytes().split(b'\0')
         if str(owned/'server.mjs').encode() not in command:raise ValueError('Refusing foreign process.')
         os.kill(pid,signal.SIGTERM)
-        for attempt in range(50):
+        for attempt in range(350):
             if (owned/'server-stopped.json').exists():break
             time.sleep(.1)
     receipt=owned/'server-stopped.json'
@@ -66,13 +66,22 @@ def run():
         ready=json.loads((owned/'server-ready.json').read_text())
         endpoint=ready['address']
         if not re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):[0-9]+/?',endpoint):raise ValueError('Nonloopback owned endpoint.')
-        env['OASIS_D1_NATIVE_ENDPOINT']=endpoint
+        api_root=ready['explorerApi']
+        if api_root!=endpoint.rstrip('/')+'/cdn-cgi/explorer/api/':raise ValueError('Unexpected pinned Explorer API root.')
+        PHASE='official-openapi'
+        with urllib.request.urlopen(api_root.rstrip('/'),timeout=15) as response:spec=json.load(response)
+        if not any(path.endswith('/raw') and '/d1/database/' in path for path in spec.get('paths',{})):raise RuntimeError('Pinned official D1 raw API is not advertised.')
+        (owned/'openapi.json').write_text(json.dumps({'firstPartyOpenApi':True,'apiRoot':api_root,'sdk':'miniflare4.20260730.0','providerNativeAccepted':False}))
+        env['OASIS_D1_NATIVE_ENDPOINT']=api_root
         PHASE='native-tests'
         project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests.csproj'
         result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
             if re.search(r'D1_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line[:1200],flush=True)
-        if result.returncode:return result.returncode
+        if result.returncode:
+            details=[line for line in (result.stdout+'\n'+result.stderr).splitlines() if re.search(r'Error Message|Assert|Exception|D1|JSON|Error:',line)]
+            (owned/'test-failure.json').write_text(json.dumps({'isolatedFixture':True,'details':details[-45:]},indent=2))
+            return result.returncode
         PHASE='native-receipts'
         for mode in ('async','sync'):
             report=json.loads((owned/(mode+'.json')).read_text());identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
@@ -94,13 +103,21 @@ def cleanup():
     if owned.is_symlink() or owned.resolve().parent!=Path(os.environ['RUNNER_TEMP']).resolve():raise ValueError('Unsafe fixture path.')
     state=json.loads((owned/'owner.json').read_text())
     if state.get('owner')!=owner:raise ValueError('Foreign fixture.')
-    stopped=stop_owned(owned,state) if state.get('pid') else False
     output.mkdir(exist_ok=True)
-    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json'):
-        p=owned/name
-        if p.exists():
-            if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected compact report.')
-            json.loads(p.read_text());shutil.copyfile(p,output/name)
+    stopped=False
+    try:
+        stopped=stop_owned(owned,state) if state.get('pid') else False
+    finally:
+        for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json','openapi.json','test-failure.json'):
+            p=owned/name
+            if p.exists():
+                if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected compact report.')
+                json.loads(p.read_text());shutil.copyfile(p,output/name)
+        log=owned/'server.log'
+        if log.is_file() and not log.is_symlink():
+            text=log.read_text(errors='replace')[-65536:]
+            lines=[line[:1000] for line in text.splitlines() if re.search(r'Error|Exception|failed|shutdown|dispose',line,re.I)]
+            (output/'server-diagnostics.json').write_text(json.dumps({'isolatedFixture':True,'errors':lines[-25:],'stopAcknowledged':stopped},indent=2))
     for repo in (ROOT,ROOT.parent/'NextGenSoftware-Libraries',ROOT.parent/'holochain-client-csharp'):
         if (repo/'.git').exists():
             check(['git','-C',str(repo),'submodule','foreach','--recursive','git clean -qfdX'],timeout=60)
@@ -113,4 +130,4 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
     try:sys.exit(cleanup() if args.cleanup else run())
     except Exception as error:
-        print('D1_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__}),file=sys.stderr);sys.exit(1)
+        print('D1_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__,'message':str(error)[:400]}),file=sys.stderr);sys.exit(1)

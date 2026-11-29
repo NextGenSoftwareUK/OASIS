@@ -13,8 +13,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
             : this(D1KeyValueBackend.ForCloud(accountId, databaseId, apiToken)) { }
 
         /// <summary>Connects explicitly to Cloudflare's first-party local D1 Explorer API.</summary>
-        public static CloudflareD1OASIS FromLocalExplorer(Uri origin, string databaseId)
-            => new CloudflareD1OASIS(D1KeyValueBackend.ForLocalExplorer(origin, databaseId));
+        public static CloudflareD1OASIS FromLocalExplorer(Uri explorerApi, string databaseId)
+            => new CloudflareD1OASIS(D1KeyValueBackend.ForLocalExplorer(explorerApi, databaseId));
 
         private CloudflareD1OASIS(D1KeyValueBackend backend) : base(backend)
         {

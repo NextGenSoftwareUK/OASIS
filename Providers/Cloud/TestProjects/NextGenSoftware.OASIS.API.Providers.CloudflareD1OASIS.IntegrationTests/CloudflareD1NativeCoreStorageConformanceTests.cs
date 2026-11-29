@@ -52,7 +52,7 @@ public sealed class CloudflareD1NativeCoreStorageConformanceTests
         StringAssert.StartsWith(Path.GetFileName(fixture),"oasis-d1-");
         var origin=new Uri(Environment.GetEnvironmentVariable("OASIS_D1_NATIVE_ENDPOINT")!);
         Assert.IsTrue(origin.IsLoopback&&origin.Scheme=="http");
-        var endpoint=new Uri(origin,"/cdn-cgi/local/explorer/api/d1/database/oasis-ci/raw");
+        var endpoint=new Uri(origin,"d1/database/oasis-ci/raw");
         using var http=new System.Net.Http.HttpClient();
         var id=Guid.NewGuid().ToString();
         var payload=JsonSerializer.Serialize(new { id, name="owned legacy preservation fixture" });

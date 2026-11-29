@@ -9,7 +9,7 @@ const mf = new Miniflare({
   script: 'export default { fetch() { return new Response("OASIS D1 native fixture"); } }'
 });
 const ready = await mf.ready;
-await writeFile(path.join(owned, 'server-ready.json'), JSON.stringify({ address: ready.origin, port: Number(ready.port), databaseId: 'oasis-ci' }));
+await writeFile(path.join(owned, 'server-ready.json'), JSON.stringify({ address: ready.origin, explorerApi: new URL('/cdn-cgi/explorer/api/',ready).href, port: Number(ready.port), databaseId: 'oasis-ci' }));
 let stopping = false;
 process.on('SIGTERM', async () => {
   if (stopping) return;
