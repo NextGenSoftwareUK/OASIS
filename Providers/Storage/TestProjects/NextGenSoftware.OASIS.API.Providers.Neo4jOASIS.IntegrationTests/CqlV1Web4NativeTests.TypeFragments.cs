@@ -20,8 +20,12 @@ public sealed partial class CqlV1Web4NativeTests
         =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyTypeFragmentJourney,
             nativeJourneySuffix:"-type-fragments-native.json");
 
-    private static async Task<NativeFixtureJourneyProof> VerifyTypeFragmentJourney(
+    private static Task<NativeFixtureJourneyProof> VerifyTypeFragmentJourney(
         IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
+        =>VerifyTypeFragmentJourneyWithModel(provider,owned,timings,null);
+
+    private static async Task<NativeFixtureJourneyProof> VerifyTypeFragmentJourneyWithModel(
+        IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings,CosmicModel modelOverride)
     {
         var adapter=(ICosmicQueryStorageProvider)provider;var actor=Guid.NewGuid();
         var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
@@ -30,13 +34,17 @@ public sealed partial class CqlV1Web4NativeTests
         var manager=new HolonManager(provider,dna,registry);var access=CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
         async Task<T> Timed<T>(string name,Func<Task<T>> action)
         {var clock=System.Diagnostics.Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,clock.ElapsedMilliseconds);}}
-        var builder=new CosmicModelBuilder();
-        builder.Entity<TptRecordHolon>().Property(row=>row.Caption).HasMetadataKey("tpt_caption");
-        builder.Entity<TptScoreHolon>().Property(row=>row.Score).HasMetadataKey("tpt_score");
-        builder.Entity<TptFlagHolon>().Property(row=>row.Flag).HasMetadataKey("tpt_flag");
-        builder.Entity<TptRecordHolon>().HasDiscriminator("tpt_kind").HasValue<TptRecordHolon>("record")
-            .HasValue<TptScoreHolon>("score").HasValue<TptFlagHolon>("flag").UseTablePerType();
-        var built=builder.Build();Assert.IsFalse(built.IsError,built.Message+built.Exception);var model=built.Result;
+        var model=modelOverride;
+        if(model==null)
+        {
+            var builder=new CosmicModelBuilder();
+            builder.Entity<TptRecordHolon>().Property(row=>row.Caption).HasMetadataKey("tpt_caption");
+            builder.Entity<TptScoreHolon>().Property(row=>row.Score).HasMetadataKey("tpt_score");
+            builder.Entity<TptFlagHolon>().Property(row=>row.Flag).HasMetadataKey("tpt_flag");
+            builder.Entity<TptRecordHolon>().HasDiscriminator("tpt_kind").HasValue<TptRecordHolon>("record")
+                .HasValue<TptScoreHolon>("score").HasValue<TptFlagHolon>("flag").UseTablePerType();
+            var built=builder.Build();Assert.IsFalse(built.IsError,built.Message+built.Exception);model=built.Result;
+        }
         Assert.IsTrue(model.UsesTypeFragments);
         var scorePart=model.TypeFragments(typeof(TptScoreHolon)).Single();
         var flagPart=model.TypeFragments(typeof(TptFlagHolon)).Single();
