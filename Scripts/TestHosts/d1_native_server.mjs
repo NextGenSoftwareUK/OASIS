@@ -27,10 +27,14 @@ try {
   const state = JSON.parse(await readFile(path.join(owned, 'owner.json'), 'utf8'));
   if (request.owner !== state.owner || request.operation !== 'observe-and-dispose') throw new Error('Foreign shutdown request.');
   let observation;
+  let observationPhase = 'binding';
   try {
     const db = await mf.getD1Database('OASIS');
+    observationPhase = 'record-count';
     const row = await db.prepare('SELECT COUNT(*) AS n FROM oasis_records_v2').first();
+    observationPhase = 'engine-version';
     const engine = await db.prepare('SELECT sqlite_version() AS version').first();
+    observationPhase = 'legacy-catalogue';
     const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('oasis_avatars','oasis_avatar_details','oasis_holons')").all();
     const legacyCounts = {};
     for (const { name } of tables.results) {
@@ -39,7 +43,7 @@ try {
     }
     observation = { nativeRecordCount: row.n, sqliteVersion: engine.version, legacyCounts };
   } catch (error) {
-    observation = { nativeObservationError: error.name };
+    observation = { nativeObservationError: error.name, phase: observationPhase, message: String(error.message).slice(0, 600) };
   } finally {
     await mf.dispose();
   }

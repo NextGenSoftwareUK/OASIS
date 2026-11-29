@@ -115,6 +115,7 @@ def run(lifecycle_only=False):
         process.wait(timeout=10)
         if process.returncode!=0:raise RuntimeError('Official server exit failed.')
         observation=json.loads((owned/'server-stopped.json').read_text())
+        if observation.get('nativeObservationError'):raise RuntimeError('Independent native observation failed at '+observation.get('phase','unknown')+': '+observation.get('message','unknown'))
         if observation.get('nativeRecordCount')!=0 or any(observation.get('legacyCounts',{}).values()):raise RuntimeError('Independent D1 native tables are not empty.')
 
 def cleanup():
