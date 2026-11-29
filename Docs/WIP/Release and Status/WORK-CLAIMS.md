@@ -223,6 +223,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | OPORTAL populated OAPP/Launcher real child creation failure45184249838: reconcile request contract and fix only unaccepted flow | OPORTAL/WEB5 | local: gpt-hyperdrive | work/gpt-oportal-oapp-breadth | 2026-11-28T07:55:15.519Z | DONE Development25336bd9/portal3986b1b8; native46126474607passed2/2; typed membership fixed fixture, resolver unchanged |
 
 | OPORTAL ONODE controls: prevent API state leaking into registered-node command availability and disable unknown/loading controls | OPORTAL UI | local: gpt-hyperdrive | work/gpt-oportal-onode-controls | 2026-11-28T08:08:17.375Z | DONE Portalbe5da21c; focused UI-state unit passed; native published-service lifecycle separate |
+| Verify registered ONODE Start, Restart and Stop through OPORTAL with an owned process | OPORTAL ONODE lifecycle | local: gpt-hyperdrive | work/gpt-oportal-onode-service-lifecycle | 2026-11-29 21:54 UTC | IN PROGRESS measured process status and acknowledged commands in isolated CI. No hosted service mutations or replay of accepted routing. |
 
 | OPORTAL SDK adoption: latest WEB4/WEB5/WEB6 source fixes; preserve atomic Profile client absent from new WEB4 main, qualify delivery before dev | OPORTAL/npm SDKs | local: gpt-hyperdrive | work/gpt-oportal-sdk-current | 2026-11-28T08:12:21.721Z | DONE Portalbe5da21c; SDK delivery46125573999passed3/3; existing npm A1/A2 owner block retained |
 
