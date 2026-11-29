@@ -1,5 +1,5 @@
 """One first-party Nile container on an owned GitHub runner; secrets stay in process memory."""
-import argparse,json,os,platform,re,shutil,subprocess,sys,time,secrets
+import argparse,json,os,platform,re,shutil,subprocess,sys,time,secrets,xml.etree.ElementTree as ET
 from pathlib import Path
 IMAGE='ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
 PHASE='scope'
@@ -36,9 +36,9 @@ def run():
     check(['docker','start',owner])
     port=check(['docker','inspect','--format','{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}',owner])
     if not re.fullmatch('[0-9]+',port):raise ValueError('Invalid owned port.')
-    native_env=dict(os.environ,PGPASSWORD=password)
+    native_env=dict(os.environ,PGPASSWORD=password,PGCONNECT_TIMEOUT='2')
     def sql(statement):
-        return check(['docker','exec','-e','PGPASSWORD',owner,'psql','-h','127.0.0.1','-U',username,'-d','test','-v','ON_ERROR_STOP=1','-At','-c',statement],env=native_env)
+        return check(['docker','exec','-e','PGPASSWORD',owner,'psql','-h','127.0.0.1','-U',username,'-d','test','-v','ON_ERROR_STOP=1','-At','-c',statement],env=native_env,timeout=5)
     PHASE='readiness'
     ready=False
     for attempt in range(120):
@@ -55,11 +55,22 @@ def run():
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests.csproj'
     PHASE='native-tests'
-    result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~NileNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+    result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~NileNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal','--logger','trx;LogFileName=native.trx'],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
         if re.search(r'NILE_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(password,'[REDACTED]')[:1200],flush=True)
-    if result.returncode:return result.returncode
+    if result.returncode:
+        trx=owned/'test-results/native.trx'
+        failures=[]
+        if trx.exists() and trx.stat().st_size<1048576:
+            tree=ET.fromstring(trx.read_text())
+            for element in tree.iter():
+                if element.tag.endswith('Message') and element.text:
+                    message=element.text.replace(password,'[REDACTED]')[:1800]
+                    failures.append(message)
+            (owned/'failure.json').write_text(json.dumps({'phase':'pre-suite-or-native','messages':failures,'source':check(['git','-C',str(ROOT),'rev-parse','HEAD'])},indent=2))
+            print('NILE_NATIVE_TEST_FAILURE:'+json.dumps({'messages':failures}),flush=True)
+        return result.returncode
     PHASE='native-receipts'
     counts={}
     for mode in ('async','sync'):
@@ -81,7 +92,7 @@ def cleanup():
     state=json.loads((owned/'owner.json').read_text())
     if state.get('owner')!=owner:raise ValueError('Wrong fixture owner.')
     output.mkdir(parents=True,exist_ok=True)
-    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json'):
+    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','failure.json'):
         p=owned/name
         if p.exists():
             if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected report.')
