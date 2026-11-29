@@ -83,3 +83,6 @@ Legacy parent collections and recursive child reads now hydrate concrete payload
 
 ### 2026-11-29 — Neo4j legacy read scope
 Point and parent graph reads now use the same deadline-aware concrete hydrator. It captures the catalogue once per native transaction when a concrete locator is encountered and reports its actual binding only after successful reading. Compile and native verification are pending. Native M21 remains 1/3.
+
+### 2026-11-29: Neo4j native catalogue accepted
+CI 46260345217 qualified explicit catalogue registration, committed readback and idempotence on 91d4b78cc. Artifact 15310260428 was verified in memory, including one passing test and owned fixture cleanup. This is schema evidence only. Neo4j enrollment remains off and native M21 stays 1/3.

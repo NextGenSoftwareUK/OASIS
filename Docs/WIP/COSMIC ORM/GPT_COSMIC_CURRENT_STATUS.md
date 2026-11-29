@@ -190,3 +190,6 @@ Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4
 
 ### 2026-11-29: MongoDB catalogue source compile accepted
 WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.
+
+### 2026-11-29: Neo4j native catalogue accepted
+CI 46260345217 qualified explicit catalogue registration, committed readback and idempotence on 91d4b78cc. Artifact 15310260428 was verified in memory, including one passing test and owned fixture cleanup. This is schema evidence only. Neo4j enrollment remains off and native M21 stays 1/3.
