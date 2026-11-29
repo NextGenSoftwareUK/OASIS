@@ -81,6 +81,27 @@ public sealed partial class CqlV1Web4NativeTests
             var saved=await Timed("inverse-seed",()=>writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
         }
+        if(adapter.QueryProviderType==ProviderType.SQLLiteDBOASIS)
+        {
+            // This is an actual native row read after the seed transaction acknowledged. The
+            // receipt already compared all selected submitted persistent values before commit.
+            var query=CosmicQuery<Holon>.Create(CosmicQueryScope.Named(adapter.QueryProviderType).Result)
+                .WithReadAccess(access).Result.Where(row=>row.Id==publicChild.Id);
+            Assert.IsFalse(query.IsError,query.Message+query.Exception);
+            var planned=CosmicQueryPlanner.Plan(query.Result,adapter.QueryProviderType,
+                new[]{new CosmicQueryTarget(adapter.QueryProviderType,adapter.QueryCapabilities)});
+            Assert.IsFalse(planned.IsError,planned.Message+planned.Exception);
+            var native=await adapter.ExecuteCosmicQueryAsync(planned.Result,maximumResults:2);
+            Assert.IsFalse(native.IsError,native.Message+native.Exception);Assert.IsTrue(native.IsLoaded);
+            Assert.AreEqual(1,native.Result.Count);
+            Assert.IsInstanceOfType(native.Result.Single(),typeof(InverseCollectionChild));
+            var stored=(InverseCollectionChild)native.Result.Single();
+            Assert.AreEqual(publicChild.Id,stored.Id);Assert.AreEqual("actual-public-child",stored.Label);
+            Assert.AreEqual(parentA.Id,Guid.Parse(stored.MetaData["inverse.ownerId"].ToString()!));
+            Assert.IsNull(stored.Owner,"Ignored navigation must not be serialized with persistent subtype values.");
+            Assert.AreEqual(CosmicConcurrency.GetProviderRevisionId(publicChild,adapter.QueryProviderType),
+                CosmicConcurrency.GetProviderRevisionId(stored,adapter.QueryProviderType));
+        }
         var otherAccess=CosmicQueryReadAccess.OwnerOrPublic(otherActor).Result;
         using(var otherWriter=CosmicSession.Create(manager,adapter,otherAccess,model).Result)
         {

@@ -20,7 +20,8 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
   'losslessNativeScalarDomainChange','explicitAddedDefault','retiredBeforeImagePreserved',
   'changedAddedValueNotDiscarded','expectedNativeRevisionRequired','foreignReadDoesNotGrantMigration',
   'upDownUpArchiveLifecycle','populatedNativeTypedQueries','sourceCallerAndUnmappedDataPreserved'} and all(r['evidence'].values())
-subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
+compiled=os.environ.get('COSMIC_MODEL_BATCH_WEB4_BUILD_OWNER')!='outer'
+if compiled:subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source.json').write_text(json.dumps({'source':source,
@@ -28,4 +29,4 @@ source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
  'nativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'managedPassed':1,'nativePassed':3,
  'namedScalarMigrationBreadthVerified':True,'migrationProviderDone':3,'migrationProviderTotal':3,
  'fullM26Complete':False,'physicalDdlVerified':False,'automaticStoreEnumeration':False,
- 'actualWeb4Compiled':True,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
+ 'actualWeb4Compiled':compiled,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')

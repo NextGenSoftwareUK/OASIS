@@ -14,6 +14,8 @@ public partial class HolonRepository
         internal (string State, string Value) ProjectionOperand(CosmicProjectionColumn column, string prefix, bool comparable = false)
         {
             if (column == null) throw new ArgumentNullException(nameof(column));
+            if(column.Function==CosmicProjectionFunction.TypedExpression)
+                return TypedExpressionOperand(column.Expression,prefix,comparable);
             if (column.Function == CosmicProjectionFunction.None) return ProjectionOperand(column.Path, prefix, comparable);
             if(column.IsUtcDatePart)
             {

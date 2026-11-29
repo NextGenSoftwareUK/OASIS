@@ -18,7 +18,8 @@ for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
   'completeAuthorizedSubset','overflowNeverPublishesPartialList','childForeignKeyOwnsMembership','inverseEditsNeverCascade',
   'rebindMovesMembership','clearRemovesMember','cachedChildGrantReauthorized','cachedOwnerGrantReauthorized',
   'sessionIdentityPreserved','reloadClearsIgnoredCollection','foreignPrivateChildPreserved','modelCopyPreservesInverseDescriptor'} and all(r['evidence'].values())
-subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
+compiled=os.environ.get('COSMIC_MODEL_BATCH_WEB4_BUILD_OWNER')!='outer'
+if compiled:subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*BOUNDS],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source-inverse-collection.json').write_text(json.dumps({'source':source,
@@ -28,4 +29,4 @@ source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
  'fullM04Complete':False,'providerWideReplicaCompletenessCertified':False,'nativeForeignKeyConstraintsCreated':False,
  'implicitCascadeSupported':False,'automaticLazyLoadingSupported':False,'managedUserPredicateOrJoin':False,
  'acknowledgedBatchesPerProvider':6,'acknowledgedRowMutationsPerProvider':9,
- 'actualWeb4Compiled':True,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
+ 'actualWeb4Compiled':compiled,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')

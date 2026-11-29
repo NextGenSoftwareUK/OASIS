@@ -35,7 +35,8 @@ for provider in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  assert (generated/'assembly.sha256').read_text(encoding='utf-8-sig').strip()==proof['assemblySha256']
  text=(generated/'Bundle.cs').read_text(encoding='utf-8-sig')
  assert re.search(r'class Bundle_[0-9a-f]{64}\b',text) and 'CosmicMigrationBundles.ExecuteAsync' in text
-subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*bounds],cwd=ROOT,check=True)
+compiled=os.environ.get('COSMIC_MODEL_BATCH_WEB4_BUILD_OWNER')!='outer'
+if compiled:subprocess.run(['dotnet','build','ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI',*bounds],cwd=ROOT,check=True)
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
 (RESULTS/'source-migration-bundles.json').write_text(json.dumps({'source':source,
@@ -43,6 +44,6 @@ source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
  'managedPassed':1,'nativePassed':3,'bundleProviderDone':3,'bundleProviderTotal':3,'generatedSourcesCompiledAndInvoked':3,
  'exactDecimalDefaultsAndArchivesVerified':True,'atomicHistoryWithUpDownVerified':True,'historyExcludedFromSourceRevisionMap':True,
  'staleAndForeignHistoryAbsent':True,'acknowledgedRowWritesPerProvider':8,'acknowledgedBatchesPerProvider':3,
- 'preRegisteredCleanupIdsPerProvider':6,'actualWeb4Compiled':True,'ownedFixturesAbsent':True,
+ 'preRegisteredCleanupIdsPerProvider':6,'actualWeb4Compiled':compiled,'ownedFixturesAbsent':True,
  'historyTamperProof':False,'historyProvesCurrentSourceState':False,'fullM27Complete':False,
  'sharedDatabaseCalls':0,'deployed':False},indent=2)+chr(10),encoding='utf-8')
