@@ -700,6 +700,32 @@ async function main(){
    assert.equal(catalogue.isError,false);assert.ok(Array.isArray(catalogue.result));
    const point=catalogue.result.find(row=>row.source==='OpenStreetMap'&&String(row.id).startsWith('osm:node:')&&Number.isFinite(row.latitude)&&Number.isFinite(row.longitude));
    assert.ok(point,'The real catalogue must supply a point venue; no synthetic place substitution');mapPlaceId=point.id;
+   if(process.env.OASIS_STARTUP_PLACES_GRAPHQL==='true'){
+    stage='Authenticated GraphQL place operations';
+    const selection='{isError isWarning message json}';
+    async function graph(field,query){
+     const operation=require('node:crypto').randomUUID();
+     const response=await context.request.post(proxyOrigin+'/graphql',{headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},data:{query}});
+     const envelope=await response.json(),payload=envelope.data?.[field];
+     httpFacts.push({path:'/graphql',status:response.status(),isError:Boolean(envelope.errors?.length||payload?.isError),routingMessage:safeVisitMessage(envelope.errors?.[0]?.message||payload?.message)});
+     assert.equal(response.status(),200);assert.ok(!envelope.errors?.length);assert.equal(payload?.isError,false);assert.equal(payload.isWarning,false);
+     return JSON.parse(payload.json);
+    }
+    const nearby=await graph('placesNearby','query {placesNearby(category:"Mountain",latitude:47.15,longitude:9.56) '+selection+'}');
+    assert.ok(nearby.some(row=>row.id===point.id));
+    const quoted=JSON.stringify;
+    const args='id:'+quoted(require('node:crypto').randomUUID())+',observedUtc:'+quoted(new Date().toISOString())+',placeId:'+quoted(point.id)+',latitude:'+point.latitude+',longitude:'+point.longitude+',sourceApp:"GraphQL CI"';
+    const observed=await graph('observePlace','mutation {observePlace('+args+') '+selection+'}');
+    assert.equal(observed.oApp,'GraphQL CI');assert.equal(observed.placeId,point.id);assert.equal(observed.karma,100);
+    const active=await graph('placesPresence','query {placesPresence '+selection+'}');
+    assert.deepEqual(active.map(row=>row.id),[observed.id]);
+    const history=await graph('placesVisits','query {placesVisits(offset:0,limit:1) '+selection+'}');
+    assert.equal(history.total,1);assert.deepEqual(history.items.map(row=>row.id),[observed.id]);
+    const rest=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:1}));
+    assert.equal(rest.isError,false);assert.deepEqual(rest.result.items.map(row=>row.id),[observed.id]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: GraphQL place lookup, observation, presence and history with independent REST readback.');
+    return;
+   }
    const before=await page.evaluate(id=>window.oasisClient.http.get('api/karma/get-karma-stats/'+id),account.avatar.id);
    assert.equal(before.isError,false);mapKarmaBefore=before.result.totalKarma;assert.ok(Number.isSafeInteger(mapKarmaBefore));
    async function observe(sourceApp,latitude,longitude){
