@@ -1,6 +1,6 @@
 # HyperDrive workspace cleanup ledger
 
-Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.87GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
 ## Accepted Nile native continuation
 
@@ -105,3 +105,7 @@ C:/Source/.oportal-search-doc-check-2026-11-29 was absent before use. Three disp
 ## 29 November2026 — ordinary API package and failed startup cleanup
 
 Full-profile46250422335was an invocation-scope error before API/DB startup, no artifact; owned browser/runtime/cache/TLS absence verified. Correct ordinary API46250743458verified exact package5assemblies, owned package container absent/dataWrites0; Startup failed unsupported explicitSearchtariff before browser. All5Startupcleanup flags true, no owned containers/network/anonymous DBvolumes remained. Artifact15305731938(2745bytes/SHA256444f58968f82fc37baa8b33a3c594de2344706b0ae1ac36b752aba2a5cc84f7e) verified/read in RAM, no ZIP/extraction. Sanitized application log diagnoses tariff configuration, not inferredOOM; no resource limits changed. Final fixture syntax used only one163,350byte source file in the reused .oportal-search-harness-check-2026-11-29 directory; existing Node check passed, exact file/directory removed in finally and absence verified. No local build/runtime/SDK/env/database/TestResults/new worktree. Native/browser pending; no accepted suite replay/shared Atlas535/543changes.
+
+## 29 November 2026 — latest old-worktree and output recheck
+
+Git worktree inventory again contains only the active COSMIC/CQL main checkout and designated HyperDrive checkout; all five reviewed inactive worktrees remain removed after the integrations documented above. Five private cleanup receipts remain retained. Current drive free30.63GiB is an observation, not cumulative space reclaimed by this agent. Read-only scans found0bin/obj/TestResults files in the main checkout and91files/227,386bytes in the HyperDrive checkout, with no file over10MiB. These small source/evidence entries are preserved; no additional deletion was justified. No temporary helper, SDK/runtime/environment, build, database, archive or extracted result was created for this check. Concurrent active source and protected configuration remain untouched. Owner actions added:none.
