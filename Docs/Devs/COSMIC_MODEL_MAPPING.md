@@ -553,3 +553,65 @@ This is a storage inheritance feature; it does not implement virtual datasource 
 ### NHibernate joined-subclass subset
 
 Strict allowlisted `joined-subclass` XML lowers to the same native storage and query path. Each derived type declares `table="SafeSegmentName"`, exactly one `<key column="Id"/>` and its scalar properties/column aliases. Table names are logical fragment Name aliases, not physical SQL tables. Root/schema/catalog placement, optional/inverse ownership, undeclared types, omitted/duplicate keys and unsupported grammar return mapping errors. Invalid import preserves the original builder. Full NHibernate XML compatibility remains separately open.
+
+## Explicit inverse typed collections
+
+Qualification pending: source availability does not establish native/live acceptance. This profile maps a real ignored List<TChild> navigation to one already-declared fixed child reference FK. Editing the list does not save, reparent or delete children; use SetReference on each child and save it explicitly.
+
+Both contracts are public concrete Holons with parameterless constructors. The list starts null or empty, without fabricated children. The parent list and child reference must be excluded from both Newtonsoft.Json and System.Text.Json storage.
+
+~~~csharp
+public sealed class InverseCollectionParent : Holon
+{
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<InverseCollectionChild> Members { get; set; } = new();
+}
+public sealed class InverseCollectionChild : Holon
+{
+    public string Label { get; set; } = "";
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public InverseCollectionParent? Owner { get; set; }
+}
+
+var builder = new CosmicModelBuilder();
+builder.Entity<InverseCollectionParent>().HasDiscriminator("inverse.kind")
+    .HasValue<InverseCollectionParent>("parent");
+builder.Entity<InverseCollectionChild>().HasDiscriminator("inverse.kind")
+    .HasValue<InverseCollectionChild>("child");
+builder.Entity<InverseCollectionChild>().Property(row => row.Label)
+    .HasMetadataKey("inverse.label");
+builder.Entity<InverseCollectionChild>().HasReference(
+    row => row.Owner, "inverse.ownerId");
+builder.Entity<InverseCollectionParent>().HasInverseCollection(
+    row => row.Members, child => child.Owner);
+var model = builder.Build(); // Check IsError before Result.
+~~~
+
+The equivalent XML parent bag is inverse and noncascading. The allowed Child class must declare its typed many-to-one Owner on the same FK column, and both contracts must declare their native discriminators:
+
+~~~xml
+<bag name="Members" inverse="true" cascade="none">
+  <key column="inverse.ownerId" />
+  <one-to-many class="Child" />
+</bag>
+~~~
+
+Use the existing explicit XML class allowlist. No table/cascade/lazy behavior is inferred from unsupported attributes. The initial profile requires an unfragmented owner/child and one unambiguous fixed child FK.
+
+~~~csharp
+using var reader = CosmicSession.Create(
+    manager, adapter, access, model.Result).Result;
+var source = await reader.Linq<InverseCollectionParent>().Result
+    .Where(row => row.Id == ownerId).ToCosmicSingleAsync();
+var members = await reader.LoadCollectionAsync(
+    source.Result, row => row.Members, maximumMembers: 100);
+// Check source.IsError and members.IsError before Result.
+~~~
+
+The trusted host supplies the activated native adapter, manager and authenticated access policy. Every load reauthorizes the stored owner and queries children under their own current actor/model restrictions and mandatory discriminator. Public parent access does not grant private-child access. Cached objects never grant a new load; session identity resolution follows native admission. LoadReferenceAsync explicitly resolves a child's Owner navigation.
+
+Bounds are1 through9,999. The native Guid FK query fetches maximumMembers+1 and refuses overflow with COSMIC_SESSION_COLLECTION_LIMIT before replacing/publishing the list. A successful empty list is complete only in this named-provider/actor/model scope; it is not a provider-wide replica or replication lineage certificate. Source/list changes during loading are refused.
+
+Reload invalidates ignored collection data; reload the collection for current membership. Rebinding or clearing the child through SetReference changes subsequent native results. No child embedding, target stub, client-side predicate/join, existence guarantee, native FK constraint, implicit save/delete cascade or automatic lazy loading is introduced. Full M04 remains open; qualification receipts remain in Docs/WIP/COSMIC ORM.

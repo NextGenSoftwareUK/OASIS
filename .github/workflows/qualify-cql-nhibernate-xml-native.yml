@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, inverse-collections]
         default: all-xml
 
 permissions:
@@ -93,6 +93,8 @@ jobs:
         run: |
           if [ "$CQL_XML_SUITE" = "model-batch" ] || [ "$CQL_XML_SUITE" = "fixed-references-and-migrations" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_fixed_references_and_migrations_native.py
+          elif [ "$CQL_XML_SUITE" = "inverse-collections" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_xml_inverse_collections_native.py
           elif [ "$CQL_XML_SUITE" = "typed-references" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
           else
@@ -114,6 +116,9 @@ jobs:
           path: |
             OASIS/TestResults/Neo4jCurrent/xml-version-native.trx
             OASIS/TestResults/Neo4jCurrent/xml-fixed-reference-native.trx
+            OASIS/TestResults/Neo4jCurrent/xml-inverse-collection-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-xml-inverse-collection-native.json
+            OASIS/TestResults/Neo4jCurrent/source-inverse-collection.json
             OASIS/TestResults/Neo4jCurrent/*-xml-fixed-reference-native.json
             OASIS/TestResults/Neo4jCurrent/logical-migrations-native.trx
             OASIS/TestResults/Neo4jCurrent/*-logical-migrations-native.json

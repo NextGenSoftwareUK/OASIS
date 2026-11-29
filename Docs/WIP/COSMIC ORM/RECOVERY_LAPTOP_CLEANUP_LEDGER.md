@@ -11727,3 +11727,6 @@ Retain compact source artifacts LocalState/COSMIC/GptM04FixedTypedReferencesPatc
 
 ### M25 mapped scalar metadata indexes and focused model batch - 29 November 2026 UTC
 Retain owned GptM25MetadataIntegrate.py and GptM25MappedMetadataIndexesPatch.json through source/qualification completion; its exact owned temporary index/spools self-remove normally. Existing GptBatchQualification.py and M04/M26 compact handoffs remain retained. No local build/runtime/environment/download/database/user-data operation occurred.
+
+### M04 typed inverse collections - 29 November 2026 UTC
+Retain compact source GptM04InverseTypedCollectionsPatch.json, GptM04InverseTypedCollectionsFixturePatch.json and GptM04InverseCollectionsIntegrate.py in LocalState/COSMIC until scoped qualification; retain GPT_M04_TYPED_INVERSE_COLLECTION_STAGE_2026-11-29.json. Producer owns only GptM04InverseCollectionsIntegrateCore.index/GptM04InverseCollectionsIntegrateRoot.index and matching *Spool directories; verified temporary paths are removed on completion, unexpected .locks reported for inspection. No local build/database/results/runtime/environment/download created. Guide append explicitly remains qualification-pending.
