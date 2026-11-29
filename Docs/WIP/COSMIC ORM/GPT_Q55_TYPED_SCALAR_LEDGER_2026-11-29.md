@@ -8,3 +8,6 @@ Exact new focused batch is19cases:4managed+15native, inverse4+unique4+bundles4+o
 
 ### Recursive native cell budget follow-up — 29 November 2026 UTC
 SQLite and Neo now bound every intermediate typed scalar State+Value cell to 262144 characters before its parent duplicates it. Existing CQL_QUERY_LIMIT owners report refusal; branch semantics and native evaluation remain unchanged. Source-only follow-up; exact-source native qualification and image/package gates remain required. Full Q55 remains open; main153/168 unchanged. Retain GptQ55CellSizeGuardPatch.json and GptQ55GuardIntegrate.py while active; no local build, environment, data call or ZIP retained.
+
+### Query-limit exception ownership correction - 29 November 2026 UTC
+Focused run46236141481 found CS0246: NeoCqlLimitException is nested privately inside Neo4jOASIS, not a namespace type. Expose the same exception within its own assembly and reference its actual provider owner from the translator. Existing exception identity, construction and all CQL_QUERY_LIMIT catches remain shared; no new fallback/error path or runtime command semantics. The accepted19case46234943108 remains retained; corrected guard requires only focusednative3 plus exact image/package. No deployment/data/local build occurred.

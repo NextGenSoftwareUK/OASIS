@@ -12,7 +12,7 @@ internal sealed partial class NeoCqlTranslator
     {
         var cell=TranslateTypedExpressionCore(expression,depth);
         if((long)cell.State.Length+cell.Value.Length>262144)
-            throw new NeoCqlLimitException("Native typed scalar expression exceeds its 262144-character cell translation budget.");
+            throw new Neo4jOASIS.NeoCqlLimitException("Native typed scalar expression exceeds its 262144-character cell translation budget.");
         return cell;
     }
 
