@@ -35,6 +35,8 @@ public partial class HolonRepository
             var parameters=new List<SqliteParameter>();
             var setSql=CompileProjectedSetSql(plan,parameters);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitProjectedSet(plan);concrete.RequireSourceProof();
             using var exclusive=_dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection=(SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened=connection.State!=ConnectionState.Open;
@@ -93,7 +95,7 @@ public partial class HolonRepository
                     using(var command=connection.CreateCommand())
                     {
                         command.Transaction=_dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText=native.Proof;
+                        command.CommandText=ConcreteSql(native.Proof);
                         foreach(var parameter in parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
                         await using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -135,7 +137,7 @@ public partial class HolonRepository
                             throw new SqliteCqlResourceException("Native selected-set numeric work/proof exceeds its shared bound.");
                         using var numericCommand=connection.CreateCommand();
                         numericCommand.Transaction=_dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        numericCommand.CommandText=CqlSqlTranslator.SelectedNumericReduction(numericIntent,"("+native.Rows+")",native.Rank);
+                        numericCommand.CommandText=ConcreteSql(CqlSqlTranslator.SelectedNumericReduction(numericIntent,"("+native.Rows+")",native.Rank));
                         foreach(var parameter in parameters)
                             numericCommand.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
                         var numeric=await ReadSelectedNumericPacketAsync(numericCommand,numericIntent,Check,cancellationToken).ConfigureAwait(false);

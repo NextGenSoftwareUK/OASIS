@@ -4,13 +4,15 @@
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
-Status: OPEN (2026-11-25). COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.
 
-Choose one:
+Historical context (25 November; retained): COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+
+Historical requested options (superseded; retained for context):
 1. Split storage: each inheritance level's declared properties live in their own record (collection/table/label per level), joined by the entity id on read and written in one unit of work.
 2. Treat M20 as satisfied by M19 (one record per entity) and mark it equivalent rather than separately built.
 
-Reply with 1 or 2. The claim is released on the claims branch until then.
+The original request was to reply with1 or2 and held the claim pending that choice. This is superseded by the delivered named TPT implementation and David's continuing full-roadmap authorization. M21 remains a separate engineering-owned full physical TPC task; M19 is not substituted for it.
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
@@ -1773,7 +1775,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 - Steps: in an OCI tenancy (Always Free is enough) create a bucket `oasis-ci` in one region and an API signing key for a user limited to that bucket; secrets `OCI_CI_TENANCY_OCID`, `OCI_CI_USER_OCID`, `OCI_CI_FINGERPRINT`, `OCI_CI_PRIVATE_KEY`, `OCI_CI_REGION`, `OCI_CI_NAMESPACE`, `OCI_CI_BUCKET`.
 - Status: OPEN 2026-11-25. Claim marked BLOCKED.
 
-## COSMIC M21 (table-per-concrete-type) blocked: single holon partition - 2026-11-25 (cloud-cosmic-B)
+## COSMIC M21 physical table-per-concrete-type — historical decision superseded, engineering active
 
 - Context: M21 needs each concrete type in its own native partition (MongoDB collection, SQLite table, Neo4j label), with base-type queries running as native unions. Investigation only; no code was written.
 - Blocker: all three providers hard-code one holon partition:
@@ -1787,11 +1789,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   3. partition-parameterised CQL builders, and set operators that union across partitions;
   4. identity unique across partitions (a registry or a check inside the same transaction);
   5. probing all partitions on load by Id and by parent, and a migration path for existing records.
-- Decision needed: settle M21's storage definition together with the open M20 (COSMIC-M20-TPT-DEFINITION) decision, then choose one:
+- Historical decision request (superseded; options retained, no reply required): settle the M20/M21 definition and choose one:
   1. fund the full multi-partition work above;
   2. accept a Neo4j-only multi-label variant, with MongoDB and SQLite refusing TPC at model admission;
   3. mark M21 not applicable for document and graph stores, where TPH (M19, merged) covers the use case.
-- Status: OPEN 2026-11-25 23:40 UTC. The claim on the claims branch is marked BLOCKED.
+- Status: SUPERSEDED OWNER ACTION / ACTIVE AGENT-OWNED ENGINEERING,29November2026UTC. David abandoned the cloud attempt and explicitly authorized completing the full roadmap. The old cloud claim is STALE and the full physical TPC claim is held by gpt-cosmic in published claims9d54eb578a4161f616f47b433645eab66de78351. This requires engineering work, not David's account, secret, payment or architecture choice. Implement actual per-concrete-type Mongo collections/SQLite tables/Neo labels, including abstract roots, native catalog/base queries, legacy Id/parent/write paths, global identity and full receipts/outbox. No filtered-view substitute, TPH substitution or TPT relabel is accepted. Source implementation is in progress; no native/full-M21 acceptance is claimed. Local catalog/partition integrity is not cross-provider replica collection completeness and must not relax authoritative parent routing or load-balancing safeguards. Preserve the historical investigation and requirements above.
 
 ## GELATO-RELAY-API-KEY-2026-11-25 (open, 2026-11-25)
 

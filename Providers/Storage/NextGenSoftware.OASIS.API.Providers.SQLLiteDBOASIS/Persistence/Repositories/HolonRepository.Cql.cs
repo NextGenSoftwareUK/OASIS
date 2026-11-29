@@ -24,7 +24,7 @@ public partial class HolonRepository
         int maximumResults, CancellationToken cancellationToken) where T : IHolon
         => ProjectCqlRowsAsync(ExecuteCqlReadAsync(plan, maximumResults, cancellationToken));
 
-    /// <summary>The exact SQLite SQL a plan compiles to (Q66); nothing is executed.</summary>
+    /// <summary>The exact SQLite selected SQL (Q66). Captures physical layout metadata; never executes the selected business query.</summary>
     public async Task<OASISResult<CosmicQueryExplanation>> ExplainCosmicQueryAsync<T>(CosmicQueryPlan<T> plan,
         int maximumResults, CancellationToken cancellationToken) where T : IHolon
     {
@@ -161,8 +161,12 @@ public partial class HolonRepository
             }
             if(typeFragments && hasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             cancellationToken.ThrowIfCancellationRequested();
-            if(explain!=null){explain(sql,translator.Parameters.Select(parameter=>parameter.ParameterName));return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};}
-            if(composition == null && set == null && fetch==0 && !translator.HasRelationship && !typeFragments)return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true};
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(plan.Query.ConcreteTypeManifests);concrete.AdmitSet(set);
+            if(joinFetch!=null)concrete.AdmitManifests(joinFetch.ConcreteManifests);
+            if(explain!=null){explain(concrete.ExplainSql(sql),translator.Parameters.Select(parameter=>parameter.ParameterName));return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true});}
+            concrete.RequireSourceProof();
+            if(composition == null && set == null && fetch==0 && !translator.HasRelationship && !typeFragments)return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())){IsLoaded=true});
             // Own the EF concurrency scope before changing any connection-local
             // native hook/limit. Nested EF enumeration uses the same logical scope.
             using var exclusive=_dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
@@ -199,7 +203,7 @@ public partial class HolonRepository
                     }
                     if (terminalValidation != null)
                     {
-                        await _dbContext.Database.SqlQueryRaw<long>(terminalValidation, translator.Parameters.Cast<object>().ToArray())
+                        await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql(terminalValidation), translator.Parameters.Cast<object>().ToArray())
                             .SingleAsync(cancellationToken).ConfigureAwait(false);
                         budget.Check(); traversal.Check();
                     }
@@ -209,18 +213,18 @@ public partial class HolonRepository
                         // source/protected/work proofs. No final row decoding or
                         // graph expansion participates in cardinality.
                         var count=await _dbContext.Database.SqlQueryRaw<long>(
-                            "SELECT count(*) AS Value FROM (" + entitySql.Rows + ") AS entityCount",
+                            ConcreteSql("SELECT count(*) AS Value FROM (" + entitySql.Rows + ") AS entityCount"),
                             translator.Parameters.Cast<object>().ToArray()).SingleAsync(cancellationToken).ConfigureAwait(false);
                         budget.Check(); traversal?.Check();
                         graphTransaction?.Commit();
-                        return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(count:count)){IsLoaded=true};
+                        return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(count:count)){IsLoaded=true});
                     }
                     if (joinFetch != null)
                     {
                         var joinedRoots = await ReadJoinFetchAsync(connection, sql, translator.Parameters, joinFetch, budget, cancellationToken).ConfigureAwait(false);
-                        return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(joinedRoots)){IsLoaded=true};
+                        return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(joinedRoots)){IsLoaded=true});
                     }
-                    var query=_dbContext.Holons.FromSqlRaw(sql,
+                    var query=_dbContext.Holons.FromSqlRaw(ConcreteSql(sql),
                         translator.Parameters.Cast<object>().ToArray()).AsNoTracking();
                     await foreach(var row in query.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
                     {
@@ -246,9 +250,9 @@ public partial class HolonRepository
                         if (graph.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult(graph,new OASISResult<CqlReadOutcome>());
                         budget.Check();
                         graphTransaction?.Commit();
-                        return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(graph.Result)){IsLoaded=true};
+                        return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(graph.Result)){IsLoaded=true});
                     }
-                    return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(rows.AsReadOnly())){IsLoaded=true};
+                    return concrete.Complete(new OASISResult<CqlReadOutcome>(new CqlReadOutcome(rows.AsReadOnly())){IsLoaded=true});
                 }
                 catch(SqliteException cause) when(cause.SqliteErrorCode==9){budget.Check();throw;}
             }
@@ -655,7 +659,7 @@ public partial class HolonRepository
         SqliteCqlReadBudget budget, SqliteCqlTraversalGuard traversal, CancellationToken cancellationToken)
     {
         if (!translator.HasRelationship) return;
-        await _dbContext.Database.SqlQueryRaw<long>("SELECT count(*) AS Value FROM Holon WHERE " + predicate,
+        await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql("SELECT count(*) AS Value FROM Holon WHERE " + predicate),
             translator.Parameters.Cast<object>().ToArray()).SingleAsync(cancellationToken).ConfigureAwait(false);
         budget.Check();
         traversal.Check();

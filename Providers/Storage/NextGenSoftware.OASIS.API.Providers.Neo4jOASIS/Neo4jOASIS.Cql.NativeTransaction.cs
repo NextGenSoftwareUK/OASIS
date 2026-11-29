@@ -76,6 +76,32 @@ public partial class Neo4jOASIS:ICosmicNativeTransactionIsolationStorageProvider
             {return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException?"COSMIC_TRANSACTION_CANCELLED":"COSMIC_TRANSACTION_STORAGE_IDENTITY_NOT_READY",
                 Message="The held native store identity could not be read; no identity was created or repaired.",Exception=cause};}
         }
+        internal Uri StorageEndpoint => storageEndpoint;
+
+        internal async Task<OASISResult<CosmicConcreteTypeCatalog>> ReadConcreteTypeCatalogAsync(CancellationToken token)
+        {
+            try
+            {
+                using var deadline = Bounded(token);
+                if (StorageEndpoint == null)
+                    throw new InvalidOperationException("The held native driver has no immutable endpoint binding.");
+                deadline.Token.ThrowIfCancellationRequested();
+                var cursor = await Transaction.RunAsync("CALL db.info() YIELD id,name RETURN id,name").ConfigureAwait(false);
+                var identity = ReadStorageIdentity(await cursor.ToListAsync().ConfigureAwait(false), StorageEndpoint);
+                deadline.Token.ThrowIfCancellationRequested();
+                var storage = new NeoConcreteTypeStorage(Transaction, identity, deadline.Token.ThrowIfCancellationRequested);
+                var catalog = await storage.ReadCatalogAsync().ConfigureAwait(false);
+                deadline.Token.ThrowIfCancellationRequested();
+                return new(catalog) { IsLoaded = true };
+            }
+            catch (Exception cause)
+            {
+                return new() { IsError = true, ErrorCount = 1, Exception = cause,
+                    ErrorCode = cause is OperationCanceledException ? "COSMIC_TRANSACTION_CANCELLED" : "COSMIC_CONCRETE_CATALOG_UNAVAILABLE",
+                    Message = "The concrete catalogue could not be read from the held Neo4j transaction." };
+            }
+        }
+
         public ICosmicQueryStorageProvider Reads=>this;
         NativeProviderType ICosmicQueryStorageProvider.QueryProviderType=>Authority;
         CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities=>CqlCapabilities;

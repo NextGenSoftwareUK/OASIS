@@ -28,19 +28,44 @@ public partial class MongoDBOASIS : IConditionalHolonUnitOfWorkStorageProvider
                 return Error("COSMIC_AUTHORITY_MISMATCH", "The unit of work belongs to another provider authority.");
             if(held!=null&&(!IsProviderActivated||!ReferenceEquals(_holonRepository,held.Repository)||request.Write.ActorId!=held.Access.ActorId))
                 return Error("COSMIC_TRANSACTION_SCOPE_INVALID","The staged write changed the held actor or storage instance.");
+            var concreteInput=Repositories.HolonRepository.CaptureConcreteUnitOfWorkInput(request);
+            request=concreteInput.Request;
             var (save, delete) = request.CreatePartRequests();
+            IReadOnlyDictionary<Guid,Repositories.HolonRepository.ConcreteWriteObservation> observedParts=null;
+            using var nativeDeadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var allowed=held==null?TimeSpan.FromSeconds(30):held.Remaining();
+            if(allowed<=TimeSpan.Zero)throw new Repositories.MongoCqlGraphTimeoutException();
+            nativeDeadline.CancelAfter(allowed);cancellationToken=nativeDeadline.Token;
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            MongoDB.Driver.AggregateOptions Options()
+            {
+                cancellationToken.ThrowIfCancellationRequested();var remaining=allowed-clock.Elapsed;
+                if(remaining<=TimeSpan.Zero)throw new Repositories.MongoCqlGraphTimeoutException();
+                return new MongoDB.Driver.AggregateOptions{Collation=MongoDB.Driver.Collation.Simple,
+                    MaxTime=TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)),BatchSize=16,AllowDiskUse=false};
+            }
+            async Task<ConditionalHolonUnitOfWorkRequest> Prepare(MongoDB.Driver.IClientSessionHandle session,bool parentExists)
+            {
+                if(_holonRepository is not Repositories.HolonRepository repository)throw new InvalidOperationException("The native Mongo repository is unavailable.");
+                var bound=await repository.ObserveConcreteUnitOfWorkAsync(concreteInput,session,parentExists,Options,cancellationToken).ConfigureAwait(false);
+                request=bound.Request;observedParts=bound.Parts;(save,delete)=request.CreatePartRequests();return request;
+            }
             if (save == null && delete == null)
                 return Error("COSMIC_UNIT_OF_WORK_INVALID", "A unit of work needs at least one entry.");
-            IAtomicHolonWritePlan Plan(ConditionalHolonWriteRequest part) => part.Write.ReplicationEnrollment == null
-                ? ConditionalHolonPlan.Create(part, Core.Enums.ProviderType.MongoDBOASIS)
-                : ConditionalHolonPlan.CreateReplicating(part, Core.Enums.ProviderType.MongoDBOASIS, part.Write.ReplicationEnrollment);
+            IAtomicHolonWritePlan Plan(ConditionalHolonWriteRequest part)
+            {
+                var captured=observedParts[part.Write.OperationId].Capture;
+                return part.Write.ReplicationEnrollment==null?ConditionalHolonPlan.Create(part,Core.Enums.ProviderType.MongoDBOASIS,captured)
+                    :ConditionalHolonPlan.CreateReplicating(part,Core.Enums.ProviderType.MongoDBOASIS,part.Write.ReplicationEnrollment,captured);
+            }
             OASISResult<IEnumerable<IHolon>> saved = null, deleted = null, failed = null;
             async Task<bool> Parts(MongoDB.Driver.IClientSessionHandle session,Repositories.MongoUnitOfWorkReceipt receipt)
             {
                 foreach (var part in new[] { save, delete }.Where(part => part != null))
                 {
                     var written = await SaveGraphsAtomicAsync(part.Roots, false, false, 0, 0, Plan(part), part.Write.ActorId, cancellationToken,
-                        expectedStorage: part.Write.ReplicationEnrollment?.SourceStorageIdentity, ambient: session).ConfigureAwait(false);
+                        expectedStorage: part.Write.ReplicationEnrollment?.SourceStorageIdentity, ambient: session,
+                        concreteObservation:observedParts[part.Write.OperationId]).ConfigureAwait(false);
                     if (written == null || written.IsError) { failed = written; return false; }
                     if (ReferenceEquals(part, save)) saved = written; else deleted = written;
                 }
@@ -49,12 +74,12 @@ public partial class MongoDBOASIS : IConditionalHolonUnitOfWorkStorageProvider
             (bool Completed,string ErrorCode,Exception Cause) outcome;
             if(held==null)
             {
-                var committed=await _holonRepository.ExecuteUnitOfWorkAsync(request,Parts,cancellationToken).ConfigureAwait(false);
+                var committed=await _holonRepository.ExecuteUnitOfWorkAsync(request,Parts,cancellationToken,prepare:Prepare).ConfigureAwait(false);
                 outcome=(committed.Committed,committed.ErrorCode,committed.Cause);
             }
             else
             {
-                var staged=await held.Repository.ExecuteUnitOfWorkWithinOwnerAsync(request,Parts,held.Session,cancellationToken,allowReplay:false).ConfigureAwait(false);
+                var staged=await held.Repository.ExecuteUnitOfWorkWithinOwnerAsync(request,Parts,held.Session,cancellationToken,allowReplay:false,prepare:Prepare).ConfigureAwait(false);
                 outcome=(staged.Completed,staged.ErrorCode,staged.Cause);
             }
             saved ??= new OASISResult<IEnumerable<IHolon>>(Array.Empty<IHolon>());

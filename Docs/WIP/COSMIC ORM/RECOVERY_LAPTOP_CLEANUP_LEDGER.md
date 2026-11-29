@@ -11790,6 +11790,9 @@ Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact sele
 ### 2026-11-29 — latest verified D1/Vercel peer integration
 Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.
 
+### M21 private concrete-type source — 29 November 2026 UTC
+Retain compact GptM21 source patches, this integration helper and stage pointer while implementation is active. Owned alternate indexes/spools are removed after source-object preparation. No local build/test output, runtime, database, environment, download or artifact ZIP is created. Native0/3; no source/worktree cleanup performed.
+
 ## Qualified resumable job evidence retention — 29 November 2026 UTC
 Retain compact jobs3/retained8/portable/package inspected proofs and GptJobsAcceptanceDocs.py through publication/reconciliation. Archives were inspected only in RAM; no local ZIP/build/runtime/environment/database/image/results created. This source-only producer removes only its exact owned alternate index/spool in finally. No deletion or reclaimed disk space claimed; user/source/credentials/unrelated data untouched.
 
@@ -11797,3 +11800,36 @@ Retain compact jobs3/retained8/portable/package inspected proofs and GptJobsAcce
 ### 2026-11-29 — retained disk paths and final cleanup recheck
 
 C: free space rechecked at 30.66 GiB. `C:/pagefile.sys` is an active Windows-managed 15.78 GiB paging file and is preserved. Active OASIS2/OASIS2-hyperdrive worktrees and unpublished M21 source remain required. Shared NuGet cache, other sessions’ Temp/claude artifacts and Visual Studio staging payloads remain preserved because their ownership/use is not established. The bounded cache-size scanner timed out and was stopped; it did not remove files. Individual retained paths/reasons are recorded in `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json`. No local build or environment was created during this follow-up.
+
+### 2026-11-29 — private compile evidence retained
+Two compact CI receipts were inspected in RAM; no local ZIP, build, test database, runtime or environment was created. Object-level document merges create no large conflict-input copies. C: last measured30.64GiB; active source and retained-path reasons remain recorded.
+
+### 2026-11-29 — preserved backup audit and final disk check
+C: free space 30.64 GiB. Read-only inventory of `C:/Source/.cleanup-preserved-worktrees/2026-11-29` found28.66MiB total, including saved source patches/configuration and14.20MiB under mixed generated/configuration paths. These are preserved recovery copies, not registered active build checkouts; no blanket deletion or unsupported git-clean operation was performed. `C:/Source/core.tar` is a7,639,040-byte source archive with unverified backup provenance and is retained. Both retained paths/reasons are added to the compact cleanup receipt. No local runtime/build/test database/download/archive or additional reclaim was created/claimed. Previous disposable cleanup and active worktree protections remain intact.
+
+### 2026-11-29 — SQLite owner compile source retention
+Retain GptM21SqlitePrivateOwnersCombinedPatch.json and compact source/compile receipts through native qualification. Source-only producer removes its own alternate index/spool. No local DLL/build/database/runtime/environment/download/archive or accepted-cohort replay.
+
+### 2026-11-29 — focused SQLite CI source retention
+Retain the positive source stage, focused runner/fixture and compact qualification receipt through acceptance. No new local environment/build/database/download/artifact. Failed source compile is preserved; no accepted native suite replay or extra compile-only rerun.
+
+### 2026-11-29 — SQLite native M21 evidence accepted
+Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38d9f3c and Core f3e5e3aded5d27b380178a6dccf612798d507139. Verified actual WEB4 compile, one native SQLite test, 12 assertion groups, 19 timing samples, four durable acknowledgements and five mutations, and verified cleanup from artifact 15308024459 inspected in memory. The journey covered physical partition persistence, abstract queries, count and Take(0), ordinary and historical reads, actor scoping, deletion and detached saves. M21 native qualification is 1/3. Main parity remains 153/168 and extensions 4/13. MongoDB and Neo4j native qualification and Development promotion remain pending.
+
+### 2026-11-29 — Neo4j source compile accepted
+Actual WEB4 and provider assemblies compiled in CI 46256991155 at 26ebab1b7. The exact compile receipt in artifact 15309115434 was verified in memory and no archive was retained. Neo4j enrollment remains off, and no native operation or deployment was qualified. M21 native remains 1/3.
+
+### 2026-11-29 — MongoDB receiver source compile accepted
+Actual WEB4 and provider assemblies compiled in isolated CI 46257427183 at 1a14a20b9. The receipt in artifact 15308702214 was verified in memory with no archive retained. MongoDB enrollment is off and native replica apply and recovery remain unqualified. M21 native remains 1/3.
+
+### 2026-11-29 — Neo4j conditional write compile accepted
+Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4ed48. Artifact 15308522818 was verified in memory without retaining the archive. This successor also binds locked before-image reads by locator before hydration and requires compile and native verification. Neo4j enrollment remains off. M21 native remains 1/3.
+
+### 2026-11-29: MongoDB catalogue source compile accepted
+WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.
+
+### 2026-11-29: Neo4j native catalogue accepted
+CI 46260345217 qualified explicit catalogue registration, committed readback and idempotence on 91d4b78cc. Artifact 15310260428 was verified in memory, including one passing test and owned fixture cleanup. This is schema evidence only. Neo4j enrollment remains off and native M21 stays 1/3.
+
+### 2026-11-29: MongoDB native catalogue accepted
+CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.

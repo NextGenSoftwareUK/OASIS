@@ -7,6 +7,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Helpers;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
@@ -26,7 +27,8 @@ public partial class HolonRepository
     }
 
     internal async Task<IReadOnlyList<IHolon>> ExecuteNativeCqlAsync(MongoCqlCommand command,int maximumResults,CancellationToken cancellationToken,
-        MongoCqlJoinFetch joinFetch=null)
+        MongoCqlJoinFetch joinFetch=null,IReadOnlyList<CosmicConcreteTypeManifest> requiredConcreteTypes=null,
+        Action<CosmicStorageIdentity> concreteSource=null)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
@@ -40,18 +42,19 @@ public partial class HolonRepository
         }
         try
         {
-            using var session=command.RequiresSnapshot
-                ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false)
-                : null;
-            return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,deadline.Token,joinFetch:joinFetch).ConfigureAwait(false);
+            using var session=await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
+            var source=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,requiredConcreteTypes).ConfigureAwait(false);
+            if(source.Catalog.Manifests.Count!=0)concreteSource?.Invoke(source.Catalog.StorageIdentity);
+            return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,deadline.Token,joinFetch:joinFetch,concreteOwner:source).ConfigureAwait(false);
         }
         catch(OperationCanceledException) when(!cancellationToken.IsCancellationRequested && deadline.IsCancellationRequested)
         {throw new MongoCqlGraphTimeoutException();}
     }
 
     private async Task ValidateNativeEntityStagesAsync(MongoCqlEntityCompositionCommand composition,
-        IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken)
+        IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken,ConcreteReadOwner concreteOwner=null)
     {
+            concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken).ConfigureAwait(false);
             if (session == null) throw new InvalidOperationException("Entity stages require their native snapshot owner.");
             if(composition.Inputs!=null)
             {
@@ -61,10 +64,10 @@ public partial class HolonRepository
                         session,options,cancellationToken,bytes=>{
                             inputBytes=checked(inputBytes+bytes);
                             if(inputBytes>composition.Options.MaximumInputPayloadBytes)throw new MongoCqlLimitException();
-                        }).ConfigureAwait(false);
+                        },concreteOwner:concreteOwner).ConfigureAwait(false);
             }
             var inputCount = (await ReadNativeCqlRowsAsync(composition.Source, composition.MaximumInputRows,
-                composition.Options.MaximumInputPayloadBytes, session, options, cancellationToken).ConfigureAwait(false)).Count;
+                composition.Options.MaximumInputPayloadBytes, session, options, cancellationToken,concreteOwner:concreteOwner).ConfigureAwait(false)).Count;
             long work = 0;
             foreach (var stage in composition.Stages)
             {
@@ -72,18 +75,19 @@ public partial class HolonRepository
                 work = checked(work + inputCount);
                 if (work > composition.Options.MaximumStageRows) throw new MongoCqlLimitException();
                 inputCount = (await ReadNativeCqlRowsAsync(stage, composition.MaximumInputRows,
-                    composition.Options.MaximumInputPayloadBytes, session, options, cancellationToken).ConfigureAwait(false)).Count;
+                    composition.Options.MaximumInputPayloadBytes, session, options, cancellationToken,concreteOwner:concreteOwner).ConfigureAwait(false)).Count;
             }
     }
 
     private async Task<IReadOnlyList<IHolon>> ReadNativeCqlRowsAsync(MongoCqlCommand command,int maximumResults,
         int maximumBytes,IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken,
-        Action<int> reserveNativeBytes=null,MongoCqlJoinFetch joinFetch=null)
+        Action<int> reserveNativeBytes=null,MongoCqlJoinFetch joinFetch=null,ConcreteReadOwner concreteOwner=null)
     {
         if(command.RequiresSnapshot && session==null)
             throw new InvalidOperationException("A guarded native row source requires its admitted snapshot owner.");
+        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken,command.ConcreteTypeManifests).ConfigureAwait(false);
         if(command.EntityComposition != null)
-            await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,cancellationToken).ConfigureAwait(false);
+            await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,cancellationToken,concreteOwner).ConfigureAwait(false);
         if(command.FetchCount==0 && !command.RequiresSnapshot)return Array.Empty<IHolon>();
         if(command.RequiresMembership)
         {
@@ -93,9 +97,7 @@ public partial class HolonRepository
         // The native pipeline owns filtering, exact sort keys, offset and page
         // boundaries. Disk spilling is explicitly disabled to bound resources.
         if(joinFetch!=null)joinFetch.NativeCommands++;
-        using var cursor=session==null
-            ? await _dbContext.Holon.AggregateAsync<BsonDocument>(command.Pipeline,options(),cancellationToken).ConfigureAwait(false)
-            : await _dbContext.Holon.AggregateAsync<BsonDocument>(session,command.Pipeline,options(),cancellationToken).ConfigureAwait(false);
+        using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),options(),cancellationToken).ConfigureAwait(false);
         var rows=new List<IHolon>();long bytes=0;
         while(await cursor.MoveNextAsync(cancellationToken).ConfigureAwait(false))
             foreach(var document in cursor.Current)
@@ -136,7 +138,8 @@ public partial class HolonRepository
     }
 
     internal async Task<IReadOnlyList<IHolon>> ExecuteNativeCqlWithinTransactionAsync(MongoCqlCommand command,int maximumResults,
-        IClientSessionHandle session,Func<TimeSpan> remaining,CancellationToken token)
+        IClientSessionHandle session,Func<TimeSpan> remaining,CancellationToken token,
+        IReadOnlyList<CosmicConcreteTypeManifest> requiredConcreteTypes=null,Action<CosmicStorageIdentity> concreteSource=null)
     {
         if(session==null||!session.IsInTransaction)throw new InvalidOperationException("A held MongoDB transaction is required.");
         AggregateOptions Options()
@@ -146,6 +149,8 @@ public partial class HolonRepository
             return new AggregateOptions{Collation=Collation.Simple,MaxTime=TimeSpan.FromMilliseconds(Math.Ceiling(duration.TotalMilliseconds)),
                 BatchSize=16,AllowDiskUse=false};
         }
-        return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,token).ConfigureAwait(false);
+        var source=await CaptureConcreteReadOwnerAsync(session,Options,token,requiredConcreteTypes).ConfigureAwait(false);
+        if(source.Catalog.Manifests.Count!=0)concreteSource?.Invoke(source.Catalog.StorageIdentity);
+        return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,token,concreteOwner:source).ConfigureAwait(false);
     }
 }

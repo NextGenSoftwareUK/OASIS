@@ -29,6 +29,20 @@ public partial class SQLLiteDBOASIS : ICosmicNativeIndexSchemaProvider
             try
             {
                 using var transaction=connection.BeginTransaction(IsolationLevel.Serializable,deferred:operation==CosmicNativeIndexOperation.Inspect);
+                if(operation==CosmicNativeIndexOperation.Create)
+                {
+                    using var catalogProbe=connection.CreateCommand();catalogProbe.Transaction=transaction;
+                    catalogProbe.CommandText="SELECT count(*) FROM main.sqlite_master WHERE type='table' AND name='CosmicConcreteTypeCatalog'";
+                    if(Convert.ToInt64(catalogProbe.ExecuteScalar())!=0)
+                    {
+                        var payload=new System.Collections.Generic.HashSet<string>(new[]{"Name","Description","CustomHolonType","MetaDataJson","PersistentValueJson"},StringComparer.Ordinal);
+                        catalogProbe.CommandText="SELECT count(*) FROM main.CosmicConcreteTypeCatalog";
+                        if(Convert.ToInt64(catalogProbe.ExecuteScalar())!=0&&(specification.IsUnique||specification.HasMetadata
+                            ||specification.Bindings.Any(binding=>payload.Contains(binding.StorageName))))
+                            return Error("COSMIC_CONCRETE_INDEX_PROFILE_UNSUPPORTED","Concrete-partition business/partial/unique index enforcement is not enrolled; no index was created.");
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
                 static string Quoted(string value)=>"\""+value.Replace("\"","\"\"")+"\"";
                 string Path(CosmicModelIndexField field)=>"'$."+field.StorageName+"'";
                 string Operand(CosmicModelIndexField field)=>field.IsMetadata

@@ -111,7 +111,7 @@ public partial class HolonRepository
         var connection=(SqliteConnection)_dbContext.Database.GetDbConnection();
         using var command=connection.CreateCommand();
         command.Transaction=(SqliteTransaction)_dbContext.Database.CurrentTransaction.GetDbTransaction();
-        command.CommandText=sql;
+        command.CommandText=ConcreteSql(sql);
         foreach(var parameter in native.Parameters)
             command.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
         await using var reader=await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

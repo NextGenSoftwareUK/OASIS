@@ -18,7 +18,6 @@ public partial class HolonRepository
         IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (command.IsEmpty && !command.RequiresSnapshot) return empty;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var maximumDuration=duration??TimeSpan.FromSeconds(30);
         if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
@@ -34,20 +33,20 @@ public partial class HolonRepository
         }
         try
         {
-            using var ownedSession = held==null&&command.RequiresSnapshot
+            using var ownedSession = held==null
                 ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
                 : null;
             var session=held??ownedSession;
+            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests).ConfigureAwait(false);
+            if(command.IsEmpty&&!command.RequiresSnapshot)return empty;
             if (command.EntityComposition != null)
-                await ValidateNativeEntityStagesAsync(command.EntityComposition,session,Options,deadline.Token).ConfigureAwait(false);
+                await ValidateNativeEntityStagesAsync(command.EntityComposition,session,Options,deadline.Token,concreteOwner).ConfigureAwait(false);
             if (command.RequiresMembership)
             {
                 if (session == null) throw new InvalidOperationException("Scalar membership validation requires its snapshot owner.");
                 await ValidateCqlMembershipAsync(session, Options, deadline.Token).ConfigureAwait(false);
             }
-            using var cursor = session == null
-                ? await _dbContext.Holon.AggregateAsync<BsonDocument>(command.Pipeline, Options(), deadline.Token).ConfigureAwait(false)
-                : await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Pipeline, Options(), deadline.Token).ConfigureAwait(false);
+            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),Options(),deadline.Token).ConfigureAwait(false);
             var observed = false;
             var value = empty;
             while (await cursor.MoveNextAsync(deadline.Token).ConfigureAwait(false))
