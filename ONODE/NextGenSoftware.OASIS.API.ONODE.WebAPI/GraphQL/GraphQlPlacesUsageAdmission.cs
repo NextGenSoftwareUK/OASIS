@@ -2,7 +2,7 @@ using System;
 using System.IO.Pipelines;
 using System.Threading.Tasks;
 using HotChocolate.AspNetCore.Parsers;
-using HotChocolate.Execution;
+using IRequestExecutorProvider = HotChocolate.Execution.IRequestExecutorProvider;
 using HotChocolate.Language;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
