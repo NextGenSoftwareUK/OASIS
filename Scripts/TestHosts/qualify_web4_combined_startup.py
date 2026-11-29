@@ -238,6 +238,8 @@ def main():
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(policy)} for method,path in
                         (('POST','/api/eggs/discover'),('PUT','/api/competition/tournaments'),('POST','/api/competition/tournaments/'+tournament_id+'/join'))]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',', ':'))
+            if places_mcp:
+                fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
             if popup_group == 'eggs-populated':
@@ -351,6 +353,35 @@ console.log(JSON.stringify(b));
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
+            if places_mcp:
+                web6 = marker + '_web6'
+                assert absent('container', web6)
+                web6_image = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci@' + web6_digest
+                docker('pull', web6_image, timeout=180)
+                web6_env = {
+                    'OASIS_DNA_JSON': fixture_env['OASIS_DNA_JSON'], 'PORT': '8081',
+                    'ASPNETCORE_ENVIRONMENT': 'Production', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED': 'true',
+                    'WEB4_API_BASE_URL': 'http://127.0.0.1:8080', 'SUBSCRIPTION_USAGE_ENABLED': 'true',
+                    'SUBSCRIPTION_SERVICE_KEY_WEB6': fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'],
+                    'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
+                    'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_web6_outbox'
+                }
+                web6_envfile = Path(tmp)/'web6-environment'
+                web6_envfile.write_text(''.join(k+'='+v+'\n' for k,v in web6_env.items()))
+                web6_envfile.chmod(0o600)
+                docker('create', '--name', web6, '--label', 'oasis.startup.owner='+marker,
+                    '--network', 'container:'+api, '--env-file', str(web6_envfile), web6_image, timeout=45)
+                created.append(('container',web6))
+                docker('start',web6)
+                mcp_bridge = processes.enter_context(OwnedApiBridge(private_ip, port=8081))
+                ready = 'fetch("http://127.0.0.1:8081/v1/health",{signal:AbortSignal.timeout(4000),headers:{"X-Forwarded-Proto":"https"}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'
+                deadline = time.monotonic()+90
+                while docker('exec',web6,'node','-e',ready,check=False,timeout=8).returncode != 0:
+                    running = docker('inspect','--format','{{.State.Running}}',web6).stdout.strip()
+                    if running != 'true' or time.monotonic()>deadline:
+                        raise RuntimeError('Owned WEB6 MCP readiness failed.')
+                    time.sleep(2)
+                browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
             if places_graphql:
                 browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
             if popup_group == 'map-search' or places_graphql:
