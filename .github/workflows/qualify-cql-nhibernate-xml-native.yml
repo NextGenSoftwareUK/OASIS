@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index]
+        options: [all-xml, typed-references, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index, xml-union-subclass]
         default: all-xml
 
 permissions:
@@ -131,6 +131,8 @@ jobs:
           elif [ "$CQL_XML_SUITE" = "ordinal-like" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
             runner_args=(ordinal-like)
+          elif [ "$CQL_XML_SUITE" = "xml-union-subclass" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_xml_union_subclass_native.py
           elif [ "$CQL_XML_SUITE" = "xml-type-defaults" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_xml_fixed_references_native.py
             runner_args=(type-defaults)
@@ -177,6 +179,9 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/xml-type-defaults-native.trx
             OASIS/TestResults/Neo4jCurrent/*-xml-type-defaults-native.json
             OASIS/TestResults/Neo4jCurrent/source-xml-type-defaults.json
+            OASIS/TestResults/Neo4jCurrent/xml-union-subclass-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-xml-union-subclass-native.json
+            OASIS/TestResults/Neo4jCurrent/source-xml-union-subclass.json
             OASIS/TestResults/Neo4jCurrent/ordinal-like-native.trx
             OASIS/TestResults/Neo4jCurrent/*-ordinal-like-native.json
             OASIS/TestResults/Neo4jCurrent/source-ordinal-like.json

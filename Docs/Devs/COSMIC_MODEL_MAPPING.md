@@ -981,3 +981,7 @@ An empty native selection commits `DrainedAtSnapshot`. Concurrent eligible inser
 ### Owner-scoped native uniqueness
 
 Use `HasOwnerUniqueIndex` with `NativeStoredDomainIgnoreMissingAndNull` to include the canonical stored `CreatedByAvatarId` as the leading compound key. Two authorized owners can store the same business value. The native backend rejects a duplicate value for the same stored owner. A trusted schema operator must create or remove the index. This uses the existing stored scalar domain and applies across entity contracts sharing the same stored owner key. Collection-wide unique indexes still use `HasUniqueIndex`.
+
+### NHibernate XML concrete inheritance
+
+Use nested `union-subclass` declarations for a physical concrete Holon hierarchy. Supply an explicit CLR allowlist, direct parent-child inheritance, a canonical assigned Guid root ID and a unique table alias for each concrete type. Abstract branches own no route and require concrete descendants. The native catalogue generates protected physical names from the imported model. Business fields inherit their declared storage aliases into each concrete payload. Register the mapped manifest through the trusted native storage owner before running writes or base queries.
