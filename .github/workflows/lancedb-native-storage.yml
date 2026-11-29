@@ -5,6 +5,10 @@ on:
       source:
         required: true
         type: string
+      protocol_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -16,6 +20,7 @@ jobs:
     timeout-minutes: 25
     env:
       EXPECTED_SOURCE: ${{ inputs.source }}
+      LANCEDB_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,7 +66,11 @@ jobs:
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner lancedb-native-ci -Operation {
-            python3 -B Scripts/TestHosts/run_lancedb_native.py
+            if ($env:LANCEDB_PROTOCOL_ONLY -eq 'true') {
+              python3 -B Scripts/TestHosts/run_lancedb_native.py --protocol
+            } else {
+              python3 -B Scripts/TestHosts/run_lancedb_native.py
+            }
             if ($LASTEXITCODE) { throw 'LanceDB native storage failed.' }
           }
       - name: Remove only owned processes, stores, caches and ignored outputs

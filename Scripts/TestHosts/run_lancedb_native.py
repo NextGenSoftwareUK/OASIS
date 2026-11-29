@@ -12,7 +12,7 @@ def owned():
     assert fixture.parent.resolve()==parent and fixture.name.startswith('oasis-native.') and not fixture.is_symlink()
     assert (fixture/'.owner').read_text()==os.environ['GITHUB_RUN_ID']==data['run']
     return data,fixture
-def run():
+def run(protocol=False):
     assert os.environ.get('GITHUB_ACTIONS')=='true'
     assert not MANIFEST.exists() and not RECEIPTS.exists()
     RECEIPTS.mkdir()
@@ -24,6 +24,13 @@ def run():
     env=dict(os.environ,OASIS_NATIVE_STORAGE_FIXTURE=str(fixture),NUGET_PACKAGES=str(fixture/'nuget'),DOTNET_CLI_HOME=str(fixture/'dotnet'),npm_config_cache=str(fixture/'npm'))
     publish=fixture/'publish'
     try:
+        if protocol:
+            tests=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests'
+            command(['dotnet','test',tests,'--configuration','Release','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger:trx;LogFileName=protocol.trx','--results-directory',fixture/'results'],env)
+            outcomes=ET.parse(fixture/'results/protocol.trx').findall('.//{*}UnitTestResult')
+            assert outcomes and all(x.get('outcome')=='Passed' for x in outcomes),'Changed protocol checks must pass without skips.'
+            (RECEIPTS/'protocol.json').write_text(json.dumps({'source':source,'passed':len(outcomes),'skipped':0,'nativeAcceptance':False,'hostedCalls':0}))
+            return
         command(['dotnet','publish',TESTS,'--configuration','Release','-o',publish,'-m:2','-nr:false','-p:UseSharedCompilation=false'],env)
         bridge=publish/'LanceDbSdkBridge'
         command(['sh',bridge/'install-sdk.sh',bridge],env)
@@ -75,5 +82,5 @@ def cleanup():
     RECEIPTS.mkdir(exist_ok=True)
     (RECEIPTS/'cleanup.json').write_text(json.dumps({'source':source,'fixtureAbsent':fixture is None or not fixture.exists(),'ownedSdkProcessesAbsent':True,'ownedPackageCacheAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'sharedAtlasCalls':0,'nativeDataRetainedOutsideOwnedFixture':False}))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
-    cleanup() if args.cleanup else run()
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--protocol',action='store_true');args=parser.parse_args()
+    cleanup() if args.cleanup else run(args.protocol)

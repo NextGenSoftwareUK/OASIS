@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests;
 
@@ -54,31 +55,36 @@ public class LanceDbNativeQueryTests
         var actor = Guid.NewGuid();
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() }.OrderBy(id => id.ToString("D"), StringComparer.Ordinal).ToArray();
         using var cancellation = new CancellationTokenSource();
+        var transportCallIndex = 0;
         var transport = new Transport { OnSend = async (request, token) =>
         {
             Assert.AreEqual(HttpMethod.Post, request.Method);
-            Assert.AreEqual("/v1/table/oasis_holons/query/", request.RequestUri!.AbsolutePath);
+            Assert.AreEqual("/v1/table/oasis_records_v2/query/", request.RequestUri!.AbsolutePath);
             Assert.AreEqual("application/vnd.apache.arrow.file", request.Headers.Accept.Single().MediaType);
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
-            Assert.AreEqual("id IN (" + string.Join(",", ids.Select(id => "'" + id.ToString("D") + "'")) + ")", body.RootElement.GetProperty("filter").GetString());
-            Assert.AreEqual(3, body.RootElement.GetProperty("k").GetInt32());
+            var requestedId = ids[transportCallIndex++];
+            Assert.AreEqual("key = 'oasis/holon/" + requestedId.ToString("N") + "'", body.RootElement.GetProperty("filter").GetString());
+            Assert.AreEqual(2, body.RootElement.GetProperty("k").GetInt32());
             Assert.AreEqual(0, body.RootElement.GetProperty("offset").GetInt32());
             Assert.IsFalse(body.RootElement.TryGetProperty("vector", out _), "Exact key retrieval is not similarity search.");
-            CollectionAssert.AreEqual(new[] { "id", "doc" }, body.RootElement.GetProperty("columns").EnumerateArray().Select(v => v.GetString()).ToArray());
-            var schema = new Schema.Builder().Field(new Field("id", StringType.Default, false))
-                .Field(new Field(mode == "columns" ? "other" : "doc", mode == "type" ? (IArrowType)Int32Type.Default : StringType.Default, mode == "null")).Build();
+            CollectionAssert.AreEqual(new[] { "key", "value" }, body.RootElement.GetProperty("columns").EnumerateArray().Select(v => v.GetString()).ToArray());
+            var schema = new Schema.Builder().Field(new Field("key", StringType.Default, false))
+                .Field(new Field(mode == "columns" ? "other" : "value", mode == "type" ? (IArrowType)Int32Type.Default : StringType.Default, mode == "null")).Build();
             using var encoded = new MemoryStream();
             using (var writer = new ArrowFileWriter(encoded, schema, leaveOpen: true))
             {
-                foreach (var id in mode == "empty" ? new[] { Guid.Empty } : mode == "overflow" ? new[] { ids[0], ids[1], Guid.NewGuid() } : new[] { ids[1], mode == "duplicate" ? ids[1] : mode == "foreign" ? Guid.NewGuid() : ids[0] })
+                foreach (var id in mode == "empty" ? new[] { Guid.Empty } :
+                    mode == "overflow" ? new[] { requestedId, Guid.NewGuid(), Guid.NewGuid() } :
+                    mode == "duplicate" ? new[] { requestedId, requestedId } :
+                    new[] { mode == "foreign" ? Guid.NewGuid() : requestedId })
                 {
                     var keys = new StringArray.Builder();
                     var docs = new StringArray.Builder();
                     if (mode != "empty")
                     {
-                        keys.Append(id.ToString("D"));
+                        keys.Append("oasis/holon/" + id.ToString("N"));
                         if (mode == "null") docs.AppendNull();
-                        else docs.Append(mode == "docsize" ? new string('x', 1024 * 1024 + 1) : JsonSerializer.Serialize(new Holon
+                        else docs.Append(mode == "docsize" ? new string('x', 1024 * 1024 + 1) : OasisJson.Serialize(new Holon
                         { Id = mode == "payload" ? Guid.NewGuid() : id, CreatedByAvatarId = actor, DeletedDate = mode == "deleted" ? DateTime.UtcNow : default }));
                     }
                     using var batch = new RecordBatch(schema, new IArrowArray[] { keys.Build(), mode == "type" ? new Int32Array.Builder().Append(1).Build() : docs.Build() }, mode == "empty" ? 0 : 1);
@@ -88,7 +94,7 @@ public class LanceDbNativeQueryTests
             }
             var bytes = encoded.ToArray();
             if (mode == "truncated") bytes = bytes[..^8];
-            if (mode == "envelope") bytes = new byte[4 * 1024 * 1024 + 1];
+            if (mode == "envelope") bytes = new byte[8 * 1024 * 1024 + 1];
             if (mode == "cancel") { cancellation.Cancel(); token.ThrowIfCancellationRequested(); }
             var response = new HttpResponseMessage(mode == "http" ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
             response.Content.Headers.ContentType = new MediaTypeHeaderValue(mode == "media" ? "application/json" : "application/vnd.apache.arrow.file");
@@ -100,7 +106,7 @@ public class LanceDbNativeQueryTests
             maximumResults: mode == "budget" ? 1 : 100, cancellationToken: cancellation.Token);
         var success = mode is "success" or "paging" or "empty" or "deleted";
         Assert.AreEqual(success, !result.IsError, result.Message + result.Exception);
-        Assert.AreEqual(1, transport.Calls);
+        Assert.AreEqual(success || mode == "budget" ? 2 : 1, transport.Calls);
         if (mode == "success") CollectionAssert.AreEqual(ids, result.Result.Select(h => h.Id).ToArray());
         else if (mode == "paging") Assert.AreEqual(ids[1], result.Result.Single().Id);
         else if (success) Assert.AreEqual(0, result.Result.Count);
@@ -115,14 +121,14 @@ public class LanceDbNativeQueryTests
     public async Task ExistingHolonLookupUsesArrowAndChecksPayloadIdentity(string mode)
     {
         var id = Guid.NewGuid();
-        var schema = new Schema.Builder().Field(new Field("id", StringType.Default, false)).Field(new Field("doc", StringType.Default, false)).Build();
+        var schema = new Schema.Builder().Field(new Field("key", StringType.Default, false)).Field(new Field("value", StringType.Default, false)).Build();
         using var bytes = new MemoryStream();
         using (var writer = new ArrowFileWriter(bytes, schema, leaveOpen: true))
         {
             using var batch = new RecordBatch(schema, new IArrowArray[]
             {
-                new StringArray.Builder().Append(id.ToString("D")).Build(),
-                new StringArray.Builder().Append(JsonSerializer.Serialize(new Holon { Id = mode == "payload" ? Guid.NewGuid() : id, Name = "native coffee" })).Build()
+                new StringArray.Builder().Append("oasis/holon/" + id.ToString("N")).Build(),
+                new StringArray.Builder().Append(OasisJson.Serialize(new Holon { Id = mode == "payload" ? Guid.NewGuid() : id, Name = "native coffee" })).Build()
             }, 1);
             await writer.WriteRecordBatchAsync(batch);
             await writer.WriteEndAsync();
@@ -130,7 +136,7 @@ public class LanceDbNativeQueryTests
         var transport = new Transport { OnSend = async (request, token) =>
         {
             using var requestBody = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
-            Assert.AreEqual("id = '" + id.ToString("D") + "'", requestBody.RootElement.GetProperty("filter").GetString());
+            Assert.AreEqual("key = 'oasis/holon/" + id.ToString("N") + "'", requestBody.RootElement.GetProperty("filter").GetString());
             Assert.AreEqual(2, requestBody.RootElement.GetProperty("k").GetInt32());
             var encoded = bytes.ToArray();
             if (mode == "truncated") encoded = encoded[..^8];
@@ -146,13 +152,14 @@ public class LanceDbNativeQueryTests
     }
 
     [TestMethod]
-    public async Task MetadataLookupEscapesSqlLiteralsAndSurfacesNativeErrors()
+    public async Task MetadataLookupUsesCanonicalEncodedIndexAndSurfacesNativeErrors()
     {
         var transport = new Transport { OnSend = async (request, token) =>
         {
-            Assert.AreEqual("/v1/table/oasis_avatars/query/", request.RequestUri!.AbsolutePath);
+            Assert.AreEqual("/v1/table/oasis_records_v2/query/", request.RequestUri!.AbsolutePath);
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
-            Assert.AreEqual("email = 'o''hara@example.test'", body.RootElement.GetProperty("filter").GetString());
+            var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("o'hara@example.test")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            Assert.AreEqual("key = 'oasis/avatar-email/" + encoded + "'", body.RootElement.GetProperty("filter").GetString());
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("offline") };
         } };
         using var http = new HttpClient(transport);

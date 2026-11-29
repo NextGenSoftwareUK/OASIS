@@ -67,7 +67,8 @@ internal sealed class LanceCloudKeyValueBackend : IKeyValueBackend, IDisposable
             var field = fields[i];
             if (field.GetProperty("name").GetString() != (i == 0 ? "key" : "value") ||
                 field.GetProperty("nullable").GetBoolean() ||
-                field.GetProperty("type").GetProperty("type").GetString() != "string")
+                field.GetProperty("type").GetProperty("type").GetString() != "string" ||
+                field.GetProperty("type").EnumerateObject().Count() != 1)
                 throw new InvalidDataException("LanceDB key/value schema differs from the Arrow contract.");
         }
     }
