@@ -97,9 +97,11 @@ public sealed class WorldscapePlaceCatalogue
             }
             finally { queryGate.Release(); }
         }
-        return cached.Places.Select(p => new WorldscapePlace { Id=p.Id,Name=p.Name,Category=p.Category,Website=p.Website,OpeningHours=p.OpeningHours,Phone=p.Phone,MenuUrl=p.MenuUrl,Source=p.Source,SourceUrl=p.SourceUrl,FetchedUtc=p.FetchedUtc,Latitude=p.Latitude,Longitude=p.Longitude,Boundary=p.Boundary,
-            DistanceMetres=Distance(latitude,longitude,p.Latitude,p.Longitude) }).Where(p => p.DistanceMetres <= 5000).OrderBy(p => p.DistanceMetres).ThenBy(p=>p.Id).Take(200).ToArray();
+        return SelectNearby(cached.Places, latitude, longitude);
     }
+    internal static WorldscapePlace[] SelectNearby(IEnumerable<WorldscapePlace> places, double latitude, double longitude)
+        => places.Select(p => new WorldscapePlace { Id=p.Id,Name=p.Name,Category=p.Category,Website=p.Website,OpeningHours=p.OpeningHours,Phone=p.Phone,MenuUrl=p.MenuUrl,Source=p.Source,SourceUrl=p.SourceUrl,FetchedUtc=p.FetchedUtc,Latitude=p.Latitude,Longitude=p.Longitude,Boundary=p.Boundary,OuterBoundaries=p.OuterBoundaries,InnerBoundaries=p.InnerBoundaries,
+            DistanceMetres=Distance(latitude,longitude,p.Latitude,p.Longitude) }).Where(p => p.DistanceMetres <= 5000).OrderBy(p => p.DistanceMetres).ThenBy(p=>p.Id).Take(200).ToArray();
     public async Task<WorldscapePlace> Resolve(string id, double latitude, double longitude, CancellationToken token)
     {
         var known = cache.Values.Where(c => DateTime.UtcNow-c.At < TimeSpan.FromMinutes(5)).SelectMany(c=>c.Places).FirstOrDefault(p=>p.Id==id);

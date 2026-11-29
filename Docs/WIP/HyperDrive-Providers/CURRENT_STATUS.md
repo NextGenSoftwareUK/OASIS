@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29: Nearby place polygon preservation
+
+WEB4 preserves outer and inner rings when projecting nearby place results. The focused offline geometry check passed 1/1 with zero skips. [Scope and evidence](PLACE_VISITS_WEB4_2026-11-29.md). Live catalogue and cross-app attribution remain open.
+
 ## 2026-11-29: SQLite canonical holon metadata
 
 Native [CI 46258304181](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46258304181) passed 1/1 with zero skips on the current Core pin. A fresh SQLite provider instance read the exact 64-bit scalar and typed nested metadata after restart. Place attribution and live catalogue acceptance remain separate.
