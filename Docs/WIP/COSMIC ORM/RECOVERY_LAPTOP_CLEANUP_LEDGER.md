@@ -11746,3 +11746,6 @@ Retain compact source GptM27MigrationBundlesPatch.json, GptM27MigrationBundleFix
 
 ### Accepted release plus pending relational model batch - 29 November 2026 UTC
 Retain GptModelBatchDevDocsMerge.py and GPT_RELATIONAL_MIGRATION_BATCH_DEV_DOCS_STAGE_2026-11-29.json with active inverse/unique/M27 helpers/source artifacts until qualification. Producer owns only GptModelBatchDevDocsMerge.index and GptModelBatchDevDocsMergeSpool, removed normally by exact owned-path checks. Source-only docs merge creates no ZIP/build/database/runtime/environment/download; accepted compact proofs retained in git. No source/credential/user-data deletion.
+
+### Qualified Lance peer source integration - 29 November 2026 UTC
+Retain GptLancePeerMerge.py and GPT_RELATIONAL_BATCH_LANCE_PEER_STAGE_2026-11-29.json with active16case orchestration. Source-only producer owns only GptLancePeerMerge.index/GptLancePeerMergeSpool, removed normally after exact owned-path checks. No local builds/env/install/database/archive/data operations. Qualified native Lance receipt does not establish hosted acceptance.

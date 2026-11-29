@@ -1,6 +1,10 @@
 # HyperDrive workspace cleanup ledger
 
-Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.97GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.92GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+
+## LanceDB CI continuation — 29 November2026
+
+No local SDK/runtime/node_modules/build/database/environment created. Metadata-only npm lock generation directory/cache removed and uploaded blob verified. Real SDK/native/derived/protocol runs execute in disposable CI, with stopped owned workers and removed datasets, package caches, ignored build output and uploaded receipt folders. Two small accepted artifacts(2343B and846B) were hash-verified in RAM; no archive/extraction written locally. Published native baseline now130/163; historical counts below retain their original scope. No shared Atlas/535/543operations or new David actions.
 
 ## Emergency laptop cleanup
 
@@ -10,7 +14,7 @@ Disk free reached 29.85 GiB after the first 1,800 files (2.62 GiB), and 32.4 GiB
 
 ## Old worktrees — integration before removal
 
-Two integrated checkouts have been removed after preserving its private/configuration files. Preserve unique commits and local configuration before removing the others. Main COSMIC/CQL checkout remains active and protected.
+All five reviewed inactive checkouts were removed after source integration/reconciliation and private/configuration preservation. Main COSMIC/CQL and the designated HyperDrive task checkout remain active and protected.
 
 | Checkout | Review |
 |---|---|
