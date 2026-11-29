@@ -196,3 +196,7 @@ CI 46260345217 qualified explicit catalogue registration, committed readback and
 
 ### 2026-11-29: MongoDB native catalogue accepted
 CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.
+
+### 2026-11-29: Q57 ordinal LIKE and combined qualification
+
+Ordinal LIKE and NOT LIKE on admitted stored-row text passed on MongoDB, SQLite and Neo4j in [CI 46285653613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46285653613) and on the combined Development candidate e02e47f1/Core 1afcccf0 in [CI 46286951497](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46286951497). The combined run built WEB4 and verified each provider’s owned-fixture cleanup. The combined revision keeps Development 5933b076’s GraphQL billing changes and the previously qualified M04 XML namespace and assembly defaults. Exact combined image and package qualification are pending. Case- and culture-aware comparison and authenticated hosted acceptance remain open. Main parity 153/168 and extensions 4/13.
