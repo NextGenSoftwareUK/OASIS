@@ -1,4 +1,4 @@
-name: Nile isolated first-write diagnosis
+name: Nile first-party native storage acceptance
 on:
   push:
     branches: [work/gpt-nile-native]
@@ -19,5 +19,5 @@ jobs:
     uses: ./.github/workflows/nile-native-storage.yml
     with:
       source: ${{ github.sha }}
-      protocol_only: true
+      protocol_only: false
     secrets: inherit

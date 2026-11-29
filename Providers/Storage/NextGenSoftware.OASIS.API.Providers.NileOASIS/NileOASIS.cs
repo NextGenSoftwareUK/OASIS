@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
         {
             _nileConnectionString = connectionString;
             ProviderName = "NileOASIS";
-            ProviderDescription = "Nile serverless PostgreSQL provider (Npgsql builtin-type profile).";
+            ProviderDescription = "Nile serverless PostgreSQL provider (Npgsql builtin-type fresh-session profile).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.NileOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
@@ -33,7 +33,10 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if (_dataSource == null)
                 {
-                    var builder = new NpgsqlDataSourceBuilder(_nileConnectionString);
+                    // The verified Nile endpoint does not implement Npgsql's pool-reset protocol.
+                    // Fresh physical sessions preserve clean transaction/identity state on every lease.
+                    var settings = new NpgsqlConnectionStringBuilder(_nileConnectionString) { Pooling = false };
+                    var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
                     // All OASIS physical columns use builtin PostgreSQL types. The official local Nile
                     // engine rejects the driver's default catalogue-discovery exchange.
                     builder.ConfigureTypeLoading(options => options.EnableTypeLoading(false));
@@ -67,7 +70,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
             {
                 return new OASISResult<bool> { IsError=true, ErrorCount=1,
                     ErrorCode="NILE_DEACTIVATION_FAILED",
-                    Message="The owned Nile connection pool did not close.", Exception=error };
+                    Message="The owned Nile data source did not close.", Exception=error };
             }
         }
 

@@ -21,7 +21,8 @@ public sealed class NileNativeCoreStorageConformanceTests
         var port=int.Parse(Environment.GetEnvironmentVariable("OASIS_NILE_CI_PORT")!);Assert.IsTrue(port>0&&port<65536);
         var mode=synchronous?"sync":"async";
         var settings=new NpgsqlConnectionStringBuilder{Host="127.0.0.1",Port=port,Username="00000000-0000-0000-0000-000000000000",Password=password,Database="test",SslMode=SslMode.Disable,Timeout=10,CommandTimeout=15};
-        var observerBuilder=new NpgsqlDataSourceBuilder(settings.ConnectionString);
+        var observerSettings=new NpgsqlConnectionStringBuilder(settings.ConnectionString){Pooling=false};
+        var observerBuilder=new NpgsqlDataSourceBuilder(observerSettings.ConnectionString);
         observerBuilder.ConfigureTypeLoading(options=>options.EnableTypeLoading(false));
         await using var observer=observerBuilder.Build();
         await using(var empty=await observer.OpenConnectionAsync()){
@@ -33,6 +34,7 @@ public sealed class NileNativeCoreStorageConformanceTests
         Assert.AreEqual(ProviderType.NileOASIS,provider.ProviderType.Value);
         var path=Path.Combine(fixture,mode+".json");Assert.IsFalse(File.Exists(path)||File.Exists(path+".next"));
         bool identityVerified=false;
+        var watch=System.Diagnostics.Stopwatch.StartNew();
         var report=await CoreStorageConformance.RunAsync(provider,"NileOASIS","native",synchronous,async checkpoint=>{
             await File.WriteAllTextAsync(path+".next",JsonSerializer.Serialize(checkpoint));File.Move(path+".next",path,overwrite:true);
             if(!identityVerified&&checkpoint.Passed.LastOrDefault()=="graph-save"){
@@ -46,6 +48,7 @@ public sealed class NileNativeCoreStorageConformanceTests
                 identityVerified=true;
             }
         },expectedDefaultDeletion:"absent");
+        watch.Stop();
         Console.WriteLine("NILE_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(identityVerified);
@@ -61,6 +64,6 @@ public sealed class NileNativeCoreStorageConformanceTests
             await using var count=new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM "+table+")",db,transaction);Assert.AreEqual(false,await count.ExecuteScalarAsync());
         }
         await transaction.CommitAsync();
-        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="NileOASIS",providerKeyRoundTrip=identityVerified,ownedTombstonesRemoved=removed.Count,nativeCurrentTablesEmpty=true}));
+        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="NileOASIS",providerKeyRoundTrip=identityVerified,ownedTombstonesRemoved=removed.Count,nativeCurrentTablesEmpty=true,nativeCoreElapsedMilliseconds=watch.ElapsedMilliseconds}));
     }
 }
