@@ -20,4 +20,4 @@ Keep CURRENT_STATUS under 100 lines and each current summary under 150. Update s
 
 ## Latest acceptance — 28 November
 
-Native baseline128/163storage/specialized rows within238projects (75non-storage). Hash-bound registry109/128; retained recovery51/70,19missing. Actual Zilliz REST adapter CI46203812436passed52/52and2provider-key modes; managed cloud scope remains separate. OPORTAL23/23selected journeys; global HyperDrive gates and whole-portal acceptance open.
+Native baseline129/163storage/specialized rows within238projects (75non-storage). Hash-bound registry129/129; original retained recovery70/70,0missing. Actual Zilliz REST adapter CI46203812436passed52/52and2provider-key modes; managed cloud scope remains separate. Holo Unity46209140460accepted52/52plus2key modes on official0.7.1; Android/device scope separate. OPORTAL23/23selected journeys; global HyperDrive gates and whole-portal acceptance open.
