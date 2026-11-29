@@ -138,3 +138,8 @@ CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c22
 Read [provider matrix](PROVIDER_MATRIX.md), [release gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md), [full status](LATEST_FULL_STATUS_2026-11-28.json), [engineering ledger](GPT_HYPERDRIVE_LEDGER.md), [cleanup ledger](WORKSPACE_CLEANUP_LEDGER.md) and the single [owner list](../Release%20and%20Status/ACTIONS-FOR-DAVID.md). Claims live only on the claims branch. Current COSMIC claims/status are checked before each provider.
 
 Previous status entries are preserved verbatim in [29November checkpoint](Archive/CURRENT_STATUS_CHECKPOINT_2026-11-29.md), including earlier pending and superseded counts. Do not rerun accepted suites based on historical pending notes.
+
+## Work log 2026-11-29 (provider capability probes)
+
+- Safe, Push Protocol, Proof of Humanity and Holonym pass capability-v1 5/5 (run 46313272806, Development b50b0bfe). Safe and Push default endpoints fixed (old Safe host only redirects; api.push.org certificate names another host).
+- Still open from this stream: Connext/Everclear API origin down; Gelato needs David's API key; Galadriel devnet retired; MapLibre needs a maps-specific probe; Akash and Ready Player Me API hosts no longer resolve; Ankr needs a key.
