@@ -132,6 +132,7 @@ public partial class Neo4jNativeAvatarTests
             var dispatcher = new HolonOutboxDispatcher(outbox,new[]{receiver},"owned-neo-completion-worker");
             Assert.AreEqual(1,(await dispatcher.DispatchOnceAsync(targetId)).Result.ReconciliationCount);
             var held=(await outbox.PeekNextAsync(targetId)).Result;
+            if (concrete) Assert.AreEqual("COSMIC_REPLICA_LINEAGE_CONFLICT",held.ErrorCode,held.Message);
             var reviewed=new ReplicaBaselineRepairCommand.Request(actor,initialization,Guid.NewGuid(),held.Sequence,held.OperationId,
                 actor,id,(await outbox.ReadObligationAsync(held.Sequence)).Result.PayloadDigest,
                 ReplicaBaselineRepairCommand.NeoStoreIdentity(uri,"neo4j"),targetPath,"Neo4jOASIS");

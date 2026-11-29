@@ -145,6 +145,12 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
             original.MaxChildDepth, route == null ? null : new[] { route }, original.SourceConcreteTypes);
     }
 
+    // The receiver owns native route admission. The dispatcher validates the returned
+    // graph against the committed payload in the receiver's authority.
+    internal static CommittedHolonReplicaPlan PrepareAcknowledgementValidation(
+        CommittedHolonReplicaRequest request, ProviderType authority)
+        => new(request, authority, transportOnly: true);
+
     internal static CommittedHolonReplicaPlan CreateTransport(CommittedHolonReplicaRequest request)
         =>new(request,request.SourceAuthority,transportOnly:true);
     public static CommittedHolonReplicaPlan Create(CommittedHolonReplicaRequest request,ProviderType authority)=>new(request,authority);
