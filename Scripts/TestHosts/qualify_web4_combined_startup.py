@@ -426,12 +426,12 @@ console.log(JSON.stringify(b));
                     selected = json.loads(facts.group(1))
                     assert isinstance(selected, list) and len(selected) <= 64
                     assert all(set(item) <= {'path','status','isError','errorCode','json','routingMessage','resultShape','resultCount','routeShape','routePage','oappShape','migrationShape','catalogueFailure','upstreamStatus'} for item in selected)
-                for item in selected:
-                    if 'catalogueFailure' in item or 'upstreamStatus' in item:
-                        assert item['path']=='/api/places/nearby'
-                        assert item.get('catalogueFailure') in (None,'upstream-http','incomplete-query','timeout-or-cancellation','unclassified')
-                        if 'upstreamStatus' in item:
-                            assert type(item['upstreamStatus']) is int and 400 <= item['upstreamStatus'] <= 599
+                    for item in selected:
+                        if 'catalogueFailure' in item or 'upstreamStatus' in item:
+                            assert item['path']=='/api/places/nearby'
+                            assert item.get('catalogueFailure') in (None,'upstream-http','incomplete-query','timeout-or-cancellation','unclassified')
+                            if 'upstreamStatus' in item:
+                                assert type(item['upstreamStatus']) is int and 400 <= item['upstreamStatus'] <= 599
                     for item in selected:
                         if 'migrationShape' in item:
                             shape=item['migrationShape']
