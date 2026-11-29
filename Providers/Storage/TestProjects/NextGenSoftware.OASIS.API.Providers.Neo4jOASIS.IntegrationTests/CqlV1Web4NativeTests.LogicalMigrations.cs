@@ -108,13 +108,13 @@ public sealed partial class CqlV1Web4NativeTests
             CollectionAssert.AreEqual(new long[]{7,9},found.Result.Select(r=>r.Score).ToArray());
             CollectionAssert.AreEqual(new[]{"alpha","beta"},found.Result.Select(r=>r.Caption).ToArray());
             Assert.IsTrue(found.Result.All(r=>r.Added=="explicit-default"&&r.AddedAmount==MigrationPreciseDefault&&r.MetaData["unmapped-preserved"].ToString()=="unchanged"));
-            var changed=found.Result[0];changed.Added="new-business-value";
+            var changed=found.Result[0];changed.AddedAmount=MigrationPreciseDefault+0.00000001m;
             var saved=await Timed("migration-added-business-edit",()=>read.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
             var current=found.Result.ToDictionary(r=>r.Id,r=>CosmicConcurrency.GetProviderRevisionId(r,adapter.QueryProviderType)!.Value);
             var refuseDrop=await Migrate("migration-down-preserves-changed-added",CosmicModelMigrationDirection.Down,current);
             Assert.IsTrue(refuseDrop.IsError);Assert.IsFalse(refuseDrop.IsSaved);
-            changed.Added="explicit-default";
+            changed.AddedAmount=MigrationPreciseDefault;
             var restored=await Timed("migration-restore-explicit-default",()=>read.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
             Assert.IsFalse(restored.IsError,restored.Message+restored.Exception);Assert.IsTrue(restored.IsSaved);
             initial=found.Result.ToDictionary(r=>r.Id,r=>CosmicConcurrency.GetProviderRevisionId(r,adapter.QueryProviderType)!.Value);
