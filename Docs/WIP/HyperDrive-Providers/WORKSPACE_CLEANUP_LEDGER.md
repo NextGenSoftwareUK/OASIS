@@ -87,3 +87,7 @@ Final source/compiler publication check:34.50GiBfree. Combined compiler462418006
 ## 29 November2026 — D1 default-soft compatibility verification
 
 Two changed native deletion modes46243576954only; no52/legacy-case replay. SDK native records0, public disposal/closed server and owned fixture/cache/ignored-output cleanup all true. Compact receipt directory removed after upload;2020byte artifact15303052463/SHA256046fb25056dfa09107762e99634d624104ab93d10518de3ef44f664827cdda94 verified in RAM. No local download/runtime/SDK/build/env/database/TestResults/new worktree. Last34.50GiBfree; two active worktrees protected/five inactive removed. Source-owned compact acceptance reports remain required and retained. No owner action/shared Atlas/protected delivery mutation.
+
+## 29 November2026 — current disk/output recheck and VercelKV client ownership
+
+Read-only native disk check:32.18GiBfree; only C:/Source/OASIS2 and C:/Source/OASIS2-hyperdrive remain registered, both active/protected. Recursive bin/obj/TestResults audit found no sizeable compiler outputs:87,593bytes/33retained test-evidence files and one672byte source script under WEB6/npm/bin; no running dotnet/MSBuild/vstest/testhost processes. These are preserved, not deleted as disposable build files. Five inactive worktrees remain removed with preserved cleanup receipts. No local SDK/runtime/download/build/env/database/test outputs created. VercelKV ownership controls run only in ephemeral CI46245379939; its cleanup must be verified after terminal status. No shared Atlas/protected535/543/worker/DNA change.
