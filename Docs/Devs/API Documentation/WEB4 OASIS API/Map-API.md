@@ -28,6 +28,14 @@ The server resolves the place and uses its arrival/departure boundaries:50metres
 
 When a deployment meters physical storage for `POST /api/places/observe`, configure explicit provider tariffs for `LoadAvatarDetail` and `SaveAvatarDetail` alongside the ledger operations. The avatar audit refresh uses both operations. The isolated test catalogue uses zero-cost rows solely for its disposable fixture.
 
+### Place transports
+
+All place operations use the authenticated avatar from the request. The gRPC service is `oasis.web4.PlacesService`. It exposes `Nearby`, `Presence`, `Visits`, and `Observe`. The observation takes a protobuf UTC timestamp and optional `source_app`. An omitted visit limit defaults to 50. `PlacesResult` carries `is_error`, `is_warning`, `message`, and the JSON-encoded result.
+
+GraphQL exposes `placesNearby`, `placesPresence`, `placesVisits`, and the `observePlace` mutation. Select `isError`, `isWarning`, `message`, and `json` to receive the same result semantics. The mutation accepts the observation GUID, catalogue place ID, coordinates, UTC timestamp, and optional reported app label. An audit warning means the durable observation was committed and the avatar audit still needs refresh.
+
+MCP exposes `web4_places_nearby`, `web4_places_presence`, `web4_places_visits`, and `web4_places_observe`. These tools forward the caller token to WEB4. The observation ID is also sent as the operation key so replay uses the same identity.
+
 The WEB4 JavaScript client already forwards the observation object as JSON:
 
 ```javascript
