@@ -219,6 +219,8 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
+     url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
      assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
      assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
@@ -527,6 +529,26 @@ async function main(){
    assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
    await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
    assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   if(popupGroup==='checkout-unavailable'){
+    stage='Original checkout retained when Stripe is unavailable';
+    const reconcilePath='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile';
+    const [unavailable]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST'),
+     modal.getByRole('button',{name:'Check original checkout',exact:true}).click()]);
+    assert.equal(unavailable.status(),503);
+    const result=await unavailable.json();
+    assert.equal(result.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    await modal.getByText(/Checkout verification is temporarily unavailable.*No replacement payment was started/).waitFor({state:'visible'});
+    assert.equal(await modal.locator('[data-resume-checkout], [data-cancel-checkout]').count(),0);
+    const stillPending=await context.request.get(proxyOrigin+pendingPath,{headers:{Authorization:'Bearer '+ownedToken}});
+    assert.equal(stillPending.status(),200);
+    assert.deepEqual((await stillPending.json()).result.map(a=>a.operationId),[checkoutOperation]);
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Stripe configuration is unavailable and the native original attempt remains pending.');
+    return;
+   }
    stage='Foreign checkout is absent';
    const headers={Authorization:'Bearer '+checkoutForeignToken};
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
@@ -573,6 +595,26 @@ async function main(){
    assert.deepEqual(body.result.map(a=>[a.operationId,a.planId,a.hasProviderSession]),[[checkoutOperation,'bronze',false]]);
    await modal.getByRole('button',{name:'Check original checkout',exact:true}).waitFor({state:'visible'});
    assert.equal(await modal.locator('[data-resume-checkout]').count(),0);
+   if(popupGroup==='checkout-unavailable'){
+    stage='Original checkout retained when Stripe is unavailable';
+    const reconcilePath='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile';
+    const [unavailable]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST'),
+     modal.getByRole('button',{name:'Check original checkout',exact:true}).click()]);
+    assert.equal(unavailable.status(),503);
+    const result=await unavailable.json();
+    assert.equal(result.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    await modal.getByText(/Checkout verification is temporarily unavailable.*No replacement payment was started/).waitFor({state:'visible'});
+    assert.equal(await modal.locator('[data-resume-checkout], [data-cancel-checkout]').count(),0);
+    const stillPending=await context.request.get(proxyOrigin+pendingPath,{headers:{Authorization:'Bearer '+ownedToken}});
+    assert.equal(stillPending.status(),200);
+    assert.deepEqual((await stillPending.json()).result.map(a=>a.operationId),[checkoutOperation]);
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Stripe configuration is unavailable and the native original attempt remains pending.');
+    return;
+   }
    stage='Foreign checkout is absent';
    const headers={Authorization:'Bearer '+checkoutForeignToken};
    const other=await context.request.get(proxyOrigin+pendingPath,{headers});
