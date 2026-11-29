@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| OPORTAL app-owner subscription consent: exercise real owner/non-owner activation guards, durable consent state and safe disable against isolated WEB4 Mongo | OPORTAL subscription billing | local: gpt-hyperdrive | work/gpt-oportal-app-billing-consent | 2026-11-29 16:55:01 UTC | IN PROGRESS; preserve accepted app usage and billing read cases; no real funds, shared Atlas, deployed mutations or successful Stripe charge claim. |
 | Cardano native storage | HyperDrive providers | local: HyperDrive provider programme | work/hyperdrive-triad | 2026-11-25 00:03 | DONE 988b4bf4 (cardano-native-storage.yml green) |
 | Starknet native storage | HyperDrive providers | local: HyperDrive provider programme | work/hyperdrive-triad | 2026-11-25 00:03 | DONE 988b4bf4 (starknet-native-storage.yml green) |
 | Marqo native storage | HyperDrive providers | local: HyperDrive provider programme | work/hyperdrive-triad | 2026-11-25 00:03 | DONE 720c268f (matrix green) |
