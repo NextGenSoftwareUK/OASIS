@@ -1,6 +1,6 @@
 # HyperDrive/provider current status
 
-29 November: authenticated Data search correction in progress on work/gpt-oportal-data-search: current-avatar binding, actual error propagation and async/shallow query acquisition across REST/gRPC/GraphQL. Typed JSON/MCP controls3/3 and both Core targets pass46248588524, actual artifacts hash-verified in RAM. Combined shipping image46249258698/sourceb06c27ec is building; native/browser qualification pending; no credit or shared Atlas calls. Portal metadata UI fixc13efb7is independently source-verified.
+29 November: authenticated Data search correction in progress on work/gpt-oportal-data-search: current-avatar binding, actual error propagation and async/shallow query acquisition across REST/gRPC/GraphQL. Typed query3/3and Core.NET10/portable/MCP compile46248588524accepted. Native46250743458stopped atStartup: actual physicalSearchtariff missing from Core whitelist, all5cleanup. Core3a0225bdcorrects declaration without price/DNA change; one configuration regression and new exact image/native acceptance pending; no credit or shared Atlas calls. Portal metadata UI fixc13efb7is independently source-verified.
 
 29 November: OPORTALdevc13efb7fixes hidden metadata search filters and aligns exact-value help. Three changed UI request conditions pass; two small temporary source/check files were removed immediately and absence verified. No native search/hosted credit;23/23selected journeys unchanged.
 

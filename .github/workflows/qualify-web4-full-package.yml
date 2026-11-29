@@ -14,7 +14,7 @@ on:
         description: LanceDB SDK acceptance or scoped provider ownership checks
         required: false
         type: choice
-        options: [none, native, protocol, derived, vercel-kv-ownership, search-contract]
+        options: [none, native, protocol, derived, vercel-kv-ownership, search-contract, search-tariff]
         default: none
       subscription_tariff_contract:
         description: Verify only the three failed ordinary storage tariff matrix cases
@@ -587,8 +587,9 @@ jobs:
     secrets: inherit
 
   search-json-contracts:
-    if: github.event_name == 'workflow_dispatch' && inputs.lancedb_mode == 'search-contract'
+    if: github.event_name == 'workflow_dispatch' && (inputs.lancedb_mode == 'search-contract' || inputs.lancedb_mode == 'search-tariff')
     uses: ./.github/workflows/search-json-contracts.yml
     with:
       source: ${{ inputs.source }}
+      tariff_only: ${{ inputs.lancedb_mode == 'search-tariff' }}
     secrets: inherit

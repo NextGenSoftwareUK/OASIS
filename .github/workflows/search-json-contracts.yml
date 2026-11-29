@@ -5,6 +5,10 @@ on:
       source:
         required: true
         type: string
+      tariff_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -52,13 +56,21 @@ jobs:
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner search-json-contracts-ci -Operation {
             python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "${{ inputs.source }}"
             if ($LASTEXITCODE) { throw 'Paired dependency pins differ.' }
-            dotnet build Scripts/TestHosts/SearchContracts/SearchContracts.csproj -m:2 -nr:false -p:UseSharedCompilation=false
-            if ($LASTEXITCODE) { throw 'Actual Core/MCP search contract compilation failed.' }
-            dotnet build "OASIS Architecture/NextGenSoftware.OASIS.API.Core/NextGenSoftware.OASIS.API.Core.csproj" -f netstandard2.1 -m:2 -nr:false -p:UseSharedCompilation=false
-            if ($LASTEXITCODE) { throw 'Portable Core search contract compilation failed.' }
-            New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/search-json-contracts" | Out-Null
-            dotnet run --no-build --project Scripts/TestHosts/SearchContracts/SearchContracts.csproj | Tee-Object "$env:RUNNER_TEMP/search-json-contracts/contract.json"
-            if ($LASTEXITCODE) { throw 'Typed query/MCP error contract failed.' }
+            if ('${{ inputs.tariff_only }}' -eq 'true') {
+              dotnet build Scripts/TestHosts/SearchTariffContracts/SearchTariffContracts.csproj -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Actual Core Search tariff compilation failed.' }
+              New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/search-json-contracts" | Out-Null
+              dotnet run --no-build --project Scripts/TestHosts/SearchTariffContracts/SearchTariffContracts.csproj | Tee-Object "$env:RUNNER_TEMP/search-json-contracts/contract.json"
+              if ($LASTEXITCODE) { throw 'Actual Search tariff startup contract failed.' }
+            } else {
+              dotnet build Scripts/TestHosts/SearchContracts/SearchContracts.csproj -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Actual Core/MCP search contract compilation failed.' }
+              dotnet build "OASIS Architecture/NextGenSoftware.OASIS.API.Core/NextGenSoftware.OASIS.API.Core.csproj" -f netstandard2.1 -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Portable Core search contract compilation failed.' }
+              New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/search-json-contracts" | Out-Null
+              dotnet run --no-build --project Scripts/TestHosts/SearchContracts/SearchContracts.csproj | Tee-Object "$env:RUNNER_TEMP/search-json-contracts/contract.json"
+              if ($LASTEXITCODE) { throw 'Typed query/MCP error contract failed.' }
+            }
           }
       - name: Remove owned ignored compiler outputs
         if: always()
