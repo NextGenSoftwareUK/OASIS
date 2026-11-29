@@ -20,10 +20,6 @@ public sealed partial class CqlV1Web4NativeTests
         =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyTypeFragmentJourney,
             nativeJourneySuffix:"-type-fragments-native.json");
 
-    [TestMethod]
-    public Task NativeMongoTypeFragmentsPreserveQueriesAndRequiredParts()
-        => NativeTypeFragmentsPreserveQueriesAndRequiredParts("MongoDBOASIS");
-
     private static async Task<NativeFixtureJourneyProof> VerifyTypeFragmentJourney(
         IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
     {

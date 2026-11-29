@@ -51,7 +51,7 @@ public partial class Neo4jOASIS : ICosmicQueryScalarStorageProvider
                 : inputType == typeof(double) ? CosmicFloatingAggregateResults.DoubleLimbCount : 0;
             // An empty result window cannot suppress protected relationship
             // validation. Only an unprotected empty query can avoid native I/O.
-            var plainEmpty = source.Limit == 0 && !compiled.Translator.HasRelationship;
+            var plainEmpty = source.Limit == 0 && !compiled.Translator.HasRelationship && !compiled.RequiresSourceValidation;
             if (plainEmpty && plan.Query.UsesInt64DoubleAverage)
                 return CosmicNumericScalarResults.FromCheckedInt64AverageParts(plan.Query, 0, 0, 0, false);
             if (plainEmpty && numeric && floatingWidth != 0)

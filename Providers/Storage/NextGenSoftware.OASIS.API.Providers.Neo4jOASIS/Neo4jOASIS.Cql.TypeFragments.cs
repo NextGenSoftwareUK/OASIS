@@ -78,7 +78,7 @@ public partial class Neo4jOASIS
             +"WITH h,CASE WHEN typeFragmentWithinBudget THEN rootProjection{.*,__cosmicTypeFragments:fragmentCarrier} ELSE null END AS p,"
             +"typeFragmentWithinBudget AND fragmentValid AS valid ");
         var protectedSource=text.ToString();
-        return new NeoCqlSource{Translator=translator,Source=protectedSource,
+        return new NeoCqlSource{Translator=translator,Source=protectedSource,RequiresSourceValidation=true,
             EligibleSource=protectedSource+"WHERE valid AND ("+parentPredicate+") WITH h,p ",
             DescendantPredicate="true",Cycle="false",TraversalLimit="false"};
     }

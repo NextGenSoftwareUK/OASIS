@@ -11,6 +11,7 @@ public partial class Neo4jOASIS
     {
         internal NeoCqlTranslator Translator = null!;
         internal string Source = null!;
+        internal bool RequiresSourceValidation;
         internal string EligibleSource = null!;
         internal string DescendantPredicate = null!;
         internal string Cycle = null!;
