@@ -977,3 +977,7 @@ The job and history bind the actual native physical storage identity. Copying pr
 For Down, create a distinct job/profile using the after model and `CosmicModelMigrationDirection.Down`. Its source must carry the plan's To stamp. Set `allowUnversionedTarget: true` only when the original Up profile explicitly admitted an unversioned baseline; Down restores that original absence rather than inventing a replacement version stamp. Up's `allowUnversionedSource` is a separate explicit policy.
 
 An empty native selection commits `DrainedAtSnapshot`. Concurrent eligible inserts or edits can make more work appear afterwards; source membership/writer quiescence is the host's responsibility. Job status is an observation, not a global completion certificate. There is no implicit source enumeration outside the admitted scope, physical DDL, raw SQL bypass, provider fallback, automatic replay or shared-cluster test traffic. Full M26 remains open.
+
+### Owner-scoped native uniqueness
+
+Use `HasOwnerUniqueIndex` with `NativeStoredDomainIgnoreMissingAndNull` to include the canonical stored `CreatedByAvatarId` as the leading compound key. Two authorized owners can store the same business value. The native backend rejects a duplicate value for the same stored owner. A trusted schema operator must create or remove the index. This uses the existing stored scalar domain and applies across entity contracts sharing the same stored owner key. Collection-wide unique indexes still use `HasUniqueIndex`.

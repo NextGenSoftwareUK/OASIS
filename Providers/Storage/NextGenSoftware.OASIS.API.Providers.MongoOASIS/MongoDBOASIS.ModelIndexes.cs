@@ -32,7 +32,7 @@ public partial class MongoDBOASIS : ICosmicNativeIndexSchemaProvider
                 foreach(var binding in specification.Bindings.Where(binding=>specification.IsUnique||binding.IsMetadata))
                 {
                     var domain=Nullable.GetUnderlyingType(binding.ValueType)??binding.ValueType;
-                    BsonValue type=domain==typeof(string)?new BsonString("string"):
+                    BsonValue type=domain==typeof(string)||(!binding.IsMetadata&&domain==typeof(Guid))?new BsonString("string"):
                         domain==typeof(bool)?new BsonString("bool"):new BsonArray{"int","long"};
                     filter.Add((binding.IsMetadata?"MetaData.":"")+binding.StorageName,new BsonDocument("$type",type));
                 }
