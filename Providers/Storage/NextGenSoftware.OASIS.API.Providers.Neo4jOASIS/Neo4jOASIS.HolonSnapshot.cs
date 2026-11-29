@@ -34,17 +34,43 @@ public partial class Neo4jOASIS
             if (field != "Id" && field != "ProviderKey") throw new ArgumentException("Unknown holon selector.");
             if (maximumDepth < 0) throw new ArgumentOutOfRangeException(nameof(maximumDepth));
             if (version < 0) throw new ArgumentOutOfRangeException(nameof(version));
-            if (!IsProviderActivated || _driver == null) throw new InvalidOperationException("Neo4j provider is not activated.");
-            using (var session = _driver.AsyncSession())
+            IDriver driver;
+            Uri endpoint;
+            await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+            try
             {
-                var rows = await (await session.RunAsync("MATCH (h:Holon {" + field + ":$value}) RETURN h", new { value })).ToListAsync();
+                if (!IsProviderActivated || _driver == null) throw new InvalidOperationException("Neo4j provider is not activated.");
+                driver = _driver;
+                endpoint = _storageDriverEndpoint;
+            }
+            finally { _lifecycleGate.Release(); }
+
+            using (var session = driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read)))
+            using (var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
+            {
+                NeoConcreteReadOwner owner = null;
+                async Task<Holon> ReadSelectedAsync(Neo4j.Driver.INode node)
+                {
+                    if (!IsConcreteLocator(node)) return ReadHolonNode(node);
+                    owner ??= await CaptureConcreteReadOwnerAsync(transaction, endpoint, Array.Empty<Core.Queries.CosmicConcreteTypeManifest>(),
+                        () => { }, CancellationToken.None).ConfigureAwait(false);
+                    return await ReadConcreteLocatorAsync(transaction, owner, node, CancellationToken.None).ConfigureAwait(false);
+                }
+                var rows = await (await transaction.RunAsync("MATCH (h:Holon {" + field + ":$value}) RETURN h LIMIT 2", new { value })).ToListAsync();
                 if (rows.Count == 0) return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Holon not found in Neo4j." };
                 if (rows.Count != 1) throw new Core.Helpers.StorageLifecycleConflictException("Neo4j holon identity is not unique.");
-                var root = ReadHolonNode(rows[0]["h"].As<Neo4j.Driver.INode>());
-                root=await ReadStoredVersionAsync(session,"Holon",root,version,json=>OasisJson.DeserializeStored<Holon>(json));
+                var root = await ReadSelectedAsync(rows[0]["h"].As<Neo4j.Driver.INode>()).ConfigureAwait(false);
+                root=await ReadStoredVersionAsync(transaction,"Holon",root,version,json=>OasisJson.DeserializeStored<Holon>(json));
                 if(root==null)return new OASISResult<IHolon>{IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Requested Neo4j holon version was not found."};
-                if (children) await HydrateNativeChildrenAsync(session, root, recursive, maximumDepth, 0, new HashSet<Guid> { root.Id }, continueOnError, failures);
+                if (children) await HydrateNativeChildrenAsync(transaction, root, recursive, maximumDepth, 0, new HashSet<Guid> { root.Id },
+                    continueOnError, failures, ReadSelectedAsync);
+                await transaction.RollbackAsync().ConfigureAwait(false);
                 result.Result = root;
+                if (owner?.Catalog != null)
+                {
+                    result.MetaData ??= new Dictionary<string, string>();
+                    result.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = owner.Catalog.StorageIdentity.BindingFingerprint;
+                }
             }
             result.IsLoaded = true;
             result.LoadedCount = 1;
@@ -71,9 +97,9 @@ public partial class Neo4jOASIS
         return result;
     }
 
-    private static async Task HydrateNativeChildrenAsync(IAsyncSession session, IHolon parent,
+    private static async Task HydrateNativeChildrenAsync(IAsyncQueryRunner session, IHolon parent,
         bool recursive, int maximumDepth, long depth, HashSet<Guid> visited,
-        bool continueOnError = false, List<string> failures = null)
+        bool continueOnError = false, List<string> failures = null, Func<Neo4j.Driver.INode, Task<Holon>> readSelected = null)
     {
         if(maximumDepth!=0 && depth>=maximumDepth)return;
         async Task<List<IRecord>> ReadRows(IHolon node)
@@ -96,7 +122,8 @@ public partial class Neo4jOASIS
         {
             var frame=pending.Pop();
             if(frame.Next==frame.Rows.Count){frame.Parent.Children=frame.Selected;continue;}
-            var child=ReadHolonNode(frame.Rows[frame.Next]["h"].As<Neo4j.Driver.INode>());
+            var node = frame.Rows[frame.Next]["h"].As<Neo4j.Driver.INode>();
+            var child = readSelected == null ? ReadHolonNode(node) : await readSelected(node).ConfigureAwait(false);
             if(!visited.Add(child.Id))throw new Core.Helpers.StorageLifecycleConflictException("Neo4j selected graph has a repeated identity or cycle.");
             if(child.ParentHolonId!=frame.Parent.Id)throw new Core.Helpers.StorageLifecycleConflictException("Neo4j child snapshot conflicts with its native parent edge.");
             frame.Selected.Add(child);

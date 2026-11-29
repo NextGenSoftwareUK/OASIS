@@ -74,3 +74,6 @@ Concrete receipt verification now binds the original transport to the actual tar
 
 ### 2026-11-29 — Catalogue native fixture root correction
 MongoDB CI 46259314160 and Neo4j CI 46259455073 reached the fixture cleanup path and failed because their runners did not populate the required checkout root. Both runners now use the same explicit root as the accepted SQLite fixture. Prior test failures are retained and no native catalogue acceptance is claimed. Native M21 remains 1/3.
+
+### 2026-11-29 — Neo4j legacy point read and SQLite codec evidence
+Neo4j keeps provider keys on minimal locators and hydrates selected concrete payloads, archives and children within the same read transaction. Compile and isolated Neo4j verification remain pending. SQLite compatibility CI 46259643715 passed on dd04c14d3 with artifact 15309138975 verified in memory. Native M21 remains 1/3.

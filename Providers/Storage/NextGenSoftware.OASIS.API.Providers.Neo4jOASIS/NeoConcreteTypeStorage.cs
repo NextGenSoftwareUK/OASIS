@@ -172,7 +172,7 @@ internal sealed class NeoConcreteTypeStorage
         await AssertNoRows("MATCH (g:Holon) WHERE any(key IN keys(g) WHERE key IN ['ConcreteRoute','ConcreteManifest','ConcretePartition','ConcreteContract']) AND NOT ("+known+")",parameters,
             "A global identity locator has an unknown concrete route.").ConfigureAwait(false);
         await AssertNoRows("MATCH (g:Holon) WHERE g.ConcreteRoute IS NOT NULL AND (size(labels(g))<>1 OR any(key IN keys(g) WHERE NOT key IN "
-            +"['Id','ProviderRevisionId','ParentHolonId','HolonType','CreatedByAvatarId','ModifiedByAvatarId','DeletedByAvatarId','IsPublic','IsActive','IsDeleted','Version','VersionId','PreviousVersionId','ConcreteRoute','ConcreteManifest','ConcretePartition','ConcreteContract']))",null,
+            +"['Id','ProviderKey','ProviderRevisionId','ParentHolonId','HolonType','CreatedByAvatarId','ModifiedByAvatarId','DeletedByAvatarId','IsPublic','IsActive','IsDeleted','Version','VersionId','PreviousVersionId','ConcreteRoute','ConcreteManifest','ConcretePartition','ConcreteContract']))",null,
             "A concrete locator duplicates business payload or has an unsupported physical label.").ConfigureAwait(false);
         await AssertNoRows("MATCH (g:Holon)-[:HAS_CQL_PROJECTION]->(g) WHERE g.ConcreteRoute IS NOT NULL",null,
             "A concrete locator must not duplicate its full payload projection.").ConfigureAwait(false);
@@ -201,7 +201,7 @@ internal sealed class NeoConcreteTypeStorage
                 "A full concrete payload has no unique matching global identity owner.").ConfigureAwait(false);
             var labelParameter=Parameter(p,route.PartitionName);
             await AssertNoRows("MATCH (g:Holon) WHERE "+match+" OPTIONAL MATCH (g)-[e:"+PayloadRelationship+"]->(v) "
-                +"WITH g,collect(v) AS payloads,count(e) AS links WHERE links<>1 OR size(payloads)<>1 OR NOT "+labelParameter+" IN labels(head(payloads))"
+                +"WITH g,collect(v) AS payloads,count(e) AS links WHERE links<>1 OR size(payloads)<>1 OR NOT coalesce(g.ProviderKey=g.Id,false) OR NOT "+labelParameter+" IN labels(head(payloads))"
                 +" OR NOT coalesce(head(payloads).Id=g.Id AND head(payloads).ProviderRevisionId=g.ProviderRevisionId,false)",p,
                 "A concrete global identity locator has no unique complete physical payload.").ConfigureAwait(false);
         }
@@ -237,7 +237,7 @@ internal sealed class NeoConcreteTypeStorage
         // The existing conditional owner has already checked/replaced this full
         // authorized row and native projection. Copy native values before the
         // one transaction redacts its canonical identity locator.
-        var locator="{Id:g.Id,ProviderRevisionId:g.ProviderRevisionId,ParentHolonId:p.f_ParentHolonId,HolonType:p.f_HolonType,"
+        var locator="{Id:g.Id,ProviderKey:g.ProviderKey,ProviderRevisionId:g.ProviderRevisionId,ParentHolonId:p.f_ParentHolonId,HolonType:p.f_HolonType,"
             +"CreatedByAvatarId:p.f_CreatedByAvatarId,ModifiedByAvatarId:p.f_ModifiedByAvatarId,DeletedByAvatarId:p.f_DeletedByAvatarId,"
             +"IsPublic:p.f_IsPublic,IsActive:p.f_IsActive,IsDeleted:p.f_IsDeleted,Version:p.f_Version,VersionId:p.f_VersionId,PreviousVersionId:p.f_PreviousVersionId,"
             +"ConcreteRoute:$route,ConcreteManifest:$manifest,ConcretePartition:$partition,ConcreteContract:$contract}";
