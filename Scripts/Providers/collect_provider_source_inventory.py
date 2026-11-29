@@ -38,14 +38,31 @@ def run():
         migrations.append({'provider':entry['provider'],'report':entry['report'],
             'previousSha256':entry['sha256'],'trackedSha256':actual,'onlyLineEndings':True})
         entry['sha256']=actual
+    audit_originals={}
+    for filename in ('map-facade-source-review.json','remaining-adapter-source-review.json'):
+        path=ROOT/'Docs/WIP/HyperDrive-Providers/NativeEvidence'/filename
+        audit_originals[path]=path.read_bytes()
+        audit=json.loads(audit_originals[path])
+        for entry in audit['providers']:
+            data=(ROOT/entry['path']).read_bytes()
+            actual=hashlib.sha256(data).hexdigest()
+            windows=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
+            if actual!=entry['sha256'] and hashlib.sha256(windows).hexdigest()==entry['sha256']:
+                entry['previousWindowsSha256']=entry['sha256']
+                entry['sha256']=actual
+        audit_text=json.dumps(audit,indent=2)+'\n'
+        (target/filename).write_text(audit_text,encoding='utf-8')
+        path.write_text(audit_text,encoding='utf-8')
     proposal=json.dumps(registry,indent=2)+'\n'
     (target/'proposed_CONFORMANCE_RESULTS.json').write_text(proposal,encoding='utf-8')
     (target/'evidence_line_endings.json').write_text(json.dumps(migrations,indent=2)+'\n',encoding='utf-8')
     try:
         registry_path.write_text(proposal,encoding='utf-8')
         generated=matrix.build()
+        subprocess.run([sys.executable,'-B','-m','unittest','test_provider_matrix'],cwd=ROOT/'Scripts/Providers',check=True)
     finally:
         registry_path.write_bytes(original)
+        for path,data in audit_originals.items():path.write_bytes(data)
     (target/'generated_matrix.md').write_text(generated,encoding='utf-8')
     before=rows(current);after=rows(generated)
     changes=[{'provider':name,'before':before.get(name),'generated':after.get(name)}

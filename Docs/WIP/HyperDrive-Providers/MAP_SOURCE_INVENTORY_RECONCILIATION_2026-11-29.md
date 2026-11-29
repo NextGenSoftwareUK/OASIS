@@ -1,5 +1,13 @@
-# Map source inventory reconciliation
+# Map SDK source inventory reconciliation —29November2026
 
-29 November2026. Current Google Maps source constructs real Routes/Places/Geocoding clients and current HERE source constructs real Routing/Search clients. Neo4jOASIS2 is a thin canonical Neo4j subclass. Current Niantic/WRLD map adapters explicitly return unavailable; the26October literal-success negative review no longer describes these files. Desktop Holo remains obsolete under David's existing direction. No implementation or native backend call is repeated for these findings.
+Source-only work on work/gpt-provider-evidence-reconcile; native baseline131/163 unchanged. No backend calls, SDK/runtime installs, local build outputs or new local worktrees.
 
-The current matrix was manually maintained after its last generator/test update (the old offline test still expects229projects). First collect the unchanged generator projection and current-row differences on exact Development0f0efe37, with no build/runtime install/private backend/submodule environment. Preserve accepted native/capability records, special non-storage/runtime/obsolete roles and owner actions when reconciling. Source SDK presence is not native/hosted/renderer acceptance.131/163native baseline stays unchanged. Generated reports are a small owned CI directory uploaded then removed; no local download/env/test/build/database files or shared Atlas calls. New owner actions:none.
+Current Google Maps source constructs Routes v2, Places v1 and Geocoding HTTP clients. HERE constructs Routing v8 and Search/Geocoding v1 clients. MapLibre composes configurable real OSRM/Nominatim clients and scene output. Neo4jOASIS2 inherits the canonical maintained driver. Do not reimplement them because of stale October negative labels. Hosted credentials, actual service capability and renderer acceptance remain separate.
+
+NianticLightship/WRLD3D currently return explicit unavailable errors; remove obsolete claims of46/47 successful placeholder returns without inventing working vendor APIs. Holo Desktop remains obsolete at the owner's request.
+
+Offline inventory CI46237478922 verified238 tracked rows and found10 evidence hashes recorded from CRLF bytes although tracked receipts are LF. Each previous hash matches exactly the CRLF expansion of the tracked bytes; no receipt content or check outcome changed. Preserve both hashes in the migration receipt and keep exact tracked-byte hash enforcement. Earlier failed inventory46237116894 exposed this invariant; it was not a backend failure.
+
+Retain the existing32 role/compatibility/accepted read-only capability classifications in structured source metadata so regeneration cannot reset them to Not run or introduce storage-suite credit. Four remaining eligibility/account explanations and two explicit unavailable map statuses are recorded separately. Native acceptance continues to come exclusively from CONFORMANCE_RESULTS.json.
+
+Cleanup recheck:34.56GiB free; only two active registered worktrees remain. Five inactive worktrees were removed after scoped integration/preservation, with894 protected entries/29,245,391bytes retained privately. This offline job creates only owned ephemeral CI inventory files and removes them after artifact publication. No local downloads or output files were created for this reconciliation.
