@@ -14,6 +14,6 @@ The provider sends authenticated runtime requests directly using the same site/s
 
 ## Verification boundaries
 
-The original API-mode native run failed prefix-isolated parent queries in the official development server; the pinned server reconstructs API URLs without incoming query parameters. That is an open API-transport qualification issue. The explicit runtime path is being qualified separately on the unmodified official @netlify/blobs11.1.12 BlobsServer. No native pass or managed global consistency, IAM, durability or deployment acceptance is implied by source presence.
+The original API-mode native run failed prefix-isolated parent queries in the official development server; the pinned server reconstructs API URLs without incoming query parameters. That is an open API-transport qualification issue. The explicit runtime path passes26sync+26async core-storage-v2 checks and2provider-key modes on the unmodified official @netlify/blobs11.1.12 BlobsServer in CI46238679086, with independently empty native files and all owned cleanup. This is a development runtime baseline; API-prefix qualification and managed global consistency, IAM, durability and deployment acceptance remain open.
 
 [Official runtime/API request selection](https://github.com/netlify/primitives/blob/9aaef511171ed36ef22e802f51baec04b5f9e143/packages/blobs/src/client.ts). [Scoped qualification status](../../../Docs/WIP/HyperDrive-Providers/NETLIFY_RUNTIME_TRANSPORT_2026-11-29.md).

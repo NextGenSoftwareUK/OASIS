@@ -1,5 +1,10 @@
 # OASIS progress report: 26 November 2026
 
+## Current checkpoint —29November2026: Netlify runtime132/163
+
+Native core-storage baseline132/163storage/specialized rows;238tracked projects/75non-storage, registry132/132. Explicit public Netlify uncached runtime factory passes52checks+2provider-key modes on unmodified official11.1.12server in CI46238679086, independent native files0/all cleanup. Original API-prefix failure and managed/global/other-interface gates remain separate. Prior accepted suites were not rerun. Map/alias source SDK labels corrected without native credit; OPORTAL remains23/23selected journeys/45source surfaces and full end-to-end acceptance open. Five inactive worktrees removed after integration/preservation; no new local runtime/build/download/env/results. Existing owner actions retained, none added. [Provider current status](../HyperDrive-Providers/CURRENT_STATUS.md).
+
+
 ## Current provider and OPORTAL checkpoint — 29 November 2026
 
 Native storage baseline is **131/163** storage/specialized project rows; **238** tracked projects include **75** non-storage rows. Registry **131/131** binds the accepted native evidence. LanceDB adds26sync+26async checks and two persisted-key modes from real SDK CI46230679032; its obsolete cloud examples made the enclosing run red and were removed. Focused green CI46231538878 adds a real derived-record/exact-decimal/fresh-instance check and14ownership controls without replaying the accepted52baseline checks. Nile joins from real official-engine CI46234560520/sourceb16869c2:52/52plus2Nile-key modes, independently empty tables/all cleanup, ordinary1218ms sync/2214ms async. Implementation/evidence source is qualified; managed cloud/legacy migration/current merged graph/global HyperDrive gates remain separate. **32** storage/specialized rows still lack native baseline.
