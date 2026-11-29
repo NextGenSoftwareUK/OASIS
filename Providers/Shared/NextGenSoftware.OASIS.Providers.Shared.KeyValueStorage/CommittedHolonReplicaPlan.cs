@@ -30,7 +30,7 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
     private readonly IReadOnlyDictionary<Guid,string> _content;
 
     private CommittedHolonReplicaPlan(CommittedHolonReplicaRequest request,ProviderType authority,Action<IHolon> validateSource=null,bool initialBaseline=false,
-        CosmicConcreteTypeWriteCapture targetConcreteTypes=null,bool transportOnly=false)
+        CosmicConcreteTypeWriteCapture targetConcreteTypes=null,bool transportOnly=false,string reviewedTargetFingerprint=null)
     {
         ArgumentNullException.ThrowIfNull(request);CosmicConcurrency.ValidateAuthority(authority);
         OperationId=request.OperationId;Authority=authority;Operation=request.Operation;
@@ -101,7 +101,8 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
         {
             intent["format"]=3;
             intent["concreteTypes"]=JObject.Parse(request.SourceConcreteTypes.ToJson());
-            if(targetConcreteTypes!=null)intent["targetConcreteTypes"]=targetConcreteTypes.Fingerprint;
+            if(targetConcreteTypes!=null || reviewedTargetFingerprint!=null)
+                intent["targetConcreteTypes"]=targetConcreteTypes?.Fingerprint ?? reviewedTargetFingerprint;
         }
         Fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(intent).ToString(Formatting.None))));
     }
@@ -113,6 +114,42 @@ public sealed class CommittedHolonReplicaPlan : IAtomicHolonWritePlan
             !request.NativeRoutes.Any(route => route.TargetStorage.BindingFingerprint == expectedStorage.BindingFingerprint)))
             throw new ArgumentException("The committed descriptor requires its enrolled transaction-bound native destination.",nameof(expectedStorage));
     }
+
+    // Review computes the same receipt identity from the frozen descriptor. Only
+    // the native apply/recovery entry points can resolve and validate the actual catalogue.
+    public static (string Fingerprint, IReadOnlyList<Guid> RootIds) ReviewInitialBaseline(
+        CommittedHolonReplicaRequest request, ProviderType authority)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string targetFingerprint = null;
+        if (request.NativeRoutes.Count > 0)
+        {
+            var target = request.NativeRoutes.Single().TargetStorage;
+            if (target.Authority != authority)
+                throw new ArgumentException("The enrolled baseline route has a different target authority.");
+            targetFingerprint = request.SourceConcreteTypes?.ExpectedReceiverCaptureFingerprint(target);
+        }
+        var plan = new CommittedHolonReplicaPlan(request, authority, initialBaseline: true,
+            transportOnly: true, reviewedTargetFingerprint: targetFingerprint);
+        return (plan.Fingerprint, plan.RootIds);
+    }
+
+    public static CommittedHolonReplicaRequest CreateInitialBaselineRequest(
+        CommittedHolonReplicaRequest original, Guid operationId, string targetId)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        var route = original.NativeRoutes.Count == 0 ? null : original.NativeRoutes
+            .Single(candidate => string.Equals(candidate.TargetId, targetId, StringComparison.Ordinal));
+        return new CommittedHolonReplicaRequest(operationId, original.SourceId, original.SourceAuthority,
+            original.ActorId, original.Operation, original.Roots, original.SaveChildren, original.Recursive,
+            original.MaxChildDepth, route == null ? null : new[] { route }, original.SourceConcreteTypes);
+    }
+
+    // The receiver owns native route admission. The dispatcher validates the returned
+    // graph against the committed payload in the receiver's authority.
+    internal static CommittedHolonReplicaPlan PrepareAcknowledgementValidation(
+        CommittedHolonReplicaRequest request, ProviderType authority)
+        => new(request, authority, transportOnly: true);
 
     internal static CommittedHolonReplicaPlan CreateTransport(CommittedHolonReplicaRequest request)
         =>new(request,request.SourceAuthority,transportOnly:true);

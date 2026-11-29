@@ -110,3 +110,15 @@ Ordinary Neo4j graph writes now preserve the route and discriminator from locked
 
 ### 2026-11-29 — MongoDB and SQLite bidirectional concrete replica accepted
 [Isolated CI 46270195200](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46270195200) passed at root 600886d25e and Core f3e5e3aded. Both MongoDB and SQLite accepted the other provider’s concrete commit, preserved the route, returned the same target revision on replay and passed fixture cleanup. The earlier failure in CI 46269181265 identified the missing canonical marker on SQLite replica writes.
+
+### 2026-11-29 — SQLite and Neo4j bidirectional concrete replica accepted
+[Isolated CI 46271050910](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46271050910) passed at root 9ae202e0fd and Core f3e5e3aded. SQLite and Neo4j each accepted the other provider’s committed concrete row, preserved its route and returned the same native target revision on replay. Both fixture stores passed cleanup.
+
+### 2026-11-29 — Neo4j and MongoDB bidirectional concrete replica accepted
+[Isolated CI 46272568040](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46272568040) passed at root 61f1ce4af5 and Core 3cb02764b1. Neo4j and MongoDB each applied the other provider’s committed row at the bound target, preserved the concrete route and returned the same target revision on replay. Fixture cleanup passed. Bound apply and replay now have evidence for all six directions on the three native providers. Development rollout remains pending.
+
+### 2026-11-29 - Bound baseline initialization and recovery accepted
+[Neo4j/SQLite CI 46275593173](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46275593173) and [Neo4j/MongoDB CI 46275734769](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46275734769) passed at root b3679aad and Core 657c0c95. Artifacts 15315878822 and 15316505973 were verified in memory. Each suite covered both directions, observed an absent receipt before initialization, acknowledged the native write, matched the committed receipt to the reviewed route fingerprint, and read the target's routed payload. Both passed exact fixture cleanup. [Held-source completion CI 46276965360](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46276965360) is pending. Main parity remains 153/168, extensions 4/13.
+
+### 2026-11-29 - Development WEB4 deployment and health verified
+Development revision fc3fe433 and Core 3cb02764 passed [immutable package qualification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46274639539). Railway deployment 71d766b3-37f9-4362-88d5-0da3ababe604 reported SUCCESS. One public /api/health request returned HTTP 200 and healthy without querying a provider. Authenticated hosted SQL and Ask Your Data demos and Development promotion of the baseline changes remain open.
