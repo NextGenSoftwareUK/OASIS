@@ -125,10 +125,6 @@ on:
         required: false
         type: boolean
         default: false
-      startup_web6_digest:
-        description: Exact CI-only WEB6 image digest for Places MCP
-        type: string
-        required: false
       startup_popup_group:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
@@ -332,7 +328,6 @@ jobs:
           OASIS_STARTUP_AUTHENTICATION: ${{ inputs.startup_authentication }}
           OASIS_STARTUP_POPUP_BREADTH: ${{ inputs.startup_popup_breadth }}
           OASIS_STARTUP_POPUP_GROUP: ${{ inputs.startup_popup_group }}
-          OASIS_STARTUP_WEB6_DIGEST: ${{ inputs.startup_web6_digest }}
           OASIS_STARTUP_PORTAL_ROOT: ${{ inputs.startup_portal != '' && format('{0}/oportal-startup-source', github.workspace) || '' }}
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ github.workspace }}/portal-startup-owned/runtime
           OASIS_STARTUP_MAP_GRPC_PROBE: ${{ (inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql') && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}

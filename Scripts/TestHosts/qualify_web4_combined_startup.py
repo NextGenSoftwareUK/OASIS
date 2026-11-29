@@ -89,9 +89,8 @@ def main():
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql = popup_group == 'map-places-graphql'
     places_mcp = popup_group == 'map-places-mcp'
-    web6_digest = os.environ.get('OASIS_STARTUP_WEB6_DIGEST', '')
-    if places_mcp and not re.fullmatch(r'sha256:[0-9a-f]{64}',web6_digest):
-        raise ValueError('Places MCP requires an exact WEB6 digest.')
+    # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
+    web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp else None
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
