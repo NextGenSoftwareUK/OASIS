@@ -4,7 +4,9 @@
 
 Run 46271731509 (job 141373939434) passed on WEB4 3b57f769911b16414acd3de695e7c5dbfa9947f7, image sha256:2a0a44def5b6cff86b565dafb9746d4101dd650eec6af19bb5fa0180e9139f50, verifier 44ef1bab8edf2ccc6fe84d326535e42bdfc33e14. Signed-in GraphQL and generated gRPC found a real Overpass venue and rejected anonymous lookups. GraphQL recorded the first visit (100 Karma), gRPC recorded departure and return (50 Karma), and REST independently read both persisted visit IDs. GraphQL schema 46270636527 and MCP compile 46267521638 passed separately. MCP Places definition run 46272377988 passed 4/4 using the actual SDK schema generator at WEB6 a942e945a89fb4a120e1c71f190695cf8abb0d22. All four tools are self-scoped and accept no client-selected avatar ID.
 
-GraphQL catalogue lookup passed over GET. POST lookup under storage-measured admission remains open after NO_EXECUTION_OUTCOME_CONFLICT in 46269882288. MCP runtime, public catalogue, Unity/device and Development integration remain open.
+GraphQL catalogue lookup passed over GET. POST lookup under storage-measured admission remains open after NO_EXECUTION_OUTCOME_CONFLICT in 46269882288. Public catalogue, Unity/device and Development integration remain open.
+
+Isolated MCP run 46275212349 exercised all four Places tools through shipping WEB6 image sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d. Each signed-in tool call returned a WEB6 usage operation ID and settled successfully. WEB4 REST independently read the MCP visit, which retained its app label and first-visit Karma. Receipt 15315569139 verified in memory (3893 bytes, SHA256 73d0d5efc9462536368685cc962beef8679e251380315f71bcbcc74d86808b32), all five cleanup flags true and WEB4 exit 0.
 
 
 Source audited: Our World main6e8b97cc, OPORTALdev3d2d0b0b and OASIS49f8f1c7. WorldscapePlaces writes api/places/observe; OPORTAL reads api/places/visits and displays the same durable visits/karma. Recorded GPX route native45148541889is retained without replay. WEB4 GeoNFT/WEB5 nearby hotspot/quest reads are already wired, but populated cross-client native acceptance remains open.
