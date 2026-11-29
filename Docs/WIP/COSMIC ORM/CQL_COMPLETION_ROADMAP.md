@@ -1,6 +1,14 @@
 ## Next phases (set by David, 2026-11-26)
 
-Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **152/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+Phase 1 is the COSMIC ORM parity checklist (`CQL_PARITY_CHECKLIST.md`): Entity Framework and NHibernate features working natively on MongoDB, SQLite and Neo4j. Maintained checklist: **153/168** main rows verified, with **4/13** extension rows tracked separately (29 November 2026). The historical130/164 count used an older denominator; no rows are removed. See `CQL_PARITY_CHECKLIST.md` and `GPT_COSMIC_CURRENT_STATUS.md` for current native evidence and open scope.
+
+### Latest native acceptance — M28, 29 November 2026
+
+Named scalar database-first breadth is accepted **3/3** on MongoDB, SQLite and Neo4j in [46213597373](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46213597373), source2161ff40/Cored6766da3. Three managed controls, three read-only native journeys and three typed import/query/reimport journeys passed; six generated models compiled, six actual acknowledged Holon saves, original source fingerprints and private cleanup verified. Actual WEB4 compiled; shared database calls0. Artifact15290763287 has34 inspected entries (21,553bytes, SHA256012aca3defd00fdd363fefe342c7932346edf921ef83890356a6b2b5da66cbf6).
+
+This closes the named scalar M28 checklist breadth, not universal database-first reconstruction. Discovery remains bounded sampled evidence; unsupported mixed/nested domains and relationships refuse explicitly. Universal schema/catalog/relationship mapping and direct raw-source LINQ remain open. The inspected source flag `fullM28Complete=false` and `DirectNativeQueryBinding=false` are retained. This CI acceptance is not hosted/deployment acceptance.
+
+Compact evidence: `M28_DATABASE_FIRST_NATIVE_ACCEPTANCE_2026-11-29.json`; full local inspection: `LocalState/COSMIC/GPT_M28_NATIVE_INSPECTED_2026-11-29.json`. Phase 1 retains15 open main rows; later provider/import/virtual/hybrid/hosting phases remain unchanged.
 
 ### Phase 2a: SQL-like and free-text queries as API endpoints — DONE
 
