@@ -1,5 +1,12 @@
 # OPORTAL / Our World map integration continuation
 
+## 2026-11-29 - isolated Places transport qualification
+
+Run 46271731509 (job 141373939434) passed on WEB4 3b57f769911b16414acd3de695e7c5dbfa9947f7, image sha256:2a0a44def5b6cff86b565dafb9746d4101dd650eec6af19bb5fa0180e9139f50, verifier 44ef1bab8edf2ccc6fe84d326535e42bdfc33e14. Signed-in GraphQL and generated gRPC found a real Overpass venue and rejected anonymous lookups. GraphQL recorded the first visit (100 Karma), gRPC recorded departure and return (50 Karma), and REST independently read both persisted visit IDs. GraphQL schema 46270636527 and MCP compile 46267521638 passed separately.
+
+GraphQL catalogue lookup passed over GET. POST lookup under storage-measured admission remains open after NO_EXECUTION_OUTCOME_CONFLICT in 46269882288. MCP runtime, public catalogue, Unity/device and Development integration remain open.
+
+
 Source audited: Our World main6e8b97cc, OPORTALdev3d2d0b0b and OASIS49f8f1c7. WorldscapePlaces writes api/places/observe; OPORTAL reads api/places/visits and displays the same durable visits/karma. Recorded GPX route native45148541889is retained without replay. WEB4 GeoNFT/WEB5 nearby hotspot/quest reads are already wired, but populated cross-client native acceptance remains open.
 
 Found and fixed source-level genericity gap: visits/audits/transaction descriptions hardcoded Our World and ignored PlaceVisitRecord.OApp. Core5668324b preserves explicit reported labels and binds replay identity to place+app; physical presence/first-visit eligibility stay global per avatar/place to prevent app-label reward duplication. REST adds optional sourceApp with documented legacy Our World default; Unity9d4d53c1 sends it explicitly. Labels do not authenticate apps or grant permissions/rewards. No new domain ledger, source DNA or Railway setting. Native API/browser verification pending; Unity Cloud/device gates remain in the existing owner list.

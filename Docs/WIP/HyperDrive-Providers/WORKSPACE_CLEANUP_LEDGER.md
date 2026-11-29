@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-29: Places transport run 46271731509 passed all five combined cleanup flags, with normal WEB4 exit. Archive 15314158485 verified in RAM: 3911 bytes, SHA256 a75a3c160334f99d233f589911acd9c693ec37c0ae39874d8be96f2558ad4c4b. Standalone probe temporary files were removed.
+
 - 2026-11-29: Native SQLite regression 46258304181 removed its disposable database directory after both providers closed. No local build or database. Temporary patch and Git index removed. TRX archive 15308498808 (1,395 bytes) retained.
 
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
