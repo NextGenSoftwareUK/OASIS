@@ -10,7 +10,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 // Deliberately no storage SPI enrollment until all native owners are integrated.
-public partial class SQLLiteDBOASIS
+public partial class SQLLiteDBOASIS : ICosmicConcreteTypeStorageProvider
 {
     public Task<OASISResult<CosmicConcreteTypeCatalog>> ReadConcreteTypeCatalogAsync(CancellationToken cancellationToken=default)
     {

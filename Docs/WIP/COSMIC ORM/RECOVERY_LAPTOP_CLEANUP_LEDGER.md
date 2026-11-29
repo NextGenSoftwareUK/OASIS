@@ -11809,3 +11809,6 @@ C: free space 30.64 GiB. Read-only inventory of `C:/Source/.cleanup-preserved-wo
 
 ### 2026-11-29 — SQLite owner compile source retention
 Retain GptM21SqlitePrivateOwnersCombinedPatch.json and compact source/compile receipts through native qualification. Source-only producer removes its own alternate index/spool. No local DLL/build/database/runtime/environment/download/archive or accepted-cohort replay.
+
+### 2026-11-29 — focused SQLite CI source retention
+Retain the positive source stage, focused runner/fixture and compact qualification receipt through acceptance. No new local environment/build/database/download/artifact. Failed source compile is preserved; no accepted native suite replay or extra compile-only rerun.

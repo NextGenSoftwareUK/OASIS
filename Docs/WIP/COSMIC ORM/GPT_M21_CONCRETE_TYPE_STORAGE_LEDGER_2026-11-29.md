@@ -11,3 +11,6 @@ Actual WEB4/Core/Shared/native-provider assemblies compiled in46249975934 on a0d
 
 ### 2026-11-29 — SQLite physical-owner source compile pending
 Integrated the private SQLite physical read/write/conditional/UOW/replay/replica/outbox/source-admission owners against compiled Core5a14de6c. Forty provider/Shared source files are pending one actual WEB4 compile, followed by a representative isolated native SQLite journey after remaining concrete blockers. Source presence is not qualification: native0/3, owner families0/6, public provider registration/capability enrollment OFF, fullM21 OPEN/main153 unchanged. Existing native TPC source paths are not part of Developmenta0bec/Core23f.
+
+### 2026-11-29 — first real SQLite TPC qualification pending
+The two namespace-only failures from compile46252313965 are corrected. SQLite real provider/catalog/held SPI and native capabilities are explicitly enabled only on this feature snapshot for one isolated native journey; MongoDB/Neo4j remain unenrolled. The existing qualifier builds actual WEB4 before database calls, then selects exactly1SQLite case covering real physical partitions/locators, abstract base CLR leaves, count/Take0, legacy ID/parent, update/history, foreign policy and hard deletion. Native acceptance remains0/3; full M21/main153/168 unchanged, no Development promotion.
