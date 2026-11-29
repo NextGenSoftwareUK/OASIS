@@ -1,6 +1,6 @@
 # HyperDrive workspace cleanup ledger
 
-Updated 29 November 2026 UTC. Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest34.97GiBfree.** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
 ## Emergency laptop cleanup
 
@@ -15,10 +15,10 @@ Two integrated checkouts have been removed after preserving its private/configur
 | Checkout | Review |
 |---|---|
 | C:/Source/OASIS2-dead | Unique local commit1669afab removes45commented source files; ONODE.Core and STAR gitlinks differ from its original parent. All99comment-only root/ONODE/STAR deletions are integrated into Development b3834c4162d3148c55ccb5937eb55e1eab7e8ad8 after compiler CI46217706417 passed. REMOVED after integration:567protected files/20,602,285bytes preserved; source folder and Git registration independently verified absent. |
-| C:/Source/OASIS2-miden | Clean checkout, unique local Miden commits through0289f57c. Compare with accepted shipping Miden before integrating; do not overwrite newer source. |
-| C:/Source/OASIS2-trackers | Clean checkout, six unique capability commits through9d038517. Review/integrate before removal. |
+| C:/Source/OASIS2-miden | REMOVED after accepted-source/history reconciliation and Development ad8b20fe;45protected files/377,088bytes retained and verified. |
+| C:/Source/OASIS2-trackers | REMOVED after5/5real public-read cases, combined shipping compile and Development ad8b20fe;45protected files/377,088bytes retained and verified. |
 | C:/Source/OASIS2/.claude/worktrees/docs-hosting-9f52eb | REMOVED: HEADd91bf074 already in Development;91protected files/1,788,969bytes preserved under C:/Source/.cleanup-preserved-worktrees/2026-11-29/docs-hosting-9f52eb. Path and Git registration absent; preserved file sizes verified. CLI timed out; completion verified independently. |
-| C:/Source/OASIS2/.claude/worktrees/web4-memory-654103 | Unique WEB4 on-demand sidecar and documentation commits through71656b63; preserve local settings and review before integrating/removing. |
+| C:/Source/OASIS2/.claude/worktrees/web4-memory-654103 | REMOVED after reconciliation with existing094477f3and preservation of newer CQL changes in Development ad8b20fe;146protected files/6,099,961bytes retained and verified. |
 
 ## Remaining engineering work
 
@@ -53,3 +53,7 @@ Compiler CI46224773016 on b045294passed the actual shipping STAR API/provider de
 ## 29 November 2026 — preserve concurrent COSMIC batch before removal
 
 The first Development update stopped safely because peer93c5e412advanced21commits/Core685be921. All27owned changed paths are disjoint from that batch. Combined source087f8b73retains the exact peer Core/gitlinks/manifest and CQL source. Shipping STAR API/provider compiler CI46225987760passes0errors with original manifest and owned-output/cache checks;398byte artifact15295787494digest13320d0f5cfb87fcc384925cefe3739b9cf62e96224b780a8b6b1805c2cbf836. Earlier five public-read capability proofs remain source-identical and were not replayed; no native/backend replay. Integration will use an expected-head update, not a force push. Reviewed Miden/tracker/WEB4memory removals follow successful integration.
+
+## 29 November 2026 — final removal verification:5/5
+
+All five selected source folders and Git registrations are absent. Private receipts verify894retained entries/29,245,391bytes in C:/Source/.cleanup-preserved-worktrees/2026-11-29. Miden/tracker/memory removals returned success after Development ad8b20fecontained their reviewed histories and implementation. The earlier docs/dead Git timeouts and independently verified completion remain documented above. No active old-checkout runtime matched the pre-removal process inspection. A Windows DirEntry metadata issue produced zero device/inode ids; the guard stopped before moving anything, then inventories were regenerated using actual file stat identities. No guard was bypassed. Four new temporary inventory/removal/process/audit helpers are deleted, as were the two earlier helpers. No owned temporary helper, runtime download, environment or build output was introduced and left behind. Original private patches, source-history refs, compact CI evidence and protected local data remain intentionally retained. Only main COSMIC/CQL and the designated HyperDrive task worktree remain; do not reset/delete their unrelated source. Latest34.97GiBfree is a drive observation, not all credited to this agent. Native129/163unchanged; owner actions added:none.
