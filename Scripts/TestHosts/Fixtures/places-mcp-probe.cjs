@@ -29,6 +29,10 @@ async function qualifyMcpPlaces(endpoint, bearer, point) {
             body: JSON.stringify({ jsonrpc: '2.0', id, method, params })
         });
         assert.equal(response.status, 200, method + ' HTTP status');
+        if (method === 'tools/call') {
+            assert.equal(response.headers.get('x-oasis-usage-settlement'), 'settled', params.name + ' WEB6 usage settlement');
+            assert.ok(response.headers.get('x-oasis-operation-id'), params.name + ' metered operation ID');
+        }
         const body = await response.text();
         const frames = response.headers.get('content-type')?.startsWith('text/event-stream')
             ? body.split(/\r?\n\r?\n/).map(frame => frame.split(/\r?\n/)
