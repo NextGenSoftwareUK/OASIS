@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-29",
+  "oldCheckout": "C:/Source/OASIS2-trackers",
+  "oldHead": "9d038517b6f6bc0f219c812b1095c911d78953d4",
+  "preservedMerge": "555fd8d3568ef12624a1b9f27ac89d0378730216",
+  "cleanMergeSourceTree": "24c6f81759097ff1e5d4eb3c0c5a13d616993646",
+  "base": "21477e2b86b46af022ea754202ad6231151c03be",
+  "files": [
+    {
+      "path": ".github/workflows/tracker-capability-probes.yml",
+      "blob": "276f1a1b2ec0d686f85e40da5176cb8df6c9c7fd",
+      "bytes": 3507
+    },
+    {
+      "path": "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorOASIS.cs",
+      "blob": "2d598a255cdb8933ab68c2a7e9081b757e354b76",
+      "bytes": 23836
+    },
+    {
+      "path": "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.csproj",
+      "blob": "6e4bec3ffbe32c931c21b5897bead0d332ae5ad9",
+      "bytes": 2804
+    },
+    {
+      "path": "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/SubstrateHashing.cs",
+      "blob": "8bc734c7484a0bf2927f041f3af983499dca6f55",
+      "bytes": 8941
+    },
+    {
+      "path": "Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/NextGenSoftware.OASIS.API.Providers.RitualOASIS.csproj",
+      "blob": "7990334d180d31090cf85994d256d04f6a6982ed",
+      "bytes": 2561
+    },
+    {
+      "path": "Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/RitualOASIS.cs",
+      "blob": "f4479197bd3687522302713f7a16f018e723b32f",
+      "bytes": 21968
+    },
+    {
+      "path": "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests/SubstrateHashingTests.cs",
+      "blob": "558c18eec960d78cb61a353d23c3a1549af0465f",
+      "bytes": 2224
+    },
+    {
+      "path": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests/CrossChainTrackerCapabilityTests.cs",
+      "blob": "f64acb22f4107192b11b478188b76b3faa57063c",
+      "bytes": 22953
+    },
+    {
+      "path": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests/NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests.csproj",
+      "blob": "c5deea76081645750f8cb87e16f94533810c7d1c",
+      "bytes": 2661
+    },
+    {
+      "path": "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/DecentralandOASIS.cs",
+      "blob": "4188ad71ebf698c75ad41f2ac6e1ecbfbd6c1a65",
+      "bytes": 29319
+    },
+    {
+      "path": "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.csproj",
+      "blob": "0a09cbbc17253b8962b41b530ce81fc3cddcca93",
+      "bytes": 2653
+    },
+    {
+      "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/BlockscoutOASIS.cs",
+      "blob": "c937f4d04d2243854b97338b60d0e556671eaaae",
+      "bytes": 25127
+    },
+    {
+      "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.csproj",
+      "blob": "8d022d9b94bc61868bc55ba8f0b383abfaf5df8f",
+      "bytes": 2549
+    },
+    {
+      "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS/ENSOASIS.cs",
+      "blob": "15a680d026a55e9d62adf89d865f78862316065f",
+      "bytes": 26399
+    },
+    {
+      "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS/NextGenSoftware.OASIS.API.Providers.ENSOASIS.csproj",
+      "blob": "76972854af58978014258d20e61e9f71f9cbfdfb",
+      "bytes": 1322
+    }
+  ],
+  "classification": "Five real read-only capability adapters; no native storage-suite credit.",
+  "providers": [
+    "RitualOASIS",
+    "BittensorOASIS",
+    "BlockscoutOASIS",
+    "ENSOASIS",
+    "DecentralandOASIS"
+  ],
+  "earlierClaims": "Old six commit messages report incremental local8/9/10/11/12probe runs. These are retained historical claims, not current CI evidence.",
+  "changes": "Ritual public-chain RPC replaces nonexistent Infernet REST routes; Bittensor public Subtensor storage replaces token-gated API; ENS UniversalResolver replaces retired subgraph; Blockscout gains real-handler capability qualification; Decentraland retains reusable HTTP client through deactivation. Newer CQL partials preserved.",
+  "ci": "Pending selected five capabilities only. Existing seven-chain accepted cohort and native suites not replayed.",
+  "testChanges": "Unspecified extra activation call after a failed case removed. Selected suite requires exactly five compact native public-read receipts; scheduled complete suite includes all12adapters, including previously omitted Decentraland receipt.",
+  "localResourcesCreated": [],
+  "sharedAtlasCalls": 0,
+  "physicalCheckoutRemoval": "pending verified Development integration and protected-state inventory"
+}
