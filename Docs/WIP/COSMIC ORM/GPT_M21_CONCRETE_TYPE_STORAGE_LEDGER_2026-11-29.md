@@ -41,3 +41,6 @@ The existing read-only snapshot now captures the actual target catalogue for con
 
 ### 2026-11-29 — MongoDB bound replica receiver
 The feature source passes the actual held receiver capture and session through the existing atomic replica graph write owner, validates proposed and stored routes, and distinguishes a durable replay from a new commit. Shared baseline initialization and recovery remain open. Compile and isolated native verification are pending. M21 native remains 1/3.
+
+### 2026-11-29 — Neo4j source compile accepted
+Actual WEB4 and provider assemblies compiled in CI 46256991155 at 26ebab1b7. The exact compile receipt in artifact 15309115434 was verified in memory and no archive was retained. Neo4j enrollment remains off, and no native operation or deployment was qualified. M21 native remains 1/3.
