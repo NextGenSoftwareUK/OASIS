@@ -937,3 +937,40 @@ Named native AST profile verified in [46234943108](https://github.com/NextGenSof
 ### Qualified model batch checkpoint — 29 November 2026 UTC
 
 Named inverse collections, stored-domain unique indexes, generated migration bundles and ordinary logical migrations passed the19-case batch [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108) on ed52eed8/Core7be9563b (4managed/15native,35entries inspected). The COSMIC native runtime delta is the selected text-cell guard on SQLite/Neo and its Neo graph-helper compile visibility correction; the focused three-provider journey [46237192613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46237192613) passed on cfb44255/Core7be9563b, with the other16 cases retained by exact source identity. Failed541/run46236141481 is not accepted. Portable compile [46234958391](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234958391) is retained for unchanged Core/Holo inputs. Full graph image source `81e6aae9ba699783ba1119887068adf629ca388e` (including separately qualified provider peer integrations where present) passed exact image [46240293486](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46240293486) and matching immutable package [46241104636](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46241104636); digest `sha256:d704f86d6d8b05801329620af8d2df78408c3e8546ad1f94497c73b72591bf87`. Native/WEB4 build, owned cleanup and packaged runtime source/hash evidence are accepted. This does not establish loaded Development/hosted acceptance. Main153/168 and extensions4/13 remain unchanged; full M04/M25/M26/M27/Q55 remain open.
+
+## Resumable logical migration jobs
+
+Named native3/3 profile verified in [46242733759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46242733759); actual WEB4 build and owned cleanup passed. This is a bounded, explicit host-enrolled scalar model migration, not arbitrary physical DDL, an automatic all-provider scan or a permanent whole-model completion guarantee.
+
+The host first freezes the ordinary before/after scalar snapshots and `CosmicModelMigrationPlan`, supplies its authenticated access policy and already-activated shipping native adapter, and explicitly provisions the configured native storage identity. Job reads never initialize or repair identity metadata. The following calls are the same APIs compiled and executed by the three-store fixture; `ResumableMigrationRow` is its concrete scalar Holon contract and `beforeModel` is the captured Up source model.
+
+```csharp
+var query = CosmicQuery<ResumableMigrationRow>
+    .Create(CosmicQueryScope.Named(authority).Result)
+    .WithReadAccess(access).Result.WithModel(beforeModel).Result
+    .Where(row => row.Name == scopeName);
+// Check query.IsError before using Result.
+var profile = new CosmicModelMigrationJobProfile<ResumableMigrationRow>(
+    "reviewed-resumable", plan, CosmicModelMigrationDirection.Up,
+    query.Result, allowUnversionedSource: true);
+
+var started = await CosmicModelMigrationJobs.StartAsync(
+    manager, adapter, profile, jobId, startOperationId);
+// Check started.IsError/IsSaved; preserve jobId and each logical operation ID.
+var persisted = await CosmicModelMigrationJobs.GetAsync(
+    manager, adapter, profile, jobId);
+// Check persisted.IsError/IsLoaded before Result.
+var batch = await CosmicModelMigrationJobs.ExecuteNextBatchAsync(
+    manager, adapter, profile, jobId, persisted.Result.Revision, batchOperationId);
+// Check batch.IsError/IsSaved. Result.Revisions contains source rows only.
+var history = await CosmicModelMigrationJobs.GetBatchHistoryAsync(
+    manager, adapter, profile, jobId, batchOperationId);
+```
+
+Each step selects at most32 native source rows under the original frozen stable membership profile and atomically commits those rows, the conditional job revision and one private history row through the existing held native owner. A reconstructed identical profile can resume the persisted job. Source scope membership must not depend on aliases the migration changes; it is explicitly named, actor-bound and unwindowed. No default `CreatedBy==actor` filter is inserted: real application-admin grants remain eligible, while one selected unauthorized row refuses the entire batch rather than being skipped. Readable/public data does not grant migration writes.
+
+The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled through persisted job/history/receipt evidence; do not retry the mutation blindly. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
+
+For Down, create a distinct job/profile using the after model and `CosmicModelMigrationDirection.Down`. Its source must carry the plan's To stamp. Set `allowUnversionedTarget: true` only when the original Up profile explicitly admitted an unversioned baseline; Down restores that original absence rather than inventing a replacement version stamp. Up's `allowUnversionedSource` is a separate explicit policy.
+
+An empty native selection commits `DrainedAtSnapshot`. Concurrent eligible inserts or edits can make more work appear afterwards; source membership/writer quiescence is the host's responsibility. Job status is an observation, not a global completion certificate. There is no implicit source enumeration outside the admitted scope, physical DDL, raw SQL bypass, provider fallback, automatic replay or shared-cluster test traffic. Full M26 remains open.

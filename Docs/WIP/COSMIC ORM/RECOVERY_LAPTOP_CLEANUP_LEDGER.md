@@ -11789,3 +11789,11 @@ Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact sele
 
 ### 2026-11-29 — latest verified D1/Vercel peer integration
 Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.
+
+## Qualified resumable job evidence retention — 29 November 2026 UTC
+Retain compact jobs3/retained8/portable/package inspected proofs and GptJobsAcceptanceDocs.py through publication/reconciliation. Archives were inspected only in RAM; no local ZIP/build/runtime/environment/database/image/results created. This source-only producer removes only its exact owned alternate index/spool in finally. No deletion or reclaimed disk space claimed; user/source/credentials/unrelated data untouched.
+
+
+### 2026-11-29 — retained disk paths and final cleanup recheck
+
+C: free space rechecked at 30.66 GiB. `C:/pagefile.sys` is an active Windows-managed 15.78 GiB paging file and is preserved. Active OASIS2/OASIS2-hyperdrive worktrees and unpublished M21 source remain required. Shared NuGet cache, other sessions’ Temp/claude artifacts and Visual Studio staging payloads remain preserved because their ownership/use is not established. The bounded cache-size scanner timed out and was stopped; it did not remove files. Individual retained paths/reasons are recorded in `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json`. No local build or environment was created during this follow-up.
