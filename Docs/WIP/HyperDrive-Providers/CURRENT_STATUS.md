@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-29: Search CI contract synchronization
+
+The exact ordinary tariff matrix now lists Search. [Focused CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46259816612) passed 3/3 with zero skips for complete, duplicate and unknown rows. Both WEB6 MCP catalogues reproduce the 511-tool generator output, and the root WEB6 tool reference matches the new Search entry. No prices or deployment DNA changed.
+
 ## 2026-11-29: Nearby place polygon preservation
 
 WEB4 preserves outer and inner rings when projecting nearby place results. The focused offline geometry check passed 1/1 with zero skips. [Scope and evidence](PLACE_VISITS_WEB4_2026-11-29.md). Live catalogue and cross-app attribution remain open.
