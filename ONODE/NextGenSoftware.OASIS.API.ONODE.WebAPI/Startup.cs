@@ -1081,8 +1081,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
             {
+                app.UseMiddleware<GraphQL.GraphQlPlacesUsageAdmission>();
                 app.UseMiddleware<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.Web4UsageLedgerMiddleware>();
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app);
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app,
+                    GraphQL.GraphQlPlacesUsageAdmission.RequiresPreparedStorage);
             }
 
             app.UseEndpoints(endpoints =>
