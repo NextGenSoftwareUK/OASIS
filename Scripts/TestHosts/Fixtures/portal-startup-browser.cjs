@@ -552,7 +552,11 @@ async function main(){
    const read=async()=>{
     const replies=await Promise.all([...historyPaths.map(path=>responseFor(path,'GET')),security.click()]);
     for(const reply of replies.slice(0,2))assert.equal(reply.status(),200);
-    return Promise.all(replies.slice(0,2).map(async reply=>(await reply.json()).result));
+    return Promise.all(replies.slice(0,2).map(async reply=>{
+     const {result}=await reply.json();
+     assert.equal(result.isError,false);
+     return result.result;
+    }));
    };
    const [initialSeal,initialPurge]=await read();
    assert.equal(initialSeal.nodeAvailable,false);
@@ -742,7 +746,11 @@ async function main(){
    const read=async()=>{
     const replies=await Promise.all([...historyPaths.map(path=>responseFor(path,'GET')),security.click()]);
     for(const reply of replies.slice(0,2))assert.equal(reply.status(),200);
-    return Promise.all(replies.slice(0,2).map(async reply=>(await reply.json()).result));
+    return Promise.all(replies.slice(0,2).map(async reply=>{
+     const {result}=await reply.json();
+     assert.equal(result.isError,false);
+     return result.result;
+    }));
    };
    const [initialSeal,initialPurge]=await read();
    assert.equal(initialSeal.nodeAvailable,false);
