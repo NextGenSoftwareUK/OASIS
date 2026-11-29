@@ -42,9 +42,9 @@ public partial class HolonRepository
         }
         try
         {
-            using var session=await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
-            var source=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,requiredConcreteTypes).ConfigureAwait(false);
-            if(source.Catalog.Manifests.Count!=0)concreteSource?.Invoke(source.Catalog.StorageIdentity);
+            using var session=await OpenCqlReadSessionAsync(command.RequiresSnapshot,requiredConcreteTypes,deadline.Token).ConfigureAwait(false);
+            var source=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,requiredConcreteTypes,skipWhenUnenrolled:true).ConfigureAwait(false);
+            if(source.HasManifests)concreteSource?.Invoke(source.Catalog.StorageIdentity);
             return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,deadline.Token,joinFetch:joinFetch,concreteOwner:source).ConfigureAwait(false);
         }
         catch(OperationCanceledException) when(!cancellationToken.IsCancellationRequested && deadline.IsCancellationRequested)
@@ -54,7 +54,7 @@ public partial class HolonRepository
     private async Task ValidateNativeEntityStagesAsync(MongoCqlEntityCompositionCommand composition,
         IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken,ConcreteReadOwner concreteOwner=null)
     {
-            concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken).ConfigureAwait(false);
+            concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken,skipWhenUnenrolled:true).ConfigureAwait(false);
             if (session == null) throw new InvalidOperationException("Entity stages require their native snapshot owner.");
             if(composition.Inputs!=null)
             {
@@ -85,7 +85,7 @@ public partial class HolonRepository
     {
         if(command.RequiresSnapshot && session==null)
             throw new InvalidOperationException("A guarded native row source requires its admitted snapshot owner.");
-        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken,command.ConcreteTypeManifests).ConfigureAwait(false);
+        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,cancellationToken,command.ConcreteTypeManifests,skipWhenUnenrolled:true).ConfigureAwait(false);
         if(command.EntityComposition != null)
             await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,cancellationToken,concreteOwner).ConfigureAwait(false);
         if(command.FetchCount==0 && !command.RequiresSnapshot)return Array.Empty<IHolon>();
@@ -132,6 +132,7 @@ public partial class HolonRepository
                 if(bytes>maximumBytes)throw new MongoCqlLimitException();
                 reserveNativeBytes?.Invoke(payload.Length);
                 var native=BsonSerializer.Deserialize<Entities.Holon>(CanonicalCqlEntityPayload(row,payload));
+                if(ReferenceEquals(concreteOwner,ConcreteReadOwner.Unenrolled))RefuseUnenrolledLocator(native);
                 rows.Add(DataHelper.ConvertMongoEntityToOASISHolon(native,mapChildren:false));
             }
         cancellationToken.ThrowIfCancellationRequested();return rows.AsReadOnly();
@@ -150,7 +151,7 @@ public partial class HolonRepository
                 BatchSize=16,AllowDiskUse=false};
         }
         var source=await CaptureConcreteReadOwnerAsync(session,Options,token,requiredConcreteTypes).ConfigureAwait(false);
-        if(source.Catalog.Manifests.Count!=0)concreteSource?.Invoke(source.Catalog.StorageIdentity);
+        if(source.HasManifests)concreteSource?.Invoke(source.Catalog.StorageIdentity);
         return await ReadNativeCqlRowsAsync(command,maximumResults,64*1024*1024,session,Options,token,concreteOwner:source).ConfigureAwait(false);
     }
 }

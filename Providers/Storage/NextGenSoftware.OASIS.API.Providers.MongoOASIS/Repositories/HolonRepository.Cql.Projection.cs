@@ -47,10 +47,10 @@ public partial class HolonRepository
         try
         {
             using var ownedSession = held==null
-                ? await _dbContext.MongoClient.StartSessionAsync(new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false)
+                ? await OpenCqlReadSessionAsync(command.RequiresSnapshot,command.ConcreteTypeManifests,deadline.Token).ConfigureAwait(false)
                 : null;
             var session=held??ownedSession;
-            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests).ConfigureAwait(false);
+            var concreteOwner=await CaptureConcreteReadOwnerAsync(session,Options,deadline.Token,command.ConcreteTypeManifests,skipWhenUnenrolled:true).ConfigureAwait(false);
             var rows=await ReadNativeCqlSelectedRowsWithinOwnerAsync(command,maximumResults,maximumPayloadBytes,decode,session,Options,deadline.Token,concreteOwner).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
             if(selectedContinuation!=null)
@@ -77,7 +77,7 @@ public partial class HolonRepository
         IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken token,ConcreteReadOwner concreteOwner=null)
     {
         token.ThrowIfCancellationRequested();
-        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,token,command.ConcreteTypeManifests).ConfigureAwait(false);
+        concreteOwner??=await CaptureConcreteReadOwnerAsync(session,options,token,command.ConcreteTypeManifests,skipWhenUnenrolled:true).ConfigureAwait(false);
         if(command.IsEmpty&&!command.RequiresSnapshot)return Array.Empty<TRow>();
         if(command.RequiresSnapshot&&session==null)
             throw new InvalidDataException("A guarded native projection requires its admitted snapshot owner.");
