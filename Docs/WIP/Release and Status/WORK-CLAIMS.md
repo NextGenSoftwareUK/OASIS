@@ -362,3 +362,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | capability-v1 probes: ProofOfHumanityOASIS, HolonymOASIS, PushProtocolOASIS, SafeOASIS (keyless public reads) | HyperDrive providers (non-storage) | local: testharness-build-fix (Sonnet) | work/capability-batch2 | 2026-11-29 | IN PROGRESS |
 | Farcaster and Loom capability/category correction: stop advertising storage for reviewed non-record-stores | HyperDrive providers | local: HyperDrive provider programme (Claude) | work/category-correction | 2026-11-29 19:20 UTC | IN PROGRESS |
 | COSMIC Q58 raw native read queries over actor-filtered views | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-29 | IN PROGRESS |
+
+- CLAIMED 2026-11-29 by CQL sandbox session (local_b7903255): Mongo CQL 8000 regression (M21 snapshot path, 1f27f268) - MongoOASIS HolonRepository read sites. gpt-cosmic: please do not edit those read sites until DONE.
