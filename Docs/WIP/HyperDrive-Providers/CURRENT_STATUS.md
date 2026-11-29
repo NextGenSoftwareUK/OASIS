@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+29 November: authenticated Data search correction in progress on work/gpt-oportal-data-search: current-avatar binding, actual error propagation and async/shallow query acquisition across REST/gRPC/GraphQL. Native/browser qualification pending; no credit or shared Atlas calls. Portal metadata UI fixc13efb7is independently source-verified.
+
 29 November: OPORTALdevc13efb7fixes hidden metadata search filters and aligns exact-value help. Three changed UI request conditions pass; two small temporary source/check files were removed immediately and absence verified. No native search/hosted credit;23/23selected journeys unchanged.
 
 29 November: VercelKV owned HTTP client leak is corrected; CI46245994866passes2/2ownership controls,0skipped and owned cleanup. Source5c6570c4, verified scoped source; hosted/current-running acceptance remains separate; no hosted calls/native credit or accepted suite replay. Baseline133/163.

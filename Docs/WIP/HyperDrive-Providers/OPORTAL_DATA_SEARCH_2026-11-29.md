@@ -1,0 +1,7 @@
+# OPORTAL Data search backend — 29 November2026
+
+Source findings: REST SearchController swallowed exceptions and could fabricate successful null test-data results; it did not bind SearchParams.AvatarId to the authenticated caller. SearchManager's current-avatar filter uses that exact ID, so the UI's normal missing-ID request could return no owned matches. Search manager acquisition synchronously blocked on Task.Run, and the controller ignored the request Recursive flag when passing manager options.
+
+One shared authenticated execution boundary now binds the caller for REST/gRPC/GraphQL, acquires the real manager asynchronously, disables eager child graphs, honors descendant-search recursion, and preserves failed/missing provider results as real OASIS errors. Existing endpoint/DTO/proto/GraphQL argument shapes remain; GraphQL service injection adds no schema argument. Legacy provider/global selection is explicit and awaited; no failure fallback, fake result, retry or backend substitute.
+
+Source is pending compilation/native acceptance. No new search journey/provider credit or current hosted performance claim. Next: one real owned Data search UI journey using isolated CI Mongo, matching metadata/text and authenticated ownership; retain accepted browse/create/edit/delete proofs without replay. SDK transport/MCP/Postman/site contract synchronization must be reviewed before recording complete. No shared Atlas/protected535/543, DNA or deployment configuration change.
