@@ -545,6 +545,50 @@ public sealed partial class CqlV1Web4NativeTests
             CollectionAssert.AreEqual(new[]{"geo-london"},await Within(300));
         }
         checks++;
+        // Q58 raw native reads: confined to the caller's visible rows, read-only, parameter-bound, refusal-listed.
+        {
+            var mine=New("q58-mine");var alsoMine=New("q58-also");
+            var foreignActor=Guid.NewGuid();
+            var foreign=new Holon{Id=Guid.NewGuid(),Name="q58-mine",CreatedByAvatarId=foreignActor,IsActive=true,IsPublic=false,IsNewHolon=true};
+            owned.Add(foreign.Id);
+            using(var q58Writer=CosmicSession.Create(manager,adapter,access).Result)
+            {
+                foreach(var row in new[]{mine,alsoMine})Assert.IsFalse(q58Writer.Add(row).IsError);
+                Assert.IsFalse((await q58Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            using(var q58Foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(foreignActor).Result).Result)
+            {
+                Assert.IsFalse(q58Foreign.Add(foreign).IsError);
+                Assert.IsFalse((await q58Foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            var provider=adapter.QueryProviderType;
+            var named=new Dictionary<string,object>{{"name","q58-mine"}};
+            CosmicNativeRead Read(string sqlite,string mongo,string cypher)=>provider==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS
+                ?new CosmicNativeRead(CosmicNativeReadDialect.SqliteSql,sqlite,named)
+                :provider==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS
+                    ?new CosmicNativeRead(CosmicNativeReadDialect.MongoAggregation,mongo,named)
+                    :new CosmicNativeRead(CosmicNativeReadDialect.CypherFilter,cypher,named);
+            using var q58=CosmicSession.Create(manager,adapter,access).Result;
+            var byName=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible WHERE Name = $name",
+                "[{\"$match\":{\"Name\":\"{name}\"}}]","h.Name = $name"));
+            Assert.IsFalse(byName.IsError,byName.ErrorCode+": "+byName.Message);
+            CollectionAssert.AreEqual(new[]{mine.Id},byName.Result.Select(row=>row.Id).ToArray(),"Only the caller's row with that name; the foreign private namesake is invisible.");
+            var everything=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible","[]","true"),1000);
+            Assert.IsFalse(everything.IsError,everything.ErrorCode+": "+everything.Message);
+            Assert.IsFalse(everything.Result.Any(row=>row.Id==foreign.Id),"A cross-actor private row is never reachable.");
+            // Escapes from the visible set, writes and code execution are refused before any data is returned.
+            foreach(var hostile in new[]{
+                Read("SELECT Id FROM Holon","[{\"$lookup\":{\"from\":\"Holon\",\"pipeline\":[],\"as\":\"x\"}}]","true RETURN 1"),
+                Read("SELECT Id FROM cosmic_visible; DELETE FROM Holon","[{\"$out\":\"stolen\"}]","h.Name = $name OR EXISTS { MATCH (x) RETURN x }"),
+                Read("SELECT load_extension('x') AS Id FROM cosmic_visible","[{\"$match\":{\"$where\":\"true\"}}]","h.SnapshotJson IS NOT NULL"),
+                Read("WITH t AS (SELECT Id FROM sqlite_master) SELECT Id FROM t","[{\"$unionWith\":\"Holon\"}]","h.Name = 'x') MATCH (y:Holon) DETACH DELETE y //")})
+            {
+                var refused=await q58.RawReadAsync<Holon>(hostile);
+                Assert.IsTrue(refused.IsError,"A hostile native read must be refused: "+hostile.Text);
+            }
+            Assert.AreEqual(2,(await Stored(mine.Id,alsoMine.Id)).Count,"Refused reads changed nothing.");
+        }
+        checks++;
         // M29 seed data: idempotent insert of fixed-identity rows in one unit of work.
         Holon[] Seed()=>new[]{
             new Holon{Id=seedIds[0],Name="seed-one",CreatedByAvatarId=actor,IsActive=true,IsPublic=false},
@@ -561,7 +605,7 @@ public sealed partial class CqlV1Web4NativeTests
         }
         Assert.AreEqual(2,(await Stored(seedIds)).Count);checks++;
         return new NativeFixtureJourneyProof(checks,4,new Dictionary<string,bool>{
-            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true,["dateTimeDomainsVerified"]=true,["geoDistanceVerified"]=true});
+            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true,["dateTimeDomainsVerified"]=true,["geoDistanceVerified"]=true,["nativeReadsVerified"]=true});
     }
 
     public sealed class SetModelHolon : Holon

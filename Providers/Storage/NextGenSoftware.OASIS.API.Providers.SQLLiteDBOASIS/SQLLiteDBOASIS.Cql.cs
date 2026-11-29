@@ -8,8 +8,15 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
-public partial class SQLLiteDBOASIS : ICosmicQueryStorageProvider, ICosmicQueryExplainProvider
+public partial class SQLLiteDBOASIS : ICosmicQueryStorageProvider, ICosmicQueryExplainProvider, ICosmicNativeReadProvider
 {
+    CosmicNativeReadDialect ICosmicNativeReadProvider.NativeReadDialect => CosmicNativeReadDialect.SqliteSql;
+
+    /// <summary>Q58: a raw SQLite SELECT confined to the plan's visible rows by a SQLite authorizer.</summary>
+    public Task<OASISResult<IReadOnlyList<System.Guid>>> ExecuteNativeReadAsync<T>(CosmicQueryPlan<T> visible, CosmicNativeRead read,
+        int maximumResults, CancellationToken cancellationToken) where T : IHolon
+        => ((HolonRepository)_holonRepository).ExecuteNativeReadAsync(visible, read, maximumResults, cancellationToken);
+
     Core.Enums.ProviderType ICosmicQueryStorageProvider.QueryProviderType => Core.Enums.ProviderType.SQLLiteDBOASIS;
     CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities => CqlCapabilities;
 
