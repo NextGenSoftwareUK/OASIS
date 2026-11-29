@@ -55,6 +55,8 @@ jobs:
             Scripts/TestHosts/AwsSdkAbiProbe
             Scripts/TestHosts/OnodeCommandNative
             Scripts/TestHosts/OnodeBridgeNative
+            Scripts/TestHosts/OnodeLifecycleChild
+            Scripts/TestHosts/Fixtures/onode-browser-lifecycle.cjs
             Scripts/TestHosts/Fixtures/geo-assets-browser-host.html
             Scripts/TestHosts/Fixtures/geo-assets-browser-native-http.cjs
             Scripts/TestHosts/Fixtures/storefront-browser-host.html
@@ -387,6 +389,14 @@ jobs:
               dotnet build ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service/NextGenSoftware.OASIS.ONODE.Service.csproj --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE) { throw 'Shipping supervisor isolated-process build failed.' }
             }
+            if ($hostName -eq 'OnodeBridgeNative' -and $candidate.onodeLifecycle -eq $true) {
+              $childOutput = Join-Path $env:RUNNER_TEMP 'onode-lifecycle-child'
+              if (Test-Path -LiteralPath $childOutput) { throw 'Owned child output already exists.' }
+              dotnet publish ../qualification-control/Scripts/TestHosts/OnodeLifecycleChild/OnodeLifecycleChild.csproj --configuration Release --output $childOutput /m:2 /nr:false /p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Owned service fixture publish failed.' }
+              $env:OASIS_ONODE_LIFECYCLE_CHILD = (Resolve-Path (Join-Path $childOutput 'OnodeLifecycleChild')).Path
+              $env:OASIS_GEO_BROWSER_SCRIPT = (Resolve-Path ../qualification-control/Scripts/TestHosts/Fixtures/onode-browser-lifecycle.cjs).Path
+            }
             dotnet build "../qualification-control/Scripts/TestHosts/$hostName/$hostName.csproj" --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false "/p:OASISCandidateRoot=$((Get-Location).Path)" @qualificationArguments
             if ($LASTEXITCODE) { throw "Combined Development native $hostName host build failed." }
             dotnet "../qualification-control/Scripts/TestHosts/$hostName/bin/Release/net10.0/$hostName.dll"
@@ -415,3 +425,13 @@ jobs:
           if [ -e "$actual" ]; then rm -rf -- "$actual"; fi
           test ! -e "$actual"
           echo 'Owned geo browser runtime/cache absence verified.'
+      - name: Remove owned lifecycle child build outputs
+        if: ${{ always() && inputs.candidate_scope == 'onode' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for expected in "$RUNNER_TEMP/onode-lifecycle-child" "$GITHUB_WORKSPACE/qualification-control/Scripts/TestHosts/OnodeLifecycleChild/bin" "$GITHUB_WORKSPACE/qualification-control/Scripts/TestHosts/OnodeLifecycleChild/obj"; do
+            test "$(realpath -m "$expected")" = "$expected"
+            if [ -e "$expected" ]; then rm -rf -- "$expected"; fi
+            test ! -e "$expected"
+          done

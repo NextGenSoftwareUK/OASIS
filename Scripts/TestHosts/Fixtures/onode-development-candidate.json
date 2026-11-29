@@ -1,186 +1,22 @@
 {
   "scope": "onode",
-  "status": "actual-startup-bridge-and-pinned-popup-browser-prepared-not-accepted",
-  "candidate": "961c871873a0f02f80404aafc6a646866cb00fbd",
-  "base": "196d22daffe9bfaffaab9afee161143612fb72e3",
-  "tag": "qualification/onode-command-wait-reviewed-20261123",
+  "status": "registered-service-lifecycle-prepared",
+  "candidate": "8d287301e68d15b1c3b4f98492586b1408e5bc17",
+  "base": "b43ea369f939a0f00053d38e209e39aeda453b37",
   "allowedPaths": [
-    "Docs/WIP/HyperDrive-Providers/HYPERDRIVE_WEB4_ROUTE_MANIFEST.csv"
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.ConcreteReadOwner.cs",
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Graph.cs",
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Projection.cs",
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.Scalar.cs",
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Cql.cs",
+    "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoNativeMetadataQueryTests.cs"
   ],
   "buildProjects": [
     "WEB4"
   ],
-  "core": {
-    "candidate": "7546da7774be6948b040a6f37fea474c03976a95"
-  },
-  "onodeManager": "23f15e935dae03f9e29a522d88c56e2af5b820a2",
-  "compositionBase": "daf058b51c6f4251d99415c3a002691e36895e53",
-  "remaining": "Shipping-cadence popup45255458012 confirmed429 and no live frame. Bounded async command status read reduces repeated requests without raising global quota; source inventory review and changed browser verification required.",
-  "inventoryReview": {
-    "run": 45257384697,
-    "artifact": 14858368196,
-    "bytes": 40104,
-    "managerRecords": 938,
-    "routeRecords": 835,
-    "scope": "Manager exact; route identities/classifications unchanged, positions updated. Explicit new bounded waitMilliseconds query contract manually reviewed separately; not inferred from CSV."
-  },
-  "pendingProviderTransport": {
-    "candidate": "a03f6c902b816f831daeecf76e65265bab6f8c55",
-    "base": "1d9c6e19cbc0e97a468d7781311e988c74cf5f43",
-    "tag": "qualification/onode-provider-transport-20261123",
-    "scope": "One controller: common authenticated supervisor read/write transport, preserves status/content, disposes request/response and propagates cancellation; XML summary corrected.",
-    "verification": "Source whitespace passed; build/runtime pending. Does not change the in-flight 45211702265 cohort."
-  },
-  "acceptedPublicViewCompile": {
-    "run": 45211702265,
-    "job": 137821953656,
-    "source": "1d9c6e19cbc0e97a468d7781311e988c74cf5f43",
-    "web4Errors": 0,
-    "supervisorErrors": 0,
-    "scope": "Actual API and service source compilation, not runtime acceptance."
-  },
-  "onodeCommandCheck": true,
-  "priorApiCompileRun": 45214519252,
-  "canonicalModeRun": {
-    "run": 45215334828,
-    "job": 137834861037,
-    "status": "success",
-    "source": "c89bee8891ad197e846faeec7ad12a14fbcfd217",
-    "scope": "Actual supervisor and command host against shipping DNA HyperDriveModes.V2; public exclusions/identity/settings/actual empty collector/wrong-node rejection accepted; no bridge/browser/provider controls."
-  },
-  "acceptedProviderTransportCompile": {
-    "run": 45214519252,
-    "job": 137831947969,
-    "source": "ee4d0ab04fe962f781ffd2736711b8420076b2ae",
-    "web4Errors": 0,
-    "supervisorErrors": 0,
-    "commandProbe": "Secret exclusion, identity, saved legacy fields, actual empty collector and wrong-node rejection accepted; old fixture V2 literal did not prove canonical mode or mode-specific policy."
-  },
-  "modeRoutingRun": {
-    "run": 45216379653,
-    "status": "success",
-    "scope": "Service-only source; deliberately different modern/legacy settings verify canonical routing owner.",
-    "job": 137838543842,
-    "source": "5f1152f1028ee8e12d6aec3f2202016bdda7320c"
-  },
-  "publicHttpRun": {
-    "run": 45217891546,
-    "job": 137843899096,
-    "status": "success",
-    "source": "40d0574d5e27273bd3f907ff8513f6560ff3245b",
-    "scope": "Actual MVC loopback/client projection, anonymous denial, secret exclusion, acknowledged rotation/old-token denial and malformed-file error; owned DNA/token/directory and probe bin/obj absent. Not WEB4 bridge/browser/provider controls."
-  },
-  "shippingImageRun": {
-    "run": 45218443408,
-    "job": 137845839270,
-    "source": "e6415c6578d7f4de5c04bd722b3c18cc1870dfc8",
-    "status": "success",
-    "digest": "sha256:fb9219fb67f8e3f6e6bc34031c1e1e954872376fdbf970c0d8b16008c76c1213",
-    "packageStartupRun": 45223786860,
-    "qualificationScope": "Package and actual Startup only; unchanged authentication/browser matrix not replayed. Older frozen source must not replace current Development75a.",
-    "packageStartupStatus": "success",
-    "artifact": 14842651339,
-    "scope": "Packaged source/actual Startup/password auth only; older e641 source, not current deployment or browser/CQL acceptance."
-  },
-  "routingEditorRun": {
-    "run": 45220758834,
-    "status": "success",
-    "source": "aa2001467167543e6f1bcbae793b358bac09d98e",
-    "onodeManager": "b03b884cc84b17a7033cb55e528ec87ed27278d8",
-    "scope": "Saved canonical modern/legacy role membership/order, BOM-aware UTF8, supplied revision rejection, final-provider protection and unrelated-field preservation. Not runtime activation.",
-    "remaining": [
-      "Explicit role/revision plumbing through supervisor API, command payloads, client and OPORTAL controls",
-      "Structured provider edit errors",
-      "Applied runtime/restart acceptance and full bridge/browser",
-      "Complete concurrency ownership across other DNA writers"
-    ],
-    "job": 137854071744
-  },
-  "routingTransportRun": {
-    "run": 45221661443,
-    "job": 137857250439,
-    "status": "success",
-    "source": "3a0794006f9e85bd95fdaf804a18b5467e5e5f09",
-    "scope": "Actual MVC/shippingSDK all three saved roles, failover order, stale409, independent role preservation/reload acknowledgement, actual executor role read/edit; no WEB4 bridge/browser/applied runtime."
-  },
-  "web4ProxyCompileRun": {
-    "run": 45222638062,
-    "status": "success",
-    "scope": "Changed WEB4 only; accepted supervisor/SDK/command transport not rerun.",
-    "job": 137860726944,
-    "errors": 0,
-    "elapsed": "4m46.11s"
-  },
-  "sharedReview": {
-    "development": "75a6769d2814f1347a1f2b42f687d494d96b2b11",
-    "core": "bc574ddec918f18924a3f77d9214af08a9e5ed8c",
-    "peerReport": "All7 dev deployments SUCCESS; source/deployment evidence only. Profile/OAPP retained. Preserve verified new CQL batch in next shipping composition.",
-    "overlap": "Only ONODE CQL Models/Services changed; no ONODE controller/Hub/JWT/Startup or classifier overlap found."
-  },
   "nativeHost": "OnodeBridgeNative",
   "nativeMode": "onode-bridge",
-  "nativeBridgeAttempt": {
-    "run": 45230015672,
-    "job": 137886713480,
-    "status": "failed-before-runtime",
-    "cause": "Current Core has one new public set-count manager record absent from committed inventory; reviewed and retained from existing inventory artifact.",
-    "ownedMongoCreated": false,
-    "apiStarted": false
-  },
-  "nativeBridgeRun": {
-    "source": "949a857c40ceb731171dd7c69f11b44937e679f2",
-    "core": "bc574ddec918f18924a3f77d9214af08a9e5ed8c",
-    "onodeManager": "3ecf0f8ea9713412da9071a1c6d12f961b050c8e",
-    "nativeRun": 45231243298,
-    "nativeJob": 137891040788,
-    "status": "in_progress",
-    "scope": "Actual WEB4 Startup, real native Mongo password-issued Wizard/User sessions, real supervisor push/poll/execute/ack, local revision-aware proxy and live WebSocket. No browser/applied runtime/all-provider acceptance yet.",
-    "performanceSource": [
-      "Removed hard-coded ten-second initial command polling delay; configured cadence remains.",
-      "Separated bounded read command budget60/min from unchanged write budget10/min; atomic counter update.",
-      "Popup requires the authenticated SDK HTTP transport it actually uses, not unused wrapper presence."
-    ],
-    "inventories": {
-      "run": 45227491740,
-      "artifact": 14843032392,
-      "managerRecords": 938,
-      "routeRecords": 835,
-      "review": "Exactly one published Core set-count manager boundary added; V2 guard and real executor inspected, no removals/disposition changes. Route positions only."
-    }
-  },
-  "nativeBridgeAttempt2": {
-    "run": 45231243298,
-    "job": 137891040788,
-    "status": "failed-host-compilation",
-    "cause": "Native facade namespace was not in the host reference closure; host now uses actual Startup for passive boot/admitted registration, no facade dependency.",
-    "apiStarted": false
-  },
-  "loadedConfigurationInventoryRun": {
-    "run": 45233869564,
-    "status": "queued"
-  },
   "onodeBrowser": true,
-  "portal": "2626dfe1f67c9a86f0a507466f663cbbcb8df7e8",
-  "acceptedActualBridge": {
-    "run": 45242480184,
-    "job": 137930510870,
-    "source": "75dad9fada3012452f693eece973decd08789386",
-    "status": "success",
-    "scope": "Actual Startup issued native password sessions, authorization, separate shipping supervisor state/poll/command acknowledgement, revision-aware proxy, loaded public view and live socket; cleanup passed. No browser/applied-runtime/all-provider acceptance."
-  },
-  "onodeProcessControlCheck": false,
-  "previousPopupCandidate": {
-    "candidate": "f9420a96ef7f37c0ef5dd4aa92ba83b871d15099",
-    "run": 45251546061,
-    "job": 137962234713,
-    "module": "3ecf0f8ea9713412da9071a1c6d12f961b050c8e",
-    "status": "active-not-accepted"
-  },
-  "acceptedProcessErrors": {
-    "run": 45252534030,
-    "job": 137965691163,
-    "source": "28c74fe49ee8dbe2b0f39c3aca67a99042d8608c",
-    "module": "23f15e935dae03f9e29a522d88c56e2af5b820a2",
-    "scope": "Actual supervisor/command executor unknown start/stop/group and missing-service refusal; zero errors11.11s+22.73s. Probe outputs absent; no process/DB/DNA/fixture created. Not published lifecycle/port/platform acceptance."
-  }
+  "onodeLifecycle": true,
+  "portal": "8e598c8818a0fa5018d4c839a48128d64841b321"
 }

@@ -27,6 +27,8 @@ if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" ||
     Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
     throw new InvalidOperationException("Only the owned cloud loopback fixture may be used.");
 var browserEnabled = Environment.GetEnvironmentVariable("OASIS_ONODE_BROWSER") == "true";
+var lifecycleEnabled = Environment.GetEnvironmentVariable("OASIS_ONODE_LIFECYCLE_CHILD") is { Length: > 0 };
+if (lifecycleEnabled && !browserEnabled) throw new InvalidOperationException("Lifecycle check requires the actual browser.");
 var stage = "preparation";
 string invariant = "";
 void Check(bool value, string message)
@@ -230,6 +232,19 @@ try
     }
     foreach (var service in new[] { "web4", "web5", "web6", "web7", "web8", "web9", "web10" })
         serviceStart.Environment["Supervisor__Services__" + service + "__Enabled"] = "false";
+    var childPort = 0;
+    if (lifecycleEnabled)
+    {
+        var child = Environment.GetEnvironmentVariable("OASIS_ONODE_LIFECYCLE_CHILD")!;
+        Check(Path.IsPathFullyQualified(child) && File.Exists(child), "Owned child executable missing.");
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try { childPort = ((IPEndPoint)listener.LocalEndpoint).Port; }
+        finally { listener.Stop(); }
+        serviceStart.Environment["Supervisor__Services__web7__ExecutablePath"] = child;
+        serviceStart.Environment["Supervisor__Services__web7__Port"] = childPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        serviceStart.Environment["Supervisor__Services__web7__WindowMode"] = "Hidden";
+    }
     Check(!File.Exists(tokenPath) && metricsFiles.All(path => !File.Exists(path)), "Owned supervisor files appeared before start.");
     ownsToken = true; ownsMetrics = true;
     supervisorProcess = Process.Start(serviceStart) ?? throw new InvalidOperationException("Actual supervisor did not start.");
@@ -350,7 +365,7 @@ try
         try
         {
             await browser.StandardInput.WriteAsync(System.Text.Json.JsonSerializer.Serialize(new {
-                baseUrl = origin, token = wizardJwt, avatarId = wizard.ToString("D"), nodeId = marker }));
+                baseUrl = origin, token = wizardJwt, avatarId = wizard.ToString("D"), nodeId = marker, childPort }));
             browser.StandardInput.Close();
             await browser.WaitForExitAsync(deadline.Token);
             if (browser.ExitCode != 0)
@@ -362,6 +377,17 @@ try
             }
             Check(browser.ExitCode == 0, "Actual popup journey failed; credential-bearing browser details withheld.");
             using var result = JsonDocument.Parse(await output);
+            if (lifecycleEnabled)
+            {
+                Check(result.RootElement.GetProperty("actualOnodePopup").GetBoolean() &&
+                    result.RootElement.GetProperty("start").GetBoolean() &&
+                    result.RootElement.GetProperty("restartWithNewPid").GetBoolean() &&
+                    result.RootElement.GetProperty("stop").GetBoolean() &&
+                    result.RootElement.GetProperty("commandPosts").GetInt32() == 3,
+                    "Actual popup lifecycle receipt is incomplete.");
+                Console.WriteLine("ONODE_BROWSER_LIFECYCLE: Start, Restart with a different PID, and Stop passed; three registered service command posts.");
+                return;
+            }
             Check(result.RootElement.GetProperty("actualOnodePopup").GetBoolean() &&
                 result.RootElement.GetProperty("realLiveFrame").GetBoolean(), "Actual popup/live result missing.");
             Console.WriteLine("ONODE_BROWSER_REQUESTS: commandPosts=" + result.RootElement.GetProperty("commandPosts").GetInt32() +
