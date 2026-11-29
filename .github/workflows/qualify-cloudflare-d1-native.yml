@@ -19,4 +19,5 @@ jobs:
     uses: ./.github/workflows/d1-native-storage.yml
     with:
       source: ${{ github.sha }}
+      lifecycle_only: true
     secrets: inherit

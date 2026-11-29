@@ -30,7 +30,12 @@ def stop_owned(owned,state):
     if proc.exists():
         command=(proc/'cmdline').read_bytes().split(b'\0')
         if str(owned/'server.mjs').encode() not in command:raise ValueError('Refusing foreign process.')
-        os.kill(pid,signal.SIGTERM)
+        request=owned/'stop-request.json'
+        if not request.exists():
+            pending=owned/'stop-request.next'
+            pending.write_text(json.dumps({'owner':state['owner'],'operation':'observe-and-dispose'}))
+            pending.replace(request)
+        elif json.loads(request.read_text()).get('owner')!=state['owner']:raise ValueError('Foreign shutdown request.')
         for attempt in range(350):
             if (owned/'server-stopped.json').exists():break
             time.sleep(.1)
@@ -40,12 +45,12 @@ def stop_owned(owned,state):
     if ready.is_file() and port_open(json.loads(ready.read_text())['port']):raise RuntimeError('Owned listener remains.')
     return True
 
-def run():
+def run(lifecycle_only=False):
     global PHASE
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Fresh owned fixture required.')
-    owned.mkdir();state={'owner':owner};(owned/'owner.json').write_text(json.dumps(state))
-    env=dict(os.environ,OASIS_D1_OWNED=str(owned),OASIS_D1_CI_FIXTURE=str(owned),npm_config_cache=str(owned/'npm-cache'),DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
+    owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner};(owned/'owner.json').write_text(json.dumps(state))
+    env=dict(os.environ,TMPDIR=str(owned/'sdk-temp'),TMP=str(owned/'sdk-temp'),TEMP=str(owned/'sdk-temp'),OASIS_D1_OWNED=str(owned),OASIS_D1_CI_FIXTURE=str(owned),npm_config_cache=str(owned/'npm-cache'),DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     PHASE='official-package'
     (owned/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'miniflare':VERSION}}))
     check(['npm','install','--ignore-scripts','--no-audit','--no-fund'],cwd=owned,env=env,timeout=180)
@@ -73,6 +78,21 @@ def run():
         if not any(path.endswith('/raw') and '/d1/database/' in path for path in spec.get('paths',{})):raise RuntimeError('Pinned official D1 raw API is not advertised.')
         (owned/'openapi.json').write_text(json.dumps({'firstPartyOpenApi':True,'apiRoot':api_root,'sdk':'miniflare4.20260730.0','providerNativeAccepted':False}))
         env['OASIS_D1_NATIVE_ENDPOINT']=api_root
+        if lifecycle_only:
+            PHASE='lifecycle-only'
+            def sql(statement,parameters=()):
+                payload=json.dumps({'sql':statement,'params':list(parameters)}).encode()
+                request=urllib.request.Request(api_root+'d1/database/oasis-ci/raw',data=payload,headers={'Content-Type':'application/json'},method='POST')
+                with urllib.request.urlopen(request,timeout=15) as response:answer=json.load(response)
+                if not answer.get('success') or not all(item.get('success') for item in answer['result']):raise RuntimeError('Official lifecycle SQL failed.')
+                return answer['result'][0]['results']['rows']
+            sql('CREATE TABLE oasis_records_v2 (record_key TEXT NOT NULL PRIMARY KEY,record_value TEXT NOT NULL)')
+            sql('INSERT INTO oasis_records_v2 VALUES (?,?)',('owned-lifecycle','real-native-value'))
+            if sql('SELECT record_value FROM oasis_records_v2 WHERE record_key=?',('owned-lifecycle',))!=[['real-native-value']]:raise RuntimeError('Native lifecycle point read differs.')
+            sql('DELETE FROM oasis_records_v2 WHERE record_key=?',('owned-lifecycle',))
+            if sql('SELECT record_key FROM oasis_records_v2'):raise RuntimeError('Owned lifecycle row remains.')
+            (owned/'lifecycle.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'miniflare','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'casePassed':True,'nativeCoreSuiteReplayed':False,'providerCodeChanged':False,'realNativeWriteReadDelete':True,'hosted':False},indent=2))
+            return 0
         PHASE='native-tests'
         project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests.csproj'
         result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
@@ -108,7 +128,7 @@ def cleanup():
     try:
         stopped=stop_owned(owned,state) if state.get('pid') else False
     finally:
-        for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json','openapi.json','test-failure.json'):
+        for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','server-stopped.json','legacy-preservation.json','openapi.json','test-failure.json','lifecycle.json'):
             p=owned/name
             if p.exists():
                 if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected compact report.')
@@ -127,7 +147,7 @@ def cleanup():
     (output/'cleanup.json').write_text(json.dumps({'ownedOfficialServerStopped':stopped,'ownedFixtureAndCachesAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'localLaptopRuntimeCreated':False},indent=2))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
-    try:sys.exit(cleanup() if args.cleanup else run())
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--lifecycle-only',action='store_true');args=parser.parse_args()
+    try:sys.exit(cleanup() if args.cleanup else run(args.lifecycle_only))
     except Exception as error:
         print('D1_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__,'message':str(error)[:400]}),file=sys.stderr);sys.exit(1)

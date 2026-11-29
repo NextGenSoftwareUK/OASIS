@@ -5,6 +5,10 @@ on:
       source:
         required: true
         type: string
+      lifecycle_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -55,7 +59,11 @@ jobs:
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner d1-native-ci -Operation {
-            python3 -B Scripts/TestHosts/run_d1_native.py
+            if ('${{ inputs.lifecycle_only }}' -eq 'true') {
+              python3 -B Scripts/TestHosts/run_d1_native.py --lifecycle-only
+            } else {
+              python3 -B Scripts/TestHosts/run_d1_native.py
+            }
             if ($LASTEXITCODE) { throw 'Real Cloudflare D1 native storage failed.' }
           }
       - name: Clean exact owned native runtime and build outputs
