@@ -4,6 +4,8 @@
 # For local builds run from the existing repository checkout:
 #   docker build -f Docker/Dockerfile.web4 -t oasis-onode-webapi .
 
+ARG OASIS_SANDBOX_RUNTIMES=true
+
 # Official Node runtime pinned to its multi-platform manifest.
 FROM node:24.19.0-bookworm-slim@sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df AS provider_node
 
@@ -150,8 +152,11 @@ RUN test -f /app/publish/DNA/STAR_DNA.json
 
 RUN bash /src/Docker/package-provider-sdk-bridges.sh /app/publish
 
-FROM base AS final
-WORKDIR /app
+# Sandbox source runtimes. OASIS_SANDBOX_RUNTIMES=false builds a node without them (BuildKit then skips their
+# stages); such a node must leave every OASIS_SANDBOX_* flag off. Railway passes the service variable as a build arg.
+FROM base AS runtimes_false
+
+FROM base AS runtimes_true
 COPY --from=provider_openvino /opt/ovms-rootfs/ /opt/ovms-rootfs/
 COPY --from=provider_openvino /models/ /models/
 COPY Scripts/TestHosts/openvino-model-server-pins.json /app/openvino-model-server-pins.json
@@ -166,12 +171,16 @@ COPY --from=provider_waku /opt/waku /opt/waku
 COPY --from=provider_solid /community-server /opt/solid
 COPY --from=build /opt/pouchdb /opt/pouchdb
 COPY --from=provider_teaching_sidecars /opt/teaching /opt/teaching
-RUN node --version
 RUN node -e "const load=require('node:module').createRequire('/opt/pouchdb/package.json');if(load('pouchdb').version!=='9.0.0'||typeof load('leveldown')!=='function')throw Error('PouchDB native runtime differs');load('express-pouchdb')"
 RUN ipfs version --enc=json
 RUN test "$(nats-server --version)" = 'nats-server: v2.15.2' && openssl version
 RUN /opt/waku/logosdeliverynode --version
 RUN node -e "if(require('/opt/solid/package.json').version!=='7.1.8')throw Error('CSS version differs');require('/opt/solid/dist/init/AppRunner');require('/opt/solid/node_modules/n3')"
+
+FROM runtimes_${OASIS_SANDBOX_RUNTIMES} AS final
+WORKDIR /app
+COPY --from=provider_node /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 COPY --from=build /app/publish .
 RUN test -s /app/runtimes/linux-x64/native/libduckdb.so \
     && ldd /app/runtimes/linux-x64/native/libduckdb.so > /tmp/duckdb-libraries.txt \

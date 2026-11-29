@@ -20,8 +20,11 @@ public sealed class CqlSidecarsController : ControllerBase
         if (actor == null || actor.AvatarType?.Value != AvatarType.Wizard)
             return StatusCode(403, new OASISResult<object> { IsError = true, ErrorCode = "CQL_OPERATOR_REQUIRED" });
         var status = await CqlSandboxSidecar.StatusAsync(HttpContext.RequestAborted);
-        return status == null
-            ? Ok(new OASISResult<object> { Message = "Sidecars are not running on demand on this node." })
-            : Content(status, "application/json");
+        var holo = HoloOasisOnDemand.Current?.Status();
+        if (status == null && holo == null)
+            return Ok(new OASISResult<object> { Message = "Sidecars are not running on demand on this node." });
+        var items = System.Text.Json.Nodes.JsonNode.Parse(status ?? "[]").AsArray();
+        if (holo != null) items.Add(System.Text.Json.JsonSerializer.SerializeToNode(holo));
+        return Content(items.ToJsonString(), "application/json");
     }
 }

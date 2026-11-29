@@ -28,6 +28,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public SecuritySettings Security { get; set; }
         public EmailSettings Email { get; set; }
         public StorageProviderSettings StorageProviders { get; set; }
+        /// <summary>The host this node runs on. Decides which providers it can use.</summary>
+        public ONODEHostingSettings ONODE { get; set; } = new ONODEHostingSettings();
         public OASISHyperDriveConfig OASISHyperDriveConfig { get; set; }
         public NativeImportSettings NativeImport { get; set; } = new NativeImportSettings();
         public SandboxSettings Sandbox { get; set; } = new SandboxSettings();

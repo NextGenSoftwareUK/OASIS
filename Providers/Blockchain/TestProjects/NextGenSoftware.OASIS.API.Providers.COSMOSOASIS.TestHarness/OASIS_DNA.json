@@ -88,6 +88,7 @@
       "SmtpUser": "",
       "SmtpPass": ""
     },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
     "StorageProviders": {
       "AutoReplicationEnabled": "true",
       "AutoFailOverEnabled": "true",
@@ -105,10 +106,12 @@
       "OASISProviderBootType": "Warm",
 
       "HoloOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "ws://localhost:8888",
         "HolochainVersion": "Redux" //Can be Redux or RSM.
       },
       "MongoDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "",
 
         "DBName": "OASISAPI_DEV"
@@ -116,33 +119,42 @@
         //"DBName": "OASISAPI_LIVE"
       },
       "SQLLiteDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "Data Source=OASISSQLLiteDB.db"
       },
       "EOSIOOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "TelosOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "SEEDSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "ThreeFoldOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "EthereumOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:7545"
       },
       "Neo4JOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:7474",
         "Username": "",
         "Password": ""
       },
       "IPFSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
         "LookUpIPFSAddress": "656565"
       },
       "COSMOSBlockChainOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
         "LookUpIPFSAddress": "656565"
       }

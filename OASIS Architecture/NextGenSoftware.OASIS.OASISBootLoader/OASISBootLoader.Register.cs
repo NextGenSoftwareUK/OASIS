@@ -71,6 +71,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                 if (!ProviderManager.Instance.IsProviderRegistered(providerType))
                 {
+                    if (!ProviderHosting.CanHost(OASISDNA, providerType.ToString(), out string unavailable))
+                    {
+                        OASISErrorHandling.HandleError(ref result, $"{providerType} is not available on this node because {unavailable}.");
+                        return result;
+                    }
+                    overrideConnectionString ??= ProviderHosting.LocalAddressOf(OASISDNA, providerType.ToString());
+
                     switch (providerType)
                     {
                         case ProviderType.HoloOASIS:

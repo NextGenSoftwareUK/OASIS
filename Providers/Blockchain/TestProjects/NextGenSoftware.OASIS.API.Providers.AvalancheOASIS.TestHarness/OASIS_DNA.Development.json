@@ -135,6 +135,7 @@
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
       "ResendKey": ""
     },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
     "StorageProviders": {
       "LogSwitchingProviders": true,
       "ProviderMethodCallTimeOutSeconds": 99,
@@ -157,6 +158,7 @@
       "AutoFailOverLocalProviders": "SQLLiteDBOASIS, MongoDBOASIS, LocalFileOASIS, HoloOASIS",
       "OASISProviderBootType": "Warm",
       "AzureCosmosDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ServiceEndpoint": "",
         "AuthKey": "",
         "DBName": "",
@@ -166,6 +168,7 @@
         "NativeImportContainers": ""
       },
       "HoloOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
@@ -188,23 +191,28 @@
         "HolochainVersion": "0.7.1"
       },
       "MongoDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "DBName": "OASISAPI_DEV",
         "ConnectionString": "mongodb://localhost:27017",
         "NativeImportDBName": ""
       },
       "EOSIOOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "AccountName": "oasis",
         "AccountPrivateKey": "",
         "ChainId": "",
         "ConnectionString": "http://localhost:8888"
       },
       "SEEDSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "ThreeFoldOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "EthereumOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ChainPrivateKey": "",
         "ChainId": 0,
         "ContractAddress": "",
@@ -213,6 +221,7 @@
         "TokenEscrowContractAddress": ""
       },
       "ArbitrumOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ChainPrivateKey": "",
         "ChainId": 421614,
         "ContractAddress": "0xd56B495571Ea5793fC3960D6af86420dF161c50a",
@@ -221,6 +230,7 @@
         "TokenEscrowContractAddress": ""
       },
       "RootstockOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ChainPrivateKey": "",
         "ContractAddress": "",
         "Abi": null,
@@ -228,6 +238,7 @@
         "ChainId": 30
       },
       "PolygonOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ChainPrivateKey": "",
         "ContractAddress": "",
         "Abi": null,
@@ -237,22 +248,26 @@
         "TokenEscrowContractAddress": ""
       },
       "SQLLiteDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "Data Source=OASISSQLLiteDB.db",
         "NativeImportConnectionString": ""
       },
       "IPFSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "LookUpIPFSAddress": "QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9",
         "ConnectionString": "http://localhost:5001",
         "EnableCqlCidKeySets": false,
         "NativeImportPaths": ""
       },
       "Neo4jOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "Username": "neo4j",
         "Password": "",
         "ConnectionString": "bolt://localhost:7687",
         "NativeImportLabels": ""
       },
       "SolanaOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "WalletMnemonicWords": "",
         "PrivateKey": "",
         "PublicKey": "",
@@ -260,30 +275,36 @@
         "NativeImportPrograms": ""
       },
       "CargoOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "SingingMessage": "",
         "PrivateKey": "",
         "HostUrl": "",
         "ConnectionString": ""
       },
       "LocalFileOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "FilePath": "wallets.json",
         "StorageDirectory": ""
       },
       "PinataOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://api.pinata.cloud?apiKey=YOUR_API_KEY&secretKey=YOUR_SECRET_KEY&jwt=YOUR_JWT&gateway=https://gateway.pinata.cloud"
       },
       "BitcoinOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://api.blockcypher.com/v1/btc/main",
         "Network": "mainnet",
         "ConnectionString": ""
       },
       "CardanoOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://cardano-mainnet.blockfrost.io/api/v0",
         "NetworkId": "mainnet",
         "ProjectId": "",
         "ConnectionString": ""
       },
       "PolkadotOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "wss://rpc.polkadot.io",
         "Network": "mainnet",
         "ConnectionString": "",
@@ -294,6 +315,7 @@
         "StorageOwnerAccountId": ""
       },
       "BNBChainOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://bsc-dataseed.binance.org",
         "NetworkId": "mainnet",
         "ChainId": "0x38",
@@ -302,30 +324,35 @@
         "ContractAddress": ""
       },
       "FantomOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://rpc.ftm.tools",
         "NetworkId": "mainnet",
         "ChainId": "0xfa",
         "ConnectionString": ""
       },
       "OptimismOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.optimism.io",
         "NetworkId": "mainnet",
         "ChainId": "0xa",
         "ConnectionString": ""
       },
       "ChainLinkOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.infura.io/v3/YOUR_PROJECT_ID",
         "NetworkId": "mainnet",
         "ChainId": "0x1",
         "ConnectionString": ""
       },
       "ElrondOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://api.elrond.com",
         "Network": "mainnet",
         "ChainId": "1",
         "ConnectionString": ""
       },
       "AptosOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://fullnode.mainnet.aptoslabs.com",
         "Network": "mainnet",
         "ChainId": "1",
@@ -334,6 +361,7 @@
         "ConnectionString": ""
       },
       "TRONOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://api.trongrid.io",
         "Network": "mainnet",
         "ChainId": "0x2b6653dc",
@@ -357,6 +385,7 @@
         "ApiKeyEnvironmentVariable": "OASIS_TRON_API_KEY"
       },
       "HashgraphOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://mainnet-public.mirrornode.hedera.com",
         "Network": "mainnet",
         "ChainId": "0",
@@ -391,6 +420,7 @@
         "ConsensusNodes": {}
       },
       "AvalancheOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://api.avax.network/ext/bc/C/rpc",
         "ChainPrivateKey": "",
         "ChainId": "0xa86a",
@@ -399,6 +429,7 @@
         "ConnectionString": ""
       },
       "CosmosBlockChainOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "StorageEncryptionKeyEnvironmentVariable": "OASIS_COSMOS_STORAGE_ENCRYPTION_KEY",
         "RpcEndpoint": "https://cosmos-rpc.polkachu.com",
         "Network": "mainnet",
@@ -417,6 +448,7 @@
         "NativeDecimals": 6
       },
       "NEAROASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://rpc.mainnet.near.org",
         "Network": "mainnet",
         "ChainId": "mainnet",
@@ -426,6 +458,7 @@
         "PrivateKey": ""
       },
       "BaseOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.base.org",
         "NetworkId": "mainnet",
         "ChainId": "0x2105",
@@ -434,6 +467,7 @@
         "ConnectionString": ""
       },
       "SuiOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "StorageEncryptionKeyEnvironmentVariable": "OASIS_SUI_STORAGE_ENCRYPTION_KEY",
         "RpcEndpoint": "https://fullnode.mainnet.sui.io:443",
         "Network": "mainnet",
@@ -449,12 +483,14 @@
         "CurrencyObjectId": ""
       },
       "MoralisOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ApiKey": "",
         "RpcEndpoint": "https://speedy-nodes-nyc.moralis.io/YOUR_API_KEY/eth/mainnet",
         "Network": "mainnet",
         "ConnectionString": ""
       },
       "TelosOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://api.telos.net",
         "Network": "mainnet",
         "ChainId": "4667b205c6838ef70ff7988f6e8257e8be0e1284a2f59699054a018f743b1d11",
@@ -463,6 +499,7 @@
         "AccountPrivateKey": ""
       },
       "ActivityPubOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "BaseUrl": "https://mastodon.social",
         "UserAgent": "OASIS/1.0",
         "AcceptHeader": "application/activity+json",
@@ -474,6 +511,7 @@
         "AccessTokenEnvironmentVariable": ""
       },
       "GoogleCloudOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ProjectId": "YOUR_PROJECT_ID",
         "BucketName": "oasis-storage",
         "CredentialsPath": "path/to/credentials.json",
@@ -486,6 +524,7 @@
         "IsVersionControlEnabled": false
       },
       "ZkSyncOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.era.zksync.io",
         "NetworkId": "mainnet",
         "ChainId": "0x144",
@@ -493,6 +532,7 @@
         "ContractAddress": ""
       },
       "LineaOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://rpc.linea.build",
         "NetworkId": "mainnet",
         "ChainId": "0xe708",
@@ -500,6 +540,7 @@
         "ContractAddress": ""
       },
       "ScrollOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://rpc.scroll.io",
         "NetworkId": "mainnet",
         "ChainId": "0x82750",
@@ -507,14 +548,17 @@
         "ContractAddress": ""
       },
       "XRPLOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "RpcEndpoint": "https://s1.ripple.com:51234",
         "Network": "mainnet",
         "ArchiveAccount": "rXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
       },
       "ArweaveOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "AztecOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ApiBaseUrl": "http://localhost:8080",
         "ApiKey": "",
         "BridgeContractAddress": "",
@@ -523,6 +567,7 @@
         "ConnectionString": ""
       },
       "AWSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "Region": "us-east-1",
         "AccessKey": "",
@@ -533,6 +578,7 @@
         "ConnectionString": ""
       },
       "AWSS3OASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "Region": "",
         "BucketName": "",
         "KeyPrefix": "oasis/",
@@ -548,6 +594,7 @@
         "ConnectionString": ""
       },
       "AzureStorageOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "HolonContainer": "oasis-holons",
         "AvatarContainer": "oasis-avatars",
@@ -555,13 +602,16 @@
         "ConnectionString": ""
       },
       "SQLServerDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "OracleDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "ConnectionString": ""
       },
       "OracleObjectStorageOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConfigFilePath": "",
         "ProfileName": "DEFAULT",
         "RegionId": "",
@@ -573,6 +623,7 @@
         "ConnectionString": ""
       },
       "SOLIDOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "EnableCqlRecordKeySets": false,
         "IsVersionControlEnabled": false,
         "PodRoot": "",
