@@ -1,0 +1,44 @@
+{
+  "provider": "AptosOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45401436064,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45401436064",
+  "source": "08b215dc9e9645d42827ca6fb17fe32188654a14",
+  "workflow": ".github/workflows/aptos-native-storage.yml",
+  "workflowSha256": "b53e7c18f5af54a20ff8244c7f54f039b37331b81e65f87977dd3a8ce89bcfdc",
+  "nativeTest": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests/AptosNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "6c9731ee73f844184170dc49da56bf0da8eaf291e5e9a2a28b26bdb110fbb7ee",
+  "jobs": [
+    {
+      "id": 138470764919,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS",
+  "providerTree": "6f4e3a2d52082be0aaf708aaf6a6e0c7445eedf7",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "6f4e3a2d52082be0aaf708aaf6a6e0c7445eedf7",
+  "providerTreeUnchanged": true,
+  "logSha256": "aabed041bce58dfa663f4cf39260018e711a087d8236f6c797e1f19ce0dd4c44",
+  "retainedLogFacts": [
+    "2026-11-24T13:26:49.4626433Z Test Run Successful.",
+    "2026-11-24T13:26:49.4626864Z Total tests: 2",
+    "2026-11-24T13:26:49.4627185Z      Passed: 2",
+    "2026-11-24T13:26:49.5397458Z Aptos passed both storage modes against a local testnet."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful real shipping-constructor native cases plus immutable per-mode26-check/cleanup report assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new provider credit.",
+  "scope": "Historical isolated local ledger/devnet adapter acceptance, not public-chain consensus, hosted writes, current shared graph or all interfaces.",
+  "cleanup": "Original successful EXIT cleanup commands remove owned native processes/containers and fixture/tools (Algorand also asserts labelled containers/networks/volumes absent). Original per-mode logical fixture cleanup is required. No claim of separately asserted image/package-cache/ignored-build or every physical path absence."
+}
