@@ -92,9 +92,25 @@
   ],
   "earlierClaims": "Old six commit messages report incremental local8/9/10/11/12probe runs. These are retained historical claims, not current CI evidence.",
   "changes": "Ritual public-chain RPC replaces nonexistent Infernet REST routes; Bittensor public Subtensor storage replaces token-gated API; ENS UniversalResolver replaces retired subgraph; Blockscout gains real-handler capability qualification; Decentraland retains reusable HTTP client through deactivation. Newer CQL partials preserved.",
-  "ci": "Pending selected five capabilities only. Existing seven-chain accepted cohort and native suites not replayed.",
+  "ci": {
+    "run": 46224020862,
+    "job": 141224889616,
+    "source": "bcd32b71924b84190e9d1c74917fc09245882b6e",
+    "providerCasesPassed": 5,
+    "providerCasesTotal": 5,
+    "receipts": 5,
+    "capabilityChecksPerReceipt": 5,
+    "priorAcceptedCohortReplayed": false,
+    "nativeSuitesReplayed": false,
+    "artifact": {
+      "id": 15294978178,
+      "bytes": 1851,
+      "sha256": "bb4486a3cb9697f57e90f5e3344a449ac32cb872aed3ce252e496fa4114263bb"
+    },
+    "cleanup": "Owned report directory/package cache removed; provider ignored build outputs cleaned; remaining worker state expires with the ephemeral CI runner."
+  },
   "testChanges": "Unspecified extra activation call after a failed case removed. Selected suite requires exactly five compact native public-read receipts; scheduled complete suite includes all12adapters, including previously omitted Decentraland receipt.",
   "localResourcesCreated": [],
   "sharedAtlasCalls": 0,
-  "physicalCheckoutRemoval": "pending verified Development integration and protected-state inventory"
+  "physicalCheckoutRemoval": "pending next scoped Development integration batch and protected local-state preservation"
 }

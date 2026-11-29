@@ -1,8 +1,8 @@
 # HyperDrive/provider current status
 
-## 2026-11-29 — preserved tracker changes in qualification
+## 2026-11-29 — preserved tracker capabilities accepted; old histories reconciled
 
-Five changed read-only provider paths (Ritual/Bittensor/Blockscout/ENS/Decentraland) are preserved from the old tracker checkout with newer CQL partials intact. Scoped capability CI is pending; no native-storage credit or full-provider completion claim. Existing accepted seven-chain cohort and native suites are retained without replay. Original Miden history is reconciled without a shipping-code change. Development integration and remaining checkout removals await scoped evidence. [Tracker review](PRESERVED_TRACKER_RECONCILIATION_2026-11-29.json).
+Scoped CI46224020862 on bcd32b7passes5/5changed real public-read provider cases (Ritual, Bittensor, Blockscout, ENS and Decentraland), each with5/5capability-v1checks. Compact artifact15294978178is1851bytes, SHA256bb4486a3cb9697f57e90f5e3344a449ac32cb872aed3ce252e496fa4114263bb. Prior seven-chain/native suites were not replayed. Native baseline129/163and full-provider/hosted gates unchanged. All old Miden work is represented in accepted source; WEB4memory source is already integrated as094477f3, newer CQL fixes retained and16/16selected sidecar DNA settings match. Original histories and three original memory/CQL documents are preserved. Awaiting next Development batch before the remaining checkout removals. No DNA setting/deployed configuration/shared Atlas change.
 
 ## 2026-11-29 — disk cleanup and old worktree preservation
 
