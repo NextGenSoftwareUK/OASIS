@@ -2,6 +2,7 @@ using System;
 using System.IO.Pipelines;
 using System.Threading.Tasks;
 using HotChocolate.AspNetCore.Parsers;
+using HotChocolate.Execution;
 using HotChocolate.Language;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,9 @@ public sealed class GraphQlPlacesUsageAdmission
             var body = PipeReader.Create(request.Body, new StreamPipeReaderOptions(leaveOpen: true));
             try
             {
-                var parser = context.RequestServices.GetRequiredService<IHttpRequestParser>();
+                var executorProvider = context.RequestServices.GetRequiredService<IRequestExecutorProvider>();
+                var executor = await executorProvider.GetExecutorAsync(cancellationToken: context.RequestAborted);
+                var parser = executor.Schema.Services.GetRequiredService<IHttpRequestParser>();
                 var requests = await parser.ParseRequestAsync(body, false, context.RequestAborted);
                 try
                 {
