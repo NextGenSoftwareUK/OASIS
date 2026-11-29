@@ -45,6 +45,18 @@ Content-Type: application/json
 }
 ```
 
+### Ordinal LIKE on native stored rows
+
+MongoDB, SQLite and Neo4j row queries support LIKE and NOT LIKE on admitted string fields. A percent sign matches zero or more Unicode scalar values. An unescaped underscore matches one scalar value. Use ESCAPE to match a literal percent sign, underscore, or escape character. Matching is ordinal and case-sensitive. NOT LIKE excludes null and missing values.
+
+The SQL request can use a named pattern parameter with execute:false to review the compiled request. The corresponding typed filter is:
+
+```json
+{ "field": "Name", "scalar": "String", "operator": "Like", "value": { "pattern": "Book_%!%", "escape": "!" } }
+```
+
+The typed filter accepts an optional escape string and a pattern of at most 512 UTF-16 code units. Selected-result and grouped filters retain their existing pattern subset. General patterns require a native stored-row provider. Virtual mapping filters have their own feature set.
+
 ## STAR CLI
 
 `star cql variants`, `star cql example`, `star cql run <variant> --file query.json [--web4 <url>] [--idempotency-key <key>]`.

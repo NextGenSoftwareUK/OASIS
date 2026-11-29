@@ -31,7 +31,7 @@ internal static class NeoCqlContract
         foreach(var type in new[]{typeof(DateTime),typeof(DateTime?)}) metadata.Add(new(type,ordered,supportsMembership:true));
         return new CosmicQueryCapabilities(CosmicQueryFeatures.StringTransform | CosmicQueryFeatures.FullText | CosmicQueryFeatures.UserFunction | CosmicQueryFeatures.MetadataArrayContains | CosmicQueryFeatures.StringLength | CosmicQueryFeatures.AncestorExists | CosmicQueryFeatures.And | CosmicQueryFeatures.Or | CosmicQueryFeatures.Not | CosmicQueryFeatures.Metadata |
             CosmicQueryFeatures.NullLiteral | CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.MetadataExists |
-            CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith |
+            CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.OrdinalLike | CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith |
             CosmicQueryFeatures.StringEndsWith | CosmicQueryFeatures.Membership | CosmicQueryFeatures.FieldComparison |
             CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Paging | CosmicQueryFeatures.TailPaging | CosmicQueryFeatures.GraphExpansion|CosmicQueryFeatures.GraphReadAccess|CosmicQueryFeatures.ChildExists|CosmicQueryFeatures.ChildAggregate|CosmicQueryFeatures.DescendantExists | CosmicQueryFeatures.SourceRelationshipComposition | CosmicQueryFeatures.PostWindowElementPredicate,
             fields.Select(field=>new CosmicQueryFieldCapability(field.Name,field.ValueType,field.Comparisons.ToArray(),

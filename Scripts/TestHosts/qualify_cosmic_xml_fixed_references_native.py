@@ -32,6 +32,33 @@ if sys.argv[1:] == ['type-defaults']:
         'ownedFixturesAbsent': True, 'sharedDatabaseCalls': 0, 'deployed': False,
     }) + '\n', encoding='utf-8')
     sys.exit(0)
+if sys.argv[1:] == ['ordinal-like']:
+    assert os.environ.get('GITHUB_ACTIONS') == 'true'
+    trx = 'ordinal-like-native.trx'
+    subprocess.run(['dotnet', 'test',
+        'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests', *BOUNDS,
+        '--filter', 'FullyQualifiedName~NativeOrdinalLikeCompilesSqlAndPreservesUnicodeAndAuthorization',
+        '--results-directory', str(RESULTS), '--logger', f'trx;LogFileName={trx}'], cwd=ROOT, check=True)
+    counters = ET.parse(RESULTS / trx).find('.//{*}Counters')
+    assert counters is not None and counters.attrib['total'] == counters.attrib['passed'] == '3'
+    assert counters.attrib['failed'] == '0'
+    providers = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+    for provider in providers:
+        report = json.loads((RESULTS / f'{provider}-ordinal-like-native.json').read_text(encoding='utf-8-sig'))
+        assert report['provider'] == provider and report['checks'] == 3
+        assert report['ownedCleanupIds'] == report['successfulHolonWrites'] == 5
+        assert report['nativeProviderVerified'] and report['exactCleanupVerified']
+        assert set(report['evidence']) == {'oneUnicodeScalarAndEscapedLiterals', 'interiorWildcardAndBoundPattern',
+            'strictOrdinalNegationAndForeignRowsRemainHidden'}
+        assert all(report['evidence'].values())
+    subprocess.run(['dotnet', 'build', 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI', *BOUNDS], cwd=ROOT, check=True)
+    source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    assert source == os.environ['GITHUB_SHA']
+    (RESULTS / 'source-ordinal-like.json').write_text(json.dumps({
+        'source': source, 'nativeProviders': providers, 'nativePassed': 3, 'actualWeb4Compiled': True,
+        'ownedFixturesAbsent': True, 'sharedDatabaseCalls': 0, 'deployed': False,
+    }) + '\n', encoding='utf-8')
+    sys.exit(0)
 assert not sys.argv[1:], 'Unknown XML qualification suite'
 
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,

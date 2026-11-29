@@ -4295,7 +4295,7 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"query\": \"SELECT * FROM MongoDBOASIS WHERE Version >= @minimum LIMIT 5\",\n  \"parameters\": {\n    \"minimum\": 1\n  }\n}",
+              "raw": "{\n  \"query\": \"SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5\",\n  \"parameters\": {\n    \"pattern\": \"Book_%!%\"\n  },\n  \"execute\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

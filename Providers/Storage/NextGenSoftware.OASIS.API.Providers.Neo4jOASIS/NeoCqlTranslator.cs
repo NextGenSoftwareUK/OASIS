@@ -214,6 +214,10 @@ internal sealed partial class NeoCqlTranslator
                 var units = Utf16LengthUnits(lengthText.Value, supplementary);
                 return Total("CASE WHEN " + lengthText.Guard + " THEN " + units
                     + Symbol(length.Operator) + Bind(length.Value) + " ELSE false END");
+            case CosmicQueryLike like:
+                var likeText = Operand(like.Path);
+                return Total(likeText.Guard + " AND " + likeText.Value
+                    + " =~ " + Bind(like.Parsed.ToAnchoredNativeRegex()));
             case CosmicQueryStringMatch match:
                 var text = Operand(match.Path);
                 var operation = match.Operator switch {

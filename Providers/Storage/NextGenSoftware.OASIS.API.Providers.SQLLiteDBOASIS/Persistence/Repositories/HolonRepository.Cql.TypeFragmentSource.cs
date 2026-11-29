@@ -50,7 +50,7 @@ public partial class HolonRepository
         CosmicQueryLogical logical=>TypeFragmentRootLocal(logical.Left)&&TypeFragmentRootLocal(logical.Right),
         CosmicQueryNot not=>TypeFragmentRootLocal(not.Operand),
         CosmicQueryBoolean or CosmicQueryComparison or CosmicQueryFieldComparison or CosmicQueryMembership
-            or CosmicQueryMetadataTest or CosmicQueryMetadataContains or CosmicQueryStringMatch
+            or CosmicQueryMetadataTest or CosmicQueryMetadataContains or CosmicQueryStringMatch or CosmicQueryLike
             or CosmicQueryStringLength or CosmicQueryStringTransform or CosmicQueryFullText
             or CosmicQueryFunctionComparison=>true,
         _=>false

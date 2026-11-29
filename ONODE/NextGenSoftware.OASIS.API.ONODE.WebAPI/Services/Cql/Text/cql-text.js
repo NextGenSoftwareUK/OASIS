@@ -1059,13 +1059,14 @@
       throw new Error('Expected a ' + scalar + ' literal.');
     }
 
-    function readLike(scalar, allowMatchAll = false) {
+    function readLike(scalar, allowMatchAll = false, allowPattern = false) {
       if (scalar !== 'String') throw new Error('LIKE requires a string field.');
       const pattern = readLiteral(scalar);
       const escape = accept('ESCAPE') ? readLiteral(scalar) : null;
       if (escape !== null && ([...escape].length !== 1 || '%_'.includes(escape)))
         throw new Error('LIKE ESCAPE requires one character other than % or _.');
       const units = [];
+      const single = Symbol('one Unicode character');
       const characters = [...pattern];
       for (let offset = 0; offset < characters.length; offset++) {
         const character = characters[offset];
@@ -1077,7 +1078,8 @@
         } else if (character === '%') {
           if (units[units.length - 1] !== null) units.push(null);
         } else if (character === '_') {
-          throw new Error('LIKE requires escaping a literal underscore.');
+          if (!allowPattern) throw new Error('LIKE requires escaping a literal underscore.');
+          units.push(single);
         } else {
           units.push(character);
         }
@@ -1086,8 +1088,11 @@
       const leading = units[0] === null;
       const trailing = units[units.length - 1] === null;
       const inner = units.slice(leading ? 1 : 0, trailing ? -1 : undefined);
-      if (!inner.length || inner.includes(null))
-        throw new Error('LIKE supports nonempty text with optional % at either end.');
+      if (!inner.length || inner.includes(null) || inner.includes(single)) {
+        if (!allowPattern) throw new Error('LIKE supports nonempty text with optional % at either end.');
+        if (pattern.length > 512) throw new Error('LIKE pattern exceeds 512 UTF-16 code units.');
+        return { operator: 'Like', value: { pattern, ...(escape === null ? {} : { escape }) } };
+      }
       const value = inner.join('');
       let operator = 'Equal';
       if (leading && trailing) operator = 'Contains';
@@ -1183,7 +1188,7 @@
         return predicates;
       }
       if (accept('LIKE')) {
-        const match = readLike(scalar, negated || Boolean(selector.field));
+        const match = readLike(scalar, negated || Boolean(selector.field), !selector.function);
         if (!negated) return match.operator === 'IsNotNull' ? { ...selector, operator: match.operator }
           : { ...selector, scalar, ...match };
         if (match.operator === 'IsNotNull') return { ...selector, scalar, operator: 'NotContains', value: '' };

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Text;
 using Microsoft.Data.Sqlite;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Repositories;
 
@@ -12,6 +13,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
     private const string Utf8Function = "cosmic_cql_utf8_valid";
     internal const string StringLengthFunction = "cosmic_cql_utf16_length";
     internal const string TextStringLengthFunction = "cosmic_cql_text_utf16_length";
+    internal const string TextLikeFunction = "cosmic_cql_text_ordinal_like";
     internal const string TextStringMatchFunction = "cosmic_cql_text_ordinal_match";
     internal const string FullTextWordFunction = "cosmic_cql_text_has_word";
     /// <summary>O16: true when <paramref name="term"/> (already lower-case letters/digits) is a whole word of the text.
@@ -54,6 +56,8 @@ internal sealed class SqliteCqlReadBudget : IDisposable
     private Exception textFailure;
     private readonly SQLitePCL.delegate_function_scalar textLengthCallback;
     private readonly SQLitePCL.delegate_function_scalar textMatchCallback;
+    private readonly SQLitePCL.delegate_function_scalar textLikeCallback;
+    private enum TextOperation { Length, Match, Like }
 
     // value_text ensures UTF-8, but its wrapper is NUL-terminated. Read the
     // complete byte span after conversion, before performing any other conversion.
@@ -66,15 +70,19 @@ internal sealed class SqliteCqlReadBudget : IDisposable
         return StrictUtf8.GetString(SQLitePCL.raw.sqlite3_value_blob(value));
     }
 
-    private void NativeText(SQLitePCL.sqlite3_context context, SQLitePCL.sqlite3_value[] values, bool match)
+    private void NativeText(SQLitePCL.sqlite3_context context, SQLitePCL.sqlite3_value[] values, TextOperation operation)
     {
         try
         {
             Check();
             var text = CompleteText(values[0]);
-            long? result = match
-                ? (TextStringMatch(text, CompleteText(values[1]), SQLitePCL.raw.sqlite3_value_int64(values[2])) ? 1L : 0L)
-                : text == null ? null : (long)text.Length;
+            long? result = operation switch
+            {
+                TextOperation.Length => text == null ? null : (long)text.Length,
+                TextOperation.Match => TextStringMatch(text, CompleteText(values[1]), SQLitePCL.raw.sqlite3_value_int64(values[2])) ? 1L : 0L,
+                TextOperation.Like => CosmicLikePattern.Parse(CompleteText(values[1]), CompleteText(values[2])).MatchesOrdinal(text, Check) ? 1L : 0L,
+                _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            };
             Check();
             if (result.HasValue) SQLitePCL.raw.sqlite3_result_int64(context, result.Value);
             else SQLitePCL.raw.sqlite3_result_null(context);
@@ -125,8 +133,9 @@ internal sealed class SqliteCqlReadBudget : IDisposable
         this.deadline=deadline??TimeSpan.FromSeconds(30);
         if(this.deadline<TimeSpan.Zero || this.deadline>TimeSpan.FromSeconds(30))throw new ArgumentOutOfRangeException(nameof(deadline));
         this.connection=connection;this.cancellation=cancellation;this.maximumSteps=maximumSteps;
-        textLengthCallback = (context, state, values) => NativeText(context, values, false);
-        textMatchCallback = (context, state, values) => NativeText(context, values, true);
+        textLengthCallback = (context, state, values) => NativeText(context, values, TextOperation.Length);
+        textMatchCallback = (context, state, values) => NativeText(context, values, TextOperation.Match);
+        textLikeCallback = (context, state, values) => NativeText(context, values, TextOperation.Like);
         previousLength=SQLitePCL.raw.sqlite3_limit(connection.Handle,SQLitePCL.raw.SQLITE_LIMIT_LENGTH,-1);
         callback=_=> {
             steps+=Interval;
@@ -143,6 +152,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, Utf16Length, isDeterministic: false);
             SetTextFunction(TextStringLengthFunction, 1, textLengthCallback);
             SetTextFunction(TextStringMatchFunction, 3, textMatchCallback);
+            SetTextFunction(TextLikeFunction, 3, textLikeCallback);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, HasWord, isDeterministic: true);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, DecimalKey, isDeterministic: false);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, DoubleKey, isDeterministic: false);
@@ -154,6 +164,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, null);
             SetTextFunction(TextStringLengthFunction, 1, null);
             SetTextFunction(TextStringMatchFunction, 3, null);
+            SetTextFunction(TextLikeFunction, 3, null);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, null);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, null);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, null);
@@ -197,6 +208,7 @@ internal sealed class SqliteCqlReadBudget : IDisposable
             connection.CreateFunction<byte[], long?>(StringLengthFunction, null);
             SetTextFunction(TextStringLengthFunction, 1, null);
             SetTextFunction(TextStringMatchFunction, 3, null);
+            SetTextFunction(TextLikeFunction, 3, null);
             connection.CreateFunction<string, string, bool>(FullTextWordFunction, null);
             connection.CreateFunction<string, string>(SqliteCqlDecimal.Function, null);
             connection.CreateFunction<string, string>(SqliteCqlFloating.DoubleFunction, null);

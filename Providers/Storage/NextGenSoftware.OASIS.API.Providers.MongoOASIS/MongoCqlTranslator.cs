@@ -412,6 +412,13 @@ internal sealed partial class MongoCqlTranslator
                 return Op("$cond", Op("$eq", Type(value), Literal("string")),
                     Op(transform.Equal ? "$eq" : "$ne", changed, Literal(transform.Value)), Literal(false));
             });
+            case CosmicQueryLike like: return At(like.Path, value =>
+                Choose(Domain(value, typeof(string)),
+                    new BsonDocument("$regexMatch", new BsonDocument
+                    {
+                        { "input", value },
+                        { "regex", Literal(like.Parsed.ToAnchoredNativeRegex()) }
+                    }), Literal(false)));
             case CosmicQueryStringMatch match: return At(match.Path, value =>
                 OrdinalStringMatch(value, match.Operator, match.Value));
             default:throw new NotSupportedException("MongoDB CQL predicate is unsupported.");

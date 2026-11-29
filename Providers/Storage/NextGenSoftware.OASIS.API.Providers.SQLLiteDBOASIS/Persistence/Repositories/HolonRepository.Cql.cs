@@ -584,6 +584,20 @@ public partial class HolonRepository
                 var transformColumn = CanonicalColumn(transformField.Name);
                 return "(typeof(" + transformColumn + ") = 'text' AND " + Test(transformColumn) + ")";
             }
+            if (predicate is CosmicQueryLike like)
+            {
+                var pattern=Bind(like.Pattern);
+                var escape=like.Escape == null ? "NULL" : Bind(like.Escape);
+                string Evaluate(string value) => SqliteCqlReadBudget.TextLikeFunction + "(" + value + "," + pattern + "," + escape + ")";
+                if (like.Path.IsMetadata)
+                    return MetadataPredicate(like.Path, alias => "CASE WHEN " + MetadataTypeGuard(typeof(string), alias)
+                        + " THEN " + Evaluate(alias + ".value") + " ELSE 0 END");
+                if (like.Path.Segments.Count != 1 || !SqliteCqlContract.Fields.TryGetValue(like.Path.Segments[0], out var likeField)
+                    || likeField.ValueType != typeof(string))
+                    throw new NotSupportedException("SQLite CQL LIKE path is unsupported.");
+                var column=CanonicalColumn(likeField.Name);
+                return "CASE WHEN typeof(" + column + ") = 'text' THEN " + Evaluate(column) + " ELSE 0 END";
+            }
             if (predicate is CosmicQueryStringMatch match)
             {
                 if (match.Path.IsMetadata)
