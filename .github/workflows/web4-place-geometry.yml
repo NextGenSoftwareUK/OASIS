@@ -1,0 +1,45 @@
+name: WEB4 place geometry
+on:
+  push:
+    branches: [work/gpt-place-visits-web4]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web4-place-geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate pinned dependencies and check out sibling sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Verify nearby place polygons offline
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner web4-place-geometry -Operation {
+            dotnet test 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests' --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~GardenGeometryTests.NearbyProjectionPreservesPolygonHoles' --logger 'trx;LogFileName=web4-place-geometry.trx' --results-directory artifacts/web4-place-geometry
+            if ($LASTEXITCODE) { throw 'WEB4 place geometry verification failed.' }
+          }
+      - name: Preserve geometry test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web4-place-geometry
+          path: artifacts/web4-place-geometry/*.trx
+          if-no-files-found: error
