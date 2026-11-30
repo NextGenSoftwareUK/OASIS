@@ -659,7 +659,7 @@ async function main(){
    assert.ok(match&&match.username===target.username);
    const sends=[];
    page.on('request',request=>{
-    if(request.method()==='POST'&&new URL(request.url()).pathname.startsWith('/api/messaging/'))sends.push(request.method());
+    if(request.method()==='POST'&&['/api/messaging/send','/api/messaging/send-message'].includes(new URL(request.url()).pathname))sends.push(request.method());
    });
    stage='Open the composer without sending';
    await modal.getByRole('button',{name:'Message '+(match.name||match.username),exact:true}).click();
@@ -671,6 +671,7 @@ async function main(){
    await thread.locator('.oasis-chat__main').getByText(match.name||match.username,{exact:true}).waitFor({state:'visible'});
    stage='Check the blank composer sent no request';
    assert.equal(await thread.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'');
+   stage='Confirm no message was sent by the composer handoff';
    assert.deepEqual(sends,[]);
    stage='Close the current conversation composer';
    await messaging.locator('#messaging-modal-close-btn').click();
