@@ -77,6 +77,15 @@ public class CqlTextCompilerTests
     }
 
     [Fact]
+    public void NamedCollationAskPromptUsesTheBackendGrammar()
+    {
+        var prompt = compiler.AskPrompt("MongoDBOASIS");
+        prompt.Should().Contain("COLLATE Ordinal LIKE")
+            .And.Contain("COLLATE OrdinalIgnoreCase LIKE")
+            .And.Contain("Return UNSUPPORTED for locale-specific, accent-insensitive or normalization-aware matching.");
+    }
+
+    [Fact]
     public void AskPromptContainsTheDatabaseRules()
         => compiler.AskPrompt("MongoDBOASIS").Should().Contain("FROM MongoDBOASIS").And.Contain("UNSUPPORTED");
 
