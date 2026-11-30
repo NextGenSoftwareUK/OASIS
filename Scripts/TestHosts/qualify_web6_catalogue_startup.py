@@ -13,7 +13,7 @@ from qualify_web6_catalogue_http import qualify_publication
 
 
 def run_catalogue_publication(docker, absent, created, marker, api, network, image,
-                              fixture_env, actor, access_token):
+                              fixture_env, actor, access_token, verify_running_peer=False):
     if os.environ.get("GITHUB_ACTIONS") != "true" or not re.fullmatch(
             r"oasis_startup_[0-9]+_[0-9]+", marker):
         raise RuntimeError("The owned GitHub Startup fixture is required.")
@@ -44,6 +44,14 @@ def run_catalogue_publication(docker, absent, created, marker, api, network, ima
         "WEB6_ADMIN_API_KEY": admin_key,
         "WEB6_SYSTEM_AVATAR_ID": actor,
     }
+    if verify_running_peer:
+        env.update({
+            "SUBSCRIPTION_USAGE_ENABLED": "true",
+            "WEB4_API_BASE_URL": "http://127.0.0.1:8080",
+            "SUBSCRIPTION_SERVICE_KEY_WEB6": fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"],
+            "SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING": "mongodb://mongo:27017/?replicaSet=rs0",
+            "SUBSCRIPTION_OUTBOX_DATABASE": marker + "_web6_catalogue_outbox",
+        })
     with ExitStack() as bridges, tempfile.TemporaryDirectory(
             prefix="oasis-catalogue-", dir=os.environ["RUNNER_TEMP"]) as temp:
 
@@ -79,4 +87,5 @@ def run_catalogue_publication(docker, absent, created, marker, api, network, ima
             return bridges.enter_context(OwnedApiBridge(ip, port=port)).url
 
         first, second = start(8081), start(8082)
-        qualify_publication(first, second, lambda read: read(start(8083)), access_token, actor, admin_key)
+        qualify_publication(first, second, lambda read: read(start(8083)), access_token, actor,
+                            admin_key, verify_running_peer=verify_running_peer)

@@ -16,11 +16,12 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def qualify_publication(first, second, restart_and_read, access_token, actor, admin_key):
+def qualify_publication(first, second, restart_and_read, access_token, actor, admin_key,
+                       verify_running_peer=False):
     if first == second:
         raise ValueError("Distinct WEB6 listeners are required.")
 
-    def request(base, route, body=None):
+    def request(base, path, body=None):
         url = urlsplit(base)
         if (url.scheme != "http" or not ipaddress.ip_address(url.hostname).is_loopback
                 or not url.port or url.username or url.password or url.path or url.query or url.fragment):
@@ -29,7 +30,7 @@ def qualify_publication(first, second, restart_and_read, access_token, actor, ad
                    "X-Web6-Admin-Key": admin_key}
         if body is not None:
             headers["Content-Type"] = "application/json"
-        req = Request(base + "/v1/admin/config/" + route, headers=headers,
+        req = Request(base + path, headers=headers,
                       data=json.dumps(body).encode() if body is not None else None)
         try:
             with build_opener(NoRedirect()).open(req, timeout=25) as response:
@@ -44,20 +45,45 @@ def qualify_publication(first, second, restart_and_read, access_token, actor, ad
                     return error.code, None
 
     def read(base, route):
-        status, body = request(base, route)
+        status, body = request(base, "/v1/admin/config/" + route)
         if status != 200:
             raise AssertionError(f"WEB6 {route} read returned HTTP {status}.")
         return body
 
     initial = read(first, "catalogue")
     assert read(second, "catalogue")["version"] == initial["version"]
+    if verify_running_peer:
+        candidate = deepcopy(initial)
+        candidate["version"] = "owned-running-peer-" + uuid4().hex
+        for model in candidate["models"]:
+            if model["minPlan"] in (0, "Free"):
+                model["minPlan"] = "Bronze" if isinstance(model["minPlan"], str) else 1
+        result, publication = request(first, "/v1/admin/config/catalogue/publish", {
+            "catalogue": candidate, "reason": "owned live pricing convergence"
+        })
+        assert result == 200 and publication["activeVersion"] == candidate["version"]
+        peer = read(second, "catalogue")
+        assert peer["version"] == candidate["version"]
+        assert not any(model["minPlan"] in (0, "Free") for model in peer["models"])
+        # A stale peer reaches the ledger, where the absent idempotency key stops it
+        # before reservation or execution. A fresh peer rejects on catalogue policy.
+        code, rejection = request(second, "/v1/complete", {
+            "freeOnly": True,
+            "messages": [{"role": "user", "content": "Catalogue admission probe"}],
+            "maxTokens": 1,
+        })
+        assert code == 400 and rejection is not None
+        assert rejection["code"] == "INVALID_PRICED_REQUEST"
+        assert rejection["message"] == "No approved zero-price completion route exists."
+        return
+
     first_version = "owned-race-" + uuid4().hex
     second_version = "owned-successor-" + uuid4().hex
 
     def publish(base, version, reason):
         candidate = deepcopy(initial)
         candidate["version"] = version
-        return request(base, "catalogue/publish", {"catalogue": candidate, "reason": reason})
+        return request(base, "/v1/admin/config/catalogue/publish", {"catalogue": candidate, "reason": reason})
 
     barrier = Barrier(2)
 
