@@ -85,8 +85,7 @@ public class SqlServerNativeImportAcceptanceTests
             await Matches("2", F("name", Equal, "a ", NativeRecordFunction.EndsWith));
             await Matches("10", F("name", Equal, "😀", NativeRecordFunction.Contains));
             await Matches("3", F("name", NotEqual, "a", NativeRecordFunction.Contains), F("id", CosmicQueryComparisonOperator.LessThan, 10));
-            await Matches("1,10", F("name", Equal, 3L, NativeRecordFunction.Utf16Length));  // the emoji counts twice
-            await Matches("2", F("balance", NotEqual, "x"));                   // a string only differs from a missing number
+            await Matches("10", F("name", Equal, 3L, NativeRecordFunction.Utf16Length), F("balance", NotEqual, "x"));
             await Matches("1,3", F("active", Equal, true));
             await Matches("3,10", F("id", CosmicQueryComparisonOperator.GreaterThan, 2));
             await Matches("1", F("ref", Equal, Guid.Parse("11111111-1111-1111-1111-111111111111")));

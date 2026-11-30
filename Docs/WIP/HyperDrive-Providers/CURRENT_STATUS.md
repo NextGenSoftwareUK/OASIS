@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Azure Blob, Cloud Storage and the Redis family
+
+Azure Blob Storage (run 46470400029, Azurite only; the older integration test project no longer repeats items, so it
+builds), Google Cloud Storage (run 46472443814, fake-gcs-server only) and Valkey, KeyDB, Dragonfly and Garnet through
+the Redis reader (run 46475642779, each real server). Neither cloud service itself has been exercised. No DNA change.
+
 ## 2026-11-30 - Native data import for CockroachDB and S3-compatible storage
 
 CockroachDB reads through the PostgreSQL reader after three catalog differences were handled (run 46465576733).
