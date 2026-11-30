@@ -346,7 +346,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only `GET` requests are sent. Listing the root needs read access to it; otherwise name the `nodes`.
 - Cloud Firestore is not covered.
 - Test: `FirebaseNativeDataImportTests` (workflow `native-import-firebase.yml`).
+
 ## Supabase (`SupabaseOASIS.NativeDataImport.cs`)
+
 - Reads over the project's REST API with `GET` requests only. Each exposed table with a primary key is a source and each
   row a record, paged by primary key. OASIS's `oasis_` tables are never read.
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
@@ -376,7 +378,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   collections are never read. Apart from signing in, only `GET` requests are sent.
 - Listing collections needs a superuser, which can also write: prefer a short-lived password.
 - Test: `PocketBaseNativeDataImportTests` on PocketBase 0.40.6 (workflow `native-import-pocketbase.yml`).
+
 ## Turso (`TursoOASIS.NativeDataImport.cs`)
+
 - Each table with a primary key is a source and each row a record, paged by primary key over the libSQL HTTP protocol.
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
@@ -389,7 +393,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
 - Needs list and get permission only.
 - Test: `MinIONativeDataImportTests` on MinIO (workflow `native-import-s3.yml`); not yet tried against AWS S3.
+
 ## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
+
 - Each container is a source and each blob a record keyed by its name. A `.json` blob up to 1 MB holding a JSON object
   contributes its top-level properties; every blob has `name`, `size`, `contentType`, `etag` and `lastModified`.
   `oasis-*` containers are never read. Use a read-and-list SAS token where possible.
