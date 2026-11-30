@@ -7,6 +7,9 @@ using NextGenSoftware.OASIS.API.Providers.AxelarOASIS;
 using NextGenSoftware.OASIS.API.Providers.BittensorOASIS;
 using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainflipOASIS;
+using NextGenSoftware.OASIS.API.Providers.CivicOASIS;
+using NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS;
+using NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS;
 using NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS;
 using NextGenSoftware.OASIS.API.Providers.deBridgeOASIS;
@@ -442,6 +445,63 @@ public sealed class CrossChainTrackerCapabilityTests
             Assert.IsFalse(sbt.IsError, sbt.Message);
             Assert.IsTrue(sbt.Result.State == HolonymSbtState.None, "Address 0x...01 holds no government-ID SBT.");
             return new NonStorageConformance.Probe(host, "SbtOwners", guard.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task CivicReadsGatewayPassesFromBothChains()
+    {
+        var polygon = new PublicReadGuard("polygon-bor-rpc.publicnode.com", (HttpMethod.Post, "/"));
+        var ethereum = new PublicReadGuard("ethereum-rpc.publicnode.com", (HttpMethod.Post, "/"));
+        using var polygonHttp = new HttpClient(polygon);
+        using var ethereumHttp = new HttpClient(ethereum);
+        var chains = CivicOASIS.MainnetDeployments.Select(d => (d, (IWeb3)new Web3(new RpcClient(new Uri(d.RpcUrl),
+            d.Chain == "polygon" ? polygonHttp : ethereumHttp)))).ToList();
+        var provider = new CivicOASIS(chains);
+        await RunAsync(provider, "CivicOASIS", async () =>
+        {
+            var before = polygon.Requests + ethereum.Requests;
+            var held = await provider.VerifyPassAsync("0x0000000000000000000000000000000000000001", 4).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(held.IsError, held.Message);
+            Assert.IsFalse(held.Result, "Address 0x...01 holds no uniqueness pass.");
+            return new NonStorageConformance.Probe("polygon-bor-rpc.publicnode.com", "VerifyPass", polygon.Requests + ethereum.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task SelfProtocolActivatesAgainstTheCeloHub()
+    {
+        const string host = "forno.celo.org";
+        var guard = new PublicReadGuard(host, (HttpMethod.Post, "/"));
+        using var http = new HttpClient(guard);
+        var provider = new SelfProtocolOASIS(new Web3(new RpcClient(new Uri(SelfProtocolOASIS.CeloMainnetRpcUrl), http)),
+            SelfProtocolOASIS.HubAddress, System.Numerics.BigInteger.One, SelfUserIdentifierType.Uuid, () => DateTimeOffset.UtcNow);
+        await RunAsync(provider, "SelfProtocolOASIS", async () =>
+        {
+            // The only read without a user's passport proof is the Hub contract check performed by activation.
+            var before = guard.Requests;
+            var activated = await provider.ActivateProviderAsync().WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsTrue(activated.Result, activated.Message);
+            return new NonStorageConformance.Probe(host, "HubContractCode", guard.Requests - before, true, true);
+        });
+    }
+
+    [TestMethod]
+    public async Task ReclaimReadsTheRegisteredAttestors()
+    {
+        const string host = "api.reclaimprotocol.org";
+        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/api/attestors"));
+        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Get, "/api/attestors")));
+        var provider = new ReclaimProtocolOASIS($"https://{host}", guard);
+        await RunAsync(provider, "ReclaimProtocolOASIS", async () =>
+        {
+            using var expected = await ReadJsonAsync(native, HttpMethod.Get, $"https://{host}/api/attestors");
+            var addresses = expected.RootElement.GetProperty("data").EnumerateArray().Select(e => e.GetProperty("address").GetString()!.ToLowerInvariant()).OrderBy(x => x).ToList();
+            var before = guard.Requests;
+            var loaded = await provider.GetAttestorsAsync().WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+            CollectionAssert.AreEqual(addresses, loaded.Result.Select(x => x.ToLowerInvariant()).OrderBy(x => x).ToList());
+            return new NonStorageConformance.Probe(host, "Attestors", guard.Requests - before, true, true);
         });
     }
 }
