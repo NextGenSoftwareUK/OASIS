@@ -1,17 +1,17 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 508 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 531 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 356 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
-| WEB5 | 95 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
-| WEB6 | 40 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
-| WEB7 | 7 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
-| WEB8 | 8 | Galactic mesh nodes, routing, relay and protocol translation |
-| WEB9 | 1 | Singularity state and convergence |
-| WEB10 | 1 | Source connection and universal state |
-| **Total** | **508** | |
+| WEB4 | 365 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
+| WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
+| WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
+| WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
+| WEB9 | 3 | Singularity state and convergence |
+| WEB10 | 3 | Source connection and universal state |
+| **Total** | **531** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
@@ -487,7 +487,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_star_zome_load_all_for_avatar` | WEB5 STARNET: loads every STAR Zome published by or accessible to an avatar. |
 | `web5_star_zome_search` | WEB5 STARNET: searches STAR Zomes on STARNET by a free-text search term. |
 
-## WEB6 commands (42)
+## WEB6 commands (44)
 
 | Command | Description |
 |---|---|
@@ -496,7 +496,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
-| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 508 MCP tools total across WEB4–WEB10. |
+| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 531 MCP tools total across WEB4–WEB10. |
 | `web6_embed` | WEB6: generates embeddings for one or more texts via the configured provider (OpenAI, Cohere, or HuggingFace). Returns float arrays suitable for semantic search, RAG pipelines, or cosine-similarity comparisons. |
 | `web6_estimate_cost` | WEB6: estimates the USD cost of a completion call before executing it, based on expected token counts and the provider's current pricing. Use this before long or expensive calls. |
 | `web6_fahrn_dispatch` | WEB6 FAHRN: dispatches a problem to the reasoning network. The controller agent scores eligible agents, picks Serial/Parallel/Decomposed execution, runs loop detection, assembles the final Mermaid plan and updates every involved agent's score via EMA. |
@@ -514,11 +514,13 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_list_models` | WEB6: returns the full WEB6 model catalogue — all available models with provider, tier, context window, pricing and capabilities. Optionally filter by plan (Free/Bronze/Silver/Gold). |
 | `web6_list_openserv_models` | WEB6: lists every model reachable through the OpenServ provider (provider: "openserv") - the full SERV catalog spanning OpenAI, Anthropic, Google, xAI, Qwen and DeepSeek behind a single SERV_API_KEY. |
 | `web6_list_providers` | WEB6: returns all 98 AI providers integrated in WEB6 with their minimum plan requirement, supported endpoint types, and operational status. |
+| `web6_memory_delete_document` | WEB6 holonic memory: deletes one ingested document (and its shard holons) from a holon. |
 | `web6_memory_external_add` | WEB6 External Memory: adds a memory to the specified external memory provider (Mem0, Zep, Letta, LangMem, Graphiti), scoped to the avatar. |
 | `web6_memory_external_list_providers` | WEB6 External Memory: lists the names of all external memory providers currently registered (auto-detected from environment variables on startup). |
 | `web6_memory_external_search` | WEB6 External Memory: searches one or more configured external memory providers (Mem0, Zep, Letta, LangMem, Graphiti) for memories relevant to the given query, scoped to the avatar. Returns merged, score-ranked results. |
 | `web6_memory_get_earth_holon` | WEB6 Holonic BRAID memory hierarchy: gets the single planetary Earth holon, creating it if this is the very first call anywhere. |
 | `web6_memory_get_or_create_holon` | WEB6 Holonic BRAID memory hierarchy: finds or creates a holon at the given level (Session, Agent, User, Group, Neighbourhood, District, City, County, Country, Continent) under the given parent. |
+| `web6_memory_list_documents` | WEB6 holonic memory: lists the documents ingested into a holon. |
 | `web6_memory_propagate` | WEB6 Holonic BRAID memory hierarchy: propagates whatever the child holon's membrane rule permits up to its parent holon (a single hop). |
 | `web6_memory_propagate_up` | WEB6 Holonic BRAID memory hierarchy: propagates permitted memory items up the fractal hierarchy for up to N hops (pass int.MaxValue to reach Earth). Priority 16a — multi-hop upward propagation. |
 | `web6_memory_record` | WEB6 Holonic BRAID memory hierarchy: records a new memory item at the given holon. |
