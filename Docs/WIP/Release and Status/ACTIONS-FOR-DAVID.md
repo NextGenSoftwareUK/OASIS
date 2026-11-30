@@ -1894,3 +1894,10 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
   - only the stored encrypted form is cached, never decrypted values;
   - caching is off unless a model or session turns it on.
 - Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.
+
+## Hosted accounts to move sandbox sources off WEB4 (29 November 2026) - open, optional
+
+Why: WEB4 runs these sources itself. Moving one to a hosted service needs an account only you can create (for example
+an IPFS pinning free tier or a hosted NATS free tier). Steps: choose which sources to move, create the account, put its
+key in the Railway service variables, then ask for `ConnectionMode: External` to be configured. No keys in Git.
+See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
