@@ -54,6 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS
             ProviderName = "ReclaimProtocolOASIS";
             ProviderDescription = "Reclaim Protocol zkTLS proof verifier.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.ReclaimProtocolOASIS);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity));
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
 
