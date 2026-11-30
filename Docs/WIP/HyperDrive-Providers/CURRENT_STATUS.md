@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Meilisearch save results and stale storage workflows
+
+A failed Meilisearch holon save dropped the cause (including the task to reconcile), and a partly saved batch reported
+nothing saved. Both fixed; the 39 unit tests pass locally (11 failed before). Eight native-storage workflows only ran from
+an old work branch, four of them copying its files over Development; all now run on Development as it is, and the
+Meilisearch, OpenSearch, Solr and Weaviate ones also run their unit tests. A stale Weaviate unit test project that
+no longer compiled is repaired. Native Meilisearch run: to be confirmed.
+
 ## 2026-11-30 - Fail-over, replication and balancing pass on real MongoDB, SQLite and SQL Server
 
 The three-provider HyperDrive test passed on CI-owned containers (run 46369511709): MongoDB replica set, SQL Server 2022

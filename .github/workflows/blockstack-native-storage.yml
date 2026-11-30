@@ -2,7 +2,7 @@ name: BlockStack native storage
 
 on:
   push:
-    branches: [work/blockstack-gaia]
+    branches: [Development]
     paths:
       - '.github/workflows/blockstack-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS/**'

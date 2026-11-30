@@ -2,7 +2,7 @@ name: Flow native storage
 
 on:
   push:
-    branches: [work/blockstack-gaia]
+    branches: [Development]
     paths:
       - '.github/workflows/flow-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FlowOASIS/**'

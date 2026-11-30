@@ -2,7 +2,7 @@ name: Redis-compatible native storage
 
 on:
   push:
-    branches: [work/blockstack-gaia]
+    branches: [Development]
     paths:
       - '.github/workflows/redis-compatible-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS/**'
