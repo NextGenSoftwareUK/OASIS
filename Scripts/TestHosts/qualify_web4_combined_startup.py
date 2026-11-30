@@ -87,6 +87,7 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     web6_catalogue_image = os.environ.get('OASIS_STARTUP_WEB6_CATALOGUE_IMAGE', '')
+    web6_peer_pricing = os.environ.get('OASIS_STARTUP_WEB6_PEER_PRICING') == 'true'
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
@@ -239,7 +240,7 @@ def main():
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(policy)} for method,path in
                         (('POST','/api/eggs/discover'),('PUT','/api/competition/tournaments'),('POST','/api/competition/tournaments/'+tournament_id+'/join'))]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',', ':'))
-            if places_mcp:
+            if places_mcp or web6_peer_pricing:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
@@ -365,11 +366,18 @@ console.log(JSON.stringify(b));
                 raise RuntimeError('Owned WEB4 catalogue account or bound session could not be created.')
             identity = json.loads(auth.stdout)
             run_catalogue_publication(docker, absent, created, marker, api, network,
-                                      web6_catalogue_image, fixture_env, identity['avatarId'], identity['token'])
-            (out/'web6-catalogue-publication.json').write_text(json.dumps({
-                'imageId': web6_catalogue_image, 'oneAcknowledgedPublication': True,
-                'authoritativePredecessorAudit': True, 'freshHostReadback': True,
-            }))
+                                      web6_catalogue_image, fixture_env, identity['avatarId'], identity['token'],
+                                      verify_running_peer=web6_peer_pricing)
+            if web6_peer_pricing:
+                (out/'web6-running-peer-pricing.json').write_text(json.dumps({
+                    'imageId': web6_catalogue_image, 'runningPeerCatalogueReadback': True,
+                    'freeOnlyAdmissionRejectedBeforeReservation': True,
+                }))
+            else:
+                (out/'web6-catalogue-publication.json').write_text(json.dumps({
+                    'imageId': web6_catalogue_image, 'oneAcknowledgedPublication': True,
+                    'authoritativePredecessorAudit': True, 'freshHostReadback': True,
+                }))
         if portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
             api_state = json.loads(docker('inspect', api).stdout)[0]
