@@ -98,7 +98,10 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
 | Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
+| AWS S3 (`AWSS3OASIS`) | The same settings as S3-compatible; `endpoint` is the regional https origin, for example `https://s3.eu-west-2.amazonaws.com`, with that `region` |
+| AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
+| Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -410,13 +413,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
 
-## S3-compatible object storage (`MinIOOASIS.NativeDataImport.cs`)
+## S3-compatible object storage (`S3StorageProviderBase.NativeDataImport.cs`)
 
 - Each bucket is a source and each object a record keyed by its object key, paged in key order. A `.json` object up to
   1 MB holding a JSON object contributes its top-level properties; every object has `key`, `size`, `etag` and
   `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
 - Needs list and get permission only.
-- Test: `MinIONativeDataImportTests` on MinIO (workflow `native-import-s3.yml`); not yet tried against AWS S3.
+- The reader lives in the shared S3 base (`S3StorageProviderBase.NativeDataImport.cs`), so `AWSS3OASIS` has it too.
+- Test: `MinIONativeDataImportTests` on MinIO as both providers (workflow `native-import-s3.yml`); not yet tried against AWS S3.
 
 ## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
 
@@ -432,6 +436,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - A service account key is accepted only with Google's own token address, and is used with the read-only storage scope.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (an emulator).
 - Test: `GoogleCloudNativeDataImportTests` on fake-gcs-server (workflow `native-import-gcs.yml`); not yet tried against Google.
+
+## Milvus and Zilliz Cloud (`MilvusNativeImportReader.cs`)
+
+- Each collection is a source and each entity a record keyed by its primary key, paged in primary-key order. Vector
+  fields are left out. `oasis_` collections are never read. A collection must already be loaded; it is not loaded here.
+- Only list, describe and query requests are sent.
+- Test: `MilvusNativeDataImportTests` on Milvus as both providers (workflow `native-import-milvus.yml`); not yet tried
+  against Zilliz Cloud.
 
 ## Sandbox
 
