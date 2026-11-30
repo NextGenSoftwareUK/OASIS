@@ -4,13 +4,15 @@
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
-Status: OPEN (2026-11-25). COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.
 
-Choose one:
+Historical context (25 November; retained): COSMIC checklist row M20 (Docs/WIP/COSMIC ORM/CQL_PARITY_CHECKLIST.md) says a document/graph TPT equivalent "needs a faithful definition first". M19 (discriminator, one record per entity) is done on MongoDB, SQLite and Neo4j. M21 depends on this decision too.
+
+Historical requested options (superseded; retained for context):
 1. Split storage: each inheritance level's declared properties live in their own record (collection/table/label per level), joined by the entity id on read and written in one unit of work.
 2. Treat M20 as satisfied by M19 (one record per entity) and mark it equivalent rather than separately built.
 
-Reply with 1 or 2. The claim is released on the claims branch until then.
+The original request was to reply with1 or2 and held the claim pending that choice. This is superseded by the delivered named TPT implementation and David's continuing full-roadmap authorization. M21 remains a separate engineering-owned full physical TPC task; M19 is not substituted for it.
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
@@ -1157,6 +1159,8 @@ Power recovery verified on 11 November UTC: battery 21% and charging (Win32_Batt
 
 ### WEB6 Ask your data Development demo entitlement · 13 November
 
+29 November follow-up — hosted acceptance remains pending. Railway deployment 01d556ed-7479-41b4-a621-1ee1c6c5f5df is healthy on Development. Engineering can run one authenticated SQL check and one real WEB6 draft once an existing authorized Development acceptance session is identified. Its authentication, billing and fixture paths must be isolated from shared Atlas and PIPER. Identify the existing session through protected custody and keep credentials out of this document and chat. The previous one-time Bronze grant remains closed. Isolated CI and release qualification continue independently. [Combined native WEB4 evidence](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46286951497)
+
 25 November update (CQL sandbox session): still open, and now the only blocker for the sandbox's Ask Your Data tab. The tab's code is finished on Web4Site `work/cosmic-cql`. A live call to `dev.api.web6.oasisomniverse.one/v1/complete` with a demo session returns `WEB6_FREE_ROUTE_UNAVAILABLE` ("No zero-price completion route is configured"). What David needs to do is configure one free inference route in Development WEB6's saved DNA: a Gemini free-tier API key, an OpenRouter key (with a free model), or an Ollama endpoint and model. That unblocks the Ask Your Data demo for every visitor.
 
 23 November runtime update: selected startup configuration-presence flags on the running Development WEB6 source4b8d3923 show no dedicated Gemini Free key, no OpenRouter credential and no Ollama endpoint/model. No secrets were printed, model requests made or settings changed. The existing permanent-Free-route action remains deferred/pending; no new login, entitlement grant or repeated owner request. Engineering continues native query delivery independently.
@@ -1592,7 +1596,12 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
     4. Leave the heavy group CI-verified only. They already pass in CI.
 - Keyed indexer APIs (free tiers are enough, read-only): Alchemy, QuickNode, Ankr, Covalent (GoldRush), Moralis, Dune, Zapper, Tenderly, Goldsky and Nansen. Each needs one read-only key. Save each key on the Railway development WEB4 service as `CQL_<PROVIDER>_PUBLIC_READER_KEY`, for example `CQL_ALCHEMY_PUBLIC_READER_KEY`. These are lower priority than the demo databases.
 - GOMap routing origin: WEB4 deliberately refuses the public OSRM demo servers (`router.project-osrm.org`, `routing.openstreetmap.de`), because their usage policies forbid this use. Choose one option: (a) a small OSRM container on Railway development with the Berlin extract (fits the same demo-database approval above), or (b) a hosted routing API account. Then set `CQL_GOMAP_ROUTE_QUERY_SOURCE_ORIGIN` and `CQL_GOMAP_ROUTE_QUERY_SOURCE_OWNER`.
-- Retirement decision (same question as Fauna, Vercel KV and Polybase above): BasechainOASIS and LoomOASIS target Loom Network's Basechain sidechain. **Not verified:** this comes from background knowledge that Loom stopped developing Basechain years ago and that the network may be shut down or unmaintained. Nobody has probed its RPC (`basechain.dappchains.com`) or found an official notice. Polybase is also unconfirmed (its testnet was reported unreachable). Fauna (hosted FaunaDB, shutdown announced in 2025) and Vercel KV (retired, stores moved to Upstash, which UpstashOASIS covers) match public announcements. On request, a CQL session will send one read-only request to the Basechain and Polybase endpoints and look for official notices before you decide. Options: retire them from the matrix, or keep them as historical code.
+- Retirement decision (same question as Fauna, Vercel KV and Polybase above). Checked from the cloud session on 25 Nov 2026, one read-only attempt each, no retries:
+  - **Loom / Basechain** (BasechainOASIS, LoomOASIS use `https://basechain-mainnet.dappchains.com`): both `basechain-mainnet.dappchains.com` and `basechain.dappchains.com` were unreachable. The network proxy could not open a connection to either; it reports the host down or the name missing from public DNS. A web search found no official shutdown notice. Loom's last published update ([Q3 2024](https://medium.com/loom-network/loom-network-update-q3-2024-1367ef9458bd)) still described Basechain as live, and 2020 reporting covered Loom's pivot away from games ([Cointelegraph](https://cointelegraph.com/features/loom-network-responds-to-rumors-of-the-projects-demise)). So the public endpoint is gone, but no retirement has been announced.
+  - **Polybase** (`https://testnet.polybase.xyz/v0`): the host answers, but with a TLS certificate for an unrelated site (`usertour.twig.bio`), so the domain no longer serves Polybase. No official notice was found.
+  - **Fauna** (hosted FaunaDB shutdown announced in 2025) and **Vercel KV** (retired; stores moved to Upstash, which UpstashOASIS covers) match public announcements; not re-probed.
+  - Recommendation: retire all five (BasechainOASIS, LoomOASIS, PolybaseOASIS, FaunaOASIS, VercelKVOASIS) from the provider matrix, keeping their code as historical, because none has a reachable service. Options: (a) retire as recommended, or (b) keep them listed and accept that they can never return live records.
+  - **Decision (David, 29 Nov 2026): retire all five as recommended.** Done: `Scripts/Providers/update_provider_matrix.py` now has an explicit `RETIRED` list, so `PROVIDER_MATRIX.md` shows these five as `Retired` with the reason, never as pending work. Their code and `ProviderType` values are kept as historical, and no new work will be claimed for them.
 - Reason: without these, the providers above cannot return real records in the live sandbox. Everything that needs no account is being done meanwhile.
 - Status: OPEN 2026-11-25.
 
@@ -1736,7 +1745,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   1. COSMIC sessions treat `ParentHolonId` as the persisted truth and `ParentHolon` as a non-persisted navigation. The legacy derivation stays for non-COSMIC STAR/ODK callers only. A05 then ships with fix-up. Recommended.
   2. Keep the legacy behaviour everywhere. A05 is then marked as not applicable, documenting that `ParentHolon` assignment is a write.
 - Reason: either choice changes what a save writes, which affects STAR/ODK celestial graphs, so it is your call.
-- Status: OPEN 2026-11-25 08:40 UTC. The claim in WORK-CLAIMS.md is marked BLOCKED; other rows continue.
+- Status: RESOLVED 2026-11-26: another session delivered A05 as a separate non-persisted inverse navigation (Core e754929), so `ParentHolon` save semantics were left unchanged. No reply needed.
 
 ## Approve deleting the six LOST_METHODS_REVIEW files
 
@@ -1789,7 +1798,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 - Steps: in an OCI tenancy (Always Free is enough) create a bucket `oasis-ci` in one region and an API signing key for a user limited to that bucket; secrets `OCI_CI_TENANCY_OCID`, `OCI_CI_USER_OCID`, `OCI_CI_FINGERPRINT`, `OCI_CI_PRIVATE_KEY`, `OCI_CI_REGION`, `OCI_CI_NAMESPACE`, `OCI_CI_BUCKET`.
 - Status: OPEN 2026-11-25. Claim marked BLOCKED.
 
-## COSMIC M21 (table-per-concrete-type) blocked: single holon partition - 2026-11-25 (cloud-cosmic-B)
+## COSMIC M21 physical table-per-concrete-type — historical decision superseded, engineering active
 
 - Context: M21 needs each concrete type in its own native partition (MongoDB collection, SQLite table, Neo4j label), with base-type queries running as native unions. Investigation only; no code was written.
 - Blocker: all three providers hard-code one holon partition:
@@ -1803,11 +1812,11 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   3. partition-parameterised CQL builders, and set operators that union across partitions;
   4. identity unique across partitions (a registry or a check inside the same transaction);
   5. probing all partitions on load by Id and by parent, and a migration path for existing records.
-- Decision needed: settle M21's storage definition together with the open M20 (COSMIC-M20-TPT-DEFINITION) decision, then choose one:
+- Historical decision request (superseded; options retained, no reply required): settle the M20/M21 definition and choose one:
   1. fund the full multi-partition work above;
   2. accept a Neo4j-only multi-label variant, with MongoDB and SQLite refusing TPC at model admission;
   3. mark M21 not applicable for document and graph stores, where TPH (M19, merged) covers the use case.
-- Status: OPEN 2026-11-25 23:40 UTC. The claim on the claims branch is marked BLOCKED.
+- Status: SUPERSEDED OWNER ACTION / ACTIVE AGENT-OWNED ENGINEERING,29November2026UTC. David abandoned the cloud attempt and explicitly authorized completing the full roadmap. The old cloud claim is STALE and the full physical TPC claim is held by gpt-cosmic in published claims9d54eb578a4161f616f47b433645eab66de78351. This requires engineering work, not David's account, secret, payment or architecture choice. Implement actual per-concrete-type Mongo collections/SQLite tables/Neo labels, including abstract roots, native catalog/base queries, legacy Id/parent/write paths, global identity and full receipts/outbox. No filtered-view substitute, TPH substitution or TPT relabel is accepted. Source implementation is in progress; no native/full-M21 acceptance is claimed. Local catalog/partition integrity is not cross-provider replica collection completeness and must not relax authoritative parent routing or load-balancing safeguards. Preserve the historical investigation and requirements above.
 
 ## GELATO-RELAY-API-KEY-2026-11-25 (open, 2026-11-25)
 
@@ -1826,6 +1835,8 @@ Status: open. Owner of the follow-up: testharness-build-fix session (work/tracke
 ## API-SURFACE-PUBLISH-2026-11-27 - Publish the WEB4 SDK fix and the MCP server with the CQL tools
 
 Status: OPEN (2026-11-27). Details: `API_SURFACE_SYNC_STATUS.md`. npm publishing needs your account.
+
+2026-11-29 WEB4 update. `main` is now `7f8f4abe8d` with the app-owner history policy types and docs. npm tests passed in [run 46292192899](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/actions/runs/46292192899), but the publish of `@oasisomniverse/web4-api@2.0.18` returned registry E404. Use the existing A1/A2 publication or trusted-publishing steps.
 
 1. WEB4 SDK (repo main `4e49abe`, package 2.0.18, npm has 2.0.17). In an up-to-date checkout of main:
    `git checkout main && git pull && npm publish --access public`
@@ -1874,12 +1885,43 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 - Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
   credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
 
+## COSMIC O09/O10 caching (Redis) - decisions - 2026-11-29 (cloud-cosmic-B)
+
+- Context: rows O09 (second-level entity/collection cache) and O10 (query cache). The checklist said "Redis is excluded by policy"; you confirmed Redis is allowed. The repo already has a Redis provider with native CI (`redis-native-cql.yml`).
+- What David needs to do:
+  1. Decide which Redis to use. Recommended: one Redis per environment (dev, staging, production) on Railway, each connection string stored as a Railway/GitHub secret, never in source. Only your account can create these. Until they exist, the code is built and tested against a local Redis container in CI only.
+  2. Decide whether cache hits re-check permissions. Recommended: yes, every hit is checked against the reader's current permissions, exactly as an uncached read is. Alternatives: cache only public rows, or keep a separate cache per user. Both are simpler but much less useful.
+- Defaults the agent is building with unless you say otherwise:
+  - your own writes are visible immediately; other servers' writes within about 30 seconds (time limit plus invalidation over Redis pub/sub);
+  - only the stored encrypted form is cached, never decrypted values;
+  - caching is off unless a model or session turns it on.
+- Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.
+
 ## Hosted accounts to move sandbox sources off WEB4 (29 November 2026) - open, optional
 
 Why: WEB4 runs these sources itself. Moving one to a hosted service needs an account only you can create (for example
 an IPFS pinning free tier or a hosted NATS free tier). Steps: choose which sources to move, create the account, put its
 key in the Railway service variables, then ask for `ConnectionMode: External` to be configured. No keys in Git.
 See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
+
+## COSMIC X08 committed history - decisions - 2026-11-30 (cloud-cosmic-B)
+
+- Context: X08 (per-save committed history: before/after values, field-level authorization, old-key decryption, retention, diagnostics) is implemented and passed CI (run 46346806304) on MongoDB, SQLite and Neo4j. These choices were made with safe defaults and can be changed:
+  1. Retention policy: there is no default; a policy must be declared before pruning. When both "keep last N" and "maximum age" are set, a version survives only if it meets both. Confirm, or choose "either".
+  2. Prune permission: pruning history requires Manage permission on the record. Confirm, or allow Delete.
+  3. Old keys: historical values encrypted under rotated keys decrypt only through the local key ring (`IHolonMetadataKeyResolver`). There is no KMS or escrow for retired keys. Decide whether one is needed for production.
+  4. Diagnostics report the canonical record size, not the store's native on-disk size. Confirm that is enough.
+- Status: OPEN 2026-11-30. The code runs with the choices above until you answer.
+
+## COSMIC X09 verified migration - decisions - 2026-11-30 (cloud-cosmic-B)
+
+- Context: X09 (migration between MongoDB, SQLite and Neo4j, with crash-safe resume, a per-record equivalence proof and a reconciliation report) is implemented on branch `work/cloud-cosmic-x09` (CI pending). The source is never modified.
+- Decisions needed:
+  1. Cutover: add an explicit step that retires or tombstones the source after a verified migration? If so, choose the semantics (fence writes, then retire or tombstone).
+  2. Delegated actors: only the record owner can migrate today. Decide which other actors, if any, may.
+  3. Neo4j targets with old receipts: migrating into a Neo4j that already holds write receipts in an older format is refused by design. Choose between auditing and upgrading those receipts, or requiring a clean Neo4j target.
+  4. Checkpoint location: checkpoints are files on the host running the job. Decide whether that is acceptable, or whether they should move into the target store so a job can resume from another host.
+- Status: OPEN 2026-11-30.
 
 ## API-SURFACE-TRANSPORT-2026-11-29 - Decide billing before switching on the generated gRPC/GraphQL operations
 
@@ -1903,3 +1945,9 @@ What David needs to do (only for the services you want verified):
 
 Why: without a key each provider can only be build-checked. Decision taken meanwhile: leave them unprobed rather than test against demo keys.
 Status: open.
+## COSMIC X07 KMS-protected shared key ring - account needed - 2026-11-30 (COSMIC session)
+
+- Context: WEB4 federation cursors are protected with a Data Protection key ring. `CqlFederationKeyRing` now gives every WEB4 host/container one shared, persisted ring (a shared volume) with keys encrypted at rest by an X.509 certificate all hosts hold; unit tests prove a cursor issued on one host reads on another and after restart, and a host without the ring is refused. Full X07 acceptance also needs a cloud KMS to protect the ring keys, and a multi-container deployment.
+- What you need to do: choose the KMS (Azure Key Vault or AWS KMS), create a key with wrap/unwrap permission for the WEB4 service identity, and put the key id and credentials in Railway variables (never in git). Then tell the COSMIC session the variable names; it wires the KMS key protector and runs the two-container acceptance.
+- Why: KMS keys and service identities are owner accounts and secrets.
+- Status: OPEN 2026-11-30.
