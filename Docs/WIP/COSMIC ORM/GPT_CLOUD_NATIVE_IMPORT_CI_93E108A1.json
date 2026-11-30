@@ -1,0 +1,28 @@
+[
+  {
+    "provider": "Azure Blob",
+    "source": "93e108a161cc6179b880c1c79474e8b57e2e4147",
+    "run": 46479791710,
+    "job": 142063670034,
+    "suites": [
+      1,
+      4
+    ],
+    "provenance": "GitHub run and test summary",
+    "artifactAvailable": false,
+    "logsRetained": false
+  },
+  {
+    "provider": "Google Cloud Storage",
+    "source": "93e108a161cc6179b880c1c79474e8b57e2e4147",
+    "run": 46479791672,
+    "job": 142063670445,
+    "suites": [
+      1,
+      4
+    ],
+    "provenance": "GitHub run and test summary",
+    "artifactAvailable": false,
+    "logsRetained": false
+  }
+]

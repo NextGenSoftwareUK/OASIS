@@ -51,6 +51,8 @@ The provider harness workflow classified 41 of 172 harnesses as passing. MongoDB
 
 The provider harness workflow classified 42 of 172 harnesses as passing. MongoDB and Neo4j passed and SQLite reported errors. The priority providers' isolated CQL and ORM qualification receipts remain in the parity checklist. [Harness evidence](GPT_PROVIDER_HARNESS_CLASSIFICATION_46467332750.json).
 
+Azure Blob and Google Cloud Storage each passed one import test and four WEB4 reader registry checks on `93e108a1`. The import tests used disposable Azurite and Cloud Storage emulators in CI. [Exact CI evidence](GPT_CLOUD_NATIVE_IMPORT_CI_93E108A1.json).
+
 ArangoDB and Couchbase each passed one native query breadth case on Development `ac36f7e1`. The cases exercise comparisons, string operators, NOT, typed metadata and ordering. [Exact CI evidence](GPT_PEER_QUERY_BREADTH_AC36F7E1.json).
 
 
