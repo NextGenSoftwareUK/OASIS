@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','notification-bell','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','notification-bell','notification-bulk','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','notification-bell':'NotificationBell',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','notification-bell':'NotificationBell','notification-bulk':'NotificationBell',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -35,7 +35,7 @@ async function main(){
  let clanId,clanCreates=0,clanUpdates=0,clanMembers=0,clanDeletes=0;
  const clanName='Owned portal clan '+process.env.GITHUB_RUN_ID;
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
- let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
+ let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds, incomingBulkMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
  let fileId,fileUploads=0,fileDeletes=0;
  let routeId,routeCreates=0,routeUpdates=0;
@@ -207,6 +207,20 @@ async function main(){
   if(popupGroup==='social-activity'){
    assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
   }
+  if(popupGroup==='notification-bulk'){
+   stage='Deliver two owned messages for the bell bulk action';
+   const descriptions=[messageText+' first',messageText+' second'];
+   for(const description of descriptions){
+    assert.equal(await recipient.call('owned delivery','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,description,recipientToken),true);
+   }
+   const messages=await account.call('owned messages','GET','/api/messaging/messages?limit=20&offset=0',undefined,ownedToken);
+   incomingBulkMessageIds=messages.filter(row=>row.fromAvatarId===recipient.avatar.id&&row.toAvatarId===account.avatar.id
+    &&row.isRead===false&&descriptions.includes(row.content)).map(row=>row.id);
+   assert.equal(new Set(incomingBulkMessageIds).size,2);
+   const notifications=await account.call('owned notifications','GET','/api/messaging/notifications?limit=20&offset=0',undefined,ownedToken);
+   incomingNotificationIds=notifications.filter(row=>row.avatarId===account.avatar.id&&row.isRead===false).map(row=>row.id);
+   assert.equal(new Set(incomingNotificationIds).size,2);
+  }
   if(['messaging-read','notification-bell'].includes(popupGroup)){
    assert.equal(await recipient.call('owned incoming message','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
    const messages=await account.call('owned incoming read','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
@@ -268,7 +282,7 @@ async function main(){
       assert.equal(++chatSends,1);assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }else if(chatId&&url.pathname==='/api/chat/end-chat-session/'+chatId){assert.equal(++chatEnds,1);ownedOperation=true;}
     }
-    if(['messaging-read','notification-bell'].includes(popupGroup)&&request.method()==='POST'){
+    if(['messaging-read','notification-bell','notification-bulk'].includes(popupGroup)&&request.method()==='POST'){
      if(url.pathname==='/api/messaging/mark-messages-read'){
       assert.equal(++markedMessages,1);assert.deepEqual(request.postDataJSON(),[incomingMessageId]);ownedOperation=true;
      }else if(url.pathname==='/api/messaging/mark-notifications-read'){
@@ -691,6 +705,37 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='notification-bulk'){
+   stage='Open the bell with two owned unread notifications';
+   const panel=page.locator('#notif-panel');
+   await page.locator('#notif-bell-btn').click();
+   await panel.getByText('2 notifications loaded.',{exact:true}).waitFor({state:'visible'});
+   assert.equal(await panel.getByRole('button',{name:'Mark notification read'}).count(),2);
+   stage='Mark all loaded notifications read from the bell';
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/messaging/mark-notifications-read'&&r.request().method()==='POST',{timeout:15000}),
+    panel.getByRole('button',{name:'Mark all read',exact:true}).click()
+   ]);
+   const acknowledgement=await reply.json();
+   assert.equal(reply.status(),200);
+   assert.equal(acknowledgement.isError,false);
+   assert.equal(acknowledgement.result,true);
+   await panel.getByText('No unread items in the loaded list.',{exact:true}).waitFor({state:'visible'});
+   await panel.locator('#notif-tab-all').click();
+   await page.waitForFunction(()=>document.querySelectorAll('#notif-list .notif-row--read').length===2);
+   stage='Independently verify both notification and message states';
+   const notifications=await account.call('notification readback','GET','/api/messaging/notifications?limit=20&offset=0',undefined,ownedToken);
+   const messages=await account.call('message readback','GET','/api/messaging/messages?limit=20&offset=0',undefined,ownedToken);
+   assert.ok(incomingNotificationIds.every(id=>notifications.some(row=>row.id===id&&row.isRead===true)));
+   assert.ok(incomingBulkMessageIds.every(id=>messages.some(row=>row.id===id&&row.isRead===false)));
+   assert.equal(markedNotifications,1);
+   assert.equal(markedMessages,0);
+   await panel.getByRole('button',{name:'Close',exact:true}).click();
+   await panel.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone bell marked both owned notifications read without changing the two message flags.');
+   return;
+  }
   if(popupGroup==='notification-bell'){
    assert.equal(incomingNotificationIds.length,1);
    const id=incomingNotificationIds[0];
