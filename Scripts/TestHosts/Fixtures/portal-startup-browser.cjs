@@ -315,7 +315,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(['security-history','seal-positive'].includes(popupGroup)&&request.method()==='POST'){
+    if(['security-history','seal-positive','retention-worker'].includes(popupGroup)&&request.method()==='POST'){
      if(url.pathname.toLowerCase()==='/api/avatar/holon-seal'){
       assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
      }
@@ -391,7 +391,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(['data-crud','data-edit','seal-positive'].includes(popupGroup)){
+    if(['data-crud','data-edit','seal-positive','retention-worker'].includes(popupGroup)){
      if(request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
       assert.ok(++dataReads<=4,'Bounded actual Data browse');
       assert.deepEqual(request.postDataJSON(),{id:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});ownedOperation=true;
@@ -401,6 +401,11 @@ async function main(){
       if(holonSaves===1){
        assert.equal(body.holon.name,dataName);assert.equal(body.holon.description,'Owned create read delete journey');
        assert.ok(!body.providerType||body.providerType==='Default','Use actual default provider');
+      }else if(popupGroup==='retention-worker'){
+       assert.equal(holonSaves,2);
+       assert.equal(body.holon.name,dataName+' live');
+       assert.equal(body.holon.description,'Owned create read delete journey');
+       assert.ok(!body.providerType||body.providerType==='Default');
       }else{
        assert.equal(popupGroup,'data-edit');assert.equal(holonSaves,2,'One explicit owned update');
        assert.equal(body.holon.id,savedHolonId);assert.equal(body.holon.name,dataName+' edited');
@@ -413,7 +418,7 @@ async function main(){
       assert.ok(++pointReads<=(popupGroup==='data-edit'?2:1),'Bounded actual point reads');assert.equal(request.postDataJSON().id,savedHolonId);ownedOperation=true;
      }else if(request.method()==='DELETE'&&url.pathname==='/api/data/delete-holon'){
       assert.equal(++holonDeletes,1,'One explicit owned deletion');const body=request.postDataJSON();
-      assert.equal(body.id,savedHolonId);assert.equal(body.softDelete,false);
+      assert.equal(body.id,savedHolonId);assert.equal(body.softDelete,popupGroup==='retention-worker');
       assert.equal(body.providerType,'MongoDBOASIS');assert.deepEqual(Object.keys(body.expectedRevisions),[savedHolonId]);
       assert.match(body.expectedRevisions[savedHolonId],/^[0-9a-f-]{36}$/i);ownedOperation=true;
      }
@@ -696,6 +701,20 @@ async function main(){
    assert.equal(result.status,'purged');
    assert.ok(result.versionsRemoved>=1);
    assert.equal((await status(live.id)).result.status,'none');
+   stage='Verify owned Mongo audit and live control';
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],
+    {encoding:'utf8',timeout:12000}).trim(),owner);
+   const query='const d=db.getSiblingDB('+JSON.stringify(owner+'_avatars')+');'+
+    'const rows=d.getCollection("HolonPurgeAudit").find({holonId:UUID('+JSON.stringify(target.id)+')},{_id:0,trigger:1,versionsRemoved:1}).toArray();'+
+    'print(JSON.stringify({rows,target:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(target.id)+')}),'+
+    'live:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(live.id)+')})}));';
+   const proof=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',query],{encoding:'utf8',timeout:12000}));
+   assert.deepEqual(proof.rows,[{trigger:'scheduled',versionsRemoved:result.versionsRemoved}]);
+   assert.equal(proof.target,0);
+   assert.ok(proof.live>=1);
    await data.locator('#data-modal-close-btn').click();
    await data.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
