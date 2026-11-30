@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Chain Explorer Escape and reopen with pending read | OPORTAL Chain Explorer | local: gpt-hyperdrive | work/gpt-oportal-chain-reopen | 2026-11-30 17:51:41 UTC | ACTIVE isolated populated reopen only. |
 | Verify an activated Free subscription through real WEB4 renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-mysubs-native-renewal | 2026-11-30 17:49:48 UTC | ACTIVE isolated Free API activation and browser read. |
 | Verify Usage through real WEB4 token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-usage-native-renewal | 2026-11-30 17:47:56 UTC | ACTIVE isolated read and browser renewal. |
 | Renew a live WEB4 session during an OPORTAL Orders read | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-orders-native-renewal | 2026-11-30 17:23:19 UTC | DONE isolated. Real WEB4 renewal rendered the stored invoice with the first request held. Run 46476603864, artifact 15406101726, all five cleanup checks passed. |
