@@ -541,7 +541,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web6BaseUrl}}/v1/admin/config/catalogue"
+            "url": "{{web6BaseUrl}}/v1/admin/config/catalogue",
+            "description": "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
           }
         },
         {
