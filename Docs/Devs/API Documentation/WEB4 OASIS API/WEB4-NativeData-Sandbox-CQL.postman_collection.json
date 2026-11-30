@@ -247,6 +247,9 @@
     },
     {
       "key": "sqliteFileBase64",
+      "value": ""
+    },
+    {
       "key": "questdbUrl",
       "value": ""
     },
@@ -256,15 +259,45 @@
     },
     {
       "key": "questdbPassword",
+      "value": ""
+    },
+    {
       "key": "bigqueryProjectId",
+      "value": ""
+    },
+    {
       "key": "bigqueryDataset",
+      "value": ""
+    },
+    {
       "key": "bigqueryAccessToken",
+      "value": ""
+    },
+    {
       "key": "ravendbUrl",
+      "value": ""
+    },
+    {
       "key": "ravendbDatabase",
+      "value": ""
+    },
+    {
       "key": "ravendbCertificate",
+      "value": ""
+    },
+    {
       "key": "oracleHost",
+      "value": ""
+    },
+    {
       "key": "oracleService",
+      "value": ""
+    },
+    {
       "key": "oracleUsername",
+      "value": ""
+    },
+    {
       "key": "oraclePassword",
       "value": ""
     },
@@ -1162,8 +1195,6 @@
             },
             {
               "name": "List the tables of a restored Litestream database",
-              "name": "List the tables of your own QuestDB",
-              "name": "List the tables of your own BigQuery dataset",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1181,11 +1212,59 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"fileName\": \"app.db\",\n    \"fileBase64\": \"{{sqliteFileBase64}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own QuestDB",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/QuestDBOASIS/sources",
                 "description": "Optional setting: tables.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{questdbUrl}}\",\n    \"username\": \"{{questdbUsername}}\",\n    \"password\": \"{{questdbPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own BigQuery dataset",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/BigQueryOASIS/sources",
                 "description": "Or serviceAccountJson. Optional: tables, keyColumns.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"projectId\": \"{{bigqueryProjectId}}\",\n    \"dataset\": \"{{bigqueryDataset}}\",\n    \"accessToken\": \"{{bigqueryAccessToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
@@ -1211,6 +1290,8 @@
                 ],
                 "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
                 "description": "Optional settings: port, schema, tables.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
