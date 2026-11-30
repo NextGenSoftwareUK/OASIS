@@ -18,6 +18,10 @@ on:
         description: Verify only WEB4 compilation and the isolated Azure Cosmos DB fixtures
         type: boolean
         default: false
+      sqlite_only:
+        description: Verify only WEB4 compilation and configured SQLite virtual Holon fixtures
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -46,7 +50,7 @@ jobs:
           git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
           git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
       - name: Start isolated replica set with fault injection
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -70,7 +74,7 @@ jobs:
       - name: Build WEB4 for compiled-controller protocol tests
         run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Debug -m:1
       - name: Verify Azure Cosmos DB virtual query and identity rules
-        if: ${{ inputs.source_ref != '' }}
+        if: ${{ inputs.sqlite_only != true && inputs.source_ref != '' }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner cosmos-virtual-holon-ci -Operation {
@@ -78,7 +82,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cosmos DB virtual query qualification failed.' }
           }
       - name: Verify native Azure Cosmos DB virtual queries
-        if: ${{ inputs.source_ref != '' && inputs.cosmos_native }}
+        if: ${{ inputs.sqlite_only != true && inputs.source_ref != '' && inputs.cosmos_native }}
         shell: pwsh
         env:
           OASIS_COSMOSDB_NATIVE: '1'
@@ -106,40 +110,40 @@ jobs:
             if ($LASTEXITCODE) { throw 'Owned Cosmos emulator cleanup failed.' }
           }
       - name: WEB4 transactions, ownership, migration and failure injection
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test ONODE/Tests/SubscriptionLedger.ProtocolTests/SubscriptionLedger.ProtocolTests.csproj -m:1 --logger trx --results-directory TestResults/authority
       - name: WEB4 application unit tests
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:1 --filter "Category!=LocalMongoSoak" --logger trx --results-directory TestResults/web4
       - name: Shared SDK, durable outbox and HTTP lifecycle
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj" -m:1 --logger trx --results-directory TestResults/sdk
       - name: Independent provider and Stripe reconciliation
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test ONODE/SubscriptionReconciliation.Tests/SubscriptionReconciliation.Tests.csproj -m:1 --logger trx --results-directory TestResults/reconciliation
       - name: WEB6 provider measurement and bounds
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet run --project WEB6/NextGenSoftware.OASIS.Web6.UsageProtocol.Tests/NextGenSoftware.OASIS.Web6.UsageProtocol.Tests.csproj
       - name: WEB6 provider recovery and failure injection
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet run --project WEB6/NextGenSoftware.OASIS.Web6.UsageRecovery.Tests/NextGenSoftware.OASIS.Web6.UsageRecovery.Tests.csproj
       - name: WEB5 and WEB7-WEB10 transport policy integration
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test Tests/SubscriptionServiceAdapters/SubscriptionServiceAdapters.csproj -m:1 --logger trx --results-directory TestResults/services
       - name: Live runner transport security
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: python3 -m unittest discover -s Scripts -p test_subscription_usage_live_runner.py
       - name: Signer builds
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet build Scripts/SubscriptionLedger.Migration/SubscriptionLedger.Migration.csproj -c Release
       - name: Private operator authentication and audited requeue
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet test Scripts/SubscriptionLedger.OutboxAdmin.Tests/SubscriptionLedger.OutboxAdmin.Tests.csproj -m:1 --logger trx --results-directory TestResults/operator
       - name: Private operator publish
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: dotnet publish Scripts/SubscriptionLedger.OutboxAdmin/SubscriptionLedger.OutboxAdmin.csproj -c Release -m:1
       - name: Verify bounded Blockscout address reads
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner blockscout-cql-ci -Operation {
@@ -147,7 +151,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Blockscout bounded address verification failed.' }
           }
       - name: Verify exact CQL literals, projection binding and metered reads
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner cql-literal-projection-ci -Operation {
@@ -155,7 +159,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'CQL literal, projection or metered read verification failed.' }
           }
       - name: Verify bounded Axelar headers and Connext origin reads
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner axelar-cql-ci -Operation {
@@ -163,7 +167,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Axelar and Connext native protocol verification failed.' }
           }
       - name: Verify Nostr cached signature integrity and live-reader contract
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner nostr-cql-ci -Operation {
@@ -171,7 +175,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Nostr public event verification failed.' }
           }
       - name: Verify shipping Hedera public account response contract
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner hedera-cql-ci -Operation {
@@ -179,7 +183,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Hedera public account qualification failed.' }
           }
       - name: Verify configured SQLite Virtual Holon reads
-        if: ${{ inputs.cosmos_only != true && (inputs.source_ref != '') }}
+        if: ${{ inputs.cosmos_only != true && inputs.source_ref != '' }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner sqlite-virtual-holon-ci -Operation {
@@ -187,7 +191,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'SQLite virtual Holon qualification failed.' }
           }
       - name: Verify native entity-selected All on three stores
-        if: ${{ inputs.cosmos_only != true && (inputs.source_ref != '') }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true && (inputs.source_ref != '') }}
         shell: pwsh
         run: |
           $env:OASIS_CQL_NEO_ENTITY_PROJECTION_ROOT = (Get-Location).Path
@@ -221,7 +225,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Neo4j fixture cleanup failed.' }
           }
       - name: Publish the exact WEB4-WEB10 source graph
-        if: ${{ inputs.cosmos_only != true }}
+        if: ${{ inputs.cosmos_only != true && inputs.sqlite_only != true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -247,5 +251,5 @@ jobs:
           name: subscription-protocol-test-results
           path: TestResults
       - name: Stop temporary database
-        if: ${{ always() && inputs.cosmos_only != true }}
+        if: ${{ always() && inputs.cosmos_only != true && inputs.sqlite_only != true }}
         run: docker rm --force usage-mongo
