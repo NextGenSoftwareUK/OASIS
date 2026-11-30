@@ -180,6 +180,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsTrue(retiredIndex.SchemaChanged);
             var removed=await Timed("index-catalog-removed",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
             Assert.IsFalse(removed.IsError,removed.Message+removed.Exception);Assert.IsFalse(removed.Result.Exists);
+            await VerifyPhysicalIndexDeploymentHistory(manager, adapter, access, migration, addition, owned);
         }
         finally
         {
@@ -192,9 +193,89 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.IsFalse(cleanup.IsError,cleanup.Message+cleanup.Exception);Assert.IsFalse(cleanup.Result.Exists);
             }
         }
-        return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{
+        return new NativeFixtureJourneyProof(7,4,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
-            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true,["physicalMigrationApplyRetirements"]=true});
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true,["physicalMigrationApplyRetirements"]=true,["physicalIndexDeploymentHistory"]=true});
+    }
+
+    // The hosted CI fixture owns the entire isolated store and this lease never crosses processes.
+    private sealed class PhysicalIndexFixtureLease : ICosmicPhysicalIndexDeploymentLease, IAsyncDisposable
+    {
+        private readonly System.Threading.SemaphoreSlim gate = new(1, 1);
+
+        public async Task<IAsyncDisposable> AcquireAsync(Guid binding, System.Threading.CancellationToken token)
+        {
+            Assert.AreNotEqual(Guid.Empty, binding);
+            await gate.WaitAsync(token);
+            return new Release(gate);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            gate.Dispose();
+            return default;
+        }
+
+        private sealed class Release : IAsyncDisposable
+        {
+            private readonly System.Threading.SemaphoreSlim gate;
+            public Release(System.Threading.SemaphoreSlim gate) => this.gate = gate;
+            public ValueTask DisposeAsync()
+            {
+                gate.Release();
+                return default;
+            }
+        }
+    }
+
+    private static async Task VerifyPhysicalIndexDeploymentHistory(HolonManager manager,
+        ICosmicQueryStorageProvider adapter, CosmicQueryReadAccess access, CosmicNativeIndexMigrationPlan plan,
+        string indexName, List<Guid> owned)
+    {
+        var opened = await CosmicNativeTransaction.BeginAsync(manager, adapter, access);
+        Assert.IsFalse(opened.IsError, opened.Message + opened.Exception);
+        string storageFingerprint;
+        await using (var native = opened.Result)
+        {
+            var identity = await native.ReadStorageIdentityAsync(default);
+            Assert.IsFalse(identity.IsError, identity.Message + identity.Exception);
+            storageFingerprint = native.StorageIdentity.BindingFingerprint;
+        }
+
+        var binding = Guid.NewGuid();
+        var deployment = Guid.NewGuid();
+        owned.Add(deployment);
+        var admission = new IndexHostAdmission(true);
+        await using var lease = new PhysicalIndexFixtureLease();
+        var runner = new CosmicPhysicalIndexDeploymentRunner(manager, adapter, access, plan, binding,
+            storageFingerprint, admission, lease);
+        var started = await runner.StartAsync(deployment, CosmicNativeIndexOperation.Create, new[] { indexName },
+            Guid.NewGuid(), default);
+        Assert.IsFalse(started.IsError, started.Message + started.Exception);
+        Assert.IsTrue(started.IsSaved);
+        Assert.AreEqual(0L, started.Result.Checkpoint.Revision);
+        var revision = started.Result.NativeRevision;
+        var advanced = await runner.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
+        Assert.IsFalse(advanced.IsError, advanced.Message + advanced.Exception);
+        Assert.IsTrue(advanced.IsSaved);
+        Assert.IsTrue(advanced.Result.Checkpoint.Complete);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.NativeAcknowledgment, advanced.Result.Checkpoint.Evidence.Single());
+        Assert.AreNotEqual(revision, advanced.Result.NativeRevision);
+        Assert.AreEqual(1, admission.Calls);
+
+        var stale = await runner.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
+        Assert.AreEqual("COSMIC_INDEX_DEPLOYMENT_REVISION_CONFLICT", stale.ErrorCode);
+        var current = await runner.AdvanceAsync(deployment, advanced.Result.NativeRevision, Array.Empty<CosmicModel>(), default);
+        Assert.IsFalse(current.IsError, current.Message + current.Exception);
+        Assert.IsTrue(current.IsLoaded);
+        Assert.IsTrue(current.Result.Checkpoint.Complete);
+        Assert.AreEqual(1, admission.Calls);
+
+        var foreign = CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
+        var foreignStore = new CosmicPhysicalIndexDeploymentStore(manager, adapter, foreign, plan, binding, storageFingerprint);
+        var hidden = await foreignStore.LoadAsync(deployment, default);
+        Assert.IsTrue(hidden.IsError || !hidden.IsLoaded);
+        Assert.IsNull(hidden.Result);
     }
 }

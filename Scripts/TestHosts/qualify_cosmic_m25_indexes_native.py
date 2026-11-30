@@ -23,10 +23,10 @@ subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.
 counts=ET.parse(RESULTS/'model-index-native.trx').find('.//{*}Counters')
 assert counts is not None and counts.attrib['total']==str(managed+3) and counts.attrib['passed']==str(managed+3) and counts.attrib['failed']=='0'
 evidence={'frozenCanonicalIndexModel','realNativeCreateAndCatalog','fullSpecificationOwnedCleanup','collectionWideNonuniqueProfile',
- 'unchangedPersistentValuesAndRevision','actorVisibilityUnchanged','operatorAdmissionRequired','optimizerUsageNotClaimed','physicalMigrationAdditionAdmission','physicalMigrationRetirementGuard','physicalMigrationInspection','physicalMigrationPlanFingerprint','physicalMigrationApplyAdditions','physicalMigrationApplyRetirements'}
+ 'unchangedPersistentValuesAndRevision','actorVisibilityUnchanged','operatorAdmissionRequired','optimizerUsageNotClaimed','physicalMigrationAdditionAdmission','physicalMigrationRetirementGuard','physicalMigrationInspection','physicalMigrationPlanFingerprint','physicalMigrationApplyAdditions','physicalMigrationApplyRetirements','physicalIndexDeploymentHistory'}
 for provider in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  report=json.loads((RESULTS/(provider+'-model-index-native.json')).read_text(encoding='utf-8-sig'))
- assert report['provider']==provider and report['checks']==6 and report['successfulHolonWrites']==1 and report['ownedCleanupIds']==1
+ assert report['provider']==provider and report['checks']==7 and report['successfulHolonWrites']==4 and report['ownedCleanupIds']==2
  assert report['nativeProviderVerified'] and report['exactCleanupVerified'] and len(report['queryElapsedMilliseconds'])==12
  assert set(report['evidence'])==evidence and all(report['evidence'].values())
 def git(*args):
@@ -37,6 +37,6 @@ if include_plan or receipt_admission:
  subprocess.run(['dotnet', 'build', 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI', *build_args], cwd=ROOT, check=True)
 (RESULTS/'source-model-index.json').write_text(json.dumps({'source':source,
  'core':git('-C','OASIS Architecture/NextGenSoftware.OASIS.API.Core','rev-parse','HEAD'),
- 'managedPassed':managed,'nativePassed':3,'physicalMigrationAdditionAdmission':True,'physicalMigrationRetirementGuard':True,'physicalMigrationPlanManagedVerified':include_plan,'actualWeb4Compiled':include_plan or receipt_admission,'receiptAdmissionVerified':receipt_admission,'physicalMigrationInspectionVerified':True,'physicalMigrationPlanFingerprintVerified':True,'physicalMigrationApplyAdditionsVerified':True,'physicalMigrationApplyRetirementsVerified':True,'canonicalModelIndexProviderDone':3,'canonicalModelIndexProviderTotal':3,
+ 'managedPassed':managed,'nativePassed':3,'physicalMigrationAdditionAdmission':True,'physicalMigrationRetirementGuard':True,'physicalMigrationPlanManagedVerified':include_plan,'actualWeb4Compiled':include_plan or receipt_admission,'receiptAdmissionVerified':receipt_admission,'physicalMigrationInspectionVerified':True,'physicalMigrationPlanFingerprintVerified':True,'physicalMigrationApplyAdditionsVerified':True,'physicalMigrationApplyRetirementsVerified':True,'physicalIndexDeploymentHistoryVerified':True,'canonicalModelIndexProviderDone':3,'canonicalModelIndexProviderTotal':3,
  'collectionWideNonuniqueCatalogSlice':True,'fullM25Complete':False,'customMetadataIndexesSupported':False,
  'uniqueConstraintsSupported':False,'optimizerUsageProven':False,'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
