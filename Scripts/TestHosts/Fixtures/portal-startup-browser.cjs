@@ -1983,7 +1983,9 @@ async function main(){
     const read=await context.request.get(proxyOrigin+policyPath+'?applicationId='+app,{headers});
     assert.equal(read.status(),200);
     const data=(await read.json()).result;
-    assert.equal(data.applicationId,app);assert.equal(data.applicationPolicy,null);
+    assert.equal(data.applicationId,app);
+    // WEB4 can omit a null override on the wire.
+    assert.equal(data.applicationPolicy ?? null,null);
     assert.equal(data.avatarPolicy.mode,'Virtual');assert.deepEqual(data.effectivePolicy,data.avatarPolicy);
     assert.equal(saves,1);assert.equal(resets,1);
    });
