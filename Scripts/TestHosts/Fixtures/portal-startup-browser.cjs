@@ -627,7 +627,7 @@ async function main(){
    }
    const [orders]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
-    ordersAction.click()]);
+    proveOrdersRetry ? ordersAction.press('Enter') : ordersAction.click()]);
    assert.equal(orders.status(),200);
    const body=await orders.json();
    assert.equal(body.isError,false);
@@ -662,6 +662,7 @@ async function main(){
    if(proveOrdersRetry){
     assert.equal(ordersReads,2);
     assert.equal(await ordersAction.count(),0);
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'sub-tab-orders');
     await settings.getByRole('button',{name:'Close',exact:true}).click();
     await settings.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
