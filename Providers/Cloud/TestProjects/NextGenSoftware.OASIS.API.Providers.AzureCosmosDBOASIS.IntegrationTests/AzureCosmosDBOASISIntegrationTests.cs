@@ -95,6 +95,11 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTest
                 Assert.AreEqual("b", identity.Result[0].NativeKey);
                 Assert.AreEqual(0, identity.Result[0].Cells.Count);
 
+                var unfiltered = await _provider.QueryNativeProjectionRecordsAsync("items", Array.Empty<NativeRecordFilter>(),
+                    Array.Empty<NativeProjectionColumn>(), 1);
+                Assert.IsFalse(unfiltered.IsError, unfiltered.Message);
+                Assert.AreEqual("a", unfiltered.Result[0].NativeKey);
+
                 var partitionRefused = await _provider.QueryNativeProjectionRecordsAsync("byTenant", projectionFilters, columns, 1);
                 Assert.IsTrue(partitionRefused.IsError);
                 Assert.IsNull(partitionRefused.Result);

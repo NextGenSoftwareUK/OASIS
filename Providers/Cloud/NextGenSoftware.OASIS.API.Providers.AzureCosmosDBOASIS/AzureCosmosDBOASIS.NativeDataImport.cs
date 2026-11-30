@@ -168,7 +168,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
                 if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128)
                     throw new ArgumentException("Select a bounded Cosmos container name.");
                 columns = NativeProjectionColumn.Capture(columns);
-                query = NativeProjectionQuery(NativeRecordFilter.Capture(filters), columns, limit);
+                query = NativeProjectionQuery(NativeRecordFilter.CaptureForProjection(filters), columns, limit);
             }
             catch (ArgumentException)
             {
@@ -289,13 +289,17 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
             NativeVirtualQuery(NativeRecordFilter.CaptureEqualities(matches), fields, limit);
 
         internal static QueryDefinition NativeVirtualQuery(IReadOnlyList<NativeRecordFilter> matches,
-            IReadOnlyList<string> fields, int limit) =>
-            BuildVirtualQuery(matches, fields, limit, fields?.Count ?? 0);
+            IReadOnlyList<string> fields, int limit)
+        {
+            if (matches == null || matches.Count == 0)
+                throw new ArgumentException("A native record read requires at least one predicate.");
+            return BuildVirtualQuery(matches, fields, limit, fields?.Count ?? 0);
+        }
 
         private static QueryDefinition BuildVirtualQuery(IReadOnlyList<NativeRecordFilter> matches,
             IReadOnlyList<string> fields, int limit, int requestedColumns)
         {
-            if (matches == null || matches.Count is < 1 or > 8 ||
+            if (matches == null || matches.Count > 8 ||
                 matches.Any(match => match == null || !IsVirtualField(match.Field) ||
                     match.Function != NativeRecordFunction.None ||
                     match.Operator is not (CosmicQueryComparisonOperator.Equal or CosmicQueryComparisonOperator.NotEqual) ||
@@ -315,8 +319,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
                 return match.Operator == CosmicQueryComparisonOperator.NotEqual && match.Value is string
                     ? $"({atomic} OR IS_NULL({property}))" : atomic;
             });
-            var query = new QueryDefinition($"SELECT TOP @take VALUE {{{string.Join(", ", columns)}}} FROM c " +
-                $"WHERE {string.Join(" AND ", predicates)} ORDER BY c.id").WithParameter("@take", limit);
+            var where = matches.Count == 0 ? "" : $" WHERE {string.Join(" AND ", predicates)}";
+            var query = new QueryDefinition($"SELECT TOP @take VALUE {{{string.Join(", ", columns)}}} FROM c{where} ORDER BY c.id")
+                .WithParameter("@take", limit);
             for (var index = 0; index < matches.Count; index++)
                 query.WithParameter($"@match{index}", matches[index].Value);
             return query;
