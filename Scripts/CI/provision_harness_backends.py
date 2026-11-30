@@ -6,6 +6,7 @@ import urllib.request
 STORES = ('oasis_avatars', 'oasis_avatar_details', 'oasis_holons')
 SOLR = 'http://localhost:8983/solr'
 CHROMA = 'http://localhost:8000/api/v2/tenants/default_tenant/databases/default_database/collections'
+CHROMA_SCHEMA = {'cosmic_storage_schema': 'chroma-doc-v1', 'cosmic_embedding_dimension': 1}
 
 
 def post(url, body):
@@ -31,7 +32,7 @@ def solr(core):
 
 
 for store in STORES:
-    for provision, name in ((lambda: solr(store), 'solr'), (lambda: post(CHROMA, {'name': store}), 'chroma')):
+    for provision, name in ((lambda: solr(store), 'solr'), (lambda: post(CHROMA, {'name': store, 'metadata': CHROMA_SCHEMA}), 'chroma')):
         try:
             provision()
         except Exception as error:  # a backend that failed to start must not stop the other harnesses
