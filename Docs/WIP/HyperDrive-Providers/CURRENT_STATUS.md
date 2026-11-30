@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Subscription and HyperDrive tab accessibility
+
+- OPORTAL dev `38b50e54f506002491c39dfcd535c86cd5bc6013` and `6798cb676e295e1850f30a49b6ed29a745f3c69c` add selected-tab semantics and manual keyboard activation in HyperDrive and Subscription. Direct checks exercised arrow wrapping, Home and End, selection and focus restoration. Arrow navigation left the active panel and requests alone. Activating Orders emitted its route event and started one load. Vercel Preview `8166799416` served all four JavaScript and HTML assets with SHA-256 hashes identical to the committed bytes. Authenticated hosted keyboard and screen-reader verification remain open. [Vercel Preview](https://oportal-44zm3odcj-oasis-team.vercel.app)
+
 ## 2026-11-30 — My Subscription schedule
 
 - [Isolated OPORTAL browser run 46423812923](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423812923) verified the renewal date and scheduled end in My Subscription against the same owned WEB4 subscription in both states. Manage billing remained visible. The run did not open the billing provider or charge a payment method. Artifact `15380525987` records successful owned cleanup. Hosted paid lifecycle acceptance remains open.
