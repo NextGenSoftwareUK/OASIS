@@ -1,0 +1,21 @@
+{
+  "source": "bd100fc506386a940e29a25517b2611132b47d7c",
+  "core": "5a749d4ff33ad53b08bfca48a13b8dcf1cf08042",
+  "nativeProviders": [
+    "MongoDBOASIS",
+    "SQLLiteDBOASIS",
+    "Neo4jOASIS"
+  ],
+  "nativePassed": 3,
+  "actualWeb4Compiled": true,
+  "wirePassed": 1,
+  "ownedFixturesAbsent": true,
+  "sharedDatabaseCalls": 0,
+  "deployed": false,
+  "run": 46422421956,
+  "job": 141860717203,
+  "artifact": 15378879394,
+  "bytes": 4734,
+  "sha256": "6a8aa114e570079eb0081e24b5861c2fc39824aff8b2ad44f442fd0d6fb688e5",
+  "artifactRetainedLocally": false
+}
