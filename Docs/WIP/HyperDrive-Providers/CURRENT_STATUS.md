@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Isolated OPORTAL billing and Fastly registry update
+
+Usage opt-out persisted through WEB4 even with pricing unavailable ([46414700589](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414700589)). Orders displayed the exact open and credited invoices and kept the invalid-link row visible ([46414689414](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414689414)). Usage statements kept both rows and retry controls visible and exposed only the valid invoice link ([46417080212](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46417080212)). The OPORTAL dev preview served the matching billing asset bytes for portal `6e57383fdc2d733bc3ec6b172243fd8fba414d6f`. Hosted authenticated and paid Stripe behavior remain open.
+
+Cross-Game Quests passed with two real owned records and only the marked row rendered ([46412476785](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412476785)). HyperDrive routing-tab Refresh passed on shipping WEB4 ([46410806605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410806605)). The shared fixture removes unreachable byte-identical copies of four scenarios while retaining their active definitions.
+
+Fastly's official local Viceroy backend adds one scoped native registry row, increasing the register to 134/163 with 29 eligibility rows. [Existing Fastly CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051/job/141727097620) required 26 async and 26 sync checks plus cleanup. Managed Fastly KV remains open.
+
 ## 2026-11-30 - Native data import for DynamoDB
 
 Reads a caller's tables with the keys the caller supplies, never the server's own; passed against DynamoDB Local in CI
