@@ -2029,9 +2029,29 @@ async function main(){
     assert.equal(read.status(),200);assert.equal(children.isError,false);
     stage='Verify exact child identity from WEB4';
     assert.deepEqual(children.result.map(row=>row.id),[childId]);
+    stage='Verify the saved child name from WEB4';
+    assert.equal(children.result[0].name,childName);
     stage='Render the exact child in the detail panel';
-    const card=detail.locator('.data-holon-card').filter({hasText:childName});
-    await card.waitFor({state:'visible'});assert.equal(await card.count(),1);
+    const card=detail.locator('.data-holon-card[data-holon-idx="'+childId+'"]');
+    try {
+     await card.waitFor({state:'visible',timeout:7000});
+    } catch(error) {
+     const state=await detail.evaluate(panel=>({
+      visible:panel.style.display!=='none',
+      cards:panel.querySelectorAll('.data-holon-card').length,
+      retry:[...panel.querySelectorAll('button')].some(button=>button.textContent==='Retry loading child holons'),
+      loading:[...panel.querySelectorAll('button')].some(button=>button.disabled&&button.textContent.startsWith('Loading child holons')),
+      idle:[...panel.querySelectorAll('button')].some(button=>button.textContent==='Load child holons'),
+      empty:panel.textContent.includes('No child holons.'),
+      error:document.getElementById('data-modal-status')?.classList.contains('is-error')===true
+     }));
+     stage='Child rendering state '+Object.entries(state).map(([key,value])=>key+' '+value).join(' ');
+     throw error;
+    }
+    assert.equal(await card.locator('.data-holon-card-name').textContent(),childName);
+    stage='Close the detail using Back';
+    await detail.locator('#data-detail-back-btn').click();
+    await detail.waitFor({state:'hidden'});
     assert.equal(holonSaves,1);assert.equal(holonDeletes,0);
    });
    await checkPopup('ClanLeave','#clan-close-btn',async()=>{
