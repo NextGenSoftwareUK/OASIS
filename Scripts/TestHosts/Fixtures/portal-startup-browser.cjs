@@ -285,11 +285,15 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  let ownerSettingsWrites=0;
+  let ownerSettingsWrites=0, interruptedAdminInvoices=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='admin-read-retry'&&request.method()==='GET'&&url.pathname==='/api/subscription/admin/invoices'&&interruptedAdminInvoices===0){
+     interruptedAdminInvoices++;
+     return route.abort('connectionreset');
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -649,17 +653,10 @@ async function main(){
    stage='Interrupt one admin invoice read';
    const path='/api/subscription/admin/invoices';
    const invoiceRequest=request=>new URL(request.url()).pathname===path&&request.method()==='GET';
-   let interrupted=0;
-   await page.route(url=>url.pathname===path,async route=>{
-    if(invoiceRequest(route.request())&&interrupted===0){
-     interrupted++;
-     await route.abort('connectionreset');
-    }else await route.continue();
-   });
    await modal.locator('[data-admin-tab="invoices"]').click();
    const retry=modal.locator('#subscription-admin-retry');
    await retry.waitFor({state:'visible'});
-   assert.equal(interrupted,1);
+   assert.equal(interruptedAdminInvoices,1);
    stage='Retry invoice read through WEB4';
    const [response]=await Promise.all([page.waitForResponse(r=>invoiceRequest(r.request())),retry.click()]);
    assert.equal(response.status(),200);
