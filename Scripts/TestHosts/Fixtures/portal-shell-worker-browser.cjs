@@ -20,7 +20,9 @@ async function main() {
     ['/assets/private-check.txt', ['text/plain', 'private asset', 'private, no-store']],
     ['/api/cache-check', ['text/plain', 'network API fixture']]
   ]);
+  let available = true;
   const server = http.createServer((request, response) => {
+    if (!available) { request.socket.destroy(); return; }
     const resource = files.get(new URL(request.url, 'http://127.0.0.1').pathname);
     if (!resource) { response.writeHead(404); response.end(); return; }
     const [type, bytes, cacheControl] = resource;
@@ -63,6 +65,7 @@ async function main() {
       apiBody: 'network API fixture', assetBody: 'public asset', privateBody: 'private asset'
     });
     await page.waitForFunction(async () => Boolean(await (await caches.open('oportal-shell-v2')).match('/assets/cache-check.txt')));
+    available = false;
     await context.setOffline(true);
     const offline = await page.evaluate(async () => {
       const cache = await caches.open('oportal-shell-v2');
