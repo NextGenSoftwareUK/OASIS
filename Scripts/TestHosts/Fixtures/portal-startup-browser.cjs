@@ -106,7 +106,10 @@ async function main(){
  function createProxy(target){return https.createServer({key:keyBytes,cert:certBytes},(req,res)=>{
   const forward=http.request(new URL(req.url,target),{method:req.method,headers:{...req.headers,host:target.host,'x-forwarded-proto':'https'}},upstream=>{
    res.writeHead(upstream.statusCode,upstream.headers);upstream.pipe(res);
-  });forward.on('error',()=>res.destroy());req.pipe(forward);
+  });
+  res.once('close',()=>{if(!res.writableFinished)forward.destroy();});
+  forward.on('error',()=>res.destroy());
+  req.pipe(forward);
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
  const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
@@ -2174,8 +2177,11 @@ async function main(){
  }finally{
   if(popupGroup==='mfa-login')console.error('PORTAL_MFA_STAGE:cleanup');
   if(context)await context.close();if(browser)await browser.close();
-  await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
-  if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
+  const stopListener=listener=>new Promise((resolve,reject)=>{
+   listener.close(error=>error&&error.code!=='ERR_SERVER_NOT_RUNNING'?reject(error):resolve());
+   listener.closeAllConnections();
+  });
+  await Promise.all([server,proxy,proxy5].filter(Boolean).map(stopListener));
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
