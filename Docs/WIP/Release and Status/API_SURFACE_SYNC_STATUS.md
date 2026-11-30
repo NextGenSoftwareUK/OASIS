@@ -60,3 +60,5 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
   Connect, stream, discovery and wire-compatibility exclusions remain.
 - `RestTransport.Tests`: WEB4 9/9, WEB5 9/9, WEB6 7/7 locally.
 - WEB6-WEB10: every service in `Protos` is mapped in its host and each host registers its GraphQL roots.
+
+- 2026-11-30 incident: a failed commit left an empty variable in `git push origin $c:claims`, deleting the `claims` branch; restored to `acf6bc3f87ee` within minutes, nothing lost. Push scripts now use `set -euo pipefail`, a non-empty check and a full `<commit>:refs/heads/<branch>` refspec, never one starting with `:`.
