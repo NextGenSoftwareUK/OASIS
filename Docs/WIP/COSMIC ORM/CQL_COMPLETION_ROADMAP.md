@@ -78,6 +78,10 @@ Declared catalog schema passed against an owned DuckDB file in [CI 46416222823](
 
 Native filtering passed against an owned DuckDB file in [CI 46417264314](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46417264314) at `90aff36f`. The fixture verified typed conjunctions before the limit, ordinal equality, composite import identity, and refusal of unkeyed tables or incompatible types. Actual WEB4 compiled. Development integration remains pending.
 
+#### DuckDB typed projection and snapshot preparation
+
+Typed projection and snapshot preparation passed against an owned DuckDB file in [CI 46418124978](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46418124978) at `abed25ec`. The fixture verified alias-independent cells, explicit null, stable keys, identity-only output, and the separate snapshot bound. Actual WEB4 compiled. Development integration remains pending.
+
 ### Phase 2d: ONODE host profiles and provider hosting
 
 Design (PROPOSED, not built): `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`. Each ONODE starts only what its host supports, and providers are hosted wherever is cheapest.
