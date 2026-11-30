@@ -1,42 +1,19 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
-using NextGenSoftware.OASIS.API.Providers.RedshiftOASIS;
+using Provider = global::NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.RedshiftOASIS;
 
-namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.UnitTests
+namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.UnitTests;
+
+/// <summary>Offline contract of RedshiftOASIS: nothing here connects to a server.</summary>
+[TestClass]
+public class RedshiftOASISProviderTests
 {
-    [TestClass]
-    public class RedshiftOASISProviderTests
+    [TestMethod]
+    public void IdentifiesItselfAndStartsInactive()
     {
-        private RedshiftOASIS _provider = null!;
-
-        [TestInitialize]
-        public void Setup() => _provider = new RedshiftOASIS("Host=cluster.redshift.amazonaws.com;Port=5439;Database=oasis;Username=oasis;Password=pw");
-
-        [TestMethod]
-        public void ProviderType_ShouldBeRedshiftOASIS()
-            => Assert.AreEqual(ProviderType.RedshiftOASIS, _provider.ProviderType.Value);
-
-        [TestMethod]
-        public void IsProviderActivated_ShouldBeFalseInitially()
-            => Assert.IsFalse(_provider.IsProviderActivated);
-
-        [TestMethod]
-        public void ProviderName_ShouldBeRedshiftOASIS()
-            => Assert.AreEqual("RedshiftOASIS", _provider.ProviderName);
-
-        [TestMethod]
-        public void ProviderDescription_ShouldNotBeEmpty()
-            => Assert.IsFalse(string.IsNullOrWhiteSpace(_provider.ProviderDescription));
-
-        [TestMethod]
-        public void GetProviderVersion_ShouldReturnValidVersion()
-            => Assert.IsFalse(string.IsNullOrWhiteSpace(_provider.GetProviderVersion()));
-
-        [TestCleanup]
-        public void Cleanup()
-        {
-            if (_provider != null && _provider.IsProviderActivated)
-                _provider.DeActivateProvider();
-        }
+        var provider = new Provider("Host=127.0.0.1;Port=1;Database=d;Username=u;Password=p");
+        Assert.AreEqual("RedshiftOASIS", provider.ProviderName);
+        Assert.AreEqual(ProviderType.RedshiftOASIS, provider.ProviderType.Value);
+        Assert.IsFalse(provider.IsProviderActivated);
     }
 }

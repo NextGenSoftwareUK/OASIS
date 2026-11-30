@@ -52,6 +52,8 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
         {
             // workspaceUrl example: https://myworkspace-abc123.us-east-1.xata.sh/db/oasis:main
             _baseUrl = workspaceUrl.TrimEnd('/');
+            ProviderName = "XataOASIS";
+            ProviderDescription = "Xata storage over its REST data API.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.XataOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 

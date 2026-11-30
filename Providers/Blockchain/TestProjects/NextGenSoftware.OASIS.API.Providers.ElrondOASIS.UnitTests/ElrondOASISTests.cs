@@ -62,7 +62,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS.UnitTests
         }
 
         [Fact]
-        public async Task ActivateProviderAsync_ShouldReturnSuccess()
+        public async Task ActivateProviderAsync_WithoutConfiguration_ReportsTheError()
         {
             // Arrange
             var elrondProvider = new ElrondOASIS();
@@ -70,10 +70,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS.UnitTests
             // Act
             var result = await elrondProvider.ActivateProviderAsync();
 
-            // Assert
-            Assert.False(result.IsError);
-            Assert.True(result.Result);
-            Assert.Contains("Elrond provider activated successfully", result.Message);
+            // Assert: nothing is configured to reach, so activation must report it rather than pretend.
+            Assert.True(result.IsError);
+            Assert.False(elrondProvider.IsProviderActivated);
         }
 
         [Fact]
@@ -88,7 +87,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS.UnitTests
             // Assert
             Assert.False(result.IsError);
             Assert.True(result.Result);
-            Assert.Contains("Elrond provider deactivated successfully", result.Message);
+            Assert.False(elrondProvider.IsProviderActivated);
         }
 
         [Fact]
