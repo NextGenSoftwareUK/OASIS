@@ -104,6 +104,14 @@ public sealed partial class CqlV1Web4NativeTests
     </edmx:Edmx>
     """;
 
+    private static string RequiredEdmxReferenceFixture()
+        => EdmxReferenceFixture
+            .Replace("Multiplicity=\"0..1\"", "Multiplicity=\"1\"", StringComparison.Ordinal)
+            .Replace("Name=\"association.targetId\" Type=\"uniqueidentifier\" Nullable=\"true\"",
+                     "Name=\"association.targetId\" Type=\"uniqueidentifier\" Nullable=\"false\"", StringComparison.Ordinal)
+            .Replace("Name=\"TargetId\" Type=\"Guid\" Nullable=\"true\"",
+                     "Name=\"TargetId\" Type=\"Guid\" Nullable=\"false\"", StringComparison.Ordinal);
+
     private static CosmicModelBuilder EdmxReferenceBuilder()
     {
         var builder = new CosmicModelBuilder();
@@ -117,6 +125,17 @@ public sealed partial class CqlV1Web4NativeTests
     [TestMethod]
     public void EdmxFixedReferenceRejectsInvalidAssociationBeforeAdmission()
     {
+        var required = RequiredEdmxReferenceFixture();
+        var nullableStore = required.Replace("Name=\"association.targetId\" Type=\"uniqueidentifier\" Nullable=\"false\"",
+            "Name=\"association.targetId\" Type=\"uniqueidentifier\" Nullable=\"true\"", StringComparison.Ordinal);
+        var nullableConcept = required.Replace("Name=\"TargetId\" Type=\"Guid\" Nullable=\"false\"",
+            "Name=\"TargetId\" Type=\"Guid\" Nullable=\"true\"", StringComparison.Ordinal);
+        var requiredBuilder = EdmxReferenceBuilder();
+        foreach (var invalid in new[] { nullableStore, nullableConcept })
+            Assert.IsTrue(requiredBuilder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
+                invalid, "Owners", "Target", "Targets").IsError);
+        Assert.IsFalse(requiredBuilder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
+            required, "Owners", "Target", "Targets").IsError);
         var builder = EdmxReferenceBuilder();
         var wrongRole = EdmxReferenceFixture.Replace("ToRole=\"Target\"", "ToRole=\"Owner\"");
         var wrongKey = EdmxReferenceFixture.Replace("ColumnName=\"association.targetId\"", "ColumnName=\"owner_id\"");
@@ -194,12 +213,14 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(exported.Result, reexported.Result);
         var inverseBuilder = EdmxReferenceBuilder();
         var inverse = inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
-            EdmxReferenceFixture, "Owners", "Target", "Targets", "Members");
+            RequiredEdmxReferenceFixture(), "Owners", "Target", "Targets", "Members");
         Assert.IsFalse(inverse.IsError, inverse.Message + inverse.Exception);
         var inverseModel = inverseBuilder.Build();
         Assert.IsFalse(inverseModel.IsError, inverseModel.Message + inverseModel.Exception);
         var inverseExport = inverseModel.Result.ExportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>("Target", "Members");
         Assert.IsFalse(inverseExport.IsError, inverseExport.Message + inverseExport.Exception);
+        StringAssert.Contains(inverseExport.Result, "Role=\"Target\" Multiplicity=\"1\"");
+        StringAssert.Contains(inverseExport.Result, "Name=\"TargetId\" Type=\"Guid\" Nullable=\"false\"");
         Assert.IsTrue(inverseModel.Result.ExportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>("Target", "InvalidMembers").IsError);
         var inverseRoundTripBuilder = EdmxReferenceBuilder();
         var inverseImport = inverseRoundTripBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
@@ -219,8 +240,15 @@ public sealed partial class CqlV1Web4NativeTests
         {
             Assert.IsFalse(writer.Add(owner).IsError);
             Assert.IsFalse(writer.Add(target).IsError);
+            var absent = await writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsTrue(absent.IsError);
+            Assert.AreEqual("COSMIC_FIXED_REFERENCE_INVALID", absent.ErrorCode);
+            Assert.IsFalse(absent.IsSaved);
             var bound = writer.SetReference(owner, row => row.Target, target);
             Assert.IsFalse(bound.IsError, bound.Message + bound.Exception);
+            var cleared = writer.SetReference<EdmxReferenceOwner, EdmxReferenceTarget>(owner, row => row.Target, null!);
+            Assert.IsTrue(cleared.IsError);
+            Assert.AreEqual<Guid?>(target.Id, owner.Target?.Id);
             var saved = await writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
             Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
             Assert.IsTrue(saved.IsSaved);
@@ -247,12 +275,13 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(hidden.IsLoaded);
         Assert.IsNull(hidden.Result);
         Assert.IsTrue(publicOwner.Result.MetaData.ContainsKey("association.targetId"));
-        return new NativeFixtureJourneyProof(4, 2, new Dictionary<string, bool>
+        return new NativeFixtureJourneyProof(5, 2, new Dictionary<string, bool>
         {
             ["edmxFixedReferenceNativeLoad"] = true,
             ["edmxFixedReferenceStoreAlias"] = true,
             ["edmxFixedReferenceCallerIsolation"] = true,
-            ["edmxInverseForeignKeyNativeRoundTrip"] = true
+            ["edmxInverseForeignKeyNativeRoundTrip"] = true,
+            ["edmxRequiredForeignKeyEnforced"] = true
         });
     }
 }
