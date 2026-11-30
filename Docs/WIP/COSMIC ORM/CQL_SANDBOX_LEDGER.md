@@ -79,3 +79,4 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - Readers for a caller's Meilisearch and Solr. Local: import unit tests pass (Meilisearch 3/3; Solr project 51/51), bootloader reader tests 3/3. Real-server tests run in `meilisearch-native-import.yml` and `solr-native-import.yml`. Native import: 13/238.
 - Found: 11 of 42 Meilisearch unit tests (storage save paths, not import) fail on Development; handed to the HyperDrive session.
 - Open: both CI results, deployed dev check, then publish the Playground options.
+- 2026-11-30: Meilisearch (CI 46383798802) and Solr (CI 46383798267) real-server import acceptance passed; dev lists both (13 providers). No public server was available for a deployed import check. Playground options published (Web4Site 25a853c).
