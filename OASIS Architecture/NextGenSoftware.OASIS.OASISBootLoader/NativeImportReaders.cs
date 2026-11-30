@@ -39,8 +39,13 @@ using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
 using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.LitestreamOASIS;
+using NextGenSoftware.OASIS.API.Providers.QuestDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.BigQueryOASIS;
+using NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
 using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
+using NextGenSoftware.OASIS.API.Providers.OracleDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.UpstashOASIS;
 using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
 using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
@@ -87,7 +92,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
-            ProviderType.VercelKVOASIS
+            ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
+            ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -149,8 +155,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS => new TigrisOASIS("reader", "reader"),
             ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
             ProviderType.PineconeOASIS => new PineconeOASIS("https://reader.invalid", "unused"),
+            ProviderType.RavenDBOASIS => new RavenDBOASIS(new[] { "http://reader.invalid:8080" }, "reader"),
             ProviderType.PgVectorOASIS => new PgVectorOASIS("Host=reader.invalid"),
             ProviderType.VercelKVOASIS => new VercelKVOASIS("https://reader.invalid", "unused"),
+            ProviderType.LitestreamOASIS => new LitestreamOASIS(":memory:"),
+            ProviderType.QuestDBOASIS => new QuestDBOASIS(),
+            ProviderType.BigQueryOASIS => new BigQueryOASIS("reader"),
+            ProviderType.OracleDBOASIS => new OracleDBOASIS("User Id=reader;Password=unused;Data Source=reader.invalid/none"),
             _ => null
         };
 
