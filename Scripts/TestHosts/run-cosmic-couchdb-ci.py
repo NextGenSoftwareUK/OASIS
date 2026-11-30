@@ -2,8 +2,8 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -14,6 +14,7 @@ PROJECT_NAME = "NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.IntegrationTest
 PROJECT = Path("Providers/Storage/TestProjects") / PROJECT_NAME / (PROJECT_NAME + ".csproj")
 IMAGE = "docker.io/apache/couchdb@sha256:701bf53dd95b8742cd4120fb8f5aea8f14c0d8a77cfa807e86caaa537f822ee1"
 ENDPOINT = "http://127.0.0.1:15984"
+STATE = Path("/var/tmp/oasis-couchdb-cql")
 
 
 def docker(*args):
@@ -55,25 +56,29 @@ def start(container):
 def main():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("This fixture requires a disposable GitHub Actions runner")
-    with tempfile.TemporaryDirectory(prefix="oasis-couchdb-cql-", dir=os.environ["RUNNER_TEMP"]) as directory:
-        qualify(Path(directory))
+    STATE.mkdir(mode=0o700)
+    try:
+        qualify()
+    finally:
+        shutil.rmtree(STATE)
 
 
-def qualify(state):
+def qualify():
     password = secrets.token_urlsafe(24)
     username = "admin"
-    (state / "credentials.json").write_text(json.dumps({"username": username, "password": password}))
-    env = {**os.environ, "COSMIC_COUCHDB_ROOT": str(state)}
+    (STATE / "credentials.json").write_text(json.dumps({"username": username, "password": password}))
+    env = {**os.environ, "COSMIC_COUCHDB_ROOT": str(STATE)}
     container = docker("create", "--publish", "127.0.0.1:15984:5984",
                        "--env", "COUCHDB_USER=" + username, "--env", "COUCHDB_PASSWORD=" + password, IMAGE)
     try:
         identity = start(container)
-        (state / "environment.json").write_text(json.dumps({"containerId": container, "uuid": identity}))
+        (STATE / "environment.json").write_text(json.dumps({"containerId": container, "uuid": identity}))
         test("CouchDbNativeCqlTests", env, build=True)
         docker("stop", container)
         if start(container) != identity:
             raise RuntimeError("CouchDB identity changed after restart")
         test("CouchDbNativeCqlTests", env)
+        test("CouchDbNativeImportAcceptanceTests", env)
         with isolated_ci_mongo() as mongo:
             test("LinuxMongoDemoEnvironmentTests", {**env, **mongo})
             test("CouchDBMongoCqlNativeTests", {**env, **mongo})
