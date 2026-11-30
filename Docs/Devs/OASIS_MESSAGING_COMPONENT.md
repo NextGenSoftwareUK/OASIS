@@ -78,3 +78,31 @@ Verified here: backend against a real SQLite store (idempotency, receipts, sync 
 
 View options added for portals: `resolveRecipient(input)` turns a typed username or email into an avatar id (throw to
 show a message), `recipientPlaceholder` labels the box, and `view.refresh()` re-renders after names are learnt.
+
+## End-to-end encryption (opt-in)
+
+Content only; ids, participants, timestamps and receipts stay visible to the server and relays.
+
+**Device keys.** Each device creates an ECDH P-256 key pair and publishes the public half. A device id is bound to
+one avatar and one key; rotate by publishing a new device and revoking the old one. At most 20 active per avatar.
+
+| REST (`api/messaging`) | Purpose |
+|---|---|
+| `POST device-keys` `{ deviceId, publicKey }` | Publish this device (idempotent). `publicKey` is base64 SubjectPublicKeyInfo. |
+| `GET device-keys/{avatarId}` | Active keys of an avatar. |
+| `POST device-keys/{deviceId}/revoke` | Stop encrypting to one of your devices. |
+
+gRPC (`PublishDeviceKey`, `GetDeviceKeys`, `RevokeDeviceKey`) and GraphQL (`publishDeviceKey`, `getDeviceKeys`,
+`revokeDeviceKey`) take an avatar id and are therefore limited to Wizard accounts.
+
+**Envelope.** `oasis-e2e:v1:` + base64 JSON `{ s, e, iv, ct, k: [{ d, iv, k }] }`. A random AES-256-GCM key encrypts
+the content, bound to `oasis-e2e:v1|messageId|fromAvatarId`. For each recipient and sender device it is wrapped with
+AES-256-GCM under `SHA-256(ECDH shared secret || "oasis-e2e:v1:" + deviceId)`.
+
+**JavaScript.** `createMessagingController({ ..., encryption: 'whenAvailable' | 'required' })`; default `off`.
+**.NET Edge.** `EdgeDeviceIdentity.Create`, `EdgeMessageCrypto.Encrypt` / `Decrypt`; the same test vector is checked
+by both implementations. The host stores the private key in protected storage and publishes the public key.
+
+**Limits.** The key directory is trusted (no safety-number verification yet, so a malicious server could substitute
+keys); a new device cannot read older messages; the browser engine keeps its private key beside the local history;
+Unity's runtime may not provide AES-GCM, which has not been verified.

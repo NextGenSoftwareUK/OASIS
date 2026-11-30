@@ -295,6 +295,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                 : result.Result;
         }
 
+        public async Task<IEnumerable<MessagingDeviceKey>> GetDeviceKeys(Guid avatarId)
+        {
+            var result = await MessagingManager.Instance.GetDeviceKeysAsync(avatarId);
+            return result.IsError || result.Result == null
+                ? Enumerable.Empty<MessagingDeviceKey>()
+                : result.Result;
+        }
+
         public async Task<IEnumerable<Notification>> GetNotifications(Guid avatarId, int limit = 20, int offset = 0)
         {
             var result = await MessagingManager.Instance.GetNotificationsAsync(avatarId, limit, offset);

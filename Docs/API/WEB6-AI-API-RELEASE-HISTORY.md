@@ -116,16 +116,3 @@ The first inventory covers every distinct non-merge OASIS parent/dependency chan
 
 - Unified HyperDrive v2, ONET and offline synchronization; cross-game inventory, GeoNFT and quest progress; API, provider, MCP, runtime and release-pipeline improvements.
 - Published by the automated OASIS global release process after CI validation.
-
-----------------------------------------------------------------------------------------------------------------------------
-## Unreleased (29/11/26)
-
-- **Security:** holonic memory now checks holon ownership on every operation and protocol. GraphQL and gRPC previously read and wrote any holon by id, and REST search did not check ownership.
-- Holonic memory documents are stored as child shard holons, so a corpus is no longer limited by one storage record. Re-ingesting a name replaces it.
-- New: list and delete documents (REST, GraphQL, gRPC, MCP). `embeddingProvider` on ingest.
-- Document ingest and semantic search work under usage metering: embeddings are batched and priced (`openai` / `text-embedding-3-small`).
-- Streaming completions now carry `finishReason` and `toolCalls`, including on `/v1/chat/completions`.
-- Anthropic calls no longer send a null temperature.
-- MCP tool count is 531 (the published figure of 508 was out of date).
-- Model catalogue v14: Claude Haiku 4.5 price corrected to $1 / $5 per million tokens.
-

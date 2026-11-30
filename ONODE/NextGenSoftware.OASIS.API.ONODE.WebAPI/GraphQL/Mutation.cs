@@ -355,6 +355,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
+        public async Task<bool> PublishDeviceKey(Guid avatarId, Guid deviceId, string publicKey)
+        {
+            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(avatarId,
+                new PublishDeviceKeyRequest { DeviceId = deviceId, PublicKey = publicKey });
+            return !result.IsError;
+        }
+
+        public async Task<bool> RevokeDeviceKey(Guid avatarId, Guid deviceId)
+        {
+            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(avatarId, deviceId);
+            return !result.IsError;
+        }
+
         public async Task<bool> MarkNotificationsAsRead(Guid avatarId, List<Guid> notificationIds)
         {
             var result = await MessagingManager.Instance.MarkNotificationsAsReadAsync(avatarId, notificationIds);
