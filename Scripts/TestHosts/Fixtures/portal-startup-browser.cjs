@@ -267,28 +267,18 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let portraitReads=0, reportPortrait, releasePortrait;
-  const portraitSeen=new Promise(resolve=>{reportPortrait=resolve;});
-  const holdPortrait=new Promise(resolve=>{releasePortrait=resolve;});
-  const avatarPng='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a50sAAAAASUVORK5CYII=';
-  if(popupGroup==='social-activity'){
-   const seeded=await context.request.post(proxyOrigin+'/api/avatar/upload-avatar-portrait',{
-    headers:{Authorization:'Bearer '+ownedToken},data:{avatarId:account.avatar.id,username:account.username,
-    email:account.email||account.avatar.email,imageBase64:avatarPng}});
-   assert.equal(seeded.status(),200);
-   const payload=await seeded.json();
-   assert.equal(payload.result===true||payload.result?.result===true,true);
-  }
+  let count=0, reportGift, releaseGift;
+  const giftSeen=new Promise(resolve=>{reportGift=resolve;});
+  const holdGift=new Promise(resolve=>{releaseGift=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(popupGroup==='social-activity'&&request.method()==='GET'&&
-       url.pathname.toLowerCase()==='/api/avatar/get-avatar-portrait-by-username/'+encodeURIComponent(account.username.toLowerCase())){
-     assert.equal(++portraitReads,1);
-     const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
-     reportPortrait(reply.status());
-     await holdPortrait;
+    if(popupGroup==='social-activity'&&request.method()==='POST'&&url.pathname==='/api/gifts/send-gift/'+recipient.avatar.id){
+     assert.equal(++count,1);
+     const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+     reportGift({status:reply.status(),body:await reply.json()});
+     await holdGift;
      return route.fulfill({response:reply});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
@@ -646,22 +636,41 @@ async function main(){
   }
   if(popupGroup==='social-activity'){
    try{
-    stage='Hold the real Home portrait response';
-    assert.equal(await Promise.race([portraitSeen,page.waitForTimeout(8000).then(()=>assert.fail('No Home portrait request'))]),200);
-    stage='Open My Avatar while Home still waits for its portrait';
-    await page.waitForFunction(()=>typeof window.openAvatarModal==='function'&&document.getElementById('avatar-modal-block'));
-    await page.evaluate(()=>window.openAvatarModal());
-    await page.locator('#avatar-modal-block.is-selected').waitFor({state:'visible'});
-    releasePortrait();
-    stage='Both views share the one portrait result';
-    await page.waitForFunction(png=>['dash-avatar-img','avatar-modal-image-large'].every(id=>
-     document.getElementById(id)?.getAttribute('src')?.endsWith(png)),avatarPng);
-    assert.equal(portraitReads,1);
-    await page.evaluate(()=>window.closeAvatarModal());
-    await page.locator('#avatar-modal-block').waitFor({state:'hidden'});
+    stage='Open Gifts and send one owned gift';
+    await page.waitForFunction(()=>typeof window.openGiftsModal==='function'&&document.getElementById('gifts-modal-block'));
+    await page.evaluate(()=>window.openGiftsModal());
+    const popup=page.locator('#gifts-modal-block');
+    await popup.locator('[data-tab="send"]').click();
+    await popup.locator('#gifts-to-id').fill(recipient.avatar.id);
+    const message='Owned gift across token renewal';
+    await popup.locator('#gifts-message').fill(message);
+    await popup.locator('#gifts-send-btn').click();
+    const actual=await Promise.race([giftSeen,page.waitForTimeout(10000).then(()=>assert.fail('No Gifts send'))]);
+    assert.equal(actual.status,200);
+    assert.equal(actual.body.isError,false);
+    const gift=actual.body.result;
+    assert.equal(gift.fromAvatarId,account.avatar.id);
+    assert.equal(gift.toAvatarId,recipient.avatar.id);
+    assert.equal(gift.message,message);
+    assert.match(gift.id,/^[0-9a-f-]{36}$/i);
+    stage='Renew while the Gifts acknowledgement is held';
+    const renewed=await page.evaluate(async()=>{
+     const before=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&before!==window.oasisClient.http.tokenStore.getToken();
+    });
+    assert.equal(renewed,true);
+    releaseGift();
+    stage='Render the acknowledgement and verify exactly one persisted gift';
+    await page.waitForFunction(()=>document.getElementById('gifts-status')?.textContent.includes('Gift sent!'));
+    assert.equal(await popup.locator('#gifts-message').inputValue(),'');
+    const inbox=await recipient.call('owned gift inbox','GET','/api/gifts/my-gifts',undefined,recipientToken);
+    assert.equal(inbox.filter(item=>item.id===gift.id&&item.message===message).length,1);
+    assert.equal(count,1);
+    await popup.locator('#gifts-close-btn').click();
+    await popup.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: one real WEB4 portrait read served Home and My Avatar.');
-   }finally{releasePortrait();}
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: one real Gifts send retained its acknowledgement across native renewal.');
+   }finally{releaseGift();}
    return;
   }
   if(popupGroup==='subscription-order-labels'){
