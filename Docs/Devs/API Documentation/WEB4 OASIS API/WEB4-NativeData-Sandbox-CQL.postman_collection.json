@@ -202,18 +202,18 @@
       "value": ""
     },
     {
+      "key": "pouchdbUrl",
+      "value": ""
+    },
+    {
+      "key": "pouchdbUsername",
+      "value": ""
+    },
+    {
+      "key": "pouchdbPassword",
       "key": "arcadedbUrl",
-      "value": ""
-    },
-    {
       "key": "arcadedbUsername",
-      "value": ""
-    },
-    {
       "key": "arcadedbPassword",
-      "value": ""
-    },
-    {
       "key": "arcadedbDatabase",
       "value": ""
     },
@@ -921,6 +921,7 @@
               }
             },
             {
+              "name": "List the databases of your own PouchDB Server",
               "name": "List the types of your own ArcadeDB database",
               "request": {
                 "method": "POST",
@@ -934,10 +935,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/ArcadeDBOASIS/sources",
-                "description": "Optional setting: types.",
+                "url": "{{web4BaseUrl}}/api/native-data/PouchDBOASIS/sources",
+                "description": "CouchDBOASIS takes the same settings.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{pouchdbUrl}}\",\n    \"username\": \"{{pouchdbUsername}}\",\n    \"password\": \"{{pouchdbPassword}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/ArcadeDBOASIS/sources",
+                "description": "Optional setting: types.",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{arcadedbUrl}}\",\n    \"username\": \"{{arcadedbUsername}}\",\n    \"password\": \"{{arcadedbPassword}}\",\n    \"database\": \"{{arcadedbDatabase}}\"\n  }\n}",
                   "options": {
                     "raw": {
