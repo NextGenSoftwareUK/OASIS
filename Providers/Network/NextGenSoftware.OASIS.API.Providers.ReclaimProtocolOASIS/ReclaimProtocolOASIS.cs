@@ -51,6 +51,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS
         {
             _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(backendUrl.TrimEnd('/') + "/");
+            // The Reclaim backend answers 403 to requests without a User-Agent.
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-ReclaimProtocolOASIS/2.0");
             ProviderName = "ReclaimProtocolOASIS";
             ProviderDescription = "Reclaim Protocol zkTLS proof verifier.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.ReclaimProtocolOASIS);
