@@ -11,7 +11,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
 {
-    public partial class PostgreSQLOASIS : INativeDataSnapshotQueryProvider
+    public partial class PostgreSQLOASIS : INativeDataSnapshotQueryProvider, INativeDataProjectionQueryProvider
     {
         public string DescribeVirtualQueryConnection(NativeConnection connection) =>
             connection == null
@@ -49,19 +49,56 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             NativeConnection connection = null!, CancellationToken cancellationToken = default) =>
             QueryNativeRecordsCoreAsync(sourceName, filters, fields, limit, connection, cancellationToken, snapshotRead: true);
 
+        public async Task<OASISResult<IReadOnlyList<NativeProjectionRow>>> QueryNativeProjectionRecordsAsync(
+            string sourceName, IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<NativeProjectionColumn> columns,
+            int limit, NativeConnection connection = null!, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyDictionary<string, Type> domains;
+            try
+            {
+                columns = NativeProjectionColumn.Capture(columns);
+                if (columns.Any(column => column.Function != NativeRecordFunction.None))
+                    throw new ArgumentException("The PostgreSQL reader admits direct projection columns.");
+                domains = columns.Select(column => (column.Field, column.InputType)).Distinct()
+                    .ToDictionary(column => column.Field, column => column.InputType, StringComparer.Ordinal);
+            }
+            catch (ArgumentException)
+            {
+                return new OASISResult<IReadOnlyList<NativeProjectionRow>> { IsError = true, ErrorCount = 1,
+                    ErrorCode = "NATIVE_PROJECTION_QUERY_INVALID", Message = "Select direct columns with one declared domain per source field." };
+            }
+
+            var records = await QueryNativeRecordsCoreAsync(sourceName, filters, domains.Keys.ToArray(), limit, connection,
+                cancellationToken, snapshotRead: false, projectedDomains: domains).ConfigureAwait(false);
+            if (records.IsError)
+                return new OASISResult<IReadOnlyList<NativeProjectionRow>> { IsError = true, ErrorCount = records.ErrorCount,
+                    ErrorCode = records.ErrorCode, Message = records.Message };
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var rows = records.Result.Select(record => new NativeProjectionRow(record.SourceName, record.NativeKey,
+                columns.Select(column => record.Fields[column.Field] is { } value
+                    ? new NativeProjectionCell(NativeProjectionValueState.Present, value)
+                    : new NativeProjectionCell(NativeProjectionValueState.Null)).ToArray())).ToArray();
+            return NativeProjectionResults.Capture(sourceName, columns, rows, limit, cancellationToken: cancellationToken);
+        }
+
         private async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeRecordsCoreAsync(string sourceName,
             IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
-            NativeConnection connection, CancellationToken cancellationToken, bool snapshotRead)
+            NativeConnection connection, CancellationToken cancellationToken, bool snapshotRead,
+            IReadOnlyDictionary<string, Type>? projectedDomains = null)
         {
+            var minimumFields = projectedDomains == null ? 1 : 0;
             string[] requested;
             try
             {
-                filters = snapshotRead ? NativeRecordFilter.CaptureForProjection(filters) : NativeRecordFilter.Capture(filters);
+                filters = snapshotRead || projectedDomains != null
+                    ? NativeRecordFilter.CaptureForProjection(filters)
+                    : NativeRecordFilter.Capture(filters);
                 if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128 || limit < 1 || limit > (snapshotRead ? 200 : 100) ||
-                    fields == null || fields.Count is < 1 or > 32)
+                    fields == null || fields.Count < minimumFields || fields.Count > 32)
                     throw new ArgumentException();
                 requested = fields.ToArray();
-                if (requested.Length is < 1 or > 32 || requested.Any(field => string.IsNullOrWhiteSpace(field) || field.Length > 128) ||
+                if (requested.Length < minimumFields || requested.Length > 32 || requested.Any(field => string.IsNullOrWhiteSpace(field) || field.Length > 128) ||
                     requested.Distinct(StringComparer.Ordinal).Count() != requested.Length ||
                     filters.Any(filter => filter.Function != NativeRecordFunction.None ||
                         filter.Operator is not (CosmicQueryComparisonOperator.Equal or CosmicQueryComparisonOperator.NotEqual) ||
@@ -87,6 +124,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 if (keys.Length == 0 || requested.Any(field => !byName.ContainsKey(field)))
                     return RefuseNativeQuery("NATIVE_QUERY_INVALID", "The selected fields and primary key must exist in the admitted table.");
                 var selected = requested.Select(field => byName[field]).ToArray();
+                if (projectedDomains != null && selected.Any(column => DeclaredScalarType(column.Type) != projectedDomains[column.Name]))
+                    return RefuseNativeQuery("NATIVE_PROJECTION_QUERY_INVALID", "A selected column differs from its declared native scalar domain.");
                 var predicates = new List<string>(filters.Count);
                 await using var command = lease.Command("");
                 for (var index = 0; index < filters.Count; index++)
@@ -119,6 +158,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 {
                     // Import uses this same ordered primary-key text representation on the same session settings.
                     var key = ReadNativeKey(reader, keys.Length);
+                    if (projectedDomains != null && (string.IsNullOrWhiteSpace(key) || key.Length > 4096))
+                        return RefuseNativeQuery("NATIVE_PROJECTION_RESULT_INVALID", "The native key exceeds the projection identity limits.");
                     remaining -= Encoding.UTF8.GetByteCount(key);
                     var values = new Dictionary<string, object>(StringComparer.Ordinal);
                     for (var index = 0; index < selected.Length; index++)

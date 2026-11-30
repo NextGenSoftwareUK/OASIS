@@ -147,6 +147,29 @@ public class PostgreSqlNativeDataImportTests
                 Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 2, Connection());
             Assert.AreEqual("NATIVE_QUERY_INVALID", ordinaryUnfiltered.ErrorCode);
 
+            var projector = (INativeDataProjectionQueryProvider)reader;
+            var projected = await projector.QueryNativeProjectionRecordsAsync("customers",
+                new[] { new NativeRecordFilter("id", CosmicQueryComparisonOperator.Equal, 2) },
+                new[] { new NativeProjectionColumn("name", "customer", typeof(string)),
+                        new NativeProjectionColumn("name", "label", typeof(string)),
+                        new NativeProjectionColumn("rank", "optionalRank", typeof(int), nullable: true) }, 1, Connection());
+            Assert.IsFalse(projected.IsError, projected.Message);
+            var row = projected.Result.Single();
+            Assert.AreEqual("[\"2\"]", row.NativeKey);
+            Assert.AreEqual("Bo", row.Cells[0].Value);
+            Assert.AreEqual("Bo", row.Cells[1].Value);
+            Assert.AreEqual(NativeProjectionValueState.Null, row.Cells[2].State);
+            var identities = await projector.QueryNativeProjectionRecordsAsync("Order Lines", Array.Empty<NativeRecordFilter>(),
+                Array.Empty<NativeProjectionColumn>(), 1, Connection());
+            Assert.IsFalse(identities.IsError, identities.Message);
+            Assert.AreEqual(imported.Result.Records[0].NativeKey, identities.Result.Single().NativeKey);
+            Assert.AreEqual(0, identities.Result.Single().Cells.Count);
+            var wrongDomain = await projector.QueryNativeProjectionRecordsAsync("customers",
+                new[] { new NativeRecordFilter("id", CosmicQueryComparisonOperator.Equal, 999) },
+                new[] { new NativeProjectionColumn("name", "invalid", typeof(bool)) }, 1, Connection());
+            Assert.AreEqual("NATIVE_PROJECTION_QUERY_INVALID", wrongDomain.ErrorCode);
+            Assert.IsNull(wrongDomain.Result);
+
             var limited = Connection();
             limited["tables"] = "customers";
             var foreignTable = await virtualReader.QueryNativeRecordsAsync("Order Lines", "line", "a",
