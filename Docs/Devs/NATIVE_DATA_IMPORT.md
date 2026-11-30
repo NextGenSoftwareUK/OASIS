@@ -81,7 +81,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
-| PostgreSQL | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -220,6 +220,7 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 - Booleans, integers, floating point, `numeric` that fits a decimal, `uuid` and timestamps keep their types; `bytea` is
   base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
 - Every read runs in a read-only, repeatable-read transaction. Views are not read.
+- TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
 

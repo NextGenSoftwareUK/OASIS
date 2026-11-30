@@ -47,10 +47,19 @@ public class PostgreSqlNativeDataImportTests
                 "INSERT INTO \"Order Lines\" VALUES (1,'a','2026-01-01T00:00:00Z',1),(1,'b','2026-01-01T00:00:00Z',2),(2,'a','2026-01-01T00:00:00.123456Z',3);" +
                 "CREATE TABLE loose (note text); CREATE TABLE oasis_holons (id int PRIMARY KEY); ANALYZE;");
 
+            var timescale = Environment.GetEnvironmentVariable("OASIS_PG_NATIVE_IMPORT_TIMESCALE") == "1";
+            if (timescale)
+            {
+                // A hypertable keeps its rows in chunk tables of another schema; the parent must still page them all.
+                await Execute(_database, "CREATE EXTENSION IF NOT EXISTS timescaledb; CREATE TABLE readings (at timestamptz, device int, value double precision, PRIMARY KEY (at, device));");
+                await Execute(_database, "SELECT create_hypertable('readings', 'at', chunk_time_interval => INTERVAL '1 day')");
+                await Execute(_database, "INSERT INTO readings VALUES ('2026-01-01T00:00:00Z',1,1.5),('2026-01-03T00:00:00Z',1,2.5),('2026-01-05T00:00:00Z',2,3.5)");
+            }
+
             var reader = new PostgreSQLOASIS("Host=reader.invalid");
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
-            CollectionAssert.AreEquivalent(new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
+            CollectionAssert.AreEquivalent(timescale ? new[] { "customers", "Order Lines", "readings" } : new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
             Assert.AreEqual(3, sources.Result.Single(source => source.Name == "customers").EstimatedRecordCount);
 
             foreach (var (table, expected) in new[] { ("customers", 3), ("Order Lines", 3) })
@@ -78,6 +87,17 @@ public class PostgreSqlNativeDataImportTests
                 Assert.AreEqual("AQI=", ada["photo"]);
                 Assert.IsNull(records[1].Fields["balance"]);
                 Assert.AreEqual("[\"10\"]", records[2].NativeKey);
+            }
+
+            if (timescale)
+            {
+                var first = await reader.ReadNativeRecordsAsync("readings", null!, 2, Connection());
+                Assert.IsFalse(first.IsError, first.Message);
+                var rest = await reader.ReadNativeRecordsAsync("readings", first.Result.ContinuationToken, 2, Connection());
+                Assert.IsFalse(rest.IsError, rest.Message);
+                CollectionAssert.AreEqual(new object[] { 1.5, 2.5, 3.5 },
+                    first.Result.Records.Concat(rest.Result.Records).Select(record => record.Fields["value"]).ToArray());
+                Assert.IsNull(rest.Result.ContinuationToken);
             }
 
             foreach (var refusedTable in new[] { "loose", "oasis_holons", "missing" })
