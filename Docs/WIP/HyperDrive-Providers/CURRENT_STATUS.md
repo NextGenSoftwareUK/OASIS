@@ -334,3 +334,7 @@ Previous status entries are preserved verbatim in [29November checkpoint](Archiv
 - 2026-11-30: Civic, Self Protocol and Reclaim pass capability-v1 5/5 (run 46339635703). Reclaim could never activate before (403 without a User-Agent).
 
 - 2026-11-30: Provider lifecycle sweep (Development ae5d2795, plus Goldsky/SubQuery 8eef4044): 14 providers can be reactivated after deactivation, and activation now fails on error responses where it reported success. Build-verified; these providers need accounts or user projects for live runs.
+
+OPORTAL positive sealing passed isolated run 46448456154 on candidate 85d41ba799643d18dfaa9cf37343d6912069f531, exact image digest sha256:2b64988aade9e22b5ac981bf78c3d2527697a7f292f05a37242bf0fa4b28023e and portal baf6d1da. The acknowledged Settings opt-in and Data save yielded Verified for the exact owned ID, one signed MongoDB version, zero unsealed versions and no broken link. Receipt 15392571735. Hosted and WEB5 publication evidence remain open.
+
+Global Search keyboard journey passed on OPORTAL dev baf6d1daf442a317440bfbd73e98da28e0094840 against the qualified isolated WEB4 package. Run 46447003014 verified keyboard open, a real directory read and Escape close using the fixed shared handler (receipt 15391104991). The named conversation handoff has a separate browser run and remains open.
