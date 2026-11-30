@@ -163,8 +163,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
             {
                 if (!isText) return "0";
                 var bound = Add("Int64", ((long)filter.Value).ToString(CultureInfo.InvariantCulture));
-                // UTF-16 counts a character outside the Basic Multilingual Plane twice.
-                return $"ifNull(toInt64(lengthUTF8({name}) + length(extractAll(assumeNotNull({name}), '[\\\\x{{10000}}-\\\\x{{10FFFF}}]'))) {symbol} {bound} AND isNotNull({name}), 0)";
+                // UTF-16 counts a character outside the Basic Multilingual Plane twice; those start with a UTF-8 byte of 0xF0 or more.
+                // Bytes are counted directly because the server's regular expressions do not match those code points.
+                return $"ifNull(toInt64(lengthUTF8({name}) + arrayCount(b -> reinterpretAsUInt8(b) >= 240, splitByString('', assumeNotNull({name})))) {symbol} {bound} AND isNotNull({name}), 0)";
             }
             if (filter.Function != NativeRecordFunction.None)
             {
