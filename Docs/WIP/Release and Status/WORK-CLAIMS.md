@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Developer Portal transfers focus when real content loads | OPORTAL Developer Portal | local: gpt-hyperdrive | work/gpt-oportal-developer-focus | 2026-11-30 18:05:46 UTC | ACTIVE isolated browser lazy content and keyboard close. |
 | Verify Provider Health stops checks on browser tab hide | OPORTAL Provider Health | local: gpt-hyperdrive | work/gpt-oportal-health-tab-visibility | 2026-11-30 18:03:45 UTC | ACTIVE isolated two-tab browser proof. |
 | Verify Chain Explorer Escape and reopen with pending read | OPORTAL Chain Explorer | local: gpt-hyperdrive | work/gpt-oportal-chain-reopen | 2026-11-30 17:51:41 UTC | DONE isolated. Escape and reopen rendered three owned rows while the first response was held. Run 46478811728, artifact 15405983345. Cleanup passed. Hosted open. |
 | Verify an activated Free subscription through real WEB4 renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-mysubs-native-renewal | 2026-11-30 17:49:48 UTC | DONE isolated. WEB4 activated Free, then the browser showed it under a renewed session with the original read held. Run 46478322683, artifact 15406513981, five cleanup flags passed. Hosted and Plans UI activation remain open. |
