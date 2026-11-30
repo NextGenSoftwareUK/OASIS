@@ -94,3 +94,10 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - Reader for a caller's Qdrant. Qdrant unit tests 41/41 and bootloader reader tests 3/3 passed locally; real-server test runs in `qdrant-native-import.yml`.
 - Virtual mappings for PostgreSQL assessed, not started: needs `INativeDataQueryProvider` (typed predicates, projection, snapshot reads) plus the controller and Playground connection lists.
 - Open: CI result, deployed dev check, then publish the Playground option.
+
+## 2026-11-30: Weaviate and SQL Server native data import
+
+- Local: Weaviate unit 41/41, SQL Server unit 26/26, integration projects build, bootloader reader tests 4/4 on the merged list. Real-server tests run in `weaviate-native-import.yml` and `native-import-sqlserver.yml`. 29 readers registered.
+- SQL Server also implements the virtual mapping query contract (typed predicates before limit).
+- HyperDrive dropped its duplicate SQL Server reader.
+- Open: CI results, deployed dev check, publish Playground options.
