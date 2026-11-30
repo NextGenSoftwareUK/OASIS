@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -187,6 +187,22 @@ async function main(){
    const records=statementLinks.map(row=>'({...'+JSON.stringify(row)+',AmountMinorUsd:NumberLong("123"),CreatedAtUtc:new Date()})');
    const write='const result='+collection+'.insertMany(['+records.join(',')+']);print(JSON.stringify({acknowledged:result.acknowledged}));';
    assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',write],{encoding:'utf8',timeout:15000})).acknowledged,true);
+  }
+  let completedDeliveryIds;
+  if(popupGroup==='sync-delivery-history'){
+   stage='Seed only completed deliveries in owned Mongo';
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo', id=()=>require('node:crypto').randomUUID();
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   const own=[{_id:id(),entityType:'Owned delivery A',kind:0,attemptCount:1,sequence:1},
+    {_id:id(),entityType:'Owned delivery B',kind:1,attemptCount:2,sequence:3}].map(row=>({...row,avatarId:account.avatar.id}));
+   const foreign={_id:id(),entityType:'Foreign delivery',kind:0,attemptCount:1,sequence:2,avatarId:id()};
+   completedDeliveryIds=[own[1]._id,own[0]._id];
+   const records=[...own,foreign].map(row=>'({...'+JSON.stringify(row)+',createdUtc:new Date(),completedUtc:new Date()})');
+   const collection='db.getSiblingDB('+JSON.stringify(owned+'_avatars')+').HyperDriveSyncFanOut';
+   const insert='const result='+collection+'.insertMany(['+records.join(',')+']);print(JSON.stringify({acknowledged:result.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',insert],{encoding:'utf8',timeout:15000})).acknowledged,true);
   }
   let ownedInvoiceId, foreignOrdersToken;
   const invoiceDescription='Isolated November subscription invoice';
@@ -623,6 +639,37 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='sync-delivery-history'){
+   stage='Open populated HyperDrive deliveries';
+   const route='/api/hyperdrive/sync/deliveries';
+   const read=response=>new URL(response.url()).pathname.toLowerCase()===route&&response.request().method()==='GET';
+   await page.locator('#dashboard .dash-qa-btn').filter({hasText:'HyperDrive'}).click();
+   const modal=page.locator('#hd-modal-block.is-selected');
+   const [response]=await Promise.all([page.waitForResponse(read),modal.locator('[data-tab="deliveries"]').click()]);
+   async function verify(result){
+    assert.equal(result.status(),200);
+    assert.equal(new URL(result.url()).searchParams.get('limit'),'25');
+    const body=await result.json();
+    assert.equal(body.isError,false);
+    assert.deepEqual(body.result.map(row=>row.operationId),completedDeliveryIds);
+    assert.deepEqual(body.result.map(row=>row.state),['Completed','Completed']);
+    const list=modal.locator('#hd-deliveries-list');
+    await list.getByText(/Owned delivery B.*Delete.*Completed.*2 attempts/).waitFor({state:'visible'});
+    await list.getByText(/Owned delivery A.*Upsert.*Completed.*1 attempt/).waitFor({state:'visible'});
+    assert.equal(await list.locator('li').count(),2);
+    assert.equal(await list.getByText(/Foreign delivery/).count(),0);
+   }
+   await verify(response);
+   stage='Refresh only the owned delivery history';
+   const [refreshed]=await Promise.all([page.waitForResponse(read),modal.locator('#hd-deliveries-refresh').click()]);
+   await verify(refreshed);
+   assert.equal(await modal.locator('#hd-refresh-btn').isHidden(),true);
+   await modal.locator('#hd-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: the completed HyperDrive delivery list showed only the owned avatar and refreshed successfully.');
+   return;
+  }
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
