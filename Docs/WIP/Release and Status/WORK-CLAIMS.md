@@ -423,7 +423,8 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC phase 2b CouchDB native Mango CQL (equality, NOT, prefix/suffix/contains, typed metadata, identity paging) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | Boot the real WEB4/WEB5/WEB6 hosts with OASIS_REST_TRANSPORT=true and run a generated gRPC call and GraphQL field end to end | Generated gRPC/GraphQL transport | local: api-surface-sync (Claude) | work/rest-transport-real-hosts | 2026-11-30T09:32+00:00 | DONE for WEB4 GraphQL (test(web4) on Development); WEB4 gRPC and WEB5/WEB6 hosts not run, free to claim |
-| Native data import for TypesenseOASIS (a caller's Typesense: collections as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/typesense-native-import | 2026-11-30 | CODE ON Development f9ce91718d; CI and dev verification pending |
+| Native data import for TypesenseOASIS (a caller's Typesense: collections as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/typesense-native-import | 2026-11-30 | DONE (f9ce91718d; CI 46398240871 passed; dev lists it) |
 | Provider unit test projects that do not build or fail (local sweep; no CI runs them) | HyperDrive provider correctness | local: HyperDrive provider programme (Claude) | Development | 2026-11-30 | IN PROGRESS |
 
 | COSMIC phase 2b Azure Cosmos DB CQL string operators | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
+| Web4Site CQL Playground: import form options for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch | CQL sandbox (Web4Site) | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | IN PROGRESS |
