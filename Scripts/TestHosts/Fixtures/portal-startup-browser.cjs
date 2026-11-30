@@ -2014,16 +2014,22 @@ async function main(){
     const stored=(await saved.json()).result;
     assert.equal(saved.status(),200);assert.equal(stored.isError,false);assert.equal(stored.isSaved,true);
     assert.equal(stored.result.id,childId);assert.equal(stored.result.parentHolonId,savedHolonId);
-    stage='Load direct children through OPORTAL parent detail';
+    stage='Open the owned parent detail';
     await page.locator('#data-load-result .data-holon-card').click();
     const detail=page.locator('#data-detail-panel');
+    await detail.getByRole('button',{name:'Load child holons',exact:true}).waitFor({state:'visible'});
+    stage='Read the exact child list through WEB4';
     const [read]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST'),
+     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST'&&r.request().postDataJSON().id===savedHolonId),
      detail.getByRole('button',{name:'Load child holons',exact:true}).click()
     ]);
+    stage='Decode the WEB4 child list';
     const children=(await read.json()).result;
+    stage='WEB4 child list HTTP '+read.status();
     assert.equal(read.status(),200);assert.equal(children.isError,false);
+    stage='Verify exact child identity from WEB4';
     assert.deepEqual(children.result.map(row=>row.id),[childId]);
+    stage='Render the exact child in the detail panel';
     const card=detail.locator('.data-holon-card').filter({hasText:childName});
     await card.waitFor({state:'visible'});assert.equal(await card.count(),1);
     assert.equal(holonSaves,1);assert.equal(holonDeletes,0);
