@@ -427,4 +427,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Provider unit test projects that do not build or fail (local sweep; no CI runs them) | HyperDrive provider correctness | local: HyperDrive provider programme (Claude) | Development | 2026-11-30 | IN PROGRESS |
 
 | COSMIC phase 2b Azure Cosmos DB CQL string operators | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
-| Web4Site CQL Playground: import form options for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch | CQL sandbox (Web4Site) | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | IN PROGRESS |
+| Web4Site CQL Playground: import form options for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch | CQL sandbox (Web4Site) | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | DONE (Web4Site 8f626ed, live) |
