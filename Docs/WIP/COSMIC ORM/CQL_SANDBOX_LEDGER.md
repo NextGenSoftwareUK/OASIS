@@ -86,3 +86,4 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - Reader for a caller's Typesense; its 3 import tests and bootloader reader tests 3/3 passed locally. Real-server test runs in `typesense-native-import.yml`. 20 readers are registered (including HyperDrive's PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch, verified by that session, not here).
 - Found: `BatchCountsOnlyAcknowledgedWritesAndHonoursStopContinue(True)` fails in Typesense storage (not import); handed to the HyperDrive session.
 - Open: CI result, deployed dev check, then publish the Playground option.
+- 2026-11-30: Typesense real-server import acceptance passed (CI 46398240871), 41/41 unit tests on d3dae744b5, dev lists it (20 providers). Playground option published (Web4Site c1e510c).
