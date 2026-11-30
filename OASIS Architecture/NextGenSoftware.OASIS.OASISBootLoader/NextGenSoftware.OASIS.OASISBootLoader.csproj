@@ -104,6 +104,7 @@
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.RedisOASIS\NextGenSoftware.OASIS.API.Providers.RedisOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS\NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.OracleDBOASIS\NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Cloud\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.csproj" />

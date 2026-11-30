@@ -76,13 +76,16 @@ def collection():
              description="Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): "
                          "Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, "
                          "ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB fileName/fileBase64, "
-                         "Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password."),
+                         "Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password."),
         item("List the tables of your own PostgreSQL", "POST", "/api/native-data/PostgreSQLOASIS/sources",
              {"connection": {"host": "{{pgHost}}", "database": "{{pgDatabase}}", "username": "{{pgUsername}}", "password": "{{pgPassword}}"}},
              description="Optional settings: port, schema, tables, sslMode. Only tables with a primary key are offered."),
         item("List the key patterns of your own Redis", "POST", "/api/native-data/RedisOASIS/sources",
              {"connection": {"host": "{{redisHost}}", "password": "{{redisPassword}}", "patterns": "user:*"}},
              description="Optional settings: port, username, database, tls. Each pattern is a source."),
+        item("List the collections of your own ArangoDB", "POST", "/api/native-data/ArangoDBOASIS/sources",
+             {"connection": {"url": "{{arangoUrl}}", "database": "{{arangoDatabase}}", "username": "{{arangoUsername}}", "password": "{{arangoPassword}}"}},
+             description="Optional setting: collections."),
         item("Preview the first records and the holons they would become", "POST", "/api/native-data/{{provider}}/sources/{{sourceName}}/preview?count=5",
              {"connection": MONGO_CONNECTION, "mapping": MAPPING}, description="Saves nothing."),
         item("Import one source", "POST", "/api/native-data/{{provider}}/sources/{{sourceName}}/import",
@@ -152,6 +155,10 @@ def collection():
             {"key": "connectionName", "value": "my-database"},
             {"key": "mongoUri", "value": ""},
             {"key": "mongoDatabase", "value": ""},
+            {"key": "arangoUrl", "value": ""},
+            {"key": "arangoDatabase", "value": ""},
+            {"key": "arangoUsername", "value": ""},
+            {"key": "arangoPassword", "value": ""},
             {"key": "redisHost", "value": ""},
             {"key": "redisPassword", "value": ""},
             {"key": "pgHost", "value": ""},

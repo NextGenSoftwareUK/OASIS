@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
@@ -33,7 +34,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS, ProviderType.DuckDBOASIS,
             ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS,
-            ProviderType.RedisOASIS
+            ProviderType.RedisOASIS, ProviderType.ArangoDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -53,6 +54,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
+            ProviderType.ArangoDBOASIS => new ArangoDBOASIS(),
             _ => null
         };
 

@@ -84,6 +84,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -242,6 +243,13 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 - Each page scans the matching keys once, so very large keyspaces import slowly: use narrow patterns.
 - `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `RedisNativeDataImportTests` (workflow `native-import-redis.yml`).
+
+## ArangoDB (`ArangoDBOASIS.NativeDataImport.cs`)
+
+- Each non-system collection is a source and each document a record keyed by `_key`, paged in key order with one fixed
+  read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
+- OASIS's own collections in the `oasis` database are never read.
+- Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
 
 ## Sandbox
 
