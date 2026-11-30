@@ -1,5 +1,9 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Social Graph browser run 46511692106 verified all owned cleanup checks. Artifact 15422653137 inspected in memory.
+
+- 2026-11-30: Manage billing and Plans outage browser runs passed all owned cleanup flags. Artifacts 15421243498 and 15421366805 were inspected without local extraction.
+
 - 2026-11-30: Free activation run 46502374413 removed all owned test resources. Artifact 15420770273 inspected in memory.
 
 - 2026-11-30: Mission creation 46497644307, signed-out checkout 46498672831 and Free in-flight renewal 46496544338 passed all five owned cleanup checks. Artifacts 15415791475, 15413599376 and 15413269920 were inspected in memory.
@@ -190,3 +194,9 @@ Usage renewal run 46479067917 passed all five isolated cleanup checks. Receipt 1
 Developer Portal runs 46482697004 and 46481378360 passed all five cleanup checks (15408303408 and 15408840850). Provider Health run 46482958090 could not background the original tab, but passed all five cleanup checks (15409261124). The earlier headed and headless attempts likewise cleaned all five (15406974873 and 15409015301). All receipts inspected in memory.
 
 Initial WEB5 Quest run 46485135958 and Mission run 46485707051 both passed the five isolated cleanup checks (15407829302 and 15410791573). Creation had failed before either popup; these are cleanup receipts only.
+
+### OAPP Map browser verification, 2026-11-30
+
+Artifact 15424601746 from run 46513782124 confirms owned containers and network absent, ephemeral volumes removed, WEB5 stopped and its temporary configuration removed. Artifact inspected in memory.
+
+Keyboard run 46515813149, artifact 15426181978, independently confirmed the same five cleanup conditions. Artifact inspected in memory.

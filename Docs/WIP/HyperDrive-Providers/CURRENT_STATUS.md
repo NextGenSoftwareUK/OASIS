@@ -1,5 +1,31 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Pinecone
+
+PineconeOASIS reads a serverless index's namespaces and vector metadata (run 46515622649, Pinecone Local; not Pinecone
+itself). No DNA change.
+
+## 2026-11-30 - Subscription retry fixes
+
+OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for these changes and hosted paid billing remain open.
+
+## 2026-11-30 - OAPP Map
+
+Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Renewal and hosted acceptance remain open.
+
+## 2026-11-30 - Native data import for Upstash and Tigris
+
+Upstash reads over its REST API (run 46509971614, through the serverless-redis-http proxy); Tigris delegates to the shared
+S3 reader (run 46510812705, MinIO). Neither service itself has been exercised. No DNA change.
+
+## 2026-11-30 - Social Graph session renewal
+
+Isolated browser run 46511692106 proved one owned contact rendered from the renewed WEB4 read and normal popup closure. Related layout measurements are in [the Social Graph evidence](OPORTAL_SOCIAL_GRAPH_2026-11-30.md).
+
+## 2026-11-30 - Manage billing and Plans pricing error
+
+Isolated WEB4 browser checks passed for the billing unavailable notice without redirect (46507951445) and keyboard navigation from the pricing error to My Subscriptions (46506231276). Hosted Stripe remains open.
+
 ## 2026-11-30 - Free activation after renewal
 
 Isolated browser run 46502374413 verified one Free activation, real session renewal, saved active-plan readback, confirmation and return to Home. Exact runtime and all owned cleanup confirmed in artifact 15420770273.

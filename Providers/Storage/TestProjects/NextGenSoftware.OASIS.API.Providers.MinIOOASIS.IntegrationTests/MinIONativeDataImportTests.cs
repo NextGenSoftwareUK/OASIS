@@ -36,7 +36,9 @@ public class MinIONativeDataImportTests
 
             // OASIS_S3_NATIVE_IMPORT_PRODUCT=AWSS3 runs the same reader through the AWS S3 provider identity.
             var product = Environment.GetEnvironmentVariable("OASIS_S3_NATIVE_IMPORT_PRODUCT") ?? "MinIO";
-            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "AWSS3"
+            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "Tigris"
+                ? new global::NextGenSoftware.OASIS.API.Providers.TigrisOASIS.TigrisOASIS("unused", "unused")
+                : product == "AWSS3"
                 ? new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(
                     new AmazonS3Client(new AnonymousAWSCredentials(), new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "unused-bucket", () => new byte[32])
                 : new MinIOOASIS("http://reader.invalid:9000", "unused", "unused");

@@ -230,6 +230,22 @@
       "value": ""
     },
     {
+      "key": "upstashUrl",
+      "value": ""
+    },
+    {
+      "key": "upstashToken",
+      "value": ""
+    },
+    {
+      "key": "pineconeIndexHost",
+      "value": ""
+    },
+    {
+      "key": "pineconeApiKey",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -798,6 +814,33 @@
               }
             },
             {
+              "name": "List the buckets of your own Tigris",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/TigrisOASIS/sources",
+                "description": "The same settings as S3-compatible storage.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"endpoint\": \"https://fly.storage.tigris.dev\",\n    \"region\": \"auto\",\n    \"accessKeyId\": \"{{s3AccessKeyId}}\",\n    \"secretAccessKey\": \"{{s3SecretAccessKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List the buckets of your own S3-compatible store",
               "request": {
                 "method": "POST",
@@ -978,6 +1021,60 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{arcadedbUrl}}\",\n    \"username\": \"{{arcadedbUsername}}\",\n    \"password\": \"{{arcadedbPassword}}\",\n    \"database\": \"{{arcadedbDatabase}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the key patterns of your own Upstash database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/UpstashOASIS/sources",
+                "description": "Each pattern is a source.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the namespaces of your own Pinecone index",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/PineconeOASIS/sources",
+                "description": "Needs a serverless index. Optional setting: namespaces.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"indexHost\": \"{{pineconeIndexHost}}\",\n    \"apiKey\": \"{{pineconeApiKey}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
