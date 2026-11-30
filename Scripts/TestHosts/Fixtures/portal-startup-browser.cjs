@@ -688,6 +688,7 @@ async function main(){
   let authenticatorCode;
   if(popupGroup==='mfa-login'){
    stage='Configure authenticator for the owned avatar';
+   console.error('PORTAL_MFA_STAGE:enrol');
    const {jwtToken}=await account.call('fixture sign-in','POST','/api/avatar/authenticate',
     {username:account.username,password:account.password},undefined,true);
    const {secret}=await account.call('authenticator enrolment','POST','/api/avatar/mfa/enrol',undefined,jwtToken,true);
@@ -723,6 +724,7 @@ async function main(){
   await Promise.all([page.locator('#login-submit').click(),authentication,passwordChallenge]);
   if(passwordChallenge){
    stage='Token-free authenticator challenge';
+   console.error('PORTAL_MFA_STAGE:challenge');
    const passwordReply=await passwordChallenge;
    assert.equal(passwordReply.status(),200);
    const envelope=await passwordReply.json();
@@ -733,8 +735,10 @@ async function main(){
    assert.equal(await page.locator('#login-password').inputValue(),'');
    assert.equal(await page.evaluate(()=>localStorage.getItem('loggedIn')==='true'),false);
    stage='Complete authenticator challenge in the portal';
+   console.error('PORTAL_MFA_STAGE:confirm');
    expectedMfaChallenge=pending.metaData.mfaChallengeToken;
    expectedMfaCode=await authenticatorCode();
+   console.error('PORTAL_MFA_STAGE:code-ready');
    await page.locator('#login-mfa-code').fill(expectedMfaCode);
    const [reply]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST',{timeout:20000}),
@@ -743,9 +747,11 @@ async function main(){
    httpFacts.push({path:'/api/avatar/authenticate-mfa',status:reply.status()});
    assert.equal(reply.status(),200);
    stage='Read authenticated MFA response';
+   console.error('PORTAL_MFA_STAGE:response');
    const signed=(await reply.json()).result?.result;
    assert.ok(signed?.id===account.avatar.id&&signed.jwtToken,'Confirmation must sign in the owned avatar');
    assert.equal(mfaConfirmations,1);
+   console.error('PORTAL_MFA_STAGE:confirmed');
    expectedMfaChallenge=expectedMfaCode=undefined;
   }
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
@@ -2166,6 +2172,7 @@ async function main(){
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
  }finally{
+  if(popupGroup==='mfa-login')console.error('PORTAL_MFA_STAGE:cleanup');
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
