@@ -37,7 +37,7 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 55 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB, Upstash, Tigris, Pinecone | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 57 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB, Upstash, Tigris, Pinecone | every provider that can expose its own data |
 
 Development `b1a4a675` has matching declarations and factories for all 50 registered import provider types. Milvus, S3 via MinIO, and DynamoDB Local passed isolated native import and WEB4 reader registry checks. Zilliz is covered by the registry audit. [Registry and CI evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_B1A4A675.json).
 
@@ -494,3 +494,7 @@ Development `945c73a8` passed one disposable Pinecone Local import test and four
 ### Restricted CouchDB catalogue regression
 
 The focused WEB4 suite passed all nine tests on the rollout and Development-based candidates. The restricted source fetched only the authorised document for a mixed key request and made zero HTTP calls when its allowed key set was empty. The combined candidate passed six isolated CouchDB and CouchDB/MongoDB native tests, including restart, import, and federation. Package and hosted qualification remain open. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46529213190). [Focused CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46526798113) · [Evidence](GPT_COUCHDB_RESTRICTED_CATALOGUE_EVIDENCE.json).
+
+### pgvector and Vercel KV native import on Development
+
+Development `e133ea7e` passed import against disposable pgvector PostgreSQL and an Upstash-compatible REST proxy for Vercel KV, plus all four WEB4 registry tests. Managed-service execution remains open. [Development CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46537348955) · [Evidence](GPT_PGVECTOR_VERCEL_KV_IMPORT_EVIDENCE.json).
