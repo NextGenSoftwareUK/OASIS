@@ -77,6 +77,9 @@ def collection():
                          "Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, "
                          "ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB fileName/fileBase64, "
                          "Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password, Elasticsearch/OpenSearch url."),
+        item("List the tables of your own Neon database", "POST", "/api/native-data/NeonOASIS/sources",
+             {"connection": {"host": "{{pgHost}}", "database": "{{pgDatabase}}", "username": "{{pgUsername}}", "password": "{{pgPassword}}"}},
+             description="NileOASIS and FlyIOOASIS take the same settings as PostgreSQL."),
         item("List the tables of your own PostgreSQL", "POST", "/api/native-data/PostgreSQLOASIS/sources",
              {"connection": {"host": "{{pgHost}}", "database": "{{pgDatabase}}", "username": "{{pgUsername}}", "password": "{{pgPassword}}"}},
              description="Optional settings: port, schema, tables, sslMode. Only tables with a primary key are offered."),

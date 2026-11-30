@@ -60,9 +60,18 @@ public class PostgreSqlNativeDataImportTests
                 await Execute(_database, "INSERT INTO readings VALUES ('2026-01-01T00:00:00Z',1,1.5),('2026-01-03T00:00:00Z',1,2.5),('2026-01-05T00:00:00Z',2,3.5)");
             }
 
-            PostgreSQLOASIS reader = timescale ? new TimescaleReader("Host=reader.invalid") : new PostgreSQLOASIS("Host=reader.invalid");
-            Assert.AreEqual(timescale ? ProviderType.TimescaleDBOASIS : ProviderType.PostgreSQLOASIS,
-                reader.NativeDataProviderType);
+            // OASIS_PG_NATIVE_IMPORT_PRODUCT selects a provider that inherits this reader.
+            var product = timescale ? "TimescaleDB" : Environment.GetEnvironmentVariable("OASIS_PG_NATIVE_IMPORT_PRODUCT") ?? "PostgreSQL";
+            PostgreSQLOASIS reader = product switch
+            {
+                "TimescaleDB" => new TimescaleReader("Host=reader.invalid"),
+                "Neon" => new global::NextGenSoftware.OASIS.API.Providers.NeonOASIS.NeonOASIS("Host=reader.invalid"),
+                "Nile" => new global::NextGenSoftware.OASIS.API.Providers.NileOASIS.NileOASIS("Host=reader.invalid"),
+                "FlyIO" => new global::NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.FlyIOOASIS("Host=reader.invalid"),
+                "PostgreSQL" => new PostgreSQLOASIS("Host=reader.invalid"),
+                _ => throw new InvalidOperationException("Unknown product " + product)
+            };
+            Assert.AreEqual(product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             CollectionAssert.AreEquivalent(timescale ? new[] { "customers", "Order Lines", "readings" } : new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
