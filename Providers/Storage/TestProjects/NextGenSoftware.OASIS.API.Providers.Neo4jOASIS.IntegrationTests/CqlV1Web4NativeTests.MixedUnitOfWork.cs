@@ -589,6 +589,31 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(2,(await Stored(q58Mine.Id,q58AlsoMine.Id)).Count,"Refused reads changed nothing.");
         }
         checks++;
+        // X04 distributed join: two independently scoped native sources joined by COSMIC on a member key, bounded and complete.
+        {
+            var x04Parent=New("x04-parent");var x04Lonely=New("x04-lonely");
+            var x04ChildA=New("x04-child-a");x04ChildA.ParentHolonId=x04Parent.Id;
+            var x04ChildB=New("x04-child-b");x04ChildB.ParentHolonId=x04Parent.Id;
+            using(var x04Writer=CosmicSession.Create(manager,adapter,access).Result)
+            {
+                foreach(var row in new[]{x04Parent,x04Lonely,x04ChildA,x04ChildB})Assert.IsFalse(x04Writer.Add(row).IsError);
+                Assert.IsFalse((await x04Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            using var x04Left=CosmicSession.Create(manager,adapter,access).Result;
+            using var x04Right=CosmicSession.Create(manager,adapter,access).Result;
+            var x04Parents=new[]{x04Parent.Id,x04Lonely.Id};var x04Children=new[]{x04ChildA.Id,x04ChildB.Id};
+            IQueryable<Holon> Parents()=>x04Left.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>x04Parents.Contains(row.Id));
+            IQueryable<Holon> Children()=>x04Right.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>x04Children.Contains(row.Id));
+            var inner=await CosmicDistributedJoin.InnerAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId);
+            Assert.IsFalse(inner.IsError,inner.ErrorCode+": "+inner.Message);
+            Assert.AreEqual(2,inner.Result.Count);Assert.IsTrue(inner.Result.All(pair=>pair.Left.Id==x04Parent.Id));
+            var outer=await CosmicDistributedJoin.LeftAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId);
+            Assert.IsFalse(outer.IsError,outer.ErrorCode+": "+outer.Message);
+            Assert.AreEqual(3,outer.Result.Count);Assert.IsNull(outer.Result.Single(pair=>pair.Left.Id==x04Lonely.Id).Right,"A childless parent appears once with no match.");
+            var truncated=await CosmicDistributedJoin.LeftAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId,maximumRightRows:1);
+            Assert.AreEqual("CQL_DISTRIBUTED_JOIN_INCOMPLETE",truncated.ErrorCode,"A truncated side never publishes a partial join.");
+        }
+        checks++;
         // M29 seed data: idempotent insert of fixed-identity rows in one unit of work.
         Holon[] Seed()=>new[]{
             new Holon{Id=seedIds[0],Name="seed-one",CreatedByAvatarId=actor,IsActive=true,IsPublic=false},
@@ -605,7 +630,7 @@ public sealed partial class CqlV1Web4NativeTests
         }
         Assert.AreEqual(2,(await Stored(seedIds)).Count);checks++;
         return new NativeFixtureJourneyProof(checks,4,new Dictionary<string,bool>{
-            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true,["dateTimeDomainsVerified"]=true,["geoDistanceVerified"]=true,["nativeReadsVerified"]=true});
+            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true,["dateTimeDomainsVerified"]=true,["geoDistanceVerified"]=true,["nativeReadsVerified"]=true,["distributedJoinVerified"]=true});
     }
 
     public sealed class SetModelHolon : Holon
