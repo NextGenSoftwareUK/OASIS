@@ -1871,3 +1871,10 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 - Step 3: run the workflow "MongoDB Atlas read smoke test" once (Actions > Run workflow), or tell an agent to.
 - Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
   credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
+
+## Hosted accounts to move sandbox sources off WEB4 (29 November 2026) - open, optional
+
+Why: WEB4 runs these sources itself. Moving one to a hosted service needs an account only you can create (for example
+an IPFS pinning free tier or a hosted NATS free tier). Steps: choose which sources to move, create the account, put its
+key in the Railway service variables, then ask for `ConnectionMode: External` to be configured. No keys in Git.
+See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
