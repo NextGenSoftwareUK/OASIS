@@ -55,6 +55,10 @@ jobs:
             if curl -fsS "http://127.0.0.1:19001/exec?query=SELECT%201" >/dev/null 2>&1; then break; fi
             [[ "$attempt" != 60 ]]; sleep 2
           done
+          # The provider requires explicit DAY/WAL/DEDUP tables with a designated timestamp; provision them as the conformance run does.
+          for table in oasis_avatars oasis_avatar_details oasis_holons; do
+            curl -fsS -G 'http://127.0.0.1:19001/exec' --data-urlencode "query=CREATE TABLE $table (id SYMBOL,data VARCHAR,ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL DEDUP UPSERT KEYS(ts,id);" | grep -q '"ddl":"OK"'
+          done
           export OASIS_QUESTDB_CQL_BREADTH=1
           mkdir -p TestResults/QuestDbBreadth
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~QuestDbCqlBreadthNativeTests' --results-directory TestResults/QuestDbBreadth --logger 'trx;LogFileName=questdb-breadth.trx'
