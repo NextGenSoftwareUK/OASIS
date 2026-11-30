@@ -834,7 +834,7 @@ async function main(){
    };
    try{
     stage='Select the Orders tab';
-    await modal.getByRole('button',{name:'Orders',exact:true}).click();
+    await modal.getByRole('tab',{name:'Orders',exact:true}).click();
     stage='Hold the real Orders request';
     await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Orders did not start'))]);
     stage='Renew the real WEB4 session mid-read';
