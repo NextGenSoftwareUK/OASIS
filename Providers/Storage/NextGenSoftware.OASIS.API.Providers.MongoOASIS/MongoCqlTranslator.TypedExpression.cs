@@ -39,7 +39,7 @@ internal sealed partial class MongoCqlTranslator
                     var state = "$$" + name + ".s";
                     var acceptsNull = !path.ValueType.IsValueType || Nullable.GetUnderlyingType(path.ValueType) != null;
                     valid.Add(SingleLet(name, ProjectionCell(path, name + "path"),
-                        acceptsNull ? Op("$or", Op("$eq", state, Literal(2)), Op("$eq", state, Literal(1)))
+                        acceptsNull ? Op("$in", state, new BsonArray { Literal(0), Literal(1), Literal(2) })
                             : Op("$eq", state, Literal(2))));
                 }
                 // The immutable Core grammar admits only root-local predicates;

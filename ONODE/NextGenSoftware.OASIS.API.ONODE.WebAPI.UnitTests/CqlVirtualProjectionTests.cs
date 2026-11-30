@@ -129,6 +129,36 @@ public sealed class CqlVirtualProjectionTests
         Assert.Equal(maximum, NativeDataController.VirtualSnapshotFields(new[] { "field32" }, maximum));
     }
 
+    [Theory]
+    [InlineData(CqlProjectionV1ResultOperation.CountValues)]
+    [InlineData(CqlProjectionV1ResultOperation.CountDistinct)]
+    public void MixedComputedCountRetainsTheTypedNativeValue(CqlProjectionV1ResultOperation operation)
+    {
+        var mapping = Guid.NewGuid();
+        var distinct = operation == CqlProjectionV1ResultOperation.CountDistinct ? "DISTINCT " : "";
+        var compiled = new CqlTextCompiler().Compile(
+            $"SELECT COUNT({distinct}COALESCE(CAST(metadata.label AS STRING), 'unknown')) AS Total " +
+            $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' WHERE metadata.category = 'coffee'");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        Assert.Equal("Total", compiled.ScalarAlias);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal<Guid?>(mapping, request.VirtualMappingId);
+        Assert.Equal(operation, request.ResultOperation);
+
+        var mapped = CqlV1Compiler.CompileVirtualProjection(request);
+        var column = Assert.Single(mapped.Columns);
+        Assert.Equal(NativeRecordFunction.TextCoalesce, column.Function);
+        Assert.Equal(typeof(string), column.ValueType);
+        Assert.False(column.Nullable);
+
+        var stored = CqlV1Compiler.CompileProjection(request, Guid.NewGuid(), ProviderType.MongoDBOASIS,
+            null, CqlVirtualProjection.MaximumRows);
+        Assert.Equal(typeof(string), stored.Columns[1].ValueType);
+
+        request.ResultOperation = CqlProjectionV1ResultOperation.Min;
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileVirtualProjection(request));
+    }
+
     private static CqlProjectionV1Request Request() => new()
     {
         VirtualMappingId = Guid.NewGuid(),
