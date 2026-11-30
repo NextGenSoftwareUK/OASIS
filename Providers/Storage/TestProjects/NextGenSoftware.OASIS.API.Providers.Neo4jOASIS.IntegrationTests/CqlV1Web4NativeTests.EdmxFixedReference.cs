@@ -149,7 +149,19 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);
-        var model = built.Result;
+        var exported = built.Result.ExportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>("Target");
+        Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
+        StringAssert.Contains(exported.Result, "ColumnName=\"association.targetId\"");
+        var secondBuilder = EdmxReferenceBuilder();
+        var reimported = secondBuilder.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+            exported.Result, "Owners", "Target", "Targets");
+        Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
+        var roundTrip = secondBuilder.Build();
+        Assert.IsFalse(roundTrip.IsError, roundTrip.Message + roundTrip.Exception);
+        var model = roundTrip.Result;
+        var reexported = model.ExportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>("Target");
+        Assert.IsFalse(reexported.IsError, reexported.Message + reexported.Exception);
+        Assert.AreEqual(exported.Result, reexported.Result);
         var owner = new FixedReferenceOwner { Id = Guid.NewGuid(), Name = "edmx-public-owner", IsActive = true, IsPublic = true };
         var target = new FixedReferenceTarget { Id = Guid.NewGuid(), Name = "edmx-private-target", Badge = "native-target", IsActive = true, IsPublic = false };
         owned.Add(owner.Id);
