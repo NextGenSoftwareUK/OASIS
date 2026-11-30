@@ -175,9 +175,10 @@ def run_owned_browser(command, environment, timeout=150):
             except ProcessLookupError:
                 process.wait(timeout=5)
             process.communicate(timeout=5)
-        phases = re.findall(rb'(?m)^OWNED_STATEMENT_STEP:(seed|beam-in|read|render|close)\r?
-    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
-, deadline.stderr or b'')
+        allowed = {b'seed', b'beam-in', b'read', b'render', b'close'}
+        prefix = b'OWNED_STATEMENT_STEP:'
+        phases = [line[len(prefix):] for line in (deadline.stderr or b'').splitlines()
+                  if line.startswith(prefix) and line[len(prefix):] in allowed]
         phase = ' Last statement step: ' + phases[-1].decode('ascii') + '.' if phases else ''
         raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.' + phase)
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
