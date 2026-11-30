@@ -1839,12 +1839,17 @@
         do {
           const selected = readSelectPosition(selectedFields, 'GROUP BY');
           if (selected === null) throw new Error('GROUP BY cannot refer to an aggregate position.');
-          const alias = selected === undefined && !(peek() === 'CAST' && tokens[index + 1] === '(')
+          const computedKey = peek() === 'CASE' && tokens[index + 1] === 'WHEN'
+            || peek() === 'COALESCE' && tokens[index + 1] === '(';
+          const alias = selected === undefined && !computedKey && !(peek() === 'CAST' && tokens[index + 1] === '(')
             && !Object.hasOwn(projectionFields, peek()?.toLowerCase())
             ? columns.find(column => column.alias.toUpperCase() === peek())
             : null;
           if (alias) index++;
-          groupFields.push(selected ?? alias ?? readSelection());
+          const key = selected ?? alias ?? readSelection(computedKey);
+          if (key.expression || key.function && !isMixedComputedKey(key))
+            throw new Error('GROUP BY computed keys require a supported mapped grouping function.');
+          groupFields.push(key);
         } while (accept(','));
         const groupKeys = groupFields.map(selectionKey);
         if (groupFields.length > 8 || new Set(groupKeys).size !== groupFields.length)

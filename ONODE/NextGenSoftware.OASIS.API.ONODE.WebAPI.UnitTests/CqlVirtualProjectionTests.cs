@@ -207,10 +207,14 @@ public sealed class CqlVirtualProjectionTests
     {
         var mapping = Guid.NewGuid();
         var actor = Guid.NewGuid();
-        var compiled = new CqlTextCompiler().Compile(
-            "SELECT CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'yes' ELSE 'no' END AS Status, "
-            + "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'on' ELSE 'off' END AS Label, "
-            + $"COUNT(*) AS Total FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Status, Label");
+        const string status = "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'yes' ELSE 'no' END";
+        const string label = "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'on' ELSE 'off' END";
+        var sql = $"SELECT {status} AS Status, {label} AS Label, "
+            + $"COUNT(*) AS Total FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}'";
+        var compiler = new CqlTextCompiler();
+        var compiled = compiler.Compile($"{sql} GROUP BY {status}, {label}");
+        var aliasGrouping = compiler.Compile($"{sql} GROUP BY Status, Label");
+        Assert.Equal(aliasGrouping.Body.GetRawText(), compiled.Body.GetRawText());
         Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
         var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.Equal(2, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
