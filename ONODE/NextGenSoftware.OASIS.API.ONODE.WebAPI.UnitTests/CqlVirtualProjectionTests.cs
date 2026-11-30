@@ -155,8 +155,29 @@ public sealed class CqlVirtualProjectionTests
             null, CqlVirtualProjection.MaximumRows);
         Assert.Equal(typeof(string), stored.Columns[1].ValueType);
 
-        request.ResultOperation = CqlProjectionV1ResultOperation.Min;
+        request.ResultOperation = CqlProjectionV1ResultOperation.Sum;
         Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileVirtualProjection(request));
+    }
+
+    [Theory]
+    [InlineData("MIN", "COALESCE(CAST(metadata.label AS STRING), 'unknown')", CqlProjectionV1ResultOperation.Min, typeof(string))]
+    [InlineData("MAX", "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'yes' ELSE 'no' END", CqlProjectionV1ResultOperation.Max, typeof(string))]
+    [InlineData("SUM", "COALESCE(CAST(metadata.score AS INT32), 0)", CqlProjectionV1ResultOperation.Sum, typeof(int))]
+    [InlineData("AVG", "COALESCE(CAST(metadata.score AS INT32), 0)", CqlProjectionV1ResultOperation.Average, typeof(int))]
+    public void MixedComputedReductionUsesTheNativeOutputDomain(string aggregate, string expression,
+        CqlProjectionV1ResultOperation operation, Type outputType)
+    {
+        var mapping = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            $"SELECT {aggregate}({expression}) FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}'");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(operation, request.ResultOperation);
+        var mapped = Assert.Single(CqlV1Compiler.CompileVirtualProjection(request).Columns);
+        Assert.Equal(outputType, mapped.ValueType);
+        var stored = CqlV1Compiler.CompileProjection(request, Guid.NewGuid(), ProviderType.MongoDBOASIS,
+            null, CqlVirtualProjection.MaximumRows);
+        Assert.Equal(outputType, stored.Columns[1].ValueType);
     }
 
     private static CqlProjectionV1Request Request() => new()
