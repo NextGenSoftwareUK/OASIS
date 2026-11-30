@@ -117,6 +117,23 @@ public sealed class ProviderSelectionDeterminismTests
             ProviderType.EthereumOASIS, ProviderType.IPFSOASIS);
     }
 
+    [Fact]
+    public void CostBasedRoutingUsesConfiguredProviderCostsUntilARuntimeCostReplacesThem()
+    {
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS() };
+        dna.OASIS.OASISHyperDriveConfig = new OASISHyperDriveConfig();
+        dna.OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts["EthereumOASIS"] = new CostAnalysisDNA { TotalCost = 0.9 };
+        dna.OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts["IPFSOASIS"] = new CostAnalysisDNA { TotalCost = 0.001 };
+        var manager = new ProviderManager(null, dna) { IsAutoLoadBalanceEnabled = true };
+        manager.AddProvidersToAutoLoadBalanceList(new[] { ProviderType.EthereumOASIS, ProviderType.IPFSOASIS });
+
+        manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.CostBased).Value.Should().Be(ProviderType.IPFSOASIS);
+        manager.LastProviderSelectionDiagnostic.Candidates.Single(x => x.Provider == ProviderType.EthereumOASIS).TotalCost.Should().Be(0.9);
+
+        manager.PerformanceMonitor.UpdateCostAnalysis(ProviderType.IPFSOASIS, new CostAnalysis { TotalCost = 2 });
+        manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.CostBased).Value.Should().Be(ProviderType.EthereumOASIS);
+    }
+
     private static ProviderManager NewManager()
     {
         var manager = new ProviderManager(null) { IsAutoLoadBalanceEnabled = true };
