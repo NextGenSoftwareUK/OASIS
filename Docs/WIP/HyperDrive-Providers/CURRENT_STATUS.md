@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Checkout confirmation account isolation
+
+- OPORTAL dev `9933a2979a3c2754337430f7c681073acfe8a48b` keeps confirmation scoped to the active session, including replacement events that preserve the token string. The existing privacy suite at `aa49eb37d108c6c60290fb3d6f0849d2d9fee4b4` passed both the stale-response case and the current-session subscription readback. [Vercel Preview](https://oportal-oeogwltoc-oasis-team.vercel.app) deployment `8166964680` served the exact JavaScript (SHA-256 `e98b5e25dce4416bfc6ab238acd7ce04f8061219841a0ed32f3d599d17941274`). Live Stripe lifecycle verification remains open.
+
 ## 2026-11-30 — Subscription usage summary account isolation
 
 - OPORTAL dev `ab53fe641c7533d9a535dc3313c5467f700ebb85` invalidates the summary on account transitions and checks the current client and token before displaying usage. The session-privacy regression verified that a late response cannot restore prior usage after sign-out, an account switch during readiness cannot dispatch the old summary read, and a fresh account shows its own totals. Vercel Preview `8166899807` served matching JavaScript bytes, SHA-256 `c15b3ed86e7bd932d430fb285fa2dcb44956695c4c7f0ab6544e3d1d4e64350e`. Authenticated hosted verification remains open.
