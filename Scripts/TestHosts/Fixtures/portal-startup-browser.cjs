@@ -255,6 +255,10 @@ async function main(){
   }
   if(popupGroup==='social-activity'){
    assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
+   const messages=await account.call('read the owned directory conversation','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
+   const matches=messages.filter(row=>row.content===messageText&&row.fromAvatarId===recipient.avatar.id&&row.toAvatarId===account.avatar.id);
+   assert.equal(matches.length,1);
+   incomingMessageId=matches[0].id;
   }
   if(popupGroup==='messaging-read'){
    assert.equal(await recipient.call('owned incoming message','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
@@ -271,6 +275,7 @@ async function main(){
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
   let graphGate,graphReads=0;
+  const conversationAcknowledgements=new Set();
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -337,6 +342,13 @@ async function main(){
      }else if(chatId&&url.pathname==='/api/chat/send-message/'+chatId){
       assert.equal(++chatSends,1);assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }else if(chatId&&url.pathname==='/api/chat/end-chat-session/'+chatId){assert.equal(++chatEnds,1);ownedOperation=true;}
+    }
+    if(popupGroup==='social-activity'&&incomingMessageId&&request.method()==='POST'&&
+       ['/api/messaging/mark-messages-delivered','/api/messaging/mark-messages-read'].includes(url.pathname)){
+     assert.deepEqual(request.postDataJSON(),[incomingMessageId]);
+     assert.ok(!conversationAcknowledgements.has(url.pathname));
+     conversationAcknowledgements.add(url.pathname);
+     ownedOperation=true;
     }
     if(popupGroup==='messaging-read'&&request.method()==='POST'){
      if(url.pathname==='/api/messaging/mark-messages-read'){
