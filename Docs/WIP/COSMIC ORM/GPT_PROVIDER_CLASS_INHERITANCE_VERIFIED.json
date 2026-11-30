@@ -1,0 +1,13 @@
+{
+  "matrixSource": "539fec9185750e4862f1fbca2d1700053e4e9cb1",
+  "regressionSource": "f78373d185073a5b81a2a1158c1732d9bac5652a",
+  "providerRows": 235,
+  "addedProviders": 28,
+  "sourceOnly": true,
+  "checkedProviders": [
+    "PostgreSQLOASIS",
+    "TimescaleDBOASIS",
+    "DuckDBOASIS",
+    "PolygonOASIS"
+  ]
+}

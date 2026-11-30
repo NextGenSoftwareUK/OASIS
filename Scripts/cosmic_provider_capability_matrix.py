@@ -10,6 +10,9 @@ import argparse
 import os
 import re
 import subprocess
+import posixpath
+from collections import defaultdict
+from xml.etree import ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORE_PATH = "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
@@ -72,9 +75,100 @@ def inherited_contracts(names, contracts):
     return expanded
 
 
+CLASS_DECLARATION = re.compile(
+    r"(?m)^\s*(?:public|internal)\s+(?:(?:abstract|sealed|partial|static|new|unsafe)\s+)*"
+    r"class\s+(\w+)\s*(?:<[^{};>]*>)?\s*(?:\([^{};]*?\))?\s*(?::\s*([^{};]*))?"
+)
+NAMESPACE = re.compile(r"(?m)^\s*namespace\s+([\w.]+)\s*[{;]")
+USING = re.compile(r"(?m)^\s*(?:global\s+)?using\s+([\w.]+)\s*;")
+BASE_TYPE = re.compile(r"(?:global::)?([\w.]+)")
+
+
+def declared_types(bases):
+    """Read the top-level type names in a C# base list."""
+    depth = 0
+    start = 0
+    for index, character in enumerate(bases):
+        if character in "<(":
+            depth += 1
+        elif character in ">)":
+            depth -= 1
+        elif character == "," and depth == 0:
+            match = BASE_TYPE.match(bases[start:index].strip())
+            if match:
+                yield match[1]
+            start = index + 1
+    match = BASE_TYPE.match(bases[start:].strip())
+    if match:
+        yield match[1]
+
+
+def referenced_projects(revision, project_files):
+    by_path = {path: project for project, path in project_files.items()}
+    revisions = {revision + ":" + path: project for project, path in project_files.items()}
+    references = defaultdict(set)
+    for key, source in read_blobs(ROOT, list(revisions)):
+        project = revisions[key]
+        for item in ElementTree.fromstring(source).iter():
+            if item.tag.rsplit("}", 1)[-1] != "ProjectReference":
+                continue
+            referent = item.get("Include", "").replace("\\", "/")
+            path = posixpath.normpath(posixpath.join(project, referent))
+            if path in by_path:
+                references[project].add(by_path[path])
+    return references
+
+
+def apply_provider_class_inheritance(revision, names, project_files, sources, rows, projects):
+    references = referenced_projects(revision, project_files)
+    entries = defaultdict(set)
+    links = defaultdict(list)
+    types = defaultdict(set)
+    known_contracts = set(names)
+    for revision_path, content in read_blobs(ROOT, list(sources)):
+        project = sources[revision_path]
+        namespaces = set(NAMESPACE.findall(content))
+        if len(namespaces) != 1:
+            continue
+        namespace, = namespaces
+        imports = frozenset(USING.findall(content)) | {namespace}
+        for name, bases in CLASS_DECLARATION.findall(content):
+            full_name = namespace + "." + name
+            key = (project, full_name)
+            types[name].add(key)
+            for base_type in declared_types(re.split(r"\bwhere\b", bases, maxsplit=1)[0]):
+                if base_type.rsplit(".", 1)[-1] in known_contracts:
+                    entries[key].add(base_type.rsplit(".", 1)[-1])
+                else:
+                    links[key].append((base_type, imports))
+
+    edges = defaultdict(set)
+    for child, declarations in links.items():
+        project = child[0]
+        for name, imports in declarations:
+            matching = [candidate for candidate in types[name.rsplit(".", 1)[-1]]
+                        if (candidate[0] == project or candidate[0] in references[project])
+                        and (candidate[1] == name or any(candidate[1] == namespace + "." + name for namespace in imports))]
+            if len(matching) == 1 and matching[0] != child:
+                edges[child].add(matching[0])
+
+    # Interfaces on the same partial class are collected before propagation.
+    # Propagate only resolvable links and terminate even on malformed cyclic input.
+    changed = True
+    while changed:
+        changed = False
+        for child, parents in edges.items():
+            inherited = set().union(*(entries[parent] for parent in parents)) - entries[child]
+            if inherited:
+                entries[child].update(inherited)
+                rows[projects[child[0]]].update(inherited)
+                changed = True
+
+
 def providers(revision, names):
     rows = {}
     projects = {}
+    project_files = {}
     paths = git(ROOT, "ls-tree", "-r", "-z", "--name-only", revision, "--", "Providers")
     for path in paths.decode("utf-8").split("\0"):
         parts = path.split("/")
@@ -82,7 +176,9 @@ def providers(revision, names):
             continue
         match = PROJECT.fullmatch(parts[2])
         if match and PROJECT.fullmatch(parts[3][:-7]):
-            projects["/".join(parts[:3])] = match[1]
+            project = "/".join(parts[:3])
+            projects[project] = match[1]
+            project_files[project] = path
             rows.setdefault(match[1], set())
 
     sources = matching_sources(ROOT, revision, "ICosmic|INativeData", "Providers")
@@ -100,6 +196,15 @@ def providers(revision, names):
         for declaration in re.split(r"[{};]", text):
             if "class " in declaration and ":" in declaration:
                 rows[files[source]].update(capability.findall(declaration))
+    class_sources = {}
+    for entry in matching_sources(ROOT, revision, "[[:space:]]class[[:space:]]|^class[[:space:]]", "Providers"):
+        _, path = entry.split(":", 1)
+        parts = path.split("/")
+        project = "/".join(parts[:3])
+        if (project in projects and path.endswith(".cs") and
+                not any(name in SKIP_DIRECTORIES or name.endswith("Tests") for name in parts[3:-1])):
+            class_sources[entry] = project
+    apply_provider_class_inheritance(revision, names, project_files, class_sources, rows, projects)
     return rows
 
 def render(revision):
@@ -111,7 +216,7 @@ def render(revision):
     short = [(n[len("ICosmic"):] if n.startswith("ICosmic") else n[1:]).removesuffix("StorageProvider").removesuffix("Provider") or n for n in names]
     out = ["# Provider × COSMIC capability matrix", "",
            "Generated by `python3 Scripts/cosmic_provider_capability_matrix.py` — do not edit by hand.",
-           "A ✓ identifies a direct declaration or inherited interface contract in the provider's shipping source.",
+           "A ✓ identifies a direct or inherited contract in shipping source, including resolved provider base classes.",
            "A blank cell records no declaration found by this source scan.",
            "The NativeData columns describe import, schema and saved virtual-source contracts. Native acceptance per feature lives in [CQL_PARITY_CHECKLIST.md](CQL_PARITY_CHECKLIST.md).", "",
            "| Provider | " + " | ".join(short) + " | Count |",
