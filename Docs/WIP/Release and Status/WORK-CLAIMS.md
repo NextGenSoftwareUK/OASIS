@@ -471,3 +471,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for SQLServerDBOASIS (a caller's SQL Server: tables as sources, rows as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-sqlserver | 2026-11-30 | DROPPED: duplicate of the earlier COSMIC ORM/CQL session claim; nothing merged, branch deleted |
 | Native data import for PlanetScaleOASIS (MySQL wire: a caller's MySQL, MariaDB or PlanetScale tables) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-mysql | 2026-11-30 | IN PROGRESS |
 | Native data import for ChromaOASIS (a caller's Chroma: collections as sources, items as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/qdrant-native-import | 2026-11-30 | IN PROGRESS |
+
+| COSMIC phase 2b DuckDB native CQL breadth (in-process native test) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
