@@ -172,3 +172,11 @@ Child holon qualification run 46468577821 saved both owned MongoDB records, then
 Child detail runs 46471609283 and 46469813445 and retention run 46470977939 all passed the five cleanup checks (artifacts 15404465981, 15402014011 and 15403396753). The receipts were read in memory. Retention reported purged in WEB4, and direct Mongo audit proof remains open.
 
 Retention acceptance run 46475555413 passed all five cleanup checks (artifact 15405596623). The earlier targeted audit and Orders renewal runs 46472333752 and 46474804089 also cleaned all five resources (15405420875 and 15404619808). Receipts read in memory.
+
+Orders native renewal run 46476603864 passed all five isolated cleanup checks. Artifact 15406101726 was inspected in memory.
+
+My Subscriptions native renewal run 46478322683 passed all five isolated cleanup checks. Receipt 15406513981 was inspected in memory.
+
+Chain Explorer reopen run 46478811728 passed all five isolated cleanup checks. Artifact 15405983345 read in memory.
+
+Usage renewal run 46479067917 passed all five isolated cleanup checks. Receipt 15406742878 was inspected in memory.

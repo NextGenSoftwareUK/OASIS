@@ -36,11 +36,13 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | TimescaleDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46456027635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46456027635) |
 | Neon | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | local Neon stack CI [46462538649](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46462538649) |
 | PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
+| ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
+| Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 112/154 features native and verified (14 providers).
+Total: 133/176 features native and verified (16 providers).
 
 ## Why each refusal is by design
 
@@ -56,6 +58,8 @@ Total: 112/154 features native and verified (14 providers).
   Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 1); documents saved
   before them, or with text over 8191 characters, make content queries refuse (`CQL_CONTENT_INDEX_INCOMPLETE`)
   until re-saved, while identity reads still serve them.
+- **ArangoDB ordering:** AQL `SORT` and string `<`/`>` use ICU collation, not byte order, so text ranges and Name/Description
+  ordering are refused; ArangoDB orders and pages by identity.
 - **Cassandra and ScyllaDB:** holon content is one `data_json` TEXT column, and their query language has no JSON
   functions or substring search in WHERE (`ALLOW FILTERING` only filters typed columns), so content cannot be native.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
