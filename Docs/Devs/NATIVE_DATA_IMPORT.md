@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| Firebase | `url` (the https origin of a Realtime Database), optional `accessToken` or `authToken`, `nodes` (comma-separated paths). A connection is required |
 | Supabase | `url` (the https origin of the project), `apiKey`, optional `schema` (`public`), `tables` (comma-separated). A connection is required |
 | Cassandra, ScyllaDB | `host`, `keyspace`, optional `port` (9042), `datacenter`, `username`, `password`, `tables` (comma-separated), `tls` (`true`, the default). A connection is required |
 | DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
@@ -308,8 +309,14 @@ Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB table
 - `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Tests: `CassandraNativeDataImportTests`, `ScyllaDBNativeDataImportTests` (workflow `native-import-cassandra.yml`).
 
-## Supabase (`SupabaseOASIS.NativeDataImport.cs`)
+## Firebase Realtime Database (`FirebaseOASIS.NativeDataImport.cs`)
 
+- Each node is a source (listed from the root, or named in `nodes`) and each child a record keyed by its key, paged in
+  Firebase key order. A child that is not an object becomes a `value` field. OASIS's `oasis_` nodes are never read.
+- Only `GET` requests are sent. Listing the root needs read access to it; otherwise name the `nodes`.
+- Cloud Firestore is not covered.
+- Test: `FirebaseNativeDataImportTests` (workflow `native-import-firebase.yml`).
+## Supabase (`SupabaseOASIS.NativeDataImport.cs`)
 - Reads over the project's REST API with `GET` requests only. Each exposed table with a primary key is a source and each
   row a record, paged by primary key. OASIS's `oasis_` tables are never read.
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
