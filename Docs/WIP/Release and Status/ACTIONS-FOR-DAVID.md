@@ -1951,3 +1951,10 @@ Status: open.
 - What you need to do: choose the KMS (Azure Key Vault or AWS KMS), create a key with wrap/unwrap permission for the WEB4 service identity, and put the key id and credentials in Railway variables (never in git). Then tell the COSMIC session the variable names; it wires the KMS key protector and runs the two-container acceptance.
 - Why: KMS keys and service identities are owner accounts and secrets.
 - Status: OPEN 2026-11-30.
+
+## COSMIC X10/X10a/X10b hosted acceptance - approval or disposable Atlas needed - 2026-11-30 (COSMIC session)
+
+- Context: the Tech Lead asked for X10 (HyperDrive replica convergence under failures), X10a (late enrollment) and X10b (reconciliation-barrier recovery) hosted acceptance on the dev Railway environment. Dev Railway uses the shared OASIS Atlas cluster, which also serves staging and production. Your 18 November instruction (AGENTS.md, SHARED_MONGO_STANDDOWN_2026-11-18.md) forbids replication and provider tests against it without your prior approval and explicit bounds.
+- What you need to do: either (a) approve one bounded run (I would propose: at most 20 writes of disposable test holons owned by one throwaway test avatar, 2 seconds between calls, no retries beyond 2, cleanup verified, no change to blocked deliveries 535/543), or (b) create a separate throwaway Atlas project and put its connection in a dev-only Railway variable, then tell the COSMIC session its name.
+- Why: shared production data and an owner stand-down rule; agents must not infer permission from having credentials.
+- Status: OPEN 2026-11-30. X10/X10a/X10b stay red until then; all other COSMIC work continues.
