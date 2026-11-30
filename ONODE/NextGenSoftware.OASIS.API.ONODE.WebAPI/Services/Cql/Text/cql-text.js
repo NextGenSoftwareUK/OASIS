@@ -1831,6 +1831,14 @@
       function isMixedComputedKey(column) {
         return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(column.function);
       }
+      function startsComputedKey() {
+        return peek() === 'CASE' && tokens[index + 1] === 'WHEN'
+          || peek() === 'COALESCE' && tokens[index + 1] === '(';
+      }
+      function groupedOutputType(selection) {
+        return ['TextCoalesce', 'BooleanTextCase'].includes(selection.function) ? 'String'
+          : selection.valueType ?? projectionFields[selection.field.toLowerCase()][1];
+      }
       if (columns.some(column => column.function && !isMixedComputedKey(column)))
         throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');
       let keys = columns;
@@ -1843,8 +1851,7 @@
         do {
           const selected = readSelectPosition(selectedFields, 'GROUP BY');
           if (selected === null) throw new Error('GROUP BY cannot refer to an aggregate position.');
-          const computedKey = peek() === 'CASE' && tokens[index + 1] === 'WHEN'
-            || peek() === 'COALESCE' && tokens[index + 1] === '(';
+          const computedKey = startsComputedKey();
           const alias = selected === undefined && !computedKey && !(peek() === 'CAST' && tokens[index + 1] === '(')
             && !Object.hasOwn(projectionFields, peek()?.toLowerCase())
             ? columns.find(column => column.alias.toUpperCase() === peek())
@@ -1896,8 +1903,8 @@
           aggregate = groupedAggregates.find(({ binding }) => binding.operation === expression.operation &&
             Boolean(binding.distinct) === Boolean(expression.distinct) &&
             (binding.selection ? selectionKey(binding.selection) : null) === input)?.binding;
-        } else if (name === 'CAST' && tokens[index + 1] === '(') {
-          const expression = selectionKey(readSelection());
+        } else if (startsComputedKey() || name === 'CAST' && tokens[index + 1] === '(') {
+          const expression = selectionKey(readSelection(startsComputedKey()));
           key = columns.find(column => selectionKey(column) === expression);
         } else {
           aggregate = groupedAggregates.find(({ binding }) => binding.alias.toUpperCase() === name)?.binding;
@@ -1944,15 +1951,16 @@
           const { aggregate, key } = readGroupedResultColumn();
           if (!aggregate && !key) throw new Error('HAVING must name a selected aggregate or grouping key by alias or expression.');
           const alias = (aggregate ?? key).alias;
-          let type = key?.valueType ?? (key && projectionFields[key.field.toLowerCase()][1]);
+          let type = key && groupedOutputType(key);
           if (aggregate) {
-            const inputType = ['TextCoalesce', 'BooleanTextCase'].includes(aggregate.selection?.function)
-              ? 'String' : aggregate.selection?.valueType ?? 'Int32';
+            const inputType = aggregate.selection ? groupedOutputType(aggregate.selection) : 'Int32';
             if (aggregate.operation === 'LongCount') type = 'Count';
             else if (aggregate.operation === 'Average' && !['Single', 'Double'].includes(inputType)) type = 'Decimal';
             else type = inputType;
           }
-          const nullable = aggregate ? aggregate.operation !== 'LongCount' && aggregate.selection?.nullable === true : key.nullable || type === 'String';
+          const nullable = aggregate
+            ? aggregate.operation !== 'LongCount' && !aggregate.selection?.function && aggregate.selection?.nullable === true
+            : !key.function && (key.nullable || type === 'String');
           if (key && accept('NOT')) {
             expect('LIKE');
             const match = readLike(type, true);
