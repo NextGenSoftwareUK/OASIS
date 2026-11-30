@@ -19,7 +19,7 @@ NETWORK = re.compile(r'network is unreachable|connection refused|name or service
                      r'|no such host|nodename nor servname|cannot assign requested address|SocketException|HttpRequestException'
                      r'|error making request|broken pipe|resource temporarily unavailable|failed to connect', re.I)
 CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be )?(set|provide|configure)|api ?key|private key|connection string'
-                    r'|requires an? |needs the |credentials|\+code|set [A-Z][A-Z0-9]*_[A-Z0-9_]+', re.I)
+                    r'|requires an? |needs the |credentials|\+code|\bset [A-Z][A-Z0-9]*_[A-Z0-9_]+', re.I)
 
 
 def harnesses():
