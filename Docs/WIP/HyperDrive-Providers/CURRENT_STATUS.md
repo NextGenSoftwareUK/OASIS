@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for InfluxDB 2
+
+Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
+InfluxDB 2.7 in CI (run 46444515941). No DNA change.
+
 ## 2026-11-30 - Native data import for MySQL and MariaDB
 
 PlanetScaleOASIS reads a caller's tables over the MySQL protocol in a read-only session; passed on MySQL 8.4 and
