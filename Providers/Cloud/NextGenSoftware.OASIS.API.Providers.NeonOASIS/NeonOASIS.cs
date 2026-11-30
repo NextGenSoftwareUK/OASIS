@@ -8,6 +8,10 @@ namespace NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 /// Hosted Neon acceptance and schema compatibility require their own native run.</summary>
 public class NeonOASIS : PostgreSqlFamilyProviderBase
 {
+    // Neon is managed PostgreSQL; its CQL content semantics are proven by the local Neon stack journey.
+    protected override NextGenSoftware.OASIS.API.Core.Enums.ProviderType NativeBoundedQueryAuthority
+        => NextGenSoftware.OASIS.API.Core.Enums.ProviderType.NeonOASIS;
+
     public NeonOASIS(string connectionString, bool usePooler = true)
         : base(PrepareConnectionString(connectionString, usePooler),
             NextGenSoftware.OASIS.API.Core.Enums.ProviderType.NeonOASIS, nameof(NeonOASIS)) { }
