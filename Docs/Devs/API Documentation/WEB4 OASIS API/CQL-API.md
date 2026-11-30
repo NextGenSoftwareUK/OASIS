@@ -68,7 +68,7 @@ The typed projection route accepts a column with `alias` and `expression`. The t
 
 ### Ordinal LIKE on native stored rows
 
-Use `ILIKE` or `NOT ILIKE` for explicit ordinal ignore-case matching. Typed requests use the same Like and NotLike operators with `comparison: "OrdinalIgnoreCase"` inside the value. Accent differences and different Unicode normalization forms still compare as distinct. Wildcards, escapes and null handling follow LIKE.
+Use `ILIKE` or `NOT ILIKE` for explicit ordinal ignore-case matching. Typed requests use the same Like and NotLike operators with `comparison: "OrdinalIgnoreCase"` inside the value. Accent differences and different Unicode normalization forms still compare as distinct. Wildcards, escapes and null handling follow LIKE. In SQL text, `COLLATE Ordinal` and `COLLATE OrdinalIgnoreCase` can precede LIKE or NOT LIKE on a string field.
 
 MongoDB, SQLite and Neo4j row queries support LIKE and NOT LIKE on admitted string fields. A percent sign matches zero or more Unicode scalar values. An unescaped underscore matches one scalar value. Use ESCAPE to match a literal percent sign, underscore, or escape character. Matching is ordinal and case-sensitive. NOT LIKE excludes null and missing values.
 

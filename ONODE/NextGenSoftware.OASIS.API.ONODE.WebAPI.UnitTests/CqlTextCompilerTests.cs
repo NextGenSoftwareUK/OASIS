@@ -12,6 +12,31 @@ public class CqlTextCompilerTests
     private readonly CqlTextCompiler compiler = new();
 
     [Fact]
+    public void NamedLikeCollationsMatchNativeWireOperations()
+    {
+        const string prefix = "SELECT * FROM MongoDBOASIS WHERE Name ";
+        foreach (var pair in new[]
+        {
+            ("COLLATE Ordinal LIKE 'Ab%'", "LIKE 'Ab%'"),
+            ("COLLATE OrdinalIgnoreCase LIKE 'A!_%' ESCAPE '!'", "ILIKE 'A!_%' ESCAPE '!'"),
+            ("COLLATE OrdinalIgnoreCase NOT LIKE 'Ab_'", "NOT ILIKE 'Ab_'")
+        })
+        {
+            var actual = compiler.Compile(prefix + pair.Item1 + " LIMIT 5");
+            var expected = compiler.Compile(prefix + pair.Item2 + " LIMIT 5");
+            actual.Path.Should().Be(expected.Path);
+            actual.Body.GetRawText().Should().Be(expected.Body.GetRawText());
+        }
+
+        foreach (var predicate in new[] { "Name COLLATE unknown LIKE 'a'", "Name COLLATE Ordinal ILIKE 'a'",
+            "Version COLLATE Ordinal LIKE 'a'", "Name COLLATE Ordinal = 'a'" })
+        {
+            Action compile = () => compiler.Compile("SELECT * FROM MongoDBOASIS WHERE " + predicate + " LIMIT 5");
+            compile.Should().Throw<CqlTextException>();
+        }
+    }
+
+    [Fact]
     public void RowQueryCompilesToTheLeafEndpoint()
     {
         var query = compiler.Compile("SELECT * FROM MongoDBOASIS LIMIT 5");
@@ -49,6 +74,15 @@ public class CqlTextCompilerTests
     {
         Action compile = () => compiler.Compile("DELETE FROM MongoDBOASIS");
         compile.Should().Throw<CqlTextException>().Which.Message.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public void NamedCollationAskPromptUsesTheBackendGrammar()
+    {
+        var prompt = compiler.AskPrompt("MongoDBOASIS");
+        prompt.Should().Contain("COLLATE Ordinal LIKE")
+            .And.Contain("COLLATE OrdinalIgnoreCase LIKE")
+            .And.Contain("Return UNSUPPORTED for locale-specific, accent-insensitive or normalization-aware matching.");
     }
 
     [Fact]
