@@ -412,3 +412,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for RedisOASIS (a caller's Redis: key patterns as sources, keys as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-redis | 2026-11-30 | IN PROGRESS |
 | Native data import for ArangoDBOASIS (a caller's ArangoDB: collections as sources, documents as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-arangodb | 2026-11-30 | IN PROGRESS |
 | Native data import for MeilisearchOASIS (a caller's Meilisearch: indexes as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/meili-native-import | 2026-11-30 | IN PROGRESS |
+
+| COSMIC phase 2b PostgreSQL CQL breadth (comparisons, ordering, metadata types, count, explain) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
