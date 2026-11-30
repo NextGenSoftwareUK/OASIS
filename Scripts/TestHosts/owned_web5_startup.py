@@ -168,12 +168,16 @@ def run_owned_browser(command, environment, timeout=150):
             # The owned group already ended during the deadline observation.
             process.wait(timeout=5)
         try:
-            process.communicate(timeout=5)
+            _, stderr = process.communicate(timeout=5)
         except subprocess.TimeoutExpired:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 process.wait(timeout=5)
-            process.communicate(timeout=5)
-        raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.')
+            _, stderr = process.communicate(timeout=5)
+        phases = re.findall(r'^PORTAL_MFA_STAGE:(enrol|challenge|confirm|code-ready|response|confirmed|cleanup)
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+, stderr, re.MULTILINE)
+        details = ' MFA phases: ' + ', '.join(phases[-7:]) + '.' if phases else ''
+        raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.' + details)
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
