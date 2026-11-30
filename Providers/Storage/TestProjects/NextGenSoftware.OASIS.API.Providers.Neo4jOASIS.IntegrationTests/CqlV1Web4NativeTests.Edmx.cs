@@ -162,4 +162,111 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(1234.56m, read.Result.Single().Amount);
         return new NativeFixtureJourneyProof(1, 1, new Dictionary<string, bool> { ["edmxScalarCompositeRoundTrip"] = true });
     }
+
+    public sealed class EdmxComponentOrderLine
+    {
+        public string OrderNumber { get; set; }
+        public int LineNumber { get; set; }
+        public EdmxLineDetails Details { get; set; }
+    }
+
+    public sealed class EdmxLineDetails
+    {
+        public string Label { get; set; }
+        public EdmxLinePrice Price { get; set; }
+    }
+
+    public sealed class EdmxLinePrice
+    {
+        public decimal Amount { get; set; }
+    }
+
+    private static string EdmxComponentFixture()
+        => EdmxCompositeFixture
+            .Replace("<Property Name=\"Label\" Type=\"String\" MaxLength=\"80\" Nullable=\"true\"/>",
+                "<Property Name=\"Details\" Type=\"Orders.LineDetails\" Nullable=\"false\"/>")
+            .Replace("<Property Name=\"Amount\" Type=\"Decimal\" Precision=\"8\" Scale=\"4\" Nullable=\"false\"/>", "")
+            .Replace("<EntityContainer Name=\"OrdersContext\">", """
+                <ComplexType Name="LineDetails">
+                  <Property Name="Label" Type="String" MaxLength="80" Nullable="true"/>
+                  <Property Name="Price" Type="Orders.LinePrice" Nullable="false"/>
+                </ComplexType>
+                <ComplexType Name="LinePrice">
+                  <Property Name="Amount" Type="Decimal" Precision="8" Scale="4" Nullable="false"/>
+                </ComplexType>
+                <EntityContainer Name="OrdersContext">
+                """)
+            .Replace("<ScalarProperty Name=\"Amount\" ColumnName=\"line_amount\"/>", "")
+            .Replace("<ScalarProperty Name=\"Label\" ColumnName=\"display_label\"/>", """
+                <ComplexProperty Name="Details" TypeName="Orders.LineDetails">
+                  <ScalarProperty Name="Label" ColumnName="display_label"/>
+                  <ComplexProperty Name="Price">
+                    <ScalarProperty Name="Amount" ColumnName="line_amount"/>
+                  </ComplexProperty>
+                </ComplexProperty>
+                """);
+
+    [TestMethod]
+    public void EdmxComponentModelRejectsIncompatibleShapeAtomically()
+    {
+        var xml = EdmxComponentFixture();
+        var builder = new CosmicPocoModelBuilder<EdmxComponentOrderLine>("EdmxComponentOrderLine");
+        var imported = builder.ImportEdmx(xml, "Lines");
+        Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
+        Assert.IsTrue(builder.ImportEdmx(xml.Replace("TypeName=\"Orders.LineDetails\"", "TypeName=\"Orders.LinePrice\""), "Lines").IsError);
+        Assert.IsTrue(builder.ImportEdmx(xml.Replace("Type=\"Orders.LineDetails\" Nullable=\"false\"", "Type=\"Orders.LineDetails\" Nullable=\"true\""), "Lines").IsError);
+        var model = builder.Build();
+        Assert.IsFalse(model.IsError, model.Message + model.Exception);
+        CollectionAssert.AreEqual(new[] { "OrderNumber", "LineNumber" }, model.Result.PrimaryKeyProperties.ToArray());
+    }
+
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task EdmxComponentModelRunsOnNativeStore(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false, nativeJourney: VerifyEdmxComponentModel,
+            nativeJourneySuffix: "-edmx-component-native.json");
+
+    private static async Task<NativeFixtureJourneyProof> VerifyEdmxComponentModel(IOASISStorageProvider provider,
+        List<Guid> owned, Dictionary<string, long> timings)
+    {
+        var adapter = (ICosmicQueryStorageProvider)provider;
+        var actor = Guid.NewGuid();
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+        {
+            HyperDriveMode = HyperDriveModes.V2,
+            StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+        } };
+        var registry = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
+        var manager = new HolonManager(provider, dna, registry);
+        var access = CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
+        var builder = new CosmicPocoModelBuilder<EdmxComponentOrderLine>("EdmxComponentOrderLine_" + actor.ToString("N"));
+        var imported = builder.ImportEdmx(EdmxComponentFixture(), "Lines");
+        Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
+        var built = builder.Build();
+        Assert.IsFalse(built.IsError, built.Message + built.Exception);
+        await using var session = CosmicPocoContext<EdmxComponentOrderLine>.Create(manager, adapter, access, built.Result).Result;
+        var item = new EdmxComponentOrderLine { OrderNumber = "edmx-first", LineNumber = 3, Details = new EdmxLineDetails { Label = "native-value", Price = new EdmxLinePrice { Amount = 1234.56m } } };
+        var added = session.Add(item);
+        Assert.IsFalse(added.IsError, added.Message + added.Exception);
+        var identity = session.Identity(item);
+        Assert.IsFalse(identity.IsError, identity.Message + identity.Exception);
+        owned.Add(identity.Result);
+        var saveWatch = System.Diagnostics.Stopwatch.StartNew();
+        var saved = await session.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+        timings.Add("edmx-save", saveWatch.ElapsedMilliseconds);
+        Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
+        Assert.IsTrue(saved.IsSaved);
+
+        var readWatch = System.Diagnostics.Stopwatch.StartNew();
+        using var reader = CosmicPocoContext<EdmxComponentOrderLine>.Create(manager, adapter, access, built.Result).Result;
+        var read = await reader.Linq(4, CosmicQueryTrackingMode.NoTracking).Result
+            .Where(line => line.OrderNumber == "edmx-first" && line.Details.Price.Amount == 1234.56m).Take(2).ToCosmicListAsync();
+        timings.Add("edmx-read", readWatch.ElapsedMilliseconds);
+        Assert.IsFalse(read.IsError, read.Message + read.Exception);
+        Assert.AreEqual("native-value", read.Result.Single().Details.Label);
+        Assert.AreEqual(1234.56m, read.Result.Single().Details.Price.Amount);
+        return new NativeFixtureJourneyProof(1, 1, new Dictionary<string, bool> { ["edmxNestedComponentNativeRoundTrip"] = true });
+    }
 }
