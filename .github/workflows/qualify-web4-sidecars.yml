@@ -96,4 +96,4 @@ jobs:
       - name: Full WEB4 unit tests on the verified source
         if: inputs.couchdb_catalogue_source != '' && inputs.full_web4_unit_tests
         working-directory: OASIS
-        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "Category!=LocalMongoSoak" --logger "console;verbosity=normal"
