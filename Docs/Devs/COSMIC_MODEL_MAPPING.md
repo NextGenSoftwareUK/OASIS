@@ -949,8 +949,22 @@ Named native AST profile verified in [46234943108](https://github.com/NextGenSof
 
 Named inverse collections, stored-domain unique indexes, generated migration bundles and ordinary logical migrations passed the19-case batch [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108) on ed52eed8/Core7be9563b (4managed/15native,35entries inspected). The COSMIC native runtime delta is the selected text-cell guard on SQLite/Neo and its Neo graph-helper compile visibility correction; the focused three-provider journey [46237192613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46237192613) passed on cfb44255/Core7be9563b, with the other16 cases retained by exact source identity. Failed541/run46236141481 is not accepted. Portable compile [46234958391](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234958391) is retained for unchanged Core/Holo inputs. Full graph image source `81e6aae9ba699783ba1119887068adf629ca388e` (including separately qualified provider peer integrations where present) passed exact image [46240293486](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46240293486) and matching immutable package [46241104636](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46241104636); digest `sha256:d704f86d6d8b05801329620af8d2df78408c3e8546ad1f94497c73b72591bf87`. Native/WEB4 build, owned cleanup and packaged runtime source/hash evidence are accepted. This does not establish loaded Development/hosted acceptance. Main153/168 and extensions4/13 remain unchanged; full M04/M25/M26/M27/Q55 remain open.
 
-### M21 private concrete-type source — 29 November 2026 UTC
-M21 implementation is in progress: immutable concrete partition manifests, trusted same-owner write capture, abstract-source intent preservation and atomic concrete-leaf materialization are authored with private native MongoDB/SQLite primitives. Provider registration/capability enrollment is OFF; shipping owner coverage is not complete. Native qualification 0/3; owner families qualified 0/6. This source-only increment requires actual WEB4 and portable Core compile checks; a compile is not native feature acceptance. Full M21 remains OPEN, main153/168 unchanged. Existing authoritative parent routing and replica collection-completeness rules are unchanged; local partition integrity does not prove replica completeness. No data migration, database calls or deployment is authorized by this source snapshot. No public TPC usage example is published until real shipping provider lifecycle paths are enrolled and qualified.
+### M21 concrete storage status
+
+The native concrete lifecycle passed on SQLite, MongoDB, and Neo4j, including saving and reading
+concrete leaves through the enrolled storage owners. These checks covered isolated fixtures for each
+native provider. See [SQLite CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46256175489),
+[MongoDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46263408700), and
+[Neo4j CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46266693944).
+
+The MongoDB read path opens a snapshot when the command requires it. It captures concrete storage
+ownership only when types are enrolled. With an empty catalogue and no snapshot requirement, a
+normal read keeps the session-free path and refuses concrete locator rows.
+
+The combined runtime passed [WEB4 package qualification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46281813818)
+and public Development health. Full M21 parity and authenticated SQL and Ask Your Data verification
+remain open. See the [parity checklist](../WIP/COSMIC%20ORM/CQL_PARITY_CHECKLIST.md) for the exact
+replica and recovery evidence.
 
 ## Deploying physical model indexes
 
