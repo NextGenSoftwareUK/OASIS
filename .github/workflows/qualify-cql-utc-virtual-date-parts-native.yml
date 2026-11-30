@@ -12,7 +12,7 @@ on:
         description: Mapped projection scenario
         type: choice
         default: utc-date-parts
-        options: [utc-date-parts, mapped-computed-count]
+        options: [utc-date-parts, mapped-computed-count, computed-sql]
 
 permissions:
   contents: read
@@ -85,8 +85,19 @@ jobs:
         run: |
           python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
           python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-mapped-count -- python3 -B Scripts/TestHosts/qualify_cosmic_mapped_computed_count_native.py
+      - name: Verify stored and mixed computed SQL on three native providers
+        if: inputs.suite == 'computed-sql'
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-computed-sql -- bash -ec '
+            python3 -B Scripts/TestHosts/qualify_cosmic_sql_computed_columns_native.py
+            python3 -B Scripts/TestHosts/qualify_cosmic_mapped_computed_count_native.py
+          '
       - name: Verify UTC date components on three native providers
-        if: inputs.suite != 'mapped-computed-count'
+        if: inputs.suite == 'utc-date-parts' || github.event_name == 'push'
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -137,5 +148,8 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/mapped-computed-count-wire.trx
             OASIS/TestResults/Neo4jCurrent/*-mapped-computed-count-native.json
             OASIS/TestResults/Neo4jCurrent/source-mapped-computed-count.json
+            OASIS/TestResults/Neo4jCurrent/sql-computed-columns-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-sql-computed-columns-native.json
+            OASIS/TestResults/Neo4jCurrent/source-sql-computed-columns.json
           if-no-files-found: ignore
           retention-days: 2
