@@ -129,6 +129,34 @@ public sealed class CqlVirtualProjectionTests
         Assert.Equal(maximum, NativeDataController.VirtualSnapshotFields(new[] { "field32" }, maximum));
     }
 
+    [Theory]
+    [InlineData(CqlProjectionV1ResultOperation.CountValues)]
+    [InlineData(CqlProjectionV1ResultOperation.CountDistinct)]
+    public void MixedComputedCountRetainsTheTypedNativeValue(CqlProjectionV1ResultOperation operation)
+    {
+        var request = Request();
+        request.Take = 1;
+        request.ResultOperation = operation;
+        request.Columns[1] = new CqlProjectionV1Column
+        {
+            Alias = "Label", MetadataPath = new[] { "label" }, ValueType = "String",
+            Function = CqlV1Function.TextCoalesce, NullReplacement = "unknown"
+        };
+
+        var mapped = CqlV1Compiler.CompileVirtualProjection(request);
+        var column = Assert.Single(mapped.Columns);
+        Assert.Equal(NativeRecordFunction.TextCoalesce, column.Function);
+        Assert.Equal(typeof(string), column.ValueType);
+        Assert.False(column.Nullable);
+
+        var stored = CqlV1Compiler.CompileProjection(request, Guid.NewGuid(), ProviderType.MongoDBOASIS,
+            null, CqlVirtualProjection.MaximumRows);
+        Assert.Equal(typeof(string), stored.Columns[1].ValueType);
+
+        request.ResultOperation = CqlProjectionV1ResultOperation.Min;
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileVirtualProjection(request));
+    }
+
     private static CqlProjectionV1Request Request() => new()
     {
         VirtualMappingId = Guid.NewGuid(),

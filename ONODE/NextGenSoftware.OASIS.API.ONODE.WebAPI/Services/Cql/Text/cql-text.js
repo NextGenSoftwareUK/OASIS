@@ -1465,7 +1465,9 @@
     const selectedCount = countDistinct || countValues;
     const hasSelection = selectedCount || operation && operation !== 'LongCount' && operation !== 'Any';
     const scalarSelection = selectedCount ? readSelection(true) : hasSelection ? readAggregateSelection(true, operation === 'Min' || operation === 'Max') : null;
-    if (scalarSelection?.expression || utcDatePartNames.has(scalarSelection?.function) || ['TextCoalesce','BooleanTextCase','Int32Coalesce'].includes(scalarSelection?.function)) throw new Error('Computed scalar expressions currently support selected row columns, not scalar aggregates.');
+    const literalComputedScalar = ['TextCoalesce', 'BooleanTextCase', 'Int32Coalesce'].includes(scalarSelection?.function);
+    if (scalarSelection?.expression || utcDatePartNames.has(scalarSelection?.function) || literalComputedScalar && !selectedCount)
+      throw new Error('This computed scalar is unavailable for the selected aggregate.');
     if (operation && !hasSelection && !(operation === 'LongCount' && accept('1'))) expect('*');
     function readSelection(allowComputed = false) {
       if (allowComputed && Object.hasOwn(utcDateParts,peek())) {
@@ -1718,6 +1720,8 @@
         throw new Error('This scalar cannot use a Virtual Holon mapping.');
       body.virtualMappingId = id;
     }
+    if (literalComputedScalar && !body.virtualMappingId)
+      throw new Error('Counting a computed CASE or COALESCE requires a selected Virtual Holon mapping.');
     if (!body.virtualMappingId && scalarSelection?.valueType === 'String' && ['Min','Max'].includes(operation))
       throw new Error('Text MIN/MAX currently requires a selected Virtual Holon mapping.');
 
@@ -2130,7 +2134,7 @@
         if (columns.length < 1 || columns[0].field !== 'Id' || columns[0].function ||
             columns.slice(1).some(column => column.metadataPath?.length !== 1))
           throw new Error('Virtual mapping queries must select Id first, followed only by direct mapped metadata fields.');
-        if (columns.slice(1).some(column => !mappedValue(column, true, !mixedScalar)))
+        if (columns.slice(1).some(column => !mappedValue(column, true, !mixedScalar || selectedCount)))
           throw new Error('Mapped columns support STRING, BOOLEAN, GUID, DATETIME, INT32, INT64 and finite DOUBLE; LENGTH/text COALESCE require STRING, CASE requires BOOLEAN integer COALESCE requires INT32 input; UTC date parts require DATETIME input.');
         if ((!selectedOrder && body.orderBy !== 'Id') || body.skip >= 200 || body.take < 1)
           throw new Error('Order by Id or selected aliases, with a positive LIMIT and OFFSET below 200 for a Virtual Holon mapping.');
