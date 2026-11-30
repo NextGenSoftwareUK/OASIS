@@ -20,6 +20,7 @@ using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
 using NextGenSoftware.OASIS.API.Providers.SolrOASIS;
+using NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
@@ -40,7 +41,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS,
             ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS, ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS,
-            ProviderType.OpenSearchOASIS
+            ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -59,6 +60,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.CouchDBOASIS => new CouchDBOASIS(),
             ProviderType.MeilisearchOASIS => new MeilisearchOASIS("http://reader.invalid"),
             ProviderType.SolrOASIS => new SolrOASIS(),
+            ProviderType.TypesenseOASIS => new TypesenseOASIS("http://reader.invalid", "unused"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
