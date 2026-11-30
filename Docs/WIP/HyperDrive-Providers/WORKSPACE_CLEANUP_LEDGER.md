@@ -206,3 +206,7 @@ Keyboard run 46515813149, artifact 15426181978, independently confirmed the same
 C: free space rose from 11.50 GiB to 37.26 GiB across the cleanup window. Removed one clean detached Claude worktree, jovial-kilby-9b0b1e, using Git after verifying its HEAD 3d50d3980c14 was in origin/Development, its submodules were uninitialized, and its dry-run clean found no extra files. Free space after that removal was 17.13 GiB.
 
 Under the shared Windows build lease, removed aged Git-ignored .NET build and test binaries and compiler caches from OASIS2, OASIS2-cosmic, OASIS2-e2e and OASIS2-hyperdrive. Tracked files, initialized submodule outputs, recent build folders, configurations, databases and compact test evidence were excluded. A directory vanished during the main checkout scan; reran that checkout with missing-path checks and removed 1,813 additional generated files, with no locked files. Five worktrees remain because active or recent work could not be ruled out. Preserved the recent Visual Studio installer staging and reusable NuGet package cache.
+
+### Isolated OPORTAL follow-up, 2026-11-30
+
+OAPP Map filter 46517027733 (15424709294), OAPP Map renewal 46518706892 (15427071294), and Subscription Admin Analytics 46520043098 (15425259640) each passed all five cleanup checks. Archives inspected in memory.
