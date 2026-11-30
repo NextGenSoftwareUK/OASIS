@@ -244,6 +244,8 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 
 ## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
 
+Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB tables in place. The native reader applies typed equality or inequality before limiting, selects source fields, and preserves the composite primary-key identity used by import. A named connection is required.
+
 - Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
   each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
   are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
@@ -290,6 +292,8 @@ sandbox page's Import tab seeds it, previews native records beside their holons,
 holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
+
+Saved virtual mappings support typed String and Boolean projections on containers partitioned by `/id`. A projection can select identity only or use a bounded empty filter. Missing columns and explicit nulls stay distinct. The reader uses native filters and projections against the admitted container.
 
 - Reads the database named by DNA `AzureCosmosDBOASIS.NativeImportDatabaseName` and only the containers listed in
   `NativeImportContainers` (comma-separated). When that database is the OASIS database, OASIS's own containers are refused.
