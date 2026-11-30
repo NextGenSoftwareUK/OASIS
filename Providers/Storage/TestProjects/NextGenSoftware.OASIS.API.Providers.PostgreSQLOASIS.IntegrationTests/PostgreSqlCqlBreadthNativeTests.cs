@@ -59,7 +59,8 @@ public class PostgreSqlCqlBreadthNativeTests
         await Set(Query().Where(h => CosmicQueryMetadata.Value<long>(h, "rank") != 0), "Banana", "Cherry", "apple");
         await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") == true), "Apple", "Cherry", "Damson");
         await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "tag").StartsWith("t1", StringComparison.Ordinal)), "Banana");
-        await Set(Query().Where(h => h.Id != ids[0]), "Banana", "Cherry", "apple", "Damson");
+        var firstId = ids[0];
+        await Set(Query().Where(h => h.Id != firstId), "Banana", "Cherry", "apple", "Damson");
         await Ordered(Query().OrderBy(h => h.Name), "Apple", "Banana", "Cherry", "Damson", "apple");
         await Ordered(Query().OrderByDescending(h => h.Name), "apple", "Damson", "Cherry", "Banana", "Apple");
         await Ordered(Query().OrderBy(h => h.Description).Result.ThenBy(h => h.Name), "Cherry", "Apple", "Banana", "apple", "Damson");
