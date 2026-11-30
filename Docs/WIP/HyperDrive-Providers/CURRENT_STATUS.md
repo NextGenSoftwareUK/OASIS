@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — My Subscription schedule
+
+- [Isolated OPORTAL browser run 46423812923](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423812923) verified the renewal date and scheduled end in My Subscription against the same owned WEB4 subscription in both states. Manage billing remained visible. The run did not open the billing provider or charge a payment method. Artifact `15380525987` records successful owned cleanup. Hosted paid lifecycle acceptance remains open.
+
 ## 2026-11-30 — OPORTAL startup order and recovery-code acceptance
 
 - Portal `1263cf759c1dc06cc28f405c1592b73eb914a78d` starts 7 fragment requests before sign-in readiness instead of 21. [Isolated browser run 46420567725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420567725) measured 441 ms to sign-in readiness and 659 ms to all components, with 0 of 39 feature requests before sign-in readiness. Real WEB4 sign-in opened the protected Orders tab. Vercel Preview `8165942750` served the matching asset. Cleanup passed. This is one isolated timing observation; hosted latency and the speedup size remain open.
