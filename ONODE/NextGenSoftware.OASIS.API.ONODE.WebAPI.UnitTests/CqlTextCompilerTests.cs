@@ -52,6 +52,16 @@ public class CqlTextCompilerTests
     }
 
     [Fact]
+    public void AskPromptRetainsTheMappedComputedReductionContract()
+    {
+        var prompt = compiler.AskPrompt("MongoDBOASIS");
+        prompt.Should().Contain("MIN and MAX also accept text COALESCE")
+            .And.Contain("SUM and AVG also accept INT32 COALESCE")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>'")
+            .And.Contain("return UNSUPPORTED for text SUM/AVG or computed grouping");
+    }
+
+    [Fact]
     public void AskPromptContainsTheDatabaseRules()
         => compiler.AskPrompt("MongoDBOASIS").Should().Contain("FROM MongoDBOASIS").And.Contain("UNSUPPORTED");
 

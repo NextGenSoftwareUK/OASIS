@@ -34,6 +34,10 @@ on:
         description: Verify actual WEB4 and server-side Ask prompt and SQL grammar without database access
         type: boolean
         default: false
+      ask_reduction_prompt:
+        description: Select the mapped computed-reduction prompt fixture for Ask context qualification
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -86,12 +90,16 @@ jobs:
       - name: Build WEB4 for compiled-controller protocol tests
         run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Debug -m:1
       - name: Verify named collation guidance in the backend Ask prompt
-        if: ${{ inputs.ask_context_only == true && inputs.source_ref != '' }}
+        if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt != true && inputs.source_ref != '' }}
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
             -m:2 -nr:false -p:UseSharedCompilation=false \
             --filter 'FullyQualifiedName~NamedCollationAskPromptUsesTheBackendGrammar|FullyQualifiedName~NamedLikeCollationsMatchNativeWireOperations' \
             --logger trx --results-directory TestResults/ask-collation
+      - name: Verify mapped computed reduction guidance in the backend Ask prompt
+        if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt == true && inputs.source_ref != '' }}
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~AskPromptRetainsTheMappedComputedReductionContract' --logger trx --results-directory TestResults/ask-reduction
       - name: Verify qualified virtual readers in the shipping registry
         if: ${{ inputs.virtual_registry_only == true && inputs.source_ref != '' }}
         run: |
