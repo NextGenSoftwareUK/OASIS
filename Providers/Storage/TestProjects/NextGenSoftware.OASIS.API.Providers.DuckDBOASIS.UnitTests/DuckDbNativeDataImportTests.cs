@@ -99,6 +99,40 @@ public class DuckDbNativeDataImportTests
     }
 
     [TestMethod]
+    public async Task DeclaredSchemaReportsScalarDomainsAndKeepsTheFileReadOnly()
+    {
+        var connection = Upload("""CREATE TABLE "sale items" (business VARCHAR, id UUID, total DECIMAL(12,4),""" +
+            " enabled BOOLEAN NOT NULL, units BIGINT, PRIMARY KEY (business,id));" +
+            " CREATE TABLE nested(values_list VARCHAR[]); CREATE VIEW hidden AS SELECT * FROM nested;");
+        var reader = Reader();
+        var schema = await reader.DiscoverNativeSchemaAsync("sale items", connection);
+        Assert.IsFalse(schema.IsError, schema.Message);
+        Assert.AreEqual(NativeDataSchemaEvidence.Declared, schema.Result.Evidence);
+        Assert.AreEqual(0, schema.Result.SampledRecords);
+        Assert.AreEqual("duckdb-file:shop.duckdb", schema.Result.ConnectionIdentity);
+        var fields = schema.Result.Fields.ToDictionary(field => field.Name);
+        Assert.AreEqual(5, fields.Count);
+        Assert.AreEqual(typeof(string), fields["business"].ValueType);
+        Assert.IsTrue(fields["business"].IsPrimaryKey);
+        Assert.IsFalse(fields["business"].Nullable);
+        Assert.AreEqual(typeof(Guid), fields["id"].ValueType);
+        Assert.IsTrue(fields["id"].IsPrimaryKey);
+        Assert.AreEqual(typeof(decimal), fields["total"].ValueType);
+        Assert.IsTrue(fields["total"].Nullable);
+        Assert.AreEqual(typeof(bool), fields["enabled"].ValueType);
+        Assert.IsFalse(fields["enabled"].Nullable);
+        Assert.AreEqual(typeof(long), fields["units"].ValueType);
+        var nested = await reader.DiscoverNativeSchemaAsync("nested", connection);
+        Assert.AreEqual("NATIVE_SCHEMA_UNSUPPORTED", nested.ErrorCode);
+        Assert.IsNull(nested.Result);
+        var hidden = await reader.DiscoverNativeSchemaAsync("hidden", connection);
+        Assert.AreEqual("NATIVE_SCHEMA_INVALID", hidden.ErrorCode);
+        Assert.IsNull(hidden.Result);
+        var bad = await reader.DiscoverNativeSchemaAsync("sale items");
+        Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", bad.ErrorCode);
+    }
+
+    [TestMethod]
     public async Task BadUploadsAreRefused()
     {
         foreach (var connection in new NativeConnection[]
