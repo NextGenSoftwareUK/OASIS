@@ -59,6 +59,13 @@ internal sealed partial class MongoCqlTranslator
         ValidatePipeline(pipeline);
         return new MongoCqlCommand(pipeline.ToArray(),fetch,query.Predicates.Any(HasRelationships),traverses,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
+    /// <summary>Q59: the visibility source stages of a plan for a native routine; traversal envelopes are refused.</summary>
+    internal IReadOnlyList<BsonDocument> CompileRoutineSource<T>(CosmicQuery<T> query) where T:IHolon
+    {
+        var source=CompileSource(query,out var traverses);
+        if(traverses)throw new NotSupportedException("Native routines cannot run inside relationship traversals or type-fragment sources.");
+        return source;
+    }
     private List<BsonDocument> CompileSource<T>(CosmicQuery<T> query,out bool traverses) where T:IHolon
     {
         CaptureConcreteSourceIntent(query);
