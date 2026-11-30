@@ -402,3 +402,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC X09 web2/web3 migration with resumable verified equivalence | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-x09 | 2026-11-30 06:00 | IN PROGRESS |
 
 | COSMIC phase 2 generated provider x COSMIC capability matrix (script + WIP doc) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
+| HyperDrive v2 real-backend fail-over/replication verification (owned CI backends only; no shared Atlas, 535/543 untouched) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | work/hd-failover-verify | 2026-11-30 | IN PROGRESS |
