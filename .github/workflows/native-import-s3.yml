@@ -2,13 +2,15 @@ name: S3 native data import
 
 on:
   push:
-    branches: [work/native-import-aws, Development]
+    branches: [work/native-import-s3-compat, Development]
     paths:
       - '.github/workflows/native-import-s3.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/MinIONativeDataImportTests.cs'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/**'
   workflow_dispatch:
 
 permissions:
@@ -61,7 +63,7 @@ jobs:
           container="$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER=importfixture -e MINIO_ROOT_PASSWORD="$password" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
           trap 'status=$?; (( status != 0 )) && docker logs --tail 30 "$container"; docker rm -fv "$container" >/dev/null; exit $status' EXIT
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19000/minio/health/live >/dev/null
-          for product in MinIO AWSS3; do
+          for product in MinIO AWSS3 Tigris; do
             OASIS_MINIO_NATIVE_IMPORT_PASSWORD="$password" OASIS_S3_NATIVE_IMPORT_PRODUCT="$product" dotnet test \
               "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests" \
               --filter "FullyQualifiedName~MinIONativeDataImportTests" \
