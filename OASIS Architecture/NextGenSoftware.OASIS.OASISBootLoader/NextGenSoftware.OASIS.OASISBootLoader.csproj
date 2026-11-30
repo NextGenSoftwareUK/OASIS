@@ -108,6 +108,10 @@
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.RedisOASIS\NextGenSoftware.OASIS.API.Providers.RedisOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.ValKeyOASIS\NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.KeyDBOASIS\NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.DragonflyOASIS\NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.GarnetOASIS\NextGenSoftware.OASIS.API.Providers.GarnetOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS\NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.MinIOOASIS\NextGenSoftware.OASIS.API.Providers.MinIOOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS\NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.csproj" />

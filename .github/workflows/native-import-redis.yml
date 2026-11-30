@@ -1,12 +1,16 @@
-name: Redis native data import
+name: Redis family native data import
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/native-import-redis-family]
     paths:
       - '.github/workflows/native-import-redis.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS/RedisOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests/RedisNativeDataImportTests.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS/ValKeyOASIS.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS/KeyDBOASIS.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS/DragonflyOASIS.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.GarnetOASIS/GarnetOASIS.cs'
   workflow_dispatch:
 
 permissions:
@@ -16,6 +20,25 @@ jobs:
   import:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: Redis
+            image: redis:7.4
+            server: redis-server --requirepass "$password" --save '' --appendonly no
+          - product: ValKey
+            image: valkey/valkey:9.0
+            server: valkey-server --requirepass "$password" --save '' --appendonly no
+          - product: KeyDB
+            image: eqalpha/keydb:x86_64_v6.3.4
+            server: keydb-server --requirepass "$password" --save '' --appendonly no
+          - product: Dragonfly
+            image: docker.dragonflydb.io/dragonflydb/dragonfly:v1.40.2
+            server: dragonfly --requirepass "$password" --dbfilename ''
+          - product: Garnet
+            image: ghcr.io/microsoft/garnet:2.2.14
+            server: --auth Password --password "$password"
     defaults:
       run:
         working-directory: OASIS
@@ -52,18 +75,23 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Import from a disposable Redis
+      - name: Import from a disposable ${{ matrix.product }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          SERVER: ${{ matrix.server }}
+          PRODUCT: ${{ matrix.product }}
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
-          container="$(docker run -d -p 127.0.0.1:16390:6379 redis:7.4 redis-server --requirepass "$password" --save '' --appendonly no)"
-          trap 'docker rm -fv "$container" >/dev/null' EXIT
-          for attempt in $(seq 1 30); do
-            if docker exec "$container" redis-cli -a "$password" --no-auth-warning ping | grep -q PONG; then break; fi
-            [[ "$attempt" != 30 ]]
+          eval "arguments=($SERVER)"
+          container="$(docker run -d --ulimit memlock=-1 -p 127.0.0.1:16390:6379 "$IMAGE" "${arguments[@]}")"
+          trap 'docker logs --tail 20 "$container"; docker rm -fv "$container" >/dev/null' EXIT
+          for attempt in $(seq 1 60); do
+            if printf 'AUTH %s\r\nPING\r\n' "$password" | timeout 2 nc 127.0.0.1 16390 | grep -q PONG; then break; fi
+            [[ "$attempt" != 60 ]]
             sleep 1
           done
-          OASIS_REDIS_NATIVE_IMPORT_PASSWORD="$password" dotnet test \
+          OASIS_REDIS_NATIVE_IMPORT_PASSWORD="$password" OASIS_REDIS_NATIVE_IMPORT_PRODUCT="$PRODUCT" dotnet test \
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" \
             --filter "FullyQualifiedName~RedisNativeDataImportTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
