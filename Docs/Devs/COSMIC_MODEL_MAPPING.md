@@ -654,6 +654,17 @@ Use `SetReference` for mutations. Direct changes inconsistent with the FK, inclu
 
 This profile uses a fixed declared target, a nonunique foreign key and explicit loads. Omit `not-null` or set `not-null="false"` for an optional reference as in the example. Set `not-null="true"` on the `many-to-one` element to require the relationship. Assign the target with `SetReference` before saving a new owner. A required reference can be rebound to another target, and clearing it is refused. Loading the target still requires caller read permission. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
 
+NHibernate mappings can also declare the foreign key using one nested column. This required reference is equivalent to the attribute form above with `not-null="true"`.
+
+```xml
+<many-to-one name="Target" class="Target" cascade="none">
+  <column name="association.targetId" not-null="true" />
+</many-to-one>
+```
+
+Use one column declaration. Explicit reference and column nullability must agree, and this fixed-reference profile refuses unique columns.
+
+
 ## Bounded logical scalar model migrations
 
 These migrations change an explicitly selected set of Holons' logical metadata layout. They do not create/drop provider tables or columns, discover and migrate a whole store, or run automatically during activation. One real native transaction owns the bounded read, authorized preparation, staging and acknowledged commit on MongoDB, SQLite or Neo4j.
