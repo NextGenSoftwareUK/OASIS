@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','seal-positive','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -18,7 +18,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='seal-positive'?[]:popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -315,7 +315,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(popupGroup==='security-history'&&request.method()==='POST'){
+    if(['security-history','seal-positive'].includes(popupGroup)&&request.method()==='POST'){
      if(url.pathname.toLowerCase()==='/api/avatar/holon-seal'){
       assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
      }
@@ -391,7 +391,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(['data-crud','data-edit'].includes(popupGroup)){
+    if(['data-crud','data-edit','seal-positive'].includes(popupGroup)){
      if(request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
       assert.ok(++dataReads<=4,'Bounded actual Data browse');
       assert.deepEqual(request.postDataJSON(),{id:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});ownedOperation=true;
@@ -639,6 +639,59 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='seal-positive'){
+   const prefs='/api/avatar/holon-seal';
+   const reply=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()===method);
+   const envelope=raw=>typeof raw.isError==='boolean'?raw:raw.result;
+   stage='Read the owned Security sealing preference';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const [initial]=await Promise.all([reply(prefs,'GET'),settings.getByRole('button',{name:'Security',exact:true}).click()]);
+   const before=envelope(await initial.json());
+   assert.equal(before.isError,false);
+   assert.equal(before.result.nodeAvailable,true);
+   assert.equal(before.result.enabled,false);
+   stage='Opt the owned avatar into sealing in Settings';
+   const toggle=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
+   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
+   const [updated]=await Promise.all([reply(prefs,'POST'),toggle.click()]);
+   assert.equal(updated.status(),200);
+   const optedIn=envelope(await updated.json());
+   assert.equal(optedIn.isError,false);
+   assert.equal(optedIn.result.enabled,true);
+   assert.equal(optedIn.result.nodeAvailable,true);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   stage='Save a genuinely sealed record through OPORTAL Data';
+   await page.locator('#dash-card-holons').click();
+   const data=page.locator('#data-modal-block');
+   await page.waitForFunction(()=>document.getElementById('data-modal-status').hidden);
+   await data.locator('[data-tab="save"]').click();
+   await data.locator('#data-save-name').fill(dataName);
+   await data.locator('#data-save-desc').fill('Owned create read delete journey');
+   const [saved]=await Promise.all([reply('/api/data/save-holon','POST'),data.locator('#data-save-btn').click()]);
+   assert.equal(saved.status(),200);
+   const stored=envelope(await saved.json());
+   assert.equal(stored.isError,false);
+   assert.equal(stored.isSaved,true);
+   const id=stored.result.id;
+   assert.match(id,/^[0-9a-f-]{36}$/i);
+   assert.equal(holonSaves,1);
+   stage='Verify the native Mongo seal on the exact saved record';
+   const report=await page.evaluate(async id=>await window.oasisClient.http.get('api/data/holon-seal/verify/'+id),id);
+   assert.equal(report.isError,false);
+   assert.equal(report.result.holonId,id);
+   assert.ok([0,'Verified'].includes(report.result.status),'Expected a Verified seal');
+   assert.equal(report.result.sealedVersionCount,1);
+   assert.equal(report.result.unsealedVersionCount,0);
+   assert.equal(report.result.brokenAtVersion,0);
+   assert.ok(typeof report.result.latestSeal==='string'&&report.result.latestSeal.length>0);
+   await data.locator('#data-modal-close-btn').click();
+   await data.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL opted an owned avatar into sealing and WEB4 verified the real Mongo seal.');
+   return;
+  }
   if(popupGroup==='sync-delivery-history'){
    stage='Open populated HyperDrive deliveries';
    const route='/api/hyperdrive/sync/deliveries';

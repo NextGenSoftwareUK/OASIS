@@ -95,7 +95,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'startup-timing', 'sync-delivery-history', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'seal-positive', 'activity-populated', 'web5-celestial', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'startup-timing', 'sync-delivery-history', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -175,13 +175,17 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if popup_group == 'seal-positive':
+                seal_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                seal_dna['OASIS']['HolonSeal']={'Enabled':True,'Key':secrets.token_hex(32),'KeyId':'owned-qualification'}
+                fixture_env['OASIS_DNA_JSON']=json.dumps(seal_dna,separators=(',',':'))
             if popup_group == 'sync-delivery-history':
                 fixture_env['OASIS_PAUSE_HYPERDRIVE_WORKERS']='true'
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('data-crud', 'data-edit', 'data-search', 'data-export', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
+                if popup_group in ('seal-positive', 'data-crud', 'data-edit', 'data-search', 'data-export', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
@@ -424,6 +428,7 @@ console.log(JSON.stringify(b));
                 browser_env['OASIS_STARTUP_WEB5_URL']=web5_process.url
             browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env)
             billing_proof = {
+                'seal-positive': 'OPORTAL opted an owned avatar into sealing and WEB4 verified the real Mongo seal.',
                 'sync-delivery-history': 'the completed HyperDrive delivery list showed only the owned avatar and refreshed successfully.',
                 'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
                 'subscription-usage-opt-out': 'saved overage opt-out persisted on isolated WEB4 while the pricing request failed.',
