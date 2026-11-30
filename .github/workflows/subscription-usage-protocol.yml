@@ -115,7 +115,7 @@ jobs:
       - name: Verify mapped computed reduction guidance in the backend Ask prompt
         if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt == true && inputs.source_ref != '' }}
         run: |
-          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~AskPromptRetainsTheMappedComputedReductionContract|FullyQualifiedName~AskPromptUsesQualifiedMixedComputedGroupingKeys' --logger trx --results-directory TestResults/ask-reduction
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~AskPromptRetainsTheMappedComputedReductionContract|FullyQualifiedName~AskPromptUsesQualifiedMixedComputedGroupingKeys|FullyQualifiedName~AskPromptUsesQualifiedMixedComputedGroupedReductions' --logger trx --results-directory TestResults/ask-reduction
       - name: Verify qualified virtual readers in the shipping registry
         if: ${{ inputs.virtual_registry_only == true && inputs.source_ref != '' }}
         run: |

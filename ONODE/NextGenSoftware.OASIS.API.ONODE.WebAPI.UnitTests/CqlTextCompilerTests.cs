@@ -68,8 +68,18 @@ public class CqlTextCompilerTests
         prompt.Should().Contain("Mixed computed grouping keys and SELECT DISTINCT keys admit text COALESCE")
             .And.Contain("Group by the selected alias")
             .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>' GROUP BY Region")
-            .And.Contain("Computed grouped aggregate inputs")
+            .And.Contain("grouped COUNT(value)", because: "the qualified reduction guidance is present")
             .And.NotContain("UNSUPPORTED for text SUM/AVG or computed grouping");
+    }
+
+    [Fact]
+    public void AskPromptUsesQualifiedMixedComputedGroupedReductions()
+    {
+        var prompt = compiler.AskPrompt("Neo4jOASIS");
+        prompt.Should().Contain("grouped COUNT(value) and COUNT(DISTINCT value) may also use admitted computed inputs")
+            .And.Contain("SUM and AVG accept INT32 COALESCE with a literal INT32 replacement")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>' GROUP BY Team HAVING Total >= 1")
+            .And.NotContain("Computed grouped aggregate inputs, other numeric domains");
     }
 
     [Fact]
