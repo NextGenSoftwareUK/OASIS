@@ -1892,3 +1892,14 @@ request and again as the REST route it runs.
    agent makes that change in the WEB4, WEB5 and WEB6 usage policy selection, with tests.
 2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
    before production.
+
+## PROVIDER-API-KEYS-2026-11-30 (open, 2026-11-30)
+
+Context: these providers have no read-only probe yet because their services require an account: Alchemy, Infura, QuickNode, Moralis (and Moralis Streams), Covalent, Dune, Nansen, Tenderly, Zapper, Ankr, OpenZeppelin Defender, Privy, Gitcoin Passport, Google Maps and HERE Maps. Goldsky and SubQuery need a project of your own.
+
+What David needs to do (only for the services you want verified):
+1. Create a free-tier account and API key for the service.
+2. Store it as a GitHub Actions secret named <SERVICE>_API_KEY (for example ALCHEMY_API_KEY). Never put keys in source.
+
+Why: without a key each provider can only be build-checked. Decision taken meanwhile: leave them unprobed rather than test against demo keys.
+Status: open.
