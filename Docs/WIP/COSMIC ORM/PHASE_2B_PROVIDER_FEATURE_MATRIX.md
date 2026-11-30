@@ -45,9 +45,14 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
 | QuestDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46525941406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525941406) |
+| Fly Managed Postgres | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46531041559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46531041559) |
+| Nile (local Nile engine) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536103387](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536103387) |
+| pgvector | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536102835](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536102835) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 165/231 features native and verified (21 providers).
+Total: 198/264 features native and verified (24 providers).
+
+PostgreSQL-family CQL now opens connections through each provider's own `CreateConnection` profile (found by Nile); PostgreSQL 46536203266, TimescaleDB 46536210531, Fly 46536217181 and Neon 46536243911 re-verified on that fix.
 
 ## Why each refusal is by design
 
