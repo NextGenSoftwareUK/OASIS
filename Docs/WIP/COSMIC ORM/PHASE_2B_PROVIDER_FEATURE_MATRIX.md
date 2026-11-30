@@ -43,9 +43,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | RavenDB | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 6/11 | CI [46504662196](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46504662196) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 155/209 features native and verified (19 providers).
+Total: 157/220 features native and verified (20 providers).
 
 ## Why each refusal is by design
 
@@ -80,4 +81,15 @@ Total: 155/209 features native and verified (19 providers).
   metadata stays refused because it exists only inside `DataJson`.
 - **RavenDB:** typed `Cql*` fields beside `DataJson`, `exact()` equality and prefix/suffix, non-stale waits and a readiness gate.
   Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.
+- **Typesense:** a native probe (CI 46512903549) showed `name:=Apple` also matches `apple` (case-insensitive exact filter)
+  and the auto schema coerced the string `"20"` into an int64 field, so `rank:=20` matches both. CQL's ordinal, typed semantics
+  cannot be met; identity reads only.
+- **Solr:** the provisioned canonical schema (`Scripts/TestHosts/Create-CosmicSolrEnvironment.py`) indexes `name` as an exact
+  `string` field, but has no `description` or `isDeleted` field and no docValues on `name`. Without `isDeleted`, deleted rows
+  cannot be excluded natively, so native paging would be wrong. Widening needs those schema fields added to the provisioned
+  cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
+- **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
+  (expected 8/11; metadata refused because its JSON type cannot be checked). Queued.
+- **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
+  `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
