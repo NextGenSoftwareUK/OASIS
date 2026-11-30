@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Checkout renewal 46493634020, Quests 46493337871, Missions 46493371710 and Free activation 46494095833 each passed all five owned cleanup checks. Artifacts 15414455081, 15413930621, 15413242553 and 15413741745 were inspected in memory.
+
 - 2026-11-30: [Holon Diff run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) passed all five cleanup checks, including isolated WEB5 exit and removal of its DNA and the owned Mongo volumes. Archive `15389064763` was inspected in memory.
 
 - 2026-11-30: [Holon Designer run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) deleted its download and verified all five isolated cleanup flags. Archive `15390625125` was inspected in memory.

@@ -62,3 +62,4 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
 - WEB6-WEB10: every service in `Protos` is mapped in its host and each host registers its GraphQL roots.
 
 - 2026-11-30 incident: a failed commit left an empty variable in `git push origin $c:claims`, deleting the `claims` branch; restored to `acf6bc3f87ee` within minutes, nothing lost. Push scripts now use `set -euo pipefail`, a non-empty check and a full `<commit>:refs/heads/<branch>` refspec, never one starting with `:`.
+- 2026-11-30: verified on dev WEB6: an anonymous MCP `tools/call` is refused as a JSON-RPC error (HTTP 401, `-32001`, `USER_BOUND_BEARER_REQUIRED`). The first deploy of `852b92b76743` failed at Railway's image push (`resumable blob upload invalid`) after a successful build; a later deploy with the same pins carried it.
