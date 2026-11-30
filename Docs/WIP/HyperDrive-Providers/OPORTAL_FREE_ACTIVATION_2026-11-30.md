@@ -23,3 +23,5 @@
 - OPORTAL dev 34da9d913e9bb459c468ce5cdd569f9dba5abe30 links the pricing-error view to My Subscriptions and transfers keyboard focus. Focused regression passed; Vercel preview reported success. Isolated read-only check 46502087852 verifies the WEB4 error and navigation, without activating a plan.
 
 - Subscription notices now have a persistent atomic status region in OPORTAL dev 7e3d096017290839d652e1e0319c4c0679e236a5. Vercel deployment 8177126726 served the exact committed portal entry page, component loader and subscription fragment byte-for-byte, each HTTP 200. This verifies deployed markup; assistive technology playback remains open. No API request was used in the asset check.
+
+- Free activation is accepted in isolated browser run 46502374413. Portal 34da9d913e9bb459c468ce5cdd569f9dba5abe30 activated once while the successful WEB4 response was held, renewed the owned avatar session, read back the active saved plan, displayed confirmation and closed to Home. Artifact 15420770273 verified all owned cleanup and the exact package source. WEB5 reads were blocked and no Stripe payment was attempted. The separate Plans error navigation remains open.
