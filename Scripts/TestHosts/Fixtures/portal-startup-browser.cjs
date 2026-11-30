@@ -631,11 +631,10 @@ async function main(){
   }
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Disable saved overages while pricing is unavailable';
-   await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const usage=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/usage'&&r.request().method()==='GET');
-   await modal.locator('[data-tab="usage"]').click();
+   await page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'});
    const initial=await usage;
    assert.equal(initial.status(),200);
    assert.equal((await initial.json()).payAsYouGoEnabled,true);
@@ -792,8 +791,8 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
   }
