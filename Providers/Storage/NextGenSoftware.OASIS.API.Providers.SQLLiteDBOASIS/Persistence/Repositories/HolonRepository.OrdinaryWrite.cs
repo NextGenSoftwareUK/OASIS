@@ -77,7 +77,7 @@ public partial class HolonRepository
                 if(admitted)failure=HolonSaveFailure(graph?.Models ?? new(),commitEntered || rollbackFailed,failure,true);
                 result=new OASISResult<IEnumerable<IHolon>> {IsError=true,ErrorCount=1,IsSaved=false,Exception=failure,
                     ErrorCode=commitEntered || rollbackFailed ? "SQLITE_WRITE_RECONCILIATION_REQUIRED":failure is NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException?NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException.ErrorCode:"SQLITE_GRAPH_WRITE_FAILED",
-                    Message=commitEntered || rollbackFailed ? "Reconcile the original graph write before another mutation.":"The graph write did not commit."};
+                    Message=commitEntered || rollbackFailed ? "Reconcile the original graph write before another mutation.":"The graph write did not commit: "+failure.GetBaseException().Message};
             }
         }
         return result;

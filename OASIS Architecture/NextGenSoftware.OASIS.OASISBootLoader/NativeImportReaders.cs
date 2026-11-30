@@ -33,7 +33,9 @@ using NextGenSoftware.OASIS.API.Providers.TursoOASIS;
 using NextGenSoftware.OASIS.API.Providers.SolrOASIS;
 using NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
 using NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
+using NextGenSoftware.OASIS.API.Providers.WeaviateOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
@@ -55,7 +57,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
-            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS
+            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -76,6 +79,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SolrOASIS => new SolrOASIS(),
             ProviderType.TypesenseOASIS => new TypesenseOASIS("http://reader.invalid", "unused"),
             ProviderType.QdrantOASIS => new QdrantOASIS("http://reader.invalid"),
+            ProviderType.WeaviateOASIS => new WeaviateOASIS("http://reader.invalid"),
+            ProviderType.SQLServerDBOASIS => new SQLServerDBOASIS("Server=reader.invalid"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),

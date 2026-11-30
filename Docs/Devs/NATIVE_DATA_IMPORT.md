@@ -87,6 +87,9 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Weaviate | `url` (https origin), `apiKey` (optional), `classes` (optional, comma separated). A connection is required |
+| SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
+| PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
@@ -202,6 +205,19 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 
 - Each collection is a source; each point a record keyed by its id, paged with the scroll offset Qdrant returns.
 - Records hold the payload, not the vectors. The OASIS collections are never read.
+
+## Weaviate (`WeaviateOASIS.NativeDataImport.cs`)
+
+- Each class is a source; each object a record keyed by its id, paged with the `after` cursor. Properties only, not vectors.
+- The OASIS classes are never read.
+
+## SQL Server (`SQLServerDBOASIS.NativeData.cs`)
+
+- Each table with a primary key is a source; the key is the record identity. Only SELECT is sent; use a read-only login.
+- The connection is always encrypted and the certificate must be valid (`trustServerCertificate` only with `AllowPrivateAddresses`),
+  which also stops a server redirect reaching an internal host. System databases and schemas and the OASIS tables are refused.
+- Also supports virtual holon mappings with a saved connection: typed predicates run in SQL Server before the ordered limit;
+  text is compared ordinally including trailing spaces; text matches take at most 4000 characters. Projection and snapshot reads are not offered.
 
 ## Saved connections
 
