@@ -270,10 +270,12 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let holdCheckoutReturn;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(holdCheckoutReturn&&request.method()==='GET'&&url.pathname==='/api/subscription/checkout/session/cs_owned_return_renewal') await holdCheckoutReturn(request);
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -838,6 +840,47 @@ async function main(){
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the owned invoice and a separate avatar received an empty list.');
+   return;
+  }
+  if(popupGroup==='checkout-unavailable'){
+   stage='Hold the first checkout confirmation read';
+   const statusPath='/api/subscription/checkout/session/cs_owned_return_renewal';
+   let count=0,seeFirst,releaseFirst,renewedHeader;
+   const firstSeen=new Promise(resolve=>{seeFirst=resolve;});
+   const held=new Promise(resolve=>{releaseFirst=resolve;});
+   holdCheckoutReturn=async request=>{
+    if(++count===1){seeFirst();await held;}
+    else if(count===2)renewedHeader=await request.headerValue('authorization');
+   };
+   const replyForStatus=()=>page.waitForResponse(r=>new URL(r.url()).pathname===statusPath&&r.request().method()==='GET');
+   try{
+    await page.goto(origin+'/subscription?subscribed=1&session_id=cs_owned_return_renewal',{waitUntil:'domcontentloaded'});
+    await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Checkout status read did not start'))]);
+    const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    stage='Renew the WEB4 session during checkout confirmation';
+    const response=replyForStatus();
+    assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
+    const renewed=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(renewed&&renewed!==firstToken);
+    stage='Display the real provider unavailable response';
+    const reply=await response;
+    assert.equal(reply.status(),503);
+    const body=await reply.json();
+    assert.equal(body.isError,true);
+    assert.equal(body.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    assert.ok(renewedHeader==='Bearer '+renewed);
+    await page.waitForFunction(message=>document.getElementById('subscription-status')?.textContent===message,body.message);
+    assert.equal(new URL(page.url()).searchParams.get('session_id'),'cs_owned_return_renewal');
+    assert.equal(count,2);
+    const old=replyForStatus();releaseFirst();assert.equal((await old).status(),503);
+   }finally{
+    releaseFirst();holdCheckoutReturn=null;
+   }
+   const settings=page.locator('#settings-modal-block.is-selected');
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: existing checkout status resumed through real WEB4 renewal without contacting Stripe.');
    return;
   }
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
