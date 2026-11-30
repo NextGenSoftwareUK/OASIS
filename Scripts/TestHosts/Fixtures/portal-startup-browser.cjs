@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-schedule','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-schedule','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -142,6 +142,24 @@ async function main(){
   let ownedInvoiceId, foreignOrdersToken;
   const invoiceDescription='Isolated November subscription invoice';
   let orderLabelInvoices;
+  let scheduledPeriodEnd, applyOwnedSchedule;
+  if(popupGroup==='subscription-schedule'){
+   stage='Seed owned renewing subscription';
+   await admitFree(account);
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   scheduledPeriodEnd=new Date(Date.now()+7*86400000).toISOString();
+   const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_records';
+   applyOwnedSchedule=(cancel)=>{
+    const record={PlanId:'silver',Status:'active',CancelAtPeriodEnd:cancel,StripeCustomerId:'cus_owned_fixture',StripeSubscriptionId:'sub_owned_fixture'};
+    const command='const result='+collection+'.updateOne({_id:'+JSON.stringify(account.avatar.id)+'},{$set:{...'+JSON.stringify(record)+',CurrentPeriodEnd:new Date('+JSON.stringify(scheduledPeriodEnd)+')}});print(JSON.stringify({matched:result.matchedCount,modified:result.modifiedCount}));';
+    const outcome=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',command],{encoding:'utf8',timeout:15000}));
+    assert.deepEqual(outcome,{matched:1,modified:1});
+   };
+   applyOwnedSchedule(false);
+  }
   let optOutWrites=0, optOutFailedPricing=0;
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Seed owned usage preference';
@@ -761,10 +779,42 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+  if(!['subscription-order-labels','subscription-usage-opt-out','subscription-schedule'].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
+  if(popupGroup==='subscription-schedule'){
+   const path='/api/subscription/subscriptions/me';
+   const root=page.locator('#settings-modal-block.is-selected #sub-mysubs-list');
+   const dateText=await page.evaluate(value=>new Date(value).toLocaleDateString(),scheduledPeriodEnd);
+   async function checkSchedule(cancel,open){
+    const [reply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
+     open()
+    ]);
+    assert.equal(reply.status(),200);
+    const body=await reply.json();
+    assert.equal(body.isError,false);
+    assert.equal(body.result.length,1);
+    const row=body.result[0];
+    assert.equal(row.id,'sub_owned_fixture');
+    assert.equal(row.planId,'silver');
+    assert.equal(row.cancelAtPeriodEnd,cancel);
+    assert.equal(Date.parse(cancel?row.endsOn:row.renewsOn),Date.parse(scheduledPeriodEnd));
+    assert.equal((cancel?row.renewsOn:row.endsOn)??null,null);
+    const expected='Status: active · '+(cancel?'Ends: ':'Renews: ')+dateText;
+    await root.getByText(expected,{exact:true}).waitFor({state:'visible'});
+    assert.equal(await root.getByRole('button',{name:'Manage billing',exact:true}).isVisible(),true);
+   }
+   stage='Display renewing date from WEB4';
+   await checkSchedule(false,()=>page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded'}));
+   stage='Reload and display the scheduled end date';
+   applyOwnedSchedule(true);
+   await checkSchedule(true,()=>page.reload({waitUntil:'domcontentloaded'}));
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: My Subscription displayed the exact renewing and scheduled end dates from owned WEB4.');
+   return;
   }
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Disable saved overages while pricing is unavailable';
