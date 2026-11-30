@@ -1313,9 +1313,24 @@ async function main(){
    const panel=page.locator('#global-search-modal-block.is-selected'),input=panel.locator('#gs-input');
    stage='Find the exact owned avatar through Global Search WEB4';
    await panel.locator('.gs-chip[data-type="Avatar"]').click();
+   const directoryRead=page.waitForResponse(r=>{
+    const url=new URL(r.url());
+    return r.request().method()==='GET'&&url.pathname.toLowerCase()==='/api/avatar/search-directory'&&
+     url.searchParams.get('query')===directoryAvatar.username;
+   },{timeout:12000});
+   void directoryRead.catch(()=>{});
    await input.fill(directoryAvatar.username);
    await input.press('Enter');
-   await panel.getByRole('button',{name:'Message '+directoryAvatar.username,exact:true}).waitFor({state:'visible'});
+   const directoryResponse=await directoryRead;
+   assert.equal(directoryResponse.status(),200);
+   const body=await directoryResponse.json();
+   const envelope=typeof body.isError==='boolean'?body:body.result;
+   assert.equal(envelope.isError,false);
+   const records=Array.isArray(envelope.result)?envelope.result:envelope.result?.result??envelope.result?.avatars;
+   const avatar=records.find(row=>row.id===directoryAvatar.avatar.id);
+   assert.ok(avatar,'The directory returned the exact isolated avatar');
+   stage='Display the API-provided avatar display name';
+   await panel.getByRole('button',{name:'Message '+(avatar.name||avatar.username||avatar.id),exact:true}).waitFor({state:'visible'});
    await input.fill('');
    await panel.locator('.gs-chip[data-type="OAPP"]').click();
    stage='Hold one real isolated WEB5 catalogue search response';
