@@ -253,9 +253,6 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(popupGroup==='social-activity'){
-   assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
-  }
   if(popupGroup==='messaging-read'){
    assert.equal(await recipient.call('owned incoming message','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
    const messages=await account.call('owned incoming read','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
@@ -270,18 +267,29 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let graphGate,graphReads=0;
+  let portraitReads=0, reportPortrait, releasePortrait;
+  const portraitSeen=new Promise(resolve=>{reportPortrait=resolve;});
+  const holdPortrait=new Promise(resolve=>{releasePortrait=resolve;});
+  const avatarPng='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a50sAAAAASUVORK5CYII=';
+  if(popupGroup==='social-activity'){
+   const seeded=await context.request.post(proxyOrigin+'/api/avatar/upload-avatar-portrait',{
+    headers:{Authorization:'Bearer '+ownedToken},data:{avatarId:account.avatar.id,username:account.username,
+    email:account.email||account.avatar.email,imageBase64:avatarPng}});
+   assert.equal(seeded.status(),200);
+   const payload=await seeded.json();
+   assert.equal(payload.result===true||payload.result?.result===true,true);
+  }
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/messaging/messages'&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='0'){
-     graphReads++;
-     if(graphReads===1){
-      const real=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
-      await graphGate(real.status());
-      return route.fulfill({response:real});
-     }
+    if(popupGroup==='social-activity'&&request.method()==='GET'&&
+       url.pathname.toLowerCase()==='/api/avatar/get-avatar-portrait-by-username/'+encodeURIComponent(account.username.toLowerCase())){
+     assert.equal(++portraitReads,1);
+     const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
+     reportPortrait(reply.status());
+     await holdPortrait;
+     return route.fulfill({response:reply});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
@@ -637,38 +645,23 @@ async function main(){
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
   }
   if(popupGroup==='social-activity'){
-   page.setDefaultTimeout(8000);
-   let firstSeen,releaseFirst;
-   const first=new Promise(resolve=>{firstSeen=resolve;});
-   const held=new Promise(resolve=>{releaseFirst=resolve;});
-   graphGate=async status=>{firstSeen(status);await held;};
    try{
-    stage='Wait for the Social Graph popup entry point on the signed-in page';
-    await page.waitForFunction(()=>typeof window.openSocialGraphModal==='function'&&document.getElementById('social-graph-modal-block'),null,{timeout:8000});
-    stage='Open Social Graph from the signed-in portal';
-    await page.evaluate(()=>window.openSocialGraphModal());
-    stage='Verify Social Graph opens for the owned avatar';
-    const graph=page.locator('#social-graph-modal-block.is-selected');
-    await graph.waitFor({state:'visible'});
-    stage='Hold the first real contacts response with matching request count '+graphReads;
-    const firstStatus=await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts response'))]);
-    stage='Check the held contacts response HTTP '+firstStatus;
-    assert.equal(firstStatus,200);
-    stage='Renew the same signed-in avatar while its graph page is pending';
-    assert.equal(await page.evaluate(async()=>{
-     const token=window.oasisClient.http.tokenStore.getToken();
-     return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
-    }),true);
-    stage='Render the owned contact from the resumed read';
-    await graph.locator('circle[data-contact-id="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
-    assert.equal(graphReads,2);
-    releaseFirst();
-    stage='Close the Social Graph popup';
-    await graph.locator('#social-graph-modal-close-btn').click();
-    await graph.waitFor({state:'hidden'});
+    stage='Hold the real Home portrait response';
+    assert.equal(await Promise.race([portraitSeen,page.waitForTimeout(8000).then(()=>assert.fail('No Home portrait request'))]),200);
+    stage='Open My Avatar while Home still waits for its portrait';
+    await page.waitForFunction(()=>typeof window.openAvatarModal==='function'&&document.getElementById('avatar-modal-block'));
+    await page.evaluate(()=>window.openAvatarModal());
+    await page.locator('#avatar-modal-block.is-selected').waitFor({state:'visible'});
+    releasePortrait();
+    stage='Both views share the one portrait result';
+    await page.waitForFunction(png=>['dash-avatar-img','avatar-modal-image-large'].every(id=>
+     document.getElementById(id)?.getAttribute('src')?.endsWith(png)),avatarPng);
+    assert.equal(portraitReads,1);
+    await page.evaluate(()=>window.closeAvatarModal());
+    await page.locator('#avatar-modal-block').waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: Social Graph resumed its pending real WEB4 page after session renewal.');
-   }finally{releaseFirst();graphGate=null;}
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: one real WEB4 portrait read served Home and My Avatar.');
+   }finally{releasePortrait();}
    return;
   }
   if(popupGroup==='subscription-order-labels'){
