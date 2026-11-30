@@ -1825,7 +1825,7 @@
       throw new Error('General computed expressions require ordinary stored row projection.');
     if (distinct || groupedAggregates.length || peek() === 'GROUP') {
       function isMixedComputedKey(column) {
-        return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce'].includes(column.function);
+        return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(column.function);
       }
       if (columns.some(column => column.function && !isMixedComputedKey(column)))
         throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');

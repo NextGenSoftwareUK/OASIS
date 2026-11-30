@@ -68,10 +68,21 @@ public sealed partial class CqlV1Web4NativeTests
                     computedCount: false, computedGrouping: true),
             nativeJourneySuffix: "-mapped-computed-grouping-native.json");
 
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeMappedCaseGroupingUsesLiveKeys(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeSourceJourney: (provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created,
+                    computedCount: false, computedGrouping: true, groupByCase: true),
+            nativeJourneySuffix: "-mapped-computed-case-grouping-native.json");
+
     private static async Task<NativeFixtureJourneyProof> VerifyVirtualProjectionJourney(
         IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
         Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false, bool computedNumeric = false,
-        bool computedGrouping = false)
+        bool computedGrouping = false, bool groupByCase = false)
     {
         var reader = (INativeDataProjectionQueryProvider)provider;
         var mp = provider as MongoProvider;
@@ -92,9 +103,9 @@ public sealed partial class CqlV1Web4NativeTests
         var beforeDate=new DateTime(2024,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999);
         var afterDate=new DateTime(2025,1,1,0,0,0,DateTimeKind.Utc);
         var rows=new[]{
-            new Dictionary<string,object?>{["key"]="before",["observed"]=computedNumeric ? (object)2 : beforeDate.ToString("O")},
-            new Dictionary<string,object?>{["key"]="after",["observed"]=computedNumeric ? (object)5 : afterDate.ToString("O")},
-            new Dictionary<string,object?>{["key"]="missing",["observed"]=null},
+            new Dictionary<string,object?>{["key"]="before",["observed"]=groupByCase ? (object)true : computedNumeric ? (object)2 : beforeDate.ToString("O")},
+            new Dictionary<string,object?>{["key"]="after",["observed"]=groupByCase ? (object)false : computedNumeric ? (object)5 : afterDate.ToString("O")},
+            new Dictionary<string,object?>{["key"]="missing",["observed"]=groupByCase ? (object)false : null},
             new Dictionary<string,object?>{["key"]="bad",["observed"]="not-a-date"}
         };
         Func<Task<byte[][]>> fingerprint;
@@ -215,6 +226,12 @@ public sealed partial class CqlV1Web4NativeTests
             if (computedGrouping)
             {
                 request.ResultOperation = CqlProjectionV1ResultOperation.Group;
+                if (groupByCase)
+                    request.Columns = new[] { columns[0], new CqlProjectionV1Column
+                    {
+                        Alias = "Observed", ValueType = "Boolean", MetadataPath = new[] { "observedAlias" },
+                        Function = CqlV1Function.BooleanTextCase, WhenTrue = "yes", WhenFalse = "no"
+                    } };
                 request.Grouping = new CqlMixedGroupingV1Request
                 {
                     Keys = new[] { request.Columns[1] },
@@ -234,6 +251,8 @@ public sealed partial class CqlV1Web4NativeTests
             var values=projected.Result.Select(row=>compiled.Select(row)).ToArray();
             if (computedNumeric)
                 CollectionAssert.AreEquivalent(new[] { 0, 2, 5 }, values.Select(row => (int)row[1]).ToArray());
+            else if (groupByCase)
+                CollectionAssert.AreEquivalent(new[] { "yes", "no", "no" }, values.Select(row => (string)row[1]).ToArray());
             else if (computedText)
                 CollectionAssert.AreEquivalent(new[] { beforeDate.ToString("O"), afterDate.ToString("O"), "unknown" },
                     values.Select(row => (string)row[1]).ToArray());
@@ -254,11 +273,11 @@ public sealed partial class CqlV1Web4NativeTests
                 new[]{"keyAlias","observedAlias"},1));
             Assert.IsFalse(original.IsError,original.Message+original.Exception);
             var snapshot=original.Result.Single().PrepareSnapshot(actor);
-            snapshot.MetaData["observedAlias"]=computedNumeric ? (object)999 : computedText ? (object)"stale" : new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
+            snapshot.MetaData["observedAlias"]=groupByCase ? (object)false : computedNumeric ? (object)999 : computedText ? (object)"stale" : new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
             snapshot.IsNewHolon=true;
             var important=new Holon{Id=Guid.NewGuid(),Name="owned important date",CreatedByAvatarId=actor,
                 IsPublic=false,IsActive=true,IsNewHolon=true,MetaData=new(){
-                    ["keyAlias"]="owned",["observedAlias"]=computedNumeric ? (object)10 : computedText ? (object)(computedExtrema ? "zzz" : beforeDate.ToString("O")) : new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
+                    ["keyAlias"]="owned",["observedAlias"]=groupByCase ? (object)true : computedNumeric ? (object)10 : computedText ? (object)(computedExtrema ? "zzz" : beforeDate.ToString("O")) : new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
             var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{
                 HyperDriveMode=HyperDriveModes.V2,StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
             var registry=new ProviderManager(null,dna){
@@ -301,11 +320,20 @@ public sealed partial class CqlV1Web4NativeTests
                     CosmicMixedProjectionResults.Group(plan, actor, mapping.Id, materialized, projected.Result)));
                 Assert.IsFalse(grouped.IsError, grouped.Message + grouped.Exception);
                 var counts = grouped.Result.ToDictionary(row => (string)row["Observed"], row => (long)row["Rows"]);
-                Assert.AreEqual(3, counts.Count);
-                Assert.AreEqual(2L, counts[beforeDate.ToString("O")]);
-                Assert.AreEqual(1L, counts[afterDate.ToString("O")]);
-                Assert.AreEqual(1L, counts["unknown"]);
-                Assert.IsFalse(counts.ContainsKey("stale"));
+                if (groupByCase)
+                {
+                    Assert.AreEqual(2, counts.Count);
+                    Assert.AreEqual(2L, counts["yes"]);
+                    Assert.AreEqual(2L, counts["no"]);
+                }
+                else
+                {
+                    Assert.AreEqual(3, counts.Count);
+                    Assert.AreEqual(2L, counts[beforeDate.ToString("O")]);
+                    Assert.AreEqual(1L, counts[afterDate.ToString("O")]);
+                    Assert.AreEqual(1L, counts["unknown"]);
+                    Assert.IsFalse(counts.ContainsKey("stale"));
+                }
                 var deniedGrouping = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
                 Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedGrouping.ErrorCode);
                 foreach (var row in projected.Result.Where(row => row.Id != snapshot.Id))
@@ -314,7 +342,7 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.AreEqual(before.Length, afterGrouping.Length);
                 for (var index = 0; index < before.Length; index++)
                     CollectionAssert.AreEqual(before[index], afterGrouping[index]);
-                return new NativeFixtureJourneyProof(5, 3, new Dictionary<string, bool>
+                return new NativeFixtureJourneyProof(5, groupByCase ? 2 : 3, new Dictionary<string, bool>
                 {
                     ["computedGroupsVerified"] = true, ["staleSnapshotExcluded"] = true,
                     ["foreignActorRefused"] = true, ["rawSourcesPreserved"] = true,

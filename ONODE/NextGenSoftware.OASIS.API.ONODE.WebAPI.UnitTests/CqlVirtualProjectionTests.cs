@@ -202,6 +202,29 @@ public sealed class CqlVirtualProjectionTests
         Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
     }
 
+    [Fact]
+    public void MixedCaseGroupingBindsBothArmsOfEachProjectedKey()
+    {
+        var mapping = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            "SELECT CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'yes' ELSE 'no' END AS Status, "
+            + "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'on' ELSE 'off' END AS Label, "
+            + $"COUNT(*) AS Total FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Status, Label");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(2, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var stored = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        Assert.NotNull(CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+
+        request.Grouping.Keys[0].WhenTrue = "on";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+        request.Grouping.Keys[0].WhenTrue = "yes";
+        request.Grouping.Keys[0].WhenFalse = "off";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+    }
+
     private static CqlProjectionV1Request Request() => new()
     {
         VirtualMappingId = Guid.NewGuid(),
