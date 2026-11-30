@@ -39,11 +39,12 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
 | Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
 | OpenSearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46486695023](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46486695023) |
+| SurrealDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46493064753](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493064753) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 141/187 features native and verified (17 providers).
+Total: 149/198 features native and verified (18 providers).
 
 ## Why each refusal is by design
 
@@ -74,4 +75,8 @@ Total: 141/187 features native and verified (17 providers).
   columns, returns every JSON scalar as text (`->>`), and orders by the database collation. Native content needs a
   generated jsonb column in the hosted schema; metadata and ordering would stay refused. Queued.
 - **MySQL/MariaDB provider:** reuses `MySqlFamilyCqlCompiler` (authority-keyed); content is granted once its own native journey passes.
+- **SurrealDB:** done with typed `cql_*` fields written beside the opaque `DataJson` on every save and a readiness gate;
+  metadata stays refused because it exists only inside `DataJson`.
+- **RavenDB:** same opaque `DataJson`; its auto-indexes compare case-insensitively and can return stale results, so it needs
+  exact matching and non-stale waits before content can be native.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
