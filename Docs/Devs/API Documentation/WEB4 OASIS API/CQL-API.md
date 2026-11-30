@@ -35,6 +35,24 @@ For Ask, send `question` and set `execute` to `false` to review the draft. Set `
 
 On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
 
+Grouped mixed queries can reduce an already projected computed value after the stored and virtual records
+have been reconciled by logical identity. In mixed request JSON, set the grouped column's
+`projectedInputAlias` to the exact alias of a computed entry in `columns` and omit `selection` for that
+aggregate. Use text COALESCE and Boolean CASE with literal text branches for `LongCount` (including
+`distinct`), `Min`, and `Max`. Int32 COALESCE also supports `Sum` and `Average`. Reuse the same
+projected alias across reductions when the input and operands match. Direct provider grouping requires
+its existing direct selection contract.
+
+```sql
+SELECT CAST(metadata.team AS STRING) AS Team,
+       SUM(COALESCE(CAST(metadata.amount AS INT32), 0)) AS Total
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '<saved-mapping-id>'
+GROUP BY Team
+HAVING Total >= 10
+ORDER BY Total DESC
+LIMIT 5
+```
+
 ### Example
 
 ```http
