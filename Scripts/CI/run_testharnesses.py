@@ -16,8 +16,10 @@ import sys
 TIMEOUT = int(os.environ.get('HARNESS_TIMEOUT', '45'))
 ERROR = re.compile(r'unhandled exception|\bexception\b|\berror\b|\bfailed\b|\bfailure\b|unable to|could not|refused', re.I)
 NETWORK = re.compile(r'network is unreachable|connection refused|name or service not known|temporary failure in name resolution'
-                     r'|no such host|nodename nor servname|cannot assign requested address|SocketException|HttpRequestException', re.I)
-CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be )?(set|provide|configure)|api ?key|private key|connection string', re.I)
+                     r'|no such host|nodename nor servname|cannot assign requested address|SocketException|HttpRequestException'
+                     r'|error making request|resource temporarily unavailable|failed to connect', re.I)
+CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be )?(set|provide|configure)|api ?key|private key|connection string'
+                    r'|requires an? |needs the |credentials|\+code', re.I)
 
 
 def harnesses():
@@ -44,7 +46,11 @@ def run(dll):
 
 
 def classify(code, output):
-    first = next((line.strip() for line in output.splitlines() if ERROR.search(line)), '')
+    errors = [line.strip() for line in output.splitlines() if ERROR.search(line)]
+    # A bare status line says nothing; report the explanation that follows it.
+    if len(errors) > 1 and re.fullmatch(r'activation result: failed', errors[0], re.I):
+        errors = errors[1:]
+    first = errors[0] if errors else ''
     if code == 0 and not first:
         return 'pass', ''
     if NETWORK.search(output):
