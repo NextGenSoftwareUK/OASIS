@@ -85,6 +85,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
+| Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -250,6 +251,15 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
   read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
 - OASIS's own collections in the `oasis` database are never read.
 - Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
+
+## Elasticsearch and OpenSearch (`Providers/Shared/NativeImport`)
+
+- Each index is a source and each document a record keyed by `_id`; nested values become JSON text. System and OASIS
+  indices are never read, and an index that does not store `_source` cannot be read.
+- Elasticsearch pages a point in time (needs the `read` privilege on the index; it expires after five minutes of
+  inactivity); OpenSearch pages by `_id`. A response with failed or timed-out shards fails the read.
+- Listing uses `_cat/indices`, which needs the `monitor` privilege.
+- Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
 
 ## Sandbox
 

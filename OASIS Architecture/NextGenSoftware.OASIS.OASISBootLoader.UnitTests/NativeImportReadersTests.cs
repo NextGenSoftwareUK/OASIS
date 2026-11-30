@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(15, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(17, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -40,6 +40,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.TimescaleDBOASIS, new NativeConnection { ["host"] = "10.0.0.5", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.RedisOASIS, new NativeConnection { ["host"] = "localhost", ["patterns"] = "a:*" }),
                 (ProviderType.ArangoDBOASIS, new NativeConnection { ["url"] = "https://localhost/", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.ElasticsearchOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
+                (ProviderType.OpenSearchOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),
