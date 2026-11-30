@@ -424,7 +424,7 @@ console.log(JSON.stringify(b));
                 browser_env['OASIS_STARTUP_WEB5_URL']=web5_process.url
             browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env)
             billing_proof = {
-                'admin-read-retry': 'Subscription Admin retried the interrupted invoice read through real WEB4.',
+                'admin-read-retry': 'Subscription Admin fetched fresh Analytics through real WEB4 after revisiting a failed refresh.',
                 'sync-delivery-history': 'the completed HyperDrive delivery list showed only the owned avatar and refreshed successfully.',
                 'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
                 'subscription-usage-opt-out': 'saved overage opt-out persisted on isolated WEB4 while the pricing request failed.',
