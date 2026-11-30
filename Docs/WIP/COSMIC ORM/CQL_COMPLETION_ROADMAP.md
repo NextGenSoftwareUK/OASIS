@@ -37,7 +37,10 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 27 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB) | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 30 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso | every provider that can expose its own data |
+
+Development `07578593` has matching declarations and factories for all 30 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_POST_TURSO.json).
+
 
 The configured provider list and reader factories agree at Development `a0e5db62`. This count measures registration. Native and hosted acceptance require their own receipts. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_a0e5db62.json).
 
