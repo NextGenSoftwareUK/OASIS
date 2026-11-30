@@ -1,0 +1,46 @@
+{
+  "native": {
+    "source": "cb38fb924b6d05398b5f2a3ce5d34cda7ac77198",
+    "core": "dd61b6fa646519f65411b4aa090f3df6c7c12720",
+    "providers": [
+      "MongoDBOASIS",
+      "SQLLiteDBOASIS",
+      "Neo4jOASIS"
+    ],
+    "nativePassed": 3,
+    "managedPassed": 1,
+    "actualWeb4Compiled": true,
+    "exactCleanupVerified": true,
+    "fullM30Complete": false,
+    "run": 46399352940,
+    "artifact": 15368464640,
+    "sha256": "50ca9a569c1939b6deeae28c14b157e0ce6c721aca703dd43816f83f373a1bf9",
+    "bytes": 3209,
+    "archiveSaved": false,
+    "ownedMongoStopped": true
+  },
+  "continuity": {
+    "qualifiedRun": 46399352940,
+    "sourceComparisons": {
+      "development": {
+        "source": "00e50270a9816b64f931e6b8291b227c741f4568",
+        "core": "91670b654577e883d1996e5c58922d8f34abb4ab",
+        "changedEdmxCorePaths": [],
+        "changedQualificationPaths": [
+          "Docs/Devs/COSMIC_MODEL_MAPPING.md"
+        ],
+        "webApiEdmxReferences": []
+      },
+      "candidate": {
+        "source": "c2e172cfc73c02dcb0732ad5d43feb5588ad33d4",
+        "core": "24b568e3833ef47391c91eced9091c888887bdaf",
+        "changedEdmxCorePaths": [],
+        "changedQualificationPaths": [
+          "Docs/Devs/COSMIC_MODEL_MAPPING.md"
+        ],
+        "webApiEdmxReferences": []
+      }
+    },
+    "hostedOperationExecuted": false
+  }
+}
