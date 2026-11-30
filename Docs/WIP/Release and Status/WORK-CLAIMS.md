@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify checkout return resumes on native WEB4 token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-checkout-return-renewal | 2026-11-30 18:38:32 UTC | ACTIVE isolated existing confirmation read and no Stripe or billing action. |
 | Verify the populated OPORTAL Mission list and detail | OPORTAL Missions / WEB5 | local: gpt-hyperdrive | work/gpt-oportal-mission-popup-owned | 2026-11-30 18:29:06 UTC | ACTIVE owned isolated WEB5 mission create and read. |
 | Verify the populated OPORTAL Quest list and detail | OPORTAL Quests / WEB5 | local: gpt-hyperdrive | work/gpt-oportal-quest-popup-owned | 2026-11-30 18:26:26 UTC | ACTIVE owned isolated WEB5 create and visible read. |
 | Verify Developer Portal transfers focus when real content loads | OPORTAL Developer Portal | local: gpt-hyperdrive | work/gpt-oportal-developer-focus | 2026-11-30 18:05:46 UTC | DONE isolated. Focus transferred to the loaded real fragment and Enter closed it. Run 46482697004, artifact 15408303408; cleanup passed. Hosted open. |
