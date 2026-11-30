@@ -4,7 +4,7 @@ Date: 26-27 November 2026. Direction set by David.
 
 Running the current Railway setup: [Railway deployment guide](RAILWAY_DEPLOYMENT.md).
 
-**Status: PROPOSED.** Host profiles and per-provider connection modes are not built yet. Do not add these keys to a live DNA; no code reads them. On-demand sidecars are the one part that exists (see below).
+**Status: BUILT (29 November 2026).** `ONODE.HostProfile` and per-provider `ConnectionMode`/`LocalAddress` are read at provider registration; unavailable providers are left out of the HyperDrive lists. Defaults keep the previous behaviour. Railway live DNA carries only the host profile name (variable size limit).
 
 ## Why
 
