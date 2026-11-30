@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Required fields and popup cache URLs
+
+- [Holon Designer browser run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) exported a required custom Guid field in the actual downloaded JSON, kept built-in Id required, and let the user remove the custom field and close. All five cleanup checks passed.
+- OPORTAL dev `7b35d8c390fd1bc8f7f8f418da444e1830bbe13c` references fresh markup URLs for Subscription, Subscription Admin, HyperDrive, Chain Explorer and Holon Designer. [Preview deployment 8168916993](https://oportal-nnxanuzu0-oasis-team.vercel.app) served the exact loader script and all five markup files from those URLs. The preview rewrote two unrelated billing-script query strings to their content hashes.
+
 ## 2026-11-30 — Active billing action and free-plan route
 
 - OPORTAL dev `deec17b6610ad96193c00fbbb9909f2e614ab25f` scopes pending checkout and billing redirects to the originating portal session. Free activation now confirms the plan after the portal changes to My Subscription. The privacy suite at `9404f4e0a228db2278620a9dc18a931ace752b2f` passed same-token session replacement for both redirects and the free activation route change. [Vercel Preview](https://oportal-dtf5gk7v2-oasis-team.vercel.app) deployment `8168593046` served the exact changed script. Hosted Stripe and real free-plan confirmation UI remain open.

@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Holon Designer run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) deleted its download and verified all five isolated cleanup flags. Archive `15390625125` was inspected in memory.
+
 - 2026-11-30: [Account requirements run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) removed owned containers, network and ephemeral database contents. All five cleanup flags passed in archive `15388131614`, inspected in memory.
 
 - 2026-11-30: [OAPP Launcher run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) closed both browser views, shut down the owned WEB5 process normally, and removed the owned containers, network, ephemeral Mongo volumes and WEB5 DNA. All five cleanup flags and the exact browser outcome were inspected in memory from artifact `15388651009`.
