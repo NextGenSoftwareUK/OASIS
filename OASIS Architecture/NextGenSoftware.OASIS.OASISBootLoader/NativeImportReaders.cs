@@ -127,7 +127,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
             ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
             ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
-            ProviderType.PouchDBOASIS => new PouchDBOASIS("http://reader.invalid:5984"),
+            ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
             _ => null
         };
 

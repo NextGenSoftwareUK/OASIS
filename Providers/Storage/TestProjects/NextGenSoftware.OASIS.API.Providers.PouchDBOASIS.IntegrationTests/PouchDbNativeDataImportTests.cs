@@ -33,7 +33,7 @@ public class PouchDbNativeDataImportTests
             await Put(_database + "/a", "{\"title\":\"one\",\"age\":36,\"tags\":[1]}");
             await Put(_database + "/c", "{\"title\":\"three\",\"active\":true}");
 
-            var reader = new PouchDBOASIS("http://reader.invalid:5984");
+            var reader = new PouchDBOASIS("https://reader.invalid");
             Assert.AreEqual("PouchDBOASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
