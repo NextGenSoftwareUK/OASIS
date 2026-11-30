@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for MySQL and MariaDB
+
+PlanetScaleOASIS reads a caller's tables over the MySQL protocol in a read-only session; passed on MySQL 8.4 and
+MariaDB 11.4 in CI (run 46440702312). Not yet tried against hosted PlanetScale. No DNA change.
+
 ## 2026-11-30 - Native data import for Firebase and Supabase; chain provider unit tests repaired
 
 Both read a caller's project with GET only and passed in CI: Firebase Realtime Database against its emulator (run
