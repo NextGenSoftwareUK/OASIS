@@ -96,6 +96,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
+| Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -411,6 +412,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - A service account key is accepted only with Google's own token address, and is used with the read-only storage scope.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (an emulator).
 - Test: `GoogleCloudNativeDataImportTests` on fake-gcs-server (workflow `native-import-gcs.yml`); not yet tried against Google.
+
+## Milvus and Zilliz Cloud (`MilvusNativeImportReader.cs`)
+
+- Each collection is a source and each entity a record keyed by its primary key, paged in primary-key order. Vector
+  fields are left out. `oasis_` collections are never read. A collection must already be loaded; it is not loaded here.
+- Only list, describe and query requests are sent.
+- Test: `MilvusNativeDataImportTests` on Milvus as both providers (workflow `native-import-milvus.yml`); not yet tried
+  against Zilliz Cloud.
 
 ## Sandbox
 
