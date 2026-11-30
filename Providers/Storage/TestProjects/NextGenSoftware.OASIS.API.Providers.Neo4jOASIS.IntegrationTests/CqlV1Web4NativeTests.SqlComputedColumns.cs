@@ -49,7 +49,8 @@ public sealed partial class CqlV1Web4NativeTests
         var sql = "SELECT Id, CASE WHEN CAST(metadata.rank AS INT32) >= 2 AND IsActive THEN COALESCE(Description, Name) "
             + "WHEN CAST(metadata.rank AS INT32) = 1 THEN 'legacy' ELSE 'unknown' END AS Label, "
             + "COALESCE(CAST(metadata.stock AS INT32), CASE WHEN CAST(metadata.rank AS INT32) >= 2 THEN 7 ELSE 8 END) AS Quantity, "
-            + "CASE WHEN Name ILIKE 'PRI!%ARY' ESCAPE '!' THEN 'match' WHEN Name NOT ILIKE 'LEG_CY' THEN 'other' ELSE 'legacy' END AS MatchLabel "
+            + "CASE WHEN Name ILIKE 'PRI!%ARY' ESCAPE '!' THEN 'match' WHEN Name NOT ILIKE 'LEG_CY' THEN 'other' ELSE 'legacy' END AS MatchLabel, "
+            + "CASE WHEN Description NOT ILIKE 'other' THEN 'present' ELSE 'absent' END AS DescriptionMatch "
             + $"FROM {adapter.QueryProviderType} WHERE Id IN ({keys}) ORDER BY Id LIMIT 4";
         var compiler = new SqlCompiler();
         var compiled = compiler.Compile(sql);
@@ -75,13 +76,16 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual("match", rows[explicitLabel]["MatchLabel"]);
         Assert.AreEqual("other", rows[fallbackLabel]["MatchLabel"]);
         Assert.AreEqual("legacy", rows[legacyLabel]["MatchLabel"]);
+        Assert.AreEqual("present", rows[explicitLabel]["DescriptionMatch"]);
+        Assert.AreEqual("absent", rows[fallbackLabel]["DescriptionMatch"]);
+        Assert.AreEqual("absent", rows[legacyLabel]["DescriptionMatch"]);
         Assert.ThrowsException<ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlTextException>(() =>
             compiler.Compile($"SELECT CASE WHEN IsActive THEN 1 ELSE 'wrong' END AS Value FROM {adapter.QueryProviderType} LIMIT 1"));
         return new NativeFixtureJourneyProof(4, 4, new Dictionary<string, bool>
         {
             ["multiBranchAndPathValuedCase"] = true, ["nestedTypedCoalesce"] = true,
             ["callerVisibilityPreserved"] = true, ["mismatchedDomainsRefused"] = true,
-            ["computedCaseOrdinalIgnoreCaseLike"] = true
+            ["computedCaseOrdinalIgnoreCaseLike"] = true, ["computedNotILikeExcludesNull"] = true
         });
     }
 }
