@@ -4,13 +4,14 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
 {
-    public partial class PostgreSQLOASIS : INativeDataQueryProvider
+    public partial class PostgreSQLOASIS : INativeDataSnapshotQueryProvider
     {
         public string DescribeVirtualQueryConnection(NativeConnection connection) =>
             connection == null
@@ -38,15 +39,25 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             }
         }
 
-        public async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativePredicateRecordsAsync(string sourceName,
+        public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativePredicateRecordsAsync(string sourceName,
             IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
-            NativeConnection connection = null!, CancellationToken cancellationToken = default)
+            NativeConnection connection = null!, CancellationToken cancellationToken = default) =>
+            QueryNativeRecordsCoreAsync(sourceName, filters, fields, limit, connection, cancellationToken, snapshotRead: false);
+
+        public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeSnapshotRecordsAsync(string sourceName,
+            IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
+            NativeConnection connection = null!, CancellationToken cancellationToken = default) =>
+            QueryNativeRecordsCoreAsync(sourceName, filters, fields, limit, connection, cancellationToken, snapshotRead: true);
+
+        private async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeRecordsCoreAsync(string sourceName,
+            IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
+            NativeConnection connection, CancellationToken cancellationToken, bool snapshotRead)
         {
             string[] requested;
             try
             {
-                filters = NativeRecordFilter.Capture(filters);
-                if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128 || limit is < 1 or > 100 ||
+                filters = snapshotRead ? NativeRecordFilter.CaptureForProjection(filters) : NativeRecordFilter.Capture(filters);
+                if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128 || limit < 1 || limit > (snapshotRead ? 200 : 100) ||
                     fields == null || fields.Count is < 1 or > 32)
                     throw new ArgumentException();
                 requested = fields.ToArray();
@@ -95,8 +106,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
 
                 var keyExpressions = keys.Select(column => "t." + Quote(column.Name)).ToArray();
                 var inputs = keyExpressions.Select(expression => expression + "::text").Concat(selected.Select(Projection));
+                var where = predicates.Count == 0 ? "" : " WHERE " + string.Join(" AND ", predicates);
                 command.CommandText = $"SELECT {string.Join(", ", inputs)} " +
-                    $"FROM {Quote(lease.Target.Schema)}.{Quote(table.Name)} AS t WHERE {string.Join(" AND ", predicates)} " +
+                    $"FROM {Quote(lease.Target.Schema)}.{Quote(table.Name)} AS t{where} " +
                     $"ORDER BY {string.Join(", ", keyExpressions)} LIMIT @take";
                 command.Parameters.AddWithValue("take", limit);
 

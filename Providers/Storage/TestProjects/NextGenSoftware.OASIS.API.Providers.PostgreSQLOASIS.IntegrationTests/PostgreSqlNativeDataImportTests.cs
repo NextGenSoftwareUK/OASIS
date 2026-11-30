@@ -124,11 +124,37 @@ public class PostgreSqlNativeDataImportTests
             Assert.IsFalse(casing.IsError, casing.Message);
             Assert.AreEqual("Bo", casing.Result.Single().Fields["name"]);
 
+            var snapshotReader = (INativeDataSnapshotQueryProvider)reader;
+            var snapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "line", "qty" }, 2, Connection());
+            Assert.IsFalse(snapshot.IsError, snapshot.Message);
+            Assert.IsTrue(snapshot.IsLoaded);
+            Assert.IsFalse(snapshot.IsSaved);
+            CollectionAssert.AreEqual(imported.Result.Records.Take(2).Select(record => record.NativeKey).ToArray(),
+                snapshot.Result.Select(record => record.NativeKey).ToArray());
+            CollectionAssert.AreEqual(new[] { 1L, 2L }, snapshot.Result.Select(record => (long)record.Fields["qty"]).ToArray());
+            Assert.IsTrue(snapshot.Result.All(record => record.Fields.Count == 2));
+
+            var selectedSnapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                new[] { new NativeRecordFilter("order", CosmicQueryComparisonOperator.Equal, 2) },
+                new[] { "qty" }, 200, Connection());
+            Assert.IsFalse(selectedSnapshot.IsError, selectedSnapshot.Message);
+            Assert.AreEqual(virtualRow.NativeKey, selectedSnapshot.Result.Single().NativeKey);
+            var overLimit = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 201, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", overLimit.ErrorCode);
+            var ordinaryUnfiltered = await snapshotReader.QueryNativePredicateRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 2, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", ordinaryUnfiltered.ErrorCode);
+
             var limited = Connection();
             limited["tables"] = "customers";
             var foreignTable = await virtualReader.QueryNativeRecordsAsync("Order Lines", "line", "a",
                 new[] { "qty" }, 1, limited);
             Assert.AreEqual("NATIVE_QUERY_INVALID", foreignTable.ErrorCode);
+            var foreignSnapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 2, limited);
+            Assert.AreEqual("NATIVE_QUERY_INVALID", foreignSnapshot.ErrorCode);
             var mismatched = await virtualReader.QueryNativeRecordsAsync("customers", "id", "1",
                 new[] { "name" }, 1, Connection());
             Assert.AreEqual("NATIVE_QUERY_INVALID", mismatched.ErrorCode);
