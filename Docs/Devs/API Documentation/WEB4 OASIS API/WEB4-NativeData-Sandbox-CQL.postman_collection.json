@@ -82,6 +82,22 @@
       "value": ""
     },
     {
+      "key": "cqlHost",
+      "value": ""
+    },
+    {
+      "key": "cqlKeyspace",
+      "value": ""
+    },
+    {
+      "key": "cqlUsername",
+      "value": ""
+    },
+    {
+      "key": "cqlPassword",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -398,6 +414,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"region\": \"{{awsRegion}}\",\n    \"accountId\": \"{{awsAccountId}}\",\n    \"accessKeyId\": \"{{awsAccessKeyId}}\",\n    \"secretAccessKey\": \"{{awsSecretAccessKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own Cassandra keyspace",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/CassandraOASIS/sources",
+                "description": "ScyllaDBOASIS takes the same settings.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{cqlHost}}\",\n    \"keyspace\": \"{{cqlKeyspace}}\",\n    \"username\": \"{{cqlUsername}}\",\n    \"password\": \"{{cqlPassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

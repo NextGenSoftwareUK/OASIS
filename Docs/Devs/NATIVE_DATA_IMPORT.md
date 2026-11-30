@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| Cassandra, ScyllaDB | `host`, `keyspace`, optional `port` (9042), `datacenter`, `username`, `password`, `tables` (comma-separated), `tls` (`true`, the default). A connection is required |
 | DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
 | ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
 | Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
@@ -297,6 +298,14 @@ Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB table
 - Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
 - Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
+
+## Cassandra and ScyllaDB (`Providers/Shared/NativeImport`)
+
+- Each table of the keyspace is a source and each row a record keyed by its partition and clustering columns, paged with
+  the driver's paging state. System keyspaces and OASIS's `oasis_` tables are never read. Only `SELECT` is sent.
+- The host is resolved once and checked; node addresses the cluster reports are translated back to it.
+- `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Tests: `CassandraNativeDataImportTests`, `ScyllaDBNativeDataImportTests` (workflow `native-import-cassandra.yml`).
 
 ## Sandbox
 
