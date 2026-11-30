@@ -2,7 +2,7 @@
 
 ## 2026-11-30 - OAPP Map
 
-Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard, renewal and hosted acceptance remain open.
+Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Renewal and hosted acceptance remain open.
 
 ## 2026-11-30 - Native data import for Upstash and Tigris
 

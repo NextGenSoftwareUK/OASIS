@@ -198,3 +198,5 @@ Initial WEB5 Quest run 46485135958 and Mission run 46485707051 both passed the f
 ### OAPP Map browser verification, 2026-11-30
 
 Artifact 15424601746 from run 46513782124 confirms owned containers and network absent, ephemeral volumes removed, WEB5 stopped and its temporary configuration removed. Artifact inspected in memory.
+
+Keyboard run 46515813149, artifact 15426181978, independently confirmed the same five cleanup conditions. Artifact inspected in memory.
