@@ -972,7 +972,7 @@ Use `CosmicNativeIndexMigrationPlan.Compare(beforeModel, afterModel, providerTyp
 
 For each planned addition, use `ExecuteAdditionAsync` with the exact native name, the activated native schema provider, and the host's operator admission policy. Inspect the resulting catalog entry before retrying a create whose outcome is unknown. Each create has its own native acknowledgement. Preserve these acknowledgements separately from logical data migration receipts. For a retirement, pass the complete inventory of other models that will stay deployed to `ExecuteRetirementAsync`. A matching physical declaration in that inventory blocks the drop. Use `Inspect` to reconcile the exact catalog entry after an uncertain drop. Keep the inventory stable during the rollout.
 
-### Reviewing and applying index additions
+### Reviewing and applying index changes
 
 On releases with index plan inspection, call `InspectAsync` with the activated native schema
 provider and the host's operator admission policy. Review the current catalog state of each exact
@@ -984,6 +984,10 @@ Pass the reviewed fingerprint to `ApplyAdditionsAsync`. Each create is authorize
 and the returned `Confirmed` list holds the acknowledged operations in plan order. If the result
 reports an error, preserve the confirmed receipts and inspect the exact `UnconfirmedNativeName`
 before retrying. A result from inspection is an observation taken at that point in time.
+
+Pass the exact reviewed retirement names and the complete retained model inventory to
+`ApplyRetirementsAsync`. The whole selection is checked against the inventory before the first drop.
+If a drop is unconfirmed, inspect the catalog and retry only the reviewed indexes that still exist.
 
 ### Required foreign keys in EDMX
 
