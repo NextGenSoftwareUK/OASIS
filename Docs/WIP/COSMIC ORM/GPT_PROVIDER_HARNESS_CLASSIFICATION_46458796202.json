@@ -1,0 +1,24 @@
+{
+  "run": 46458796202,
+  "workflow": ".github/workflows/provider-testharness-run.yml",
+  "source": "ac37006cbc06aea86e4fa5e03ba3333cf59b548b",
+  "artifact": 15398782165,
+  "bytes": 86604,
+  "sha256": "ed32c455f2ddee1538143f0adbecdf7d26f32d825c1e879109181676dd6f9ab4",
+  "total": 172,
+  "classifications": {
+    "crash": 14,
+    "errors-reported": 48,
+    "needs-backend": 43,
+    "needs-config": 25,
+    "pass": 41,
+    "timeout": 1
+  },
+  "nativePriorityHarnesses": {
+    "MongoDBOASIS": "pass",
+    "Neo4jOASIS": "pass",
+    "SQLLiteDBOASIS": "errors-reported"
+  },
+  "individualLogsRetained": false,
+  "artifactRetainedLocally": false
+}

@@ -41,6 +41,8 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 Development `07578593` has matching declarations and factories for all 30 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_POST_TURSO.json).
 
+The provider harness workflow classified 41 of 172 harnesses as passing. MongoDB and Neo4j passed and SQLite reported errors. The priority providers' isolated CQL and ORM qualification receipts remain in the parity checklist. [Harness evidence](GPT_PROVIDER_HARNESS_CLASSIFICATION_46458796202.json).
+
 
 The configured provider list and reader factories agree at Development `a0e5db62`. This count measures registration. Native and hosted acceptance require their own receipts. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_a0e5db62.json).
 
