@@ -725,10 +725,30 @@ async function main(){
    await unreadRow.waitFor({state:'visible',timeout:10000});
    assert.equal(await readButton.getAttribute('data-notification-id'),id);
    const title=await unreadRow.locator('.notif-title').textContent();
+   stage='Check the notification read control is clickable';
+   await readButton.click({trial:true,timeout:10000});
+   await readButton.evaluate(button=>{
+    const client=window.oasisClient;
+    const token=client?.http.tokenStore.getToken();
+    const trace={received:false,propagated:false,sameSession:false};
+    document.addEventListener('click',event=>{
+     if(event.target.closest('button')!==button)return;
+     trace.received=event.isTrusted;
+     trace.sameSession=!!token&&window.oasisClient===client&&client.http.tokenStore.getToken()===token;
+    },{capture:true,once:true});
+    window.addEventListener('click',event=>{
+     trace.propagated=event.target.closest('button')===button;
+    },{once:true});
+    window.readOwnedNotificationClickTrace=()=>trace;
+   });
    stage='Send the single bell acknowledgement to WEB4';
    const [marked]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/messaging/mark-notifications-read'&&r.request().method()==='POST',{timeout:15000}),
-    readButton.click({timeout:10000})
+    readButton.click({timeout:10000}).then(async()=>{
+     const trace=await page.evaluate(()=>window.readOwnedNotificationClickTrace());
+     httpFacts.push({path:'/api/messaging/mark-notifications-read',
+      routingMessage:'trustedClick='+trace.received+';propagated='+trace.propagated+';currentSession='+trace.sameSession});
+    })
    ]);
    stage='Check the single bell acknowledgement response';
    const acknowledgement=await marked.json();
