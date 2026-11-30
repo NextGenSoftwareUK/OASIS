@@ -221,26 +221,17 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let holdSettingsSave, settingsWrites=0;
+  const app=require('node:crypto').randomUUID(),policyPath='/api/settings/holon-storage-policy';
+  let saves=0,resets=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(popupGroup==='hyperdrive-refresh'&&url.pathname==='/api/settings/holon-storage-policy'&&request.method()!=='GET'&&request.method()!=='OPTIONS'){
-     stage='Observe the owned storage mutation method';
-     assert.equal(request.method(),'PUT');
-     assert.ok(holdSettingsSave,'Save must have been requested by the test form');
-     const holdReply=holdSettingsSave;
-     stage='Verify the isolated storage policy save request';
-     assert.equal(++settingsWrites,1);
-     assert.equal(url.search,'');
-     assert.deepEqual(request.postDataJSON(),{schemaVersion:1,mode:'Virtual',readCache:'None',
-      maximumCacheBytes:0,maximumCacheAgeSeconds:0,materializeOnExplicitSave:false});
-     stage='Fetch one real isolated WEB4 storage save';
-     const response=await route.fetch({url:proxyOrigin+url.pathname,timeout:15000});
-     stage='Hold the owned WEB4 storage save HTTP '+response.status();
-     await holdReply(response.status());
-     return route.fulfill({response});
+    if(popupGroup==='hyperdrive-refresh'&&url.pathname===policyPath&&['PUT','DELETE'].includes(request.method())){
+     assert.equal(url.searchParams.get('applicationId'),app);
+     if(request.method()==='PUT'){assert.equal(++saves,1);assert.equal(request.postDataJSON().mode,'Hybrid');}
+     else assert.equal(++resets,1);
+     return route.continue({url:proxyOrigin+url.pathname+url.search});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
@@ -1963,46 +1954,38 @@ async function main(){
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
-    stage='Load the owned HyperDrive storage policy';
+    stage='Seed the isolated avatar default';
+    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const headers={Authorization:'Bearer '+token};
+    const initial=await context.request.put(proxyOrigin+policyPath,{headers,data:{schemaVersion:1,mode:'Virtual',
+      readCache:'None',maximumCacheBytes:0,maximumCacheAgeSeconds:0,materializeOnExplicitSave:false}});
+    assert.equal(initial.status(),200);assert.equal((await initial.json()).result,true);
+    stage='Load the app scope and display avatar inheritance';
     await page.waitForFunction(()=>typeof window.openHyperdriveModal==='function'&&document.getElementById('hd-modal-block'));
     await page.evaluate(()=>window.openHyperdriveModal('storage'));
-    const panel=page.locator('#hd-modal-block.is-selected');
-    const form=panel.locator('#hd-storage-form');
-    await form.waitFor({state:'visible'});
-    const setting=form.locator('[name="mode"]');
-    await page.waitForFunction(()=>document.getElementById('hd-storage-save').disabled===false);
-    await setting.selectOption('Virtual');
-    assert.equal(await setting.inputValue(),'Virtual');
-    let observed,release;
-    const saved=new Promise(resolve=>{observed=resolve;});
-    const hold=new Promise(resolve=>{release=resolve;});
-    holdSettingsSave=async status=>{observed(status);await hold;};
-    try{
-     stage='Request one real avatar storage policy save';
-     await form.getByRole('button',{name:'Save storage policy'}).click();
-     assert.equal(await Promise.race([saved,page.waitForTimeout(20000).then(()=>assert.fail('No owned storage save'))]),200);
-     stage='Renew the same avatar while its preference save response is held';
-     assert.equal(await page.evaluate(async()=>{
-      const token=window.oasisClient.http.tokenStore.getToken();
-      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
-     }),true);
-     stage='Return to the storage tab while the mutation is pending';
-     await panel.locator('[data-tab="settings"]').click();
-     await panel.locator('[data-tab="storage"]').click();
-     assert.equal(await form.locator('#hd-storage-fields').evaluate(fields=>fields.disabled),true);
-     assert.equal(await setting.isDisabled(),true);
-     assert.equal(await setting.inputValue(),'Virtual');
-     stage='Read back the saved storage policy from WEB4';
-     const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/holon-storage-policy');
-     release();
-     const response=await read;
-     assert.equal(response.status(),200);
-     const json=await response.json();
-     assert.equal(json.result.avatarPolicy.mode,'Virtual');
-     await panel.getByText('Storage settings saved. Existing records have not been moved or hidden.',{exact:true}).waitFor({state:'visible'});
-     assert.equal(await setting.inputValue(),'Virtual');
-     assert.equal(settingsWrites,1);
-    }finally{release();holdSettingsSave=null;}
+    const form=page.locator('#hd-storage-form');
+    await form.locator('[name="scope"]').selectOption('application');
+    await form.locator('[name="applicationId"]').fill(app);
+    await form.locator('#hd-storage-load').click();
+    const inherits='Effective policy: Virtual mapping (inherited from your avatar).';
+    const display=value=>page.waitForFunction(expected=>document.getElementById('hd-storage-effective').textContent===expected,value);
+    await display(inherits);
+    const mode=form.locator('[name="mode"]'),save=form.locator('#hd-storage-save');
+    stage='Save the app-specific Hybrid override';
+    await mode.selectOption('Hybrid');
+    await form.locator('[name="materializeOnExplicitSave"]').uncheck();
+    await save.click();
+    await display('Effective policy: Hybrid.');
+    stage='Reset the app override and independently verify inheritance';
+    await mode.selectOption('');
+    await save.click();
+    await display(inherits);
+    const read=await context.request.get(proxyOrigin+policyPath+'?applicationId='+app,{headers});
+    assert.equal(read.status(),200);
+    const data=(await read.json()).result;
+    assert.equal(data.applicationId,app);assert.equal(data.applicationPolicy,null);
+    assert.equal(data.avatarPolicy.mode,'Virtual');assert.deepEqual(data.effectivePolicy,data.avatarPolicy);
+    assert.equal(saves,1);assert.equal(resets,1);
    });
    await checkPopup('HyperDrive','#hd-close-btn',async()=>{
     stage='HyperDrive status';const statusResponse=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status');
