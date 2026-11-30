@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -13,7 +14,6 @@ PROJECT_NAME = "NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.IntegrationTest
 PROJECT = Path("Providers/Storage/TestProjects") / PROJECT_NAME / (PROJECT_NAME + ".csproj")
 IMAGE = "docker.io/apache/couchdb@sha256:701bf53dd95b8742cd4120fb8f5aea8f14c0d8a77cfa807e86caaa537f822ee1"
 ENDPOINT = "http://127.0.0.1:15984"
-STATE = Path("/var/tmp/oasis-couchdb-cql")
 
 
 def docker(*args):
@@ -55,16 +55,20 @@ def start(container):
 def main():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("This fixture requires a disposable GitHub Actions runner")
-    STATE.mkdir(mode=0o700)
+    with tempfile.TemporaryDirectory(prefix="oasis-couchdb-cql-", dir=os.environ["RUNNER_TEMP"]) as directory:
+        qualify(Path(directory))
+
+
+def qualify(state):
     password = secrets.token_urlsafe(24)
     username = "admin"
-    (STATE / "credentials.json").write_text(json.dumps({"username": username, "password": password}))
-    env = {**os.environ, "COSMIC_COUCHDB_ROOT": str(STATE)}
+    (state / "credentials.json").write_text(json.dumps({"username": username, "password": password}))
+    env = {**os.environ, "COSMIC_COUCHDB_ROOT": str(state)}
     container = docker("create", "--publish", "127.0.0.1:15984:5984",
                        "--env", "COUCHDB_USER=" + username, "--env", "COUCHDB_PASSWORD=" + password, IMAGE)
     try:
         identity = start(container)
-        (STATE / "environment.json").write_text(json.dumps({"containerId": container, "uuid": identity}))
+        (state / "environment.json").write_text(json.dumps({"containerId": container, "uuid": identity}))
         test("CouchDbNativeCqlTests", env, build=True)
         docker("stop", container)
         if start(container) != identity:
