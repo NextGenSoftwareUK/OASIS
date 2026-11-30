@@ -615,6 +615,38 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
    return;
   }
+  if(popupGroup==='checkout-unavailable'){
+   page.setDefaultTimeout(8000);
+   const sessionId='cs_owned_signin_return';
+   const query='?subscribed=1&session_id='+sessionId;
+   const statusPath='/api/subscription/checkout/session/'+sessionId;
+   let checkoutReads=0;
+   page.on('request',request=>{
+    if(request.method()==='GET'&&new URL(request.url()).pathname===statusPath)checkoutReads++;
+   });
+   stage='Open the original checkout return while signed out';
+   await page.goto(origin+'/subscription'+query,{waitUntil:'domcontentloaded',timeout:8000});
+   await page.locator('#login-email').waitFor({state:'visible'});
+   assert.equal(new URL(page.url()).search,query);
+   assert.equal(checkoutReads,0);
+   stage='Sign in through the protected checkout return';
+   await page.locator('#login-email').fill(account.username);
+   await page.locator('#login-password').fill(account.password);
+   const response=page.waitForResponse(reply=>reply.request().method()==='GET'&&new URL(reply.url()).pathname===statusPath,{timeout:10000});
+   void response.catch(()=>{});
+   await page.locator('#login-submit').click();
+   const checkout=await response;
+   stage='Confirm the original checkout is queried after sign-in';
+   assert.equal(checkout.status(),503);
+   const body=await checkout.json();
+   assert.equal(body.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+   await page.waitForFunction(message=>document.getElementById('subscription-status')?.textContent===message,body.message,{timeout:5000});
+   assert.equal(new URL(page.url()).search,query);
+   assert.equal(checkoutReads,1);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: a signed-out checkout return resumed after real WEB4 sign-in without changing checkout identity.');
+   return;
+  }
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
