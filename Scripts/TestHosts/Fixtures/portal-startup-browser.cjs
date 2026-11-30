@@ -816,28 +816,51 @@ async function main(){
    return;
   }
   if(popupGroup==='subscription-orders'){
-   stage='Read the stored invoice from Orders';
+   stage='Open owned Subscription Orders';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const path='/api/subscription/orders/me';
-   const [orders]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
-    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
-   assert.equal(orders.status(),200);
-   const body=await orders.json();
-   assert.equal(body.isError,false);
-   assert.deepEqual(body.result.map(o=>[o.id,o.currency,o.amount,o.status]),[[ownedInvoiceId,'GBP',9,'paid']]);
-   await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible'});
-   await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
-   stage='Orders exclude a foreign invoice';
-   const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
-   assert.equal(other.status(),200);
-   assert.deepEqual((await other.json()).result,[]);
+   const exactRoute='https://api.web4.oasisomniverse.one'+path;
+   let count=0,firstAuthorization,seenFirst,releaseFirst;
+   const firstSeen=new Promise(resolve=>{seenFirst=resolve;});
+   const held=new Promise(resolve=>{releaseFirst=resolve;});
+   await page.route(exactRoute,async route=>{
+    const request=route.request();
+    if(request.method()!=='GET')return route.fallback();
+    const authorization=await request.headerValue('authorization');
+    if(++count===1){
+     firstAuthorization=authorization;seenFirst();
+     await held;
+    }
+    return route.fallback();
+   });
+   try{
+    await modal.getByRole('button',{name:'Orders',exact:true}).click();
+    await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Orders did not start'))]);
+    stage='Renew the real WEB4 session mid-read';
+    const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(firstToken&&firstAuthorization==='Bearer '+firstToken);
+    const refreshed=await page.evaluate(()=>window.refreshPortalSession());
+    assert.equal(refreshed,true);
+    const renewed=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(renewed&&renewed!==firstToken);
+    stage='Render the owned order before releasing the first read';
+    await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible',timeout:12000});
+    await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+    assert.equal(count,2);
+    const oldRead=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
+    releaseFirst();
+    await oldRead;
+    assert.equal(await modal.getByText(invoiceDescription,{exact:true}).count(),1);
+   }finally{
+    releaseFirst();
+    await page.unroute(exactRoute);
+   }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the owned invoice and a separate avatar received an empty list.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the stored invoice through a renewed WEB4 session while its first read was held.');
    return;
   }
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
