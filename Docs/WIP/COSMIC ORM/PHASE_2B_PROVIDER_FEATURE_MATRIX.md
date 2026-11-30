@@ -30,10 +30,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | CouchDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46412464888](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412464888) |
 | Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | 534 unit tests; native CI needs a Cosmos emulator or account |
 | Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
-| Elasticsearch | ✅ | — | — | — | — | — | — | — | — | — | ✅ | 2/11 | needs storage migration |
+| Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Priority-provider total: 47/77 features native and verified.
+Priority-provider total: 53/77 features native and verified.
 
 ## Why each refusal is by design
 
@@ -45,12 +45,13 @@ Priority-provider total: 47/77 features native and verified.
   plain numeric comparison would be wrong.
 - **Cosmos DB field ordering:** multi-field `ORDER BY` needs composite indexes that are not provisioned.
 - **Redis:** a plain key-value store here, with no server-side query language (no RediSearch module).
+- **Elasticsearch metadata:** dynamic mappings cannot keep CQL's typed domains apart, so metadata stays refused.
+  Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 1); documents saved
+  before them, or with text over 8191 characters, make content queries refuse (`CQL_CONTENT_INDEX_INCOMPLETE`)
+  until re-saved, while identity reads still serve them.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
   there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
 
 ## Open
 
-- **Elasticsearch:** holon content is stored as one unindexed `dataJson` string (`index: false`). Native content
-  queries need indexed `name`, `description` and metadata fields plus a reindex of existing documents. That is a
-  storage migration, to be done with a verified reindex, not a compiler change.
 - **Cosmos DB native CI:** the string operators are unit-verified only; a native run needs the Cosmos emulator.
