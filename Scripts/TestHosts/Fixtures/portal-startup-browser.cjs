@@ -143,8 +143,11 @@ async function main(){
   const invoiceDescription='Isolated November subscription invoice';
   let orderLabelInvoices;
   let statementLinks;
+  function reportStatementStep(step){
+   if(popupGroup==='subscription-statement-links')console.error('OWNED_STATEMENT_STEP:'+step);
+  }
   if(popupGroup==='subscription-statement-links'){
-   stage='Seed owned overage statements';
+   stage='Seed owned overage statements';reportStatementStep('seed');
    const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
    assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
    const mongo=owned+'_mongo', scope=owned+'_accounting';
@@ -512,6 +515,8 @@ async function main(){
    return;
   }
   const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
+  if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
+  reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
    const fact={path:url.pathname,status:response.status()};reads.push(fact);
@@ -783,7 +788,7 @@ async function main(){
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
   }
   if(popupGroup==='subscription-statement-links'){
-   stage='Read and display owned statement links';
+   stage='Read and display owned statement links';reportStatementStep('read');
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const [reply]=await Promise.all([
@@ -793,6 +798,7 @@ async function main(){
    assert.equal(reply.status(),200);
    const records=await reply.json();
    assert.equal(records.length,2);
+   reportStatementStep('render');
    for(const [index,expected] of statementLinks.entries()){
     const stored=records.find(record=>record.id===expected._id);
     assert.deepEqual([stored.month,stored.hostedInvoiceUrl,stored.state],[expected.Month,expected.HostedInvoiceUrl,'open']);
@@ -811,6 +817,7 @@ async function main(){
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
+   reportStatementStep('close');
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Usage kept both real statements visible and exposed only the valid invoice link.');
    return;
   }

@@ -161,7 +161,7 @@ def run_owned_browser(command, environment, timeout=150):
                                stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as deadline:
         try:
             os.killpg(process.pid, signal.SIGTERM)
         except ProcessLookupError:
@@ -175,5 +175,9 @@ def run_owned_browser(command, environment, timeout=150):
             except ProcessLookupError:
                 process.wait(timeout=5)
             process.communicate(timeout=5)
-        raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.')
+        phases = re.findall(rb'(?m)^OWNED_STATEMENT_STEP:(seed|beam-in|read|render|close)\r?
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+, deadline.stderr or b'')
+        phase = ' Last statement step: ' + phases[-1].decode('ascii') + '.' if phases else ''
+        raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.' + phase)
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
