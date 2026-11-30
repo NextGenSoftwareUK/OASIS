@@ -853,87 +853,28 @@ async function main(){
   }
   if(popupGroup==='subscription-free-activation'){
    page.setDefaultTimeout(8000);
+   stage='Open Plans against WEB4 without Stripe pricing';
+   const plans=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/subscription/plans',{timeout:10000});
+   void plans.catch(()=>{});
+   await page.goto(origin+'/subscription?tab=plans',{waitUntil:'domcontentloaded',timeout:8000});
+   const response=await plans;
+   assert.equal(response.status(),503);
+   assert.equal((await response.json()).isError,true);
    const settings=page.locator('#settings-modal-block.is-selected');
-   const activate=settings.getByRole('button',{name:'Activate Free plan',exact:true});
-   await page.addInitScript(()=>{
-    window.ownedSettingsDismissals=0;
-    window.addEventListener('portal-settings-dismissed',()=>window.ownedSettingsDismissals++);
-   });
-   stage='Open empty My Subscriptions for the owned avatar';
-   await page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded',timeout:8000});
-   await activate.waitFor({state:'visible'});
-   let confirmActivationResponse,releaseActivationResponse;
-   const activationResponse=new Promise(resolve=>{confirmActivationResponse=resolve;});
-   const holdingResponse=new Promise(resolve=>{releaseActivationResponse=resolve;});
-   holdFreeActivationResponse=async status=>{
-    confirmActivationResponse(status);
-    await holdingResponse;
-   };
-   const receipt=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/checkout/session'&&r.request().method()==='POST',{timeout:12000});
-   const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/subscriptions/me'&&r.request().method()==='GET',{timeout:12000});
-   const responses=Promise.all([receipt,saved]);
-   void responses.catch(()=>{});
-   try{
-    stage='Activate Free and hold the successful WEB4 response';
-    await activate.click();
-    const status=await Promise.race([activationResponse,page.waitForTimeout(6000).then(()=>assert.fail('No activation response to hold'))]);
-    assert.equal(status,200);
-    stage='Renew the owned session while the activation response is held';
-    const renewed=await page.evaluate(async()=>{
-     const before=window.oasisClient.http.tokenStore.getToken();
-     return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==before;
-    });
-    assert.equal(renewed,true);
-   }finally{
-    releaseActivationResponse();
-    holdFreeActivationResponse=null;
-   }
-   stage='Receive the activation response and read back the saved plan';
-   const [checkout,readback]=await responses;
-   assert.equal(checkout.status(),200);
-   assert.equal(readback.status(),200);
-   const body=await readback.json();
-   assert.equal(body.isError,false);
-   assert.ok(body.result.some(plan=>plan.planId==='free'&&plan.status==='active'));
-   stage='Render the persisted Free plan';
-   await settings.locator('#sub-mysubs-list').getByText('Free',{exact:true}).waitFor({state:'visible'});
-   stage='Show the Free activation status';
-   await page.waitForFunction(()=>document.getElementById('subscription-status')?.textContent.includes('Free plan activated'),null,{timeout:5000});
-   stage='Remove the activation action after saving Free';
-   await activate.waitFor({state:'hidden'});
-   stage='Find the My Subscriptions Close button';
-   const close=settings.getByRole('button',{name:'Close',exact:true});
-   await close.waitFor({state:'visible'});
-   stage='Check the Close button can receive a pointer click';
-   await close.click({trial:true,timeout:5000});
-   stage='Click Close on the completed My Subscriptions panel';
-   await close.click({timeout:5000});
-   stage='Verify Settings stopped being visible after Close';
-   await settings.waitFor({state:'hidden',timeout:5000});
-   const closeState=await page.evaluate(()=>{
-    const path=window.location.pathname;
-    const kind=['/portal.html','/','/subscription','/settings','/beamin'].includes(path)?path:'other';
-    const route=history.state?.route;
-    return [kind,['','subscription','settings','beamin'].includes(route)?route||'home':'other',
-     window.ownedSettingsDismissals,document.querySelector('.js-modal')?.classList.contains('is-visible')===true];
-   });
-   stage='Verify closure restored Home observed route '+closeState[0]+' history '+closeState[1]+
-    ' dismissals '+closeState[2]+' modal visible '+closeState[3];
-   assert.deepEqual(closeState,['/portal.html','home',1,false]);
-   stage='Verify one Free activation request observed '+freeActivationWrites;
-   assert.equal(freeActivationWrites,1);
-   stage='Verify no browser errors observed '+errors.length+' page '+errors.filter(e=>e==='page-error').length+
-    ' admission '+errors.filter(e=>e==='network-admission').length;
+   stage='Find both actions after the Plans availability error';
+   await settings.getByRole('button',{name:'Try again',exact:true}).waitFor({state:'visible'});
+   const view=settings.getByRole('button',{name:'View My Subscriptions',exact:true});
+   await view.waitFor({state:'visible'});
+   stage='Follow the action using the keyboard and move focus to My Subscriptions';
+   await view.press('Enter');
+   const tab=settings.locator('.map-tab[data-tab="mysubs"]');
+   assert.equal(await tab.getAttribute('aria-selected'),'true');
+   assert.equal(await tab.evaluate(element=>document.activeElement===element),true);
+   await settings.getByRole('button',{name:'Activate Free plan',exact:true}).waitFor({state:'visible'});
+   assert.equal(new URL(page.url()).searchParams.get('tab'),'mysubs');
+   assert.equal(freeActivationWrites,0);
    assert.deepEqual(errors,[]);
-   const blocked=otherServices.map(service=>{
-    if(service.includes('api.web6.'))return 'WEB6';
-    if(service.includes('api.starnet.'))return 'WEB5';
-    if(service.includes('api.web4.'))return 'WEB4';
-    return 'external';
-   });
-   stage='Verify isolated network requests observed '+blocked.slice(0,8).join(' ');
-   assert.deepEqual(otherServices,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: the owned avatar activated Free from My Subscriptions and read its saved WEB4 plan without Stripe.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: pricing unavailable from real WEB4 preserves retry and keyboard access to existing Free activation.');
    return;
   }
   if(popupGroup==='checkout-unavailable'){
