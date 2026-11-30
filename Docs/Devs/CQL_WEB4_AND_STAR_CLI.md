@@ -96,6 +96,25 @@ admission routes and tariffs apply and no new `PREPARED_STORAGE_ADMISSION_JSON` 
 
 On releases with native computed projections, ordinary stored MongoDB, SQLite and Neo4j row queries can select multiple CASE branches and nested COALESCE. Use LIKE for ordinal case-sensitive matching and ILIKE for ordinal ignore-case matching. Both support escaped wildcards.
 
+### Query stored and virtual Holons together
+
+In the WEB4 sandbox's virtual mapping flow, save a mapping that exposes a field named `rank` as Int32. Keep some records virtual and import a separate sample as full Holons with the same typed metadata field. Use the mapping ID shown by the sandbox in place of the example UUID, and select the provider that owns the mapping.
+
+```sql
+SELECT Id, CAST(metadata.rank AS INT32) AS Rank
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+ORDER BY Id LIMIT 10
+```
+
+Compare the returned IDs against your full import and virtual sample. The SQL endpoint routes the request to the mixed projection. To count present rank values, use the same mapping with this query.
+
+```sql
+SELECT COUNT(CAST(metadata.rank AS INT32)) AS Ranked
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+In Ask Your Data, select the same provider and saved mapping. Ask “Count the stored and virtual records with a present integer rank and call the result Ranked.” For API clients, send the question with `provider`, `virtualMappingId` and `execute: false` to review the drafted SQL and its compiled request before deciding whether to execute it.
+
 ## From the STAR CLI
 
 Beam in first (`avatar beamin <username> <password>`); `cql` runs as that avatar with its JWT.
