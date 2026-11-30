@@ -53,6 +53,11 @@ jobs:
         run: |
           dotnet msbuild Scripts/CI/AllProviderTestHarnesses.proj -restore -m:2 -nr:false -p:UseSharedCompilation=false \
             -nologo -v:m -clp:"Summary;ErrorsOnly"
+      - name: Install the Node packages of the SDK bridges the harnesses start
+        run: |
+          set -euo pipefail
+          find Providers/*/TestProjects/*TestHarness/bin -name package-lock.json -not -path '*/node_modules/*' -print0 |
+            while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && npm ci --no-audit --no-fund) || echo "::warning::npm ci failed for $lock"; done
       - name: Start local backends on localhost
         run: |
           set -u
@@ -78,7 +83,8 @@ jobs:
           run sqlserver -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Harness-Only-1!' mcr.microsoft.com/mssql/server:2022-latest
           run surrealdb -p 127.0.0.1:8001:8000 surrealdb/surrealdb:v2.1.4 start --user root --pass root memory
           run memcached -p 127.0.0.1:11211:11211 memcached:1.6
-          for port in 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          run couchbase -p 127.0.0.1:8091-8096:8091-8096 -p 127.0.0.1:11210:11210 couchbase:community-7.6.2
+          for port in 8091 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
@@ -91,6 +97,8 @@ jobs:
           done
           # SolrOASIS and ChromaOASIS require explicitly provisioned stores and never create them themselves.
           python3 Scripts/CI/provision_harness_backends.py
+          docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password \n            --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
+          docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis \n            --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Run every harness with outbound traffic blocked
         run: |
