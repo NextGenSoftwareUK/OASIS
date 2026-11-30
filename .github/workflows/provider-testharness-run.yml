@@ -46,7 +46,7 @@ jobs:
           git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
           git -C ../holochain-client-csharp fetch --no-tags origin "$HOLOCHAIN_COMMIT"
           git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Build every provider TestHarness
@@ -85,9 +85,12 @@ jobs:
           sleep 30
           # Postgres-family providers use incompatible "holons" tables, so each gets its own database.
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_timescale" || echo "::warning::timescale database not created"
+          docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_postgresql" || echo "::warning::postgresql database not created"
           for core in oasis_avatars oasis_avatar_details oasis_holons; do
             docker exec solr solr create -c "$core" || echo "::warning::solr core $core not created"
           done
+          # SolrOASIS and ChromaOASIS require explicitly provisioned stores and never create them themselves.
+          python3 Scripts/CI/provision_harness_backends.py
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Run every harness with outbound traffic blocked
         run: |
@@ -100,8 +103,8 @@ jobs:
           sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
           restricted=(sudo setpriv --reuid="$(id -u)" --regid="$(getent group noegress | cut -d: -f3)" --clear-groups)
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
-          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root python3 Scripts/CI/run_testharnesses.py "$out"
-      - uses: actions/upload-artifact@v4
+          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root python3 Scripts/CI/run_testharnesses.py "$out"
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: harness-results
