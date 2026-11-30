@@ -109,6 +109,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
+| QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -470,6 +471,13 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Listing ids needs a serverless index.
 - Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
   Pinecone itself.
+
+## QuestDB (`QuestDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source and each row a record, paged by row position over the REST API. `oasis_` tables are never read.
+- A row is identified by the table's deduplication keys, or by a hash of its values when it declares none. Rows written
+  out of time order while an import runs can shift positions; import quiet tables.
+- Test: `QuestDbNativeDataImportTests` (workflow `native-import-questdb.yml`).
 
 ## Sandbox
 

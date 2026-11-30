@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(57, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(58, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -88,6 +88,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.PineconeOASIS, new NativeConnection { ["indexHost"] = "https://localhost/", ["apiKey"] = "k" }),
                 (ProviderType.PgVectorOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.VercelKVOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["patterns"] = "a:*" }),
+                (ProviderType.QuestDBOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),
