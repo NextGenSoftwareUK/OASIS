@@ -643,16 +643,21 @@ async function main(){
    const held=new Promise(resolve=>{releaseFirst=resolve;});
    graphGate=async status=>{firstSeen(status);await held;};
    try{
-    stage='Open Social Graph and hold its first real contacts read';
+    stage='Navigate to the authenticated Social Graph popup';
     await page.goto(origin+'/social-graph',{waitUntil:'domcontentloaded',timeout:8000});
-    assert.equal(await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts read'))]),200);
+    stage='Verify Social Graph opens for the owned avatar';
+    const graph=page.locator('#social-graph-modal-block.is-selected');
+    await graph.waitFor({state:'visible'});
+    stage='Hold the first real contacts response with matching request count '+graphReads;
+    const firstStatus=await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts response'))]);
+    stage='Check the held contacts response HTTP '+firstStatus;
+    assert.equal(firstStatus,200);
     stage='Renew the same signed-in avatar while its graph page is pending';
     assert.equal(await page.evaluate(async()=>{
      const token=window.oasisClient.http.tokenStore.getToken();
      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
     }),true);
     stage='Render the owned contact from the resumed read';
-    const graph=page.locator('#social-graph-modal-block.is-selected');
     await graph.locator('circle[data-contact-id="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
     assert.equal(graphReads,2);
     releaseFirst();
