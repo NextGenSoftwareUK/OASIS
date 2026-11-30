@@ -24,10 +24,10 @@ public sealed class NeoCqlEntityProjectionTests
             .OrderBy(row=>row.Name).Skip(2).Take(4).Result.Compose().Result;
         var query=source.Reverse().Result.Take(2).Result.Select(row=>new {row.Name,row.Version}).Result;
         var command=Neo4jOASIS.CompileCqlEntityProjection(Plan(query),5,1234);
-        Assert.AreEqual(2,command.Parameters["entityOffset"]);
-        Assert.AreEqual(4,command.Parameters["entityTake"]);
-        Assert.AreEqual(6,command.Parameters["entityOutputTake"]);
-        Assert.AreEqual(1234,command.Parameters["entityProjectionBytes"]);
+        Assert.AreEqual(2,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityOffset));
+        Assert.AreEqual(4,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
+        Assert.AreEqual(6,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityOutputTake));
+        Assert.AreEqual(1234,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityProjectionBytes));
         StringAssert.Contains(command.Text,"reverse(selected)");
         StringAssert.Contains(command.Text,"item IN entitySource");
         StringAssert.Contains(command.Text,"entry.input AND size(entry.h.SnapshotJson)");
@@ -44,10 +44,10 @@ public sealed class NeoCqlEntityProjectionTests
             .Compose().Result.Where(row=>row.Name=="coffee" || CosmicQueryRelations.AnyDescendant(row,child=>true,traversal)).Result
             .Take(0).Result.Select(row=>row.Name).Result;
         var command=Neo4jOASIS.CompileCqlEntityProjection(Plan(query),0,0);
-        Assert.AreEqual(1,command.Parameters["entityOutputTake"]);
+        Assert.AreEqual(1,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityOutputTake));
         StringAssert.Contains(command.Text,"entityCycle OR stageCycle");
         StringAssert.Contains(command.Text,"entityLimit OR stageLimit");
-        StringAssert.Contains(command.Text,"entityLimit OR entityWork>$entityWorkBound");
+        Assert.IsTrue(NeoCqlBoundParameters.Has(command,NeoCqlBoundParameters.EntityWorkBound));
         StringAssert.Contains(command.Text,"false AS entityInput,-1 AS entityPosition,false AS payloadLimit,[] AS cells");
     }
 

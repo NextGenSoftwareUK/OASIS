@@ -8,7 +8,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests;
 [TestClass]
 public class Neo4jLifecycleTests
 {
-    private const int RequiredConstraintKinds = 8;
+    // Holon, receipt, replica-head, historical-version, unique-claim (cosmic_unique_key, 84b488cd41) and primary-outbox constraints.
+    private const int RequiredConstraintKinds = 9;
     public class DriverProbe : DispatchProxy
     {
         public int Verifications;
