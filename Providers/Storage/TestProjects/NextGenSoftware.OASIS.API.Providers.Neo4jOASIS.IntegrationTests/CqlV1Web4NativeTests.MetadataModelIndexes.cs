@@ -127,6 +127,55 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse((await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Drop)).IsError);
     }
 
+    [TestMethod]
+    public async Task NativeIndexPlanReportsConfirmedPrefixWhenAnAdditionFails()
+    {
+        var before = new CosmicModelBuilder();
+        before.Entity<Holon>();
+        var after = new CosmicModelBuilder();
+        after.Entity<Holon>().HasIndex("name_index", row => row.Name);
+        after.Entity<Holon>().HasIndex("description_index", row => row.Description);
+        var plan = CosmicNativeIndexMigrationPlan.Compare(before.Build().Result, after.Build().Result, ProviderType.SQLLiteDBOASIS);
+        var planned = plan.Additions.Select(index => index.NativeName).ToArray();
+        Assert.AreEqual(2, planned.Length);
+
+        var created = new HashSet<string>(StringComparer.Ordinal);
+        var attempted = new List<string>();
+        var failSecond = true;
+        var probe = new MetadataIndexSpecificationProbe(ProviderType.SQLLiteDBOASIS)
+        {
+            Respond = spec =>
+            {
+                attempted.Add(spec.NativeName);
+                if (failSecond && spec.NativeName == planned[1])
+                    return new OASISResult<CosmicNativeIndexReceipt>
+                    {
+                        IsError = true, ErrorCount = 1, ErrorCode = "COSMIC_MODEL_INDEX_FAILED"
+                    };
+                return new OASISResult<CosmicNativeIndexReceipt>(
+                    new(spec, true, "Present", created.Add(spec.NativeName)));
+            }
+        };
+
+        var admitted = new IndexHostAdmission(true);
+        var partial = await plan.ApplyAdditionsAsync(plan.PlanFingerprint, probe, admitted);
+        Assert.IsTrue(partial.IsError);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_FAILED", partial.ErrorCode);
+        Assert.AreEqual(plan.PlanFingerprint, partial.Result.PlanFingerprint);
+        Assert.AreEqual(planned[0], partial.Result.Confirmed.Single().Specification.NativeName);
+        Assert.AreEqual(planned[1], partial.Result.UnconfirmedNativeName);
+        CollectionAssert.AreEqual(planned, attempted.ToArray());
+
+        failSecond = false;
+        attempted.Clear();
+        var resumed = await plan.ApplyAdditionsAsync(plan.PlanFingerprint, probe, admitted);
+        Assert.IsFalse(resumed.IsError, resumed.Message);
+        Assert.IsNull(resumed.Result.UnconfirmedNativeName);
+        Assert.IsFalse(resumed.Result.Confirmed[0].SchemaChanged);
+        Assert.IsTrue(resumed.Result.Confirmed[1].SchemaChanged);
+        CollectionAssert.AreEqual(planned, attempted.ToArray());
+    }
+
     [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
     public Task NativeMappedMetadataIndexesPreserveTypedRowsAndLegacyEncoding(string providerName)
         =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyMetadataModelIndexes,

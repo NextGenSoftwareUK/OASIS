@@ -128,14 +128,24 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(absentAddition.SchemaChanged);
             var denied=await Timed("index-operator-denied",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,new IndexHostAdmission(false)));
             Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MODEL_INDEX_OPERATOR_REQUIRED",denied.ErrorCode);
-            var create=await Timed("index-create",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,admitted));
-            Assert.IsFalse(create.IsError,create.Message+create.Exception);
-            Assert.IsTrue(create.Result.Exists);Assert.IsTrue(create.Result.SchemaChanged);Assert.IsFalse(create.IsSaved);
-            Assert.AreEqual("CollectionWide",create.Result.Specification.Scope);Assert.IsFalse(create.Result.Specification.OptimizerUsageProven);
-            Assert.IsFalse(create.Result.Specification.IsUnique);
+            var callsBeforeWrongPlan = admitted.Calls;
+            var wrongPlan = await migration.ApplyAdditionsAsync(new string('0', 64), indexProvider, admitted);
+            Assert.AreEqual("COSMIC_MODEL_INDEX_MIGRATION_INVALID", wrongPlan.ErrorCode);
+            Assert.AreEqual(callsBeforeWrongPlan, admitted.Calls);
+            var create = await Timed("index-create", () => migration.ApplyAdditionsAsync(migration.PlanFingerprint, indexProvider, admitted));
+            Assert.IsFalse(create.IsError, create.Message + create.Exception);
+            Assert.AreEqual(migration.PlanFingerprint, create.Result.PlanFingerprint);
+            Assert.IsNull(create.Result.UnconfirmedNativeName);
+            var createdIndex = create.Result.Confirmed.Single();
+            Assert.IsTrue(createdIndex.Exists);
+            Assert.IsTrue(createdIndex.SchemaChanged);
+            Assert.IsFalse(create.IsSaved);
+            Assert.AreEqual("CollectionWide", createdIndex.Specification.Scope);
+            Assert.IsFalse(createdIndex.Specification.OptimizerUsageProven);
+            Assert.IsFalse(createdIndex.Specification.IsUnique);
             var present=await Timed("index-catalog-created",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Inspect,indexProvider,admitted));
             Assert.IsFalse(present.IsError,present.Message+present.Exception);Assert.IsTrue(present.Result.Exists);Assert.IsFalse(present.Result.SchemaChanged);
-            Assert.AreEqual(create.Result.Specification.NativeName,present.Result.Specification.NativeName);
+            Assert.AreEqual(createdIndex.Specification.NativeName, present.Result.Specification.NativeName);
             var after=(await Timed("index-owner-after",()=>Read(access))).Single();
             Assert.AreEqual(before.Name,after.Name);Assert.AreEqual(before.Description,after.Description);Assert.AreEqual(before.Version,after.Version);
             Assert.AreEqual(before.VersionId,after.VersionId);Assert.AreEqual(before.CreatedByAvatarId,after.CreatedByAvatarId);
@@ -176,6 +186,6 @@ public sealed partial class CqlV1Web4NativeTests
         return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
-            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true});
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true});
     }
 }
