@@ -1,0 +1,5 @@
+# OPORTAL Free activation and checkout return, 2026-11-30
+
+- OPORTAL dev `42fd48313fe96e7fe5b0c98a1824458a43d7de66` exposes Free activation after an empty authenticated My Subscriptions read. The same WEB4 checkout operation and exact persisted active-plan verification serve the action. Focused session and activation regression passed. Vercel reported a successful preview. Isolated WEB4 browser check: 46492785373.
+- OPORTAL dev `3a9ca953313aa7d31a92d2973818eeacb0dc7db3` keeps checkout parameters when the subscription tab opens through Settings. The navigation regression failed before the patch and passed after it. Browser run 46490846249 exceeded its overall deadline. Bounded rerun: 46492412447. Paid checkout and hosted price catalogue remain open.
+- Missions and Quests reached the next startup stage with the tariff-compatible WEB4 receipt. In 46491365413 and 46491354361 the isolated WEB5 process exited before HTTP readiness. Cleanup artifacts 15412542094 and 15413201087 verified the owned containers, network, volumes, WEB5 process and temporary DNA were removed. Browser acceptance remains open.
