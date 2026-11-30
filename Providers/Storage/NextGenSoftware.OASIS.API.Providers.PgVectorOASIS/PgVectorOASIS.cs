@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS
     /// OASIS itself stores and retrieves the document via the JSONB `doc` column, with
     /// btree indexes on the lookup columns.
     /// </summary>
-    public class PgVectorOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public partial class PgVectorOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous
