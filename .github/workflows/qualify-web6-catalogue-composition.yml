@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Compile the shipping WEB6 API
+      - name: Compile WEB6 and verify native conditional settings
         shell: pwsh
         working-directory: OASIS
         env:
@@ -49,6 +49,8 @@ jobs:
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner web6-catalogue-composition -Operation {
             dotnet build WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj -c Release -m:2 -nr:false -p:UseSharedCompilation=false --artifacts-path "$env:CATALOGUE_BUILD_ROOT/artifacts"
             if ($LASTEXITCODE) { throw 'Shipping WEB6 API build failed.' }
+            dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests.csproj" -c Release -m:2 -nr:false -p:UseSharedCompilation=false --artifacts-path "$env:CATALOGUE_BUILD_ROOT/artifacts" --filter "FullyQualifiedName~ConditionalSettingsNativeTests" --logger "console;verbosity=normal"
+            if ($LASTEXITCODE) { throw 'Native conditional settings verification failed.' }
           }
       - name: Remove owned compiler outputs
         if: always()
