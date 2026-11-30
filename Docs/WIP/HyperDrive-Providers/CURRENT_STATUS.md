@@ -378,3 +378,10 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Isolated Chain Explorer run 46478811728 fetched fresh data after Escape and reopened with three owned records. Child detail run 46471609283 rendered the saved child and passed Back and Close. Hosted coverage remains open.
 - WEB4 scheduled retention passed isolated run 46475555413 and integrated in Development 0be6b3af. The stored audit, purged target and preserved live control were verified. Hosted rollout remains open.
 - Provider Health dev 54c7c722 passed the focused hidden-tab regression. Preview 8173973622 served the committed script. Real browser background behavior remains open.
+
+### 30 November OPORTAL and hosted-source readback
+
+- Developer Portal keyboard focus passed isolated run 46482697004. The loaded fragment inherited Close focus and Enter returned to the portal.
+- The dev preview served the committed avatar-switch fixes for Inventory (14336701), Missions and Quests (e7f50519). Owned WEB5 popup verification remains open.
+- Checkout-return token renewal passed its focused regression on OPORTAL dev fd079db2. Preview 8174921510 served the matching asset. Live Stripe checkout and paid activation remain open.
+- Successful Railway dev deployments included the WEB4 retention and WEB6 catalogue revisions. Hosted purge behavior and effective pricing activation remain open. No shared data was queried.
