@@ -15,7 +15,8 @@ assert c is not None and c.attrib['total']=='1' and c.attrib['passed']=='1' and 
 for store in ['SQLLiteDBOASIS']:
  r=json.loads((RESULTS/(store+'-concrete-partitions-native.json')).read_text(encoding='utf-8-sig'))
  assert r['provider']==store and r['checks']==12 and r['ownedCleanupIds']==2 and r['successfulHolonWrites']==4
- assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==19
+ assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==20
+ assert 'tpc-sql-projection-visibility' in r['queryElapsedMilliseconds']
  assert set(r['evidence'])=={'nativeUpdateChangesRevision', 'archivedFullPayloadUnchanged', 'realPhysicalPartitionsRegistered', 'nativeBaseCountAndTakeZero', 'abstractBaseReturnsActualLeafTypes', 'legacyIdAndParentReturnFullPayload', 'ordinaryDetachedRouteAndDiscriminatorRestored', 'actorReadPolicyPreserved', 'actualStorageFencePublished', 'nativePayloadSeparateFromMinimalLocator', 'hardDeleteRemovesGlobalRoute', 'conflictingOrdinaryDiscriminatorRefusedAtomically'} and all(r['evidence'].values())
 def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
 source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
