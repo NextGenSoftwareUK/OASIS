@@ -4190,7 +4190,7 @@
             "url": "{{web4BaseUrl}}/api/data/query-cql/projection/mixed",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"provider\": \"MongoDBOASIS\",\n  \"virtualMappingId\": \"{{virtualMappingId}}\",\n  \"orderBy\": \"Id\",\n  \"take\": 1,\n  \"resultOperation\": \"Group\",\n  \"columns\": [\n    {\n      \"field\": \"Id\",\n      \"alias\": \"Id\"\n    },\n    {\n      \"metadataPath\": [\n        \"team\"\n      ],\n      \"valueType\": \"String\",\n      \"alias\": \"Team\"\n    },\n    {\n      \"metadataPath\": [\n        \"amount\"\n      ],\n      \"valueType\": \"Int32\",\n      \"nullable\": true,\n      \"function\": \"Int32Coalesce\",\n      \"int32Replacement\": 0,\n      \"alias\": \"Amount\"\n    }\n  ],\n  \"grouping\": {\n    \"keys\": [\n      {\n        \"metadataPath\": [\n          \"team\"\n        ],\n        \"valueType\": \"String\",\n        \"alias\": \"Team\"\n      }\n    ],\n    \"columns\": [\n      {\n        \"alias\": \"Team\",\n        \"keyAlias\": \"Team\"\n      },\n      {\n        \"alias\": \"Total\",\n        \"operation\": \"Sum\",\n        \"projectedInputAlias\": \"Amount\"\n      }\n    ],\n    \"maximumGroups\": 25\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
