@@ -737,10 +737,12 @@ async function main(){
    expectedMfaCode=await authenticatorCode();
    await page.locator('#login-mfa-code').fill(expectedMfaCode);
    const [reply]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST'),
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST',{timeout:20000}),
     page.locator('#login-submit').click()
    ]);
+   httpFacts.push({path:'/api/avatar/authenticate-mfa',status:reply.status()});
    assert.equal(reply.status(),200);
+   stage='Read authenticated MFA response';
    const signed=(await reply.json()).result?.result;
    assert.ok(signed?.id===account.avatar.id&&signed.jwtToken,'Confirmation must sign in the owned avatar');
    assert.equal(mfaConfirmations,1);
