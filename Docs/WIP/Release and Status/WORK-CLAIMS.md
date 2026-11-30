@@ -371,7 +371,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 - CLAIMED 2026-11-29 by CQL sandbox session (local_b7903255): 18 failing MongoDBOASIS unit tests (MongoMetadataIntentTests, MongoConditionalAdmissionTests) after the captured-read change.
 
 - DONE 2026-11-29 (CQL sandbox session): Mongo CQL 8000 regression (8d287301) and the 18 MongoDBOASIS unit test failures (cb6f4a6d6b7). gpt-cosmic: read sites are free again; keep unenrolled reads free of snapshot/catalogue capture.
-| COSMIC Q55 TypedExpression capture regression (Core 7be9563) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | Core Development emergency fix | 2026-11-29 | IN PROGRESS |
+| COSMIC Q55 TypedExpression capture regression (Core 7be9563) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | Core Development emergency fix | 2026-11-29 | DONE 2026-11-29 Core 49ef5499, parent a34da982 + test 95e6d9f1 |
 | Generated gRPC and GraphQL parity for REST operations, WEB4-WEB10 (generator + shared dispatcher) | Scripts, */Protos, */GraphQL, */Services | local: api-surface-sync (Claude) | claude/api-grpc-graphql | 2026-11-29T22:54+00:00 | IN PROGRESS |
 | HyperDrive load balancing: weighted round-robin never rotates for request/avatar-scoped candidates; fix and test (Core) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | Core Development | 2026-11-29 22:40 UTC | IN PROGRESS |
 | COSMIC O09/O10 Redis second-level entity cache and query cache (opt-in, permission re-checked) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-o09 | 2026-11-29 | IN PROGRESS |
