@@ -708,7 +708,7 @@ async function main(){
    const row=body.result?.find(item=>item.id===id);
    const facts={path:'/api/messaging/notifications',status:reply.status(),resultCount:Array.isArray(body.result)?body.result.length:0,
     identityMatched:row?.id===id,unread:row?.isRead===false,validTimestamp:Number.isFinite(Date.parse(row?.createdAt))};
-   httpFacts.push(facts);
+   httpFacts.push({path:facts.path,status:facts.status,resultCount:facts.resultCount,isError:!(facts.identityMatched&&facts.unread&&facts.validTimestamp)});
    assert.ok(facts.identityMatched&&facts.unread&&facts.validTimestamp,'Expected the actual owned unread notification');
    stage='Wait for the notification panel to render the response';
    await panel.waitFor({state:'visible',timeout:10000});
@@ -719,7 +719,7 @@ async function main(){
        : null;
    },null,{timeout:10000});
    const rendered=await outcome.jsonValue();
-   httpFacts.push({path:'/api/messaging/notifications',...rendered});
+   httpFacts.push({path:'/api/messaging/notifications',resultShape:'rendered-notification-rows',resultCount:rendered.rowCount,isError:!rendered.loaded});
    assert.deepEqual(rendered,{loaded:true,rowCount:1});
    stage='Match the owned notification control';
    await unreadRow.waitFor({state:'visible',timeout:10000});
