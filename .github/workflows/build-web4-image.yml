@@ -46,7 +46,7 @@ permissions:
 
 concurrency:
   group: build-web4-image
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   image:
