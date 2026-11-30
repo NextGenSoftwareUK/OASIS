@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, CockroachDB. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -37,7 +37,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `InfluxDBOASIS` | `url`, `token`, `org`, `bucket`, optional `measurements` |
 | `PocketBaseOASIS` | `url`, `email`, `password`, optional `collections` |
 | `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
-| `PostgreSQLOASIS`, `TimescaleDBOASIS` | `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables`, `sslMode` |
+| `PostgreSQLOASIS`, `TimescaleDBOASIS`, `CockroachDBOASIS` | `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables`, `sslMode` |
 
 Only public internet addresses are reachable unless DNA `OASIS.NativeImport.AllowPrivateAddresses` is true. Secrets are used
 for the one call and removed from error messages.
