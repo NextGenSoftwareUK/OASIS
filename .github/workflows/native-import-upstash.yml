@@ -61,7 +61,7 @@ jobs:
           redis="$(docker run -d --network "$network" --name "$network-redis" redis:7.4)"
           proxy="$(docker run -d --network "$network" -p 127.0.0.1:18079:80 -e SRH_MODE=env -e SRH_TOKEN="$token" -e SRH_CONNECTION_STRING="redis://$network-redis:6379" hiett/serverless-redis-http:0.0.10)"
           trap 'status=$?; (( status != 0 )) && docker logs --tail 30 "$proxy"; docker rm -fv "$proxy" "$redis" >/dev/null; docker network rm "$network" >/dev/null; exit $status' EXIT
-          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f -H "Authorization: Bearer $token" -d '["PING"]' http://127.0.0.1:18079/ >/dev/null
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '["PING"]' http://127.0.0.1:18079/ >/dev/null
           OASIS_UPSTASH_NATIVE_IMPORT_TOKEN="$token" dotnet test \
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests" \
             --filter "FullyQualifiedName~UpstashNativeDataImportTests" \
