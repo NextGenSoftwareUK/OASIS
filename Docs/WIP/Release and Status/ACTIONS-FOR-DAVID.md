@@ -1473,11 +1473,11 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 - **Status (2026-11-23)** Done. `work/oasis-messaging` is merged into Development in OASIS, OASIS-API-Core and STAR ODK, with gitlinks and `Docker/oasis-dependency-versions.env` repinned.
 
-### G3. Publish the messaging npm packages
+### G3. Let npm publish the messaging packages
 
-- **Status (2026-11-29)** Open (publish only). All branches are pushed as `work/oasis-messaging`. `web4-api` now also contains the portal SDK line and start-chat-by-username (`fc36d440`).
-- **David action** Publish `@oasisomniverse/web4-api@2.1.0` first, then the six UI libraries (they depend on `>=2.1.0`). Publishing needs your npm 2FA (same as A1/A2).
-- **Reason** npm publish needs your account and 2FA.
+- **Status (2026-11-29)** Open. All messaging branches are merged to `main`. `web4-api` CI tests pass, but npm refused `@oasisomniverse/web4-api@2.1.0` with E404: trusted publishing is not set up for the package (npm still has 2.0.17).
+- **David action** On npmjs.com: `@oasisomniverse/web4-api` → Settings → Trusted publishing → GitHub Actions, repository `NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4`, workflow `publish.yml`. Then re-run the failed publish run. After that publish the six UI libraries at 1.3.0 (they depend on `>=2.1.0`; they have no publish workflow, so `npm publish --access public` with your 2FA).
+- **Reason** Needs your npm account.
 - **Context** [Messaging component](../../Devs/OASIS_MESSAGING_COMPONENT.md).
 
 ### G4. Our World Unity package and HerzApp wiring
