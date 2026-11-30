@@ -221,10 +221,21 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let holdSettingsSave, settingsWrites=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(holdSettingsSave&&url.pathname==='/api/settings/hyperdrive-settings'&&request.method()==='PUT'){
+     assert.equal(++settingsWrites,1);
+     const data=request.postDataJSON();
+     assert.equal(data.autoLoadBalancingEnabled,false);
+     assert.equal(data.autoReplicationEnabled,null);
+     assert.equal(data.autoFailoverEnabled,null);
+     const response=await route.fetch({url:proxyOrigin+url.pathname,timeout:8000});
+     await holdSettingsSave(response.status());
+     return route.fulfill({response});
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -1946,38 +1957,38 @@ async function main(){
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
-    const pathOf=request=>new URL(request.url()).pathname.toLowerCase();
-    const settingsPath='/api/settings/hyperdrive-settings';
-    const overviewPaths=new Set(['/api/hyperdrive/status','/api/hyperdrive/metrics']);
-    const reads=[];
-    const record=request=>{if(request.method()==='GET')reads.push(pathOf(request));};
-    page.on('request',record);
-    const tab=name=>page.locator('#hd-modal-block [data-tab="'+name+'"]');
+    stage='Load the owned HyperDrive routing preferences';
+    await page.waitForFunction(()=>typeof window.openHyperdriveModal==='function'&&document.getElementById('hd-modal-block'));
+    await page.evaluate(()=>window.openHyperdriveModal('settings'));
+    const panel=page.locator('#hd-modal-block.is-selected');
+    const form=panel.locator('#hd-settings-form');
+    await form.waitFor({state:'visible'});
+    const setting=form.locator('[name="autoLoadBalancingEnabled"]');
+    await setting.selectOption('false');
+    let observed,release;
+    const saved=new Promise(resolve=>{observed=resolve;});
+    const hold=new Promise(resolve=>{release=resolve;});
+    holdSettingsSave=async status=>{observed(status);await hold;};
     try{
-     stage='HyperDrive refresh overview';
-     const firstStatus=page.waitForResponse(r=>pathOf(r.request())==='/api/hyperdrive/status');
-     const firstMetrics=page.waitForResponse(r=>pathOf(r.request())==='/api/hyperdrive/metrics');
-     await page.locator('#dashboard .dash-qa-btn').filter({hasText:'HyperDrive'}).click();
-     await Promise.all([firstStatus,firstMetrics]);
-     stage='HyperDrive My routing refresh';
-     await tab('settings').click();
-     await page.locator('#hd-settings-form').waitFor({state:'visible'});
-     const previousSettings=reads.filter(path=>path===settingsPath).length;
-     const previousOverview=reads.filter(path=>overviewPaths.has(path)).length;
-     const refreshed=page.waitForResponse(r=>r.request().method()==='GET'&&pathOf(r.request())===settingsPath);
-     await page.locator('#hd-refresh-btn').click();
-     assert.equal((await refreshed).status(),200);
-     await page.locator('#hd-settings-form').waitFor({state:'visible'});
-     assert.equal(reads.filter(path=>path===settingsPath).length,previousSettings+1);
-     assert.equal(reads.filter(path=>overviewPaths.has(path)).length,previousOverview);
-     stage='HyperDrive tab-specific controls';
-     await tab('deliveries').click();
-     assert.equal(await page.locator('#hd-refresh-btn').isHidden(),true);
-     assert.equal(await page.locator('#hd-deliveries-refresh').isVisible(),true);
-     await tab('storage').click();
-     assert.equal(await page.locator('#hd-refresh-btn').isHidden(),true);
-     assert.equal(await page.locator('#hd-storage-load').isVisible(),true);
-    }finally{page.off('request',record);}
+     stage='Hold one real avatar preference save';
+     await form.getByRole('button',{name:'Save routing preferences'}).click();
+     assert.equal(await Promise.race([saved,page.waitForTimeout(8000).then(()=>assert.fail('No owned routing save'))]),200);
+     stage='Renew the same avatar while its preference save response is held';
+     assert.equal(await page.evaluate(async()=>{
+      const token=window.oasisClient.http.tokenStore.getToken();
+      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
+     }),true);
+     stage='Read back the saved routing preference from WEB4';
+     const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/hyperdrive-settings');
+     release();
+     const response=await read;
+     assert.equal(response.status(),200);
+     const json=await response.json();
+     assert.equal(json.result.avatarOverrides.autoLoadBalancingEnabled,false);
+     await panel.getByText('Routing preferences saved.',{exact:true}).waitFor({state:'visible'});
+     assert.equal(await setting.inputValue(),'false');
+     assert.equal(settingsWrites,1);
+    }finally{release();holdSettingsSave=null;}
    });
    await checkPopup('HyperDrive','#hd-close-btn',async()=>{
     stage='HyperDrive status';const statusResponse=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status');
