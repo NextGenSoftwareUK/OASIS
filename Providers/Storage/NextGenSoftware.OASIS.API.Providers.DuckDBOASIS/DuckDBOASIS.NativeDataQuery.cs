@@ -7,13 +7,14 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
 {
-    public partial class DuckDBOASIS : INativeDataQueryProvider
+    public partial class DuckDBOASIS : INativeDataSnapshotQueryProvider, INativeDataProjectionQueryProvider
     {
         public string DescribeVirtualQueryConnection(NativeConnection connection) =>
             connection == null
@@ -41,19 +42,66 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             }
         }
 
-        public async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativePredicateRecordsAsync(string sourceName,
+        public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativePredicateRecordsAsync(string sourceName,
             IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
-            NativeConnection connection = null, CancellationToken cancellationToken = default)
+            NativeConnection connection = null, CancellationToken cancellationToken = default) =>
+            QueryNativeRecordsCoreAsync(sourceName, filters, fields, limit, connection, cancellationToken, snapshotRead: false);
+
+        public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeSnapshotRecordsAsync(string sourceName,
+            IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
+            NativeConnection connection = null, CancellationToken cancellationToken = default) =>
+            QueryNativeRecordsCoreAsync(sourceName, filters, fields, limit, connection, cancellationToken, snapshotRead: true);
+
+        public async Task<OASISResult<IReadOnlyList<NativeProjectionRow>>> QueryNativeProjectionRecordsAsync(
+            string sourceName, IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<NativeProjectionColumn> columns,
+            int limit, NativeConnection connection = null, CancellationToken cancellationToken = default)
         {
+            IReadOnlyDictionary<string, Type> domains;
+            try
+            {
+                columns = NativeProjectionColumn.Capture(columns);
+                if (columns.Any(column => column.Function != NativeRecordFunction.None))
+                    throw new ArgumentException("The DuckDB reader admits direct projection columns.");
+                domains = columns.Select(column => (column.Field, column.InputType)).Distinct()
+                    .ToDictionary(column => column.Field, column => column.InputType, StringComparer.Ordinal);
+            }
+            catch (ArgumentException)
+            {
+                return new OASISResult<IReadOnlyList<NativeProjectionRow>> { IsError = true, ErrorCount = 1,
+                    ErrorCode = "NATIVE_PROJECTION_QUERY_INVALID", Message = "Select direct columns with one declared domain per source field." };
+            }
+
+            var records = await QueryNativeRecordsCoreAsync(sourceName, filters, domains.Keys.ToArray(), limit, connection,
+                cancellationToken, snapshotRead: false, projectedDomains: domains).ConfigureAwait(false);
+            if (records.IsError)
+                return new OASISResult<IReadOnlyList<NativeProjectionRow>> { IsError = true, ErrorCount = records.ErrorCount,
+                    ErrorCode = records.ErrorCode, Message = records.Message };
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var rows = records.Result.Select(record => new NativeProjectionRow(record.SourceName, record.NativeKey,
+                columns.Select(column => record.Fields[column.Field] is { } value
+                    ? new NativeProjectionCell(NativeProjectionValueState.Present, value)
+                    : new NativeProjectionCell(NativeProjectionValueState.Null)).ToArray())).ToArray();
+            return NativeProjectionResults.Capture(sourceName, columns, rows, limit, cancellationToken: cancellationToken);
+        }
+
+        private async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeRecordsCoreAsync(string sourceName,
+            IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
+            NativeConnection connection, CancellationToken cancellationToken, bool snapshotRead,
+            IReadOnlyDictionary<string, Type> projectedDomains = null)
+        {
+            var minimumFields = projectedDomains == null ? 1 : 0;
             string[] requested;
             try
             {
-                filters = NativeRecordFilter.Capture(filters);
+                filters = snapshotRead || projectedDomains != null
+                    ? NativeRecordFilter.CaptureForProjection(filters)
+                    : NativeRecordFilter.Capture(filters);
                 if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128 || fields == null ||
-                    fields.Count is < 1 or > 32 || limit is < 1 or > 100)
+                    fields.Count < minimumFields || fields.Count > 32 || limit < 1 || limit > (snapshotRead ? 200 : 100))
                     throw new ArgumentException();
                 requested = fields.ToArray();
-                if (requested.Length is < 1 or > 32 ||
+                if (requested.Length < minimumFields || requested.Length > 32 ||
                     requested.Any(field => string.IsNullOrWhiteSpace(field) || field.Length > 128 || field.Any(char.IsControl)) ||
                     requested.Distinct(StringComparer.Ordinal).Count() != requested.Length ||
                     filters.Any(filter => filter.Function != NativeRecordFunction.None ||
@@ -81,6 +129,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                 if (selected.Any(name => !types.TryGetValue(name, out var type) || type == null))
                     return RefuseQuery("NATIVE_QUERY_INVALID", "Selected fields and primary keys require an exact declared scalar type.");
 
+                if (projectedDomains != null && projectedDomains.Any(column => types[column.Key] != column.Value))
+                    return RefuseQuery("NATIVE_PROJECTION_QUERY_INVALID", "A selected column differs from its declared native scalar domain.");
+
                 using var command = upload.Connection.CreateCommand();
                 var predicates = new List<string>(filters.Count);
                 for (var index = 0; index < filters.Count; index++)
@@ -99,8 +150,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     AddVirtualParameter(command, name, filter.Value);
                 }
 
+                var where = predicates.Count == 0 ? "" : " WHERE " + string.Join(" AND ", predicates);
                 command.CommandText = $"SELECT {string.Join(", ", selected.Select(QuoteNative))} " +
-                    $"FROM main.{QuoteNative(sourceName)} WHERE {string.Join(" AND ", predicates)} " +
+                    $"FROM main.{QuoteNative(sourceName)}{where} " +
                     $"ORDER BY {string.Join(", ", keys.Select(QuoteNative))} LIMIT $take";
                 AddVirtualParameter(command, "take", limit);
                 var rows = new List<NativeRecord>(limit);
@@ -116,6 +168,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                         values.Add(selected[index], value);
                     }
                     var key = JsonSerializer.Serialize(keys.Select(name => values[name]));
+                    if (projectedDomains != null && key.Length > 4096)
+                        return RefuseQuery("NATIVE_PROJECTION_RESULT_INVALID", "The native key exceeds the projection identity limits.");
                     bytes -= Encoding.UTF8.GetByteCount(key);
                     if (bytes < 0 || rows.Count == limit)
                         return RefuseQuery("NATIVE_QUERY_PAYLOAD_LIMIT", "The projected DuckDB rows exceed the output budget.");
