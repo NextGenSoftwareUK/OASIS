@@ -108,6 +108,7 @@
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS\NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.RedisOASIS\NextGenSoftware.OASIS.API.Providers.RedisOASIS.csproj" />
+    <ProjectReference Include="..\..\Providers\Cloud\NextGenSoftware.OASIS.API.Providers.FirebaseOASIS\NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS\NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.CassandraOASIS\NextGenSoftware.OASIS.API.Providers.CassandraOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Cloud\NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS\NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.csproj" />

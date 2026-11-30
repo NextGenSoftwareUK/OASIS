@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.FirebaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
@@ -45,7 +46,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
-            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS
+            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
+            ProviderType.FirebaseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -75,6 +77,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DynamoDBOASIS => new DynamoDBOASIS("reader", "reader", "us-east-1"),
             ProviderType.CassandraOASIS => new CassandraOASIS(new[] { "reader.invalid" }),
             ProviderType.ScyllaDBOASIS => new ScyllaDBOASIS("reader.invalid"),
+            ProviderType.FirebaseOASIS => new FirebaseOASIS("https://reader.invalid"),
             _ => null
         };
 

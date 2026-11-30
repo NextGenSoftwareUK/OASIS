@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(24, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(25, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -54,6 +54,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.DynamoDBOASIS, new NativeConnection { ["region"] = "us-east-1", ["accountId"] = "000000000000", ["accessKeyId"] = "k", ["secretAccessKey"] = "s", ["endpoint"] = "https://localhost/" }),
                 (ProviderType.CassandraOASIS, new NativeConnection { ["host"] = "localhost", ["keyspace"] = "app" }),
                 (ProviderType.ScyllaDBOASIS, new NativeConnection { ["host"] = "10.0.0.5", ["keyspace"] = "app" }),
+                (ProviderType.FirebaseOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),

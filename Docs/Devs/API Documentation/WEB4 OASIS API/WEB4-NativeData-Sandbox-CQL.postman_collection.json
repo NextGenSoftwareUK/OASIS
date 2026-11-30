@@ -98,6 +98,14 @@
       "value": ""
     },
     {
+      "key": "firebaseUrl",
+      "value": ""
+    },
+    {
+      "key": "firebaseAccessToken",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -441,6 +449,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{cqlHost}}\",\n    \"keyspace\": \"{{cqlKeyspace}}\",\n    \"username\": \"{{cqlUsername}}\",\n    \"password\": \"{{cqlPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the nodes of your own Firebase Realtime Database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/FirebaseOASIS/sources",
+                "description": "Optional settings: authToken, nodes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{firebaseUrl}}\",\n    \"accessToken\": \"{{firebaseAccessToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
