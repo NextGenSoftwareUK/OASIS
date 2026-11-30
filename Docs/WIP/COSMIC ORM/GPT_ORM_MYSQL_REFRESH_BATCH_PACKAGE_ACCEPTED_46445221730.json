@@ -1,0 +1,38 @@
+{
+  "source": "0560e9b01793bfc225d7180f62c909d0eee59479",
+  "core": "c51811f175b7ce2ea8d62d6683fb5d78e6a0c23d",
+  "imageDigest": "sha256:81c9cda307527741fe50c9af34589c2d65aa7349cefbf022b9a81cf870cf924b",
+  "run": 46445221730,
+  "artifact": 15390748556,
+  "archiveBytes": 775,
+  "sha256": "e6c4c83a2805b0e8dcef1f4921a25af77024930469fb4ee07d91a452e5ec9e58",
+  "receipts": {
+    "Web4FullPackage/acknowledged.json": {
+      "source": "0560e9b01793bfc225d7180f62c909d0eee59479",
+      "image": "ghcr.io/nextgensoftwareuk/oasis-web4@sha256:81c9cda307527741fe50c9af34589c2d65aa7349cefbf022b9a81cf870cf924b",
+      "profile": "cql-api",
+      "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:0560e9b01793bfc225d7180f62c909d0eee59479",
+      "imageId": "sha256:81c9cda307527741fe50c9af34589c2d65aa7349cefbf022b9a81cf870cf924b",
+      "expectedHashes": {
+        "/app/host-sandbox-ipfs.cjs": "e46e40e5e9ed4bde45715e4c5f5f38b0f13b39075383242d983f7d6882a0030b"
+      },
+      "checks": {
+        "packagedSourceHashes": true,
+        "assemblies": 5,
+        "tronReaderPackaged": false,
+        "urbitReaderPackaged": false,
+        "infuraReaderPackaged": false,
+        "modelVersions": [],
+        "modelHashes": false,
+        "cqlRuntimeGraphVerified": true,
+        "apiQualified": false
+      },
+      "liveDeployment": false
+    },
+    "Web4FullPackage/cleanup.json": {
+      "ownedContainerAbsent": true,
+      "dataWrites": 0
+    }
+  },
+  "artifactRetained": false
+}
