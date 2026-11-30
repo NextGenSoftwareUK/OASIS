@@ -95,6 +95,8 @@ class OwnedWeb5Process:
         self.reader = None
         self.graceful_exit = None
         self.startup_exception_type = None
+        self.startup_failure_category = None
+        self.startup_frames = []
         self.dna_path = self.directory / 'OASIS_DNA.json'
         if self.dna_path.is_symlink():
             raise ValueError('Owned DNA output must not be a symlink.')
@@ -113,6 +115,12 @@ class OwnedWeb5Process:
                     error = re.match(r'^Unhandled exception\. ((?:[A-Za-z][A-Za-z0-9_]*\.)*[A-Za-z][A-Za-z0-9_]*Exception):', line)
                     if error:
                         self.startup_exception_type = error.group(1)
+                        if 'An item with the same key has already been added' in line:
+                            self.startup_failure_category = 'duplicate-key'
+                    if self.startup_exception_type and len(self.startup_frames) < 12:
+                        frame = re.match(r'^\s+at ((?:System|Microsoft|NextGenSoftware|Program)\.[A-Za-z0-9_.+<>\x60]+)\(', line)
+                        if frame:
+                            self.startup_frames.append(frame.group(1))
                     match = re.search(r'Now listening on: http://[^\s]+:([0-9]+)', line)
                     if match:
                         self.port = int(match.group(1))
@@ -125,7 +133,9 @@ class OwnedWeb5Process:
                 if status is not None:
                     self.reader.join(timeout=5)
                     kind = self.startup_exception_type or 'unreported'
-                    raise RuntimeError(f'Owned WEB5 exited before HTTP readiness (exit={status}, exception={kind}).')
+                    category = self.startup_failure_category or 'unclassified'
+                    frames = ', '.join(self.startup_frames)
+                    raise RuntimeError(f'Owned WEB5 exited before HTTP readiness (exit={status}, exception={kind}, category={category}, frames=[{frames}]).')
                 if self.port:
                     self.url = 'http://127.0.0.1:' + str(self.port)
                     request = urllib.request.Request(self.url + '/api/health',
