@@ -177,6 +177,8 @@ def build():
                 request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
             if key in CHECKOUT_PROVIDER_ROUTES:
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
+            if key == ("GET", "/v1/admin/config/catalogue"):
+                request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):
