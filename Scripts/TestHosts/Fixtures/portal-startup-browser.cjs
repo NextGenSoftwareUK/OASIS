@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-invoice-documents','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-invoice-documents','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -141,7 +141,10 @@ async function main(){
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   let ownedInvoiceId, foreignOrdersToken;
   const invoiceDescription='Isolated November subscription invoice';
-  if(popupGroup==='subscription-orders'){
+  const proveInvoiceDocuments=popupGroup==='subscription-invoice-documents';
+  const hostedInvoiceUrl='https://billing.example.invalid/invoices/owned?view=full&format=web';
+  const invoicePdfUrl='https://billing.example.invalid/invoices/owned.pdf?download=true';
+  if(popupGroup==='subscription-orders'||proveInvoiceDocuments){
    stage='Seed owned native subscription invoice';
    ownedToken=await admitFree(account);
    const other=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -153,6 +156,7 @@ async function main(){
    ownedInvoiceId='in_isolated_'+require('node:crypto').randomBytes(8).toString('hex');
    const record={_id:ownedInvoiceId,StripeInvoiceId:ownedInvoiceId,UserId:account.avatar.id,
     PlanId:'bronze',Description:invoiceDescription,Currency:'GBP',Status:'paid'};
+   if(proveInvoiceDocuments) Object.assign(record,{HostedInvoiceUrl:hostedInvoiceUrl,InvoicePdfUrl:invoicePdfUrl});
    const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_orders';
    const write='const result='+collection+'.insertOne({...'+JSON.stringify(record)+
     ',Amount:NumberDecimal("9.00"),BilledAmount:NumberDecimal("9.00"),CreatedAt:new Date()});print(JSON.stringify({acknowledged:result.acknowledged}));';
@@ -587,7 +591,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: MCP config and clipboard matched the active isolated avatar session.');
    return;
   }
-  if(popupGroup==='subscription-orders'){
+  if(popupGroup==='subscription-orders'||proveInvoiceDocuments){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
@@ -602,6 +606,19 @@ async function main(){
    assert.deepEqual(body.result.map(o=>[o.id,o.currency,o.amount,o.status]),[[ownedInvoiceId,'GBP',9,'paid']]);
    await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible'});
    await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+   if(proveInvoiceDocuments){
+    stage='Read the stored invoice document links from Orders';
+    assert.equal(body.result[0].hostedInvoiceUrl,hostedInvoiceUrl);
+    assert.equal(body.result[0].invoicePdfUrl,invoicePdfUrl);
+    const row=modal.locator('.modal-item-row').filter({hasText:invoiceDescription});
+    for(const [name,url] of [['View invoice',hostedInvoiceUrl],['Invoice PDF',invoicePdfUrl]]){
+     const link=row.getByRole('link',{name,exact:true});
+     await link.waitFor({state:'visible'});
+     assert.equal(await link.getAttribute('href'),url);
+     assert.equal(await link.getAttribute('target'),'_blank');
+     assert.deepEqual((await link.getAttribute('rel')).split(/\s+/).sort(),['noopener','noreferrer']);
+    }
+   }
    stage='Orders exclude a foreign invoice';
    const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
    assert.equal(other.status(),200);
@@ -786,7 +803,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: MCP config and clipboard matched the active isolated avatar session.');
    return;
   }
-  if(popupGroup==='subscription-orders'){
+  if(popupGroup==='subscription-orders'||proveInvoiceDocuments){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
@@ -801,6 +818,19 @@ async function main(){
    assert.deepEqual(body.result.map(o=>[o.id,o.currency,o.amount,o.status]),[[ownedInvoiceId,'GBP',9,'paid']]);
    await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible'});
    await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+   if(proveInvoiceDocuments){
+    stage='Read the stored invoice document links from Orders';
+    assert.equal(body.result[0].hostedInvoiceUrl,hostedInvoiceUrl);
+    assert.equal(body.result[0].invoicePdfUrl,invoicePdfUrl);
+    const row=modal.locator('.modal-item-row').filter({hasText:invoiceDescription});
+    for(const [name,url] of [['View invoice',hostedInvoiceUrl],['Invoice PDF',invoicePdfUrl]]){
+     const link=row.getByRole('link',{name,exact:true});
+     await link.waitFor({state:'visible'});
+     assert.equal(await link.getAttribute('href'),url);
+     assert.equal(await link.getAttribute('target'),'_blank');
+     assert.deepEqual((await link.getAttribute('rel')).split(/\s+/).sort(),['noopener','noreferrer']);
+    }
+   }
    stage='Orders exclude a foreign invoice';
    const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
    assert.equal(other.status(),200);
