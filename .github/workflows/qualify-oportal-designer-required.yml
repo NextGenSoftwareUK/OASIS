@@ -1,0 +1,97 @@
+name: Qualify Holon Designer required custom fields
+on:
+  push:
+    branches: [work/gpt-oportal-designer-required]
+    paths:
+      - .github/workflows/qualify-oportal-designer-required.yml
+      - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
+      PORTAL_COMMIT: f0ad45cbcb36492fbc18db12b65c3275a723bbd7
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OPORTAL-JS
+          ref: ${{ env.PORTAL_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: oportal-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: 15254635013
+          run-id: 46122388004
+          github-token: ${{ github.token }}
+          path: accepted-web4-package
+      - name: Reuse the accepted WEB4 package receipt
+        working-directory: OASIS
+        run: |
+          python3 -B - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          receipt, = Path('../accepted-web4-package').rglob('acknowledged.json')
+          accepted = json.loads(receipt.read_text())
+          assert accepted['image'] == 'ghcr.io/nextgensoftwareuk/oasis-web4@' + os.environ['DIGEST']
+          assert accepted['profile'] == 'cql-api'
+          assert accepted['checks']['packagedSourceHashes'] is True
+          target = Path('TestResults/Web4FullPackage/acknowledged.json')
+          target.parent.mkdir(parents=True, exist_ok=False)
+          shutil.copyfile(receipt, target)
+          PY
+      - name: Prepare the pinned browser runner
+        run: |
+          set -euo pipefail
+          command -v google-chrome >/dev/null
+          test "$(git -C oportal-source rev-parse HEAD)" = "$PORTAL_COMMIT"
+          owned="$RUNNER_TEMP/oportal-designer-required"
+          test ! -e "$owned"
+          metadata="$GITHUB_WORKSPACE/OASIS/Scripts/TestHosts/Fixtures/profile-browser-runtime.json"
+          version="$(node -p "require('$metadata').version")"
+          expected="$(node -p "require('$metadata').integrity")"
+          actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$owned/npm-cache")"
+          test "$actual" = "$expected"
+          npm install --prefix "$owned/browser" --cache "$owned/npm-cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Export and verify the required custom field
+        working-directory: OASIS
+        env:
+          OASIS_STARTUP_POPUP_GROUP: designer-required
+          OASIS_STARTUP_AUTHENTICATION: 'true'
+          OASIS_STARTUP_PORTAL_ROOT: ${{ github.workspace }}/oportal-source
+          OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oportal-designer-required/browser
+        run: |
+          set -euo pipefail
+          docker pull "ghcr.io/nextgensoftwareuk/oasis-web4@$DIGEST"
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile cql-api
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: oportal-designer-required-receipt
+          path: |
+            OASIS/TestResults/Web4CombinedStartup/acknowledged.json
+            OASIS/TestResults/Web4CombinedStartup/cleanup.json
+          if-no-files-found: ignore
+      - name: Remove owned browser outputs
+        if: always()
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/oportal-designer-required"
+          test ! -L "$owned"
+          if test -d "$owned"; then rm -rf -- "$owned"; fi
+          test ! -e "$owned"
