@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-billing-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-billing-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -139,6 +139,18 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  let billingPortalWrites=0;
+  if(popupGroup==='subscription-billing-unavailable'){
+   stage='Seed an owned subscriber with a fixture billing identity';
+   ownedToken=await admitFree(account);
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_records';
+   const update='const result='+collection+'.updateOne({_id:'+JSON.stringify(account.avatar.id)+'},{$set:{PlanId:"silver",StripeCustomerId:"cus_owned_fixture"}});print(JSON.stringify({matched:result.matchedCount,modified:result.modifiedCount}));';
+   assert.deepEqual(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',update],{encoding:'utf8',timeout:15000})),{matched:1,modified:1});
+  }
   let orderLabelInvoices;
   if(popupGroup==='subscription-order-labels'){
    stage='Seed open and credited native invoices';
@@ -287,6 +299,11 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='subscription-billing-unavailable'&&request.method()==='POST'&&url.pathname==='/api/subscription/billing/portal'){
+     assert.equal(++billingPortalWrites,1);
+     assert.deepEqual(request.postDataJSON(),{returnUrl:origin+'/subscription?tab=mysubs'});
+     ownedOperation=true;
+    }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
      if(request.method()==='GET'&&path==='/api/subscription/overages/prices'){
@@ -626,6 +643,30 @@ async function main(){
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  }
+  if(popupGroup==='subscription-billing-unavailable'){
+   page.setDefaultTimeout(8000);
+   const settings=page.locator('#settings-modal-block.is-selected');
+   stage='Open My Subscriptions on the owned Silver plan';
+   await page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded',timeout:8000});
+   const button=settings.getByRole('button',{name:'Manage billing',exact:true});
+   await button.waitFor({state:'visible'});
+   stage='Request billing management through real WEB4';
+   const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/subscription/billing/portal',{timeout:8000});
+   void response.catch(()=>{});
+   await button.click();
+   const reply=await response;
+   assert.equal(reply.status(),503);
+   const body=await reply.json();
+   assert.equal(body.isError,true);
+   assert.equal(body.message,'Billing management is unavailable because Stripe is not configured.');
+   stage='Render the billing notice without leaving the portal';
+   await settings.getByText(body.message,{exact:true}).waitFor({state:'visible'});
+   assert.equal(new URL(page.url()).origin,origin);
+   assert.equal(billingPortalWrites,1);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Manage billing displayed the real WEB4 configuration error and kept the user in My Subscriptions.');
+   return;
   }
   if(popupGroup==='subscription-order-labels'){
    stage='Render open and credited Orders';
