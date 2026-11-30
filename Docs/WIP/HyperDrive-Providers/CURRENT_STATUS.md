@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — OPORTAL startup order and recovery-code acceptance
+
+- Portal `1263cf759c1dc06cc28f405c1592b73eb914a78d` starts 7 fragment requests before sign-in readiness instead of 21. [Isolated browser run 46420567725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420567725) measured 441 ms to sign-in readiness and 659 ms to all components, with 0 of 39 feature requests before sign-in readiness. Real WEB4 sign-in opened the protected Orders tab. Vercel Preview `8165942750` served the matching asset. Cleanup passed. This is one isolated timing observation; hosted latency and the speedup size remain open.
+- [MFA recovery-code browser run 46419428676](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46419428676) used a real owned WEB4 account. One code was consumed, the count fell by one, a fresh challenge refused reuse and the portal cleared the sign-in credential entry. Artifact `15377029447`; all five cleanup checks passed. Hosted MFA remains open.
+- Personal Usage warnings reached WEB4 successfully in [46420902389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420902389). The fixture misread the response envelope before saving. Correction `6c055c2e2e6c1a7c7d3259777cfb281260e7f7bb` checks the saved acknowledgement and a fresh native readback. Browser acceptance remains open.
+
 ## 2026-11-30 — Portal billing, HyperDrive Refresh and WEB6 catalogue qualification
 
 - [Usage opt-out passed in the isolated browser](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414700589), artifact `15376094103`. The pricing request failed, the opt-out sent exactly one real WEB4 disable, and fresh readback confirmed the saved disabled state. Portal source `d65238c2df1513b434023e0a834b48a94bfaa393`.
