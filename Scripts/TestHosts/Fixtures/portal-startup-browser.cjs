@@ -481,7 +481,7 @@ async function main(){
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
-     if(holdOappGraph&&request.method()==='GET'&&url.pathname==='/api/oapps'&&url.searchParams.get('loadChildren')==='true'){
+     if(holdOappGraph&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/oapps/search'&&url.searchParams.get('searchTerm')===catalogueName){
       if(++oappGraphReads===1){
        const upstream=await route.fetch({url:proxy5Origin+url.pathname+url.search});
        await holdOappGraph(upstream.status());
@@ -1307,32 +1307,43 @@ async function main(){
    assert.equal(catalogueAppId,rootId,'Typed graph root identity retained');
    assert.ok(Array.isArray(created.result.children)&&created.result.children.some(row=>row.id===child.id),'Graph acknowledgement includes selected child');
    page.setDefaultTimeout(8000);
-   stage='Hold the owned WEB5 graph response';
+   const directoryAvatar=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   await page.waitForFunction(()=>typeof window.openGlobalSearchModal==='function'&&document.getElementById('global-search-modal-block'));
+   await page.evaluate(()=>window.openGlobalSearchModal());
+   const panel=page.locator('#global-search-modal-block.is-selected'),input=panel.locator('#gs-input');
+   stage='Find the exact owned avatar through Global Search WEB4';
+   await panel.locator('.gs-chip[data-type="Avatar"]').click();
+   await input.fill(directoryAvatar.username);
+   await input.press('Enter');
+   await panel.getByRole('button',{name:'Message '+directoryAvatar.username,exact:true}).waitFor({state:'visible'});
+   await input.fill('');
+   await panel.locator('.gs-chip[data-type="OAPP"]').click();
+   stage='Hold one real isolated WEB5 catalogue search response';
    let reportHeld,releaseHeld;
-   const heldStatus=new Promise(resolve=>{reportHeld=resolve;});
+   const seen=new Promise(resolve=>{reportHeld=resolve;});
    const release=new Promise(resolve=>{releaseHeld=resolve;});
    holdOappGraph=async status=>{reportHeld(status);await release;};
    try{
-    await page.waitForFunction(()=>typeof window.openOappMapModal==='function' &&
-     !!document.getElementById('oapp-map-modal-block'),null,{timeout:8000});
-    await page.evaluate(()=>window.openOappMapModal());
-    assert.equal(await Promise.race([heldStatus,page.waitForTimeout(8000).then(()=>assert.fail('No owned WEB5 graph response'))]),200);
-    stage='Renew the same avatar while the WEB5 graph response is held';
+    await input.fill(catalogueName);
+    await input.press('Enter');
+    assert.equal(await Promise.race([seen,page.waitForTimeout(8000).then(()=>assert.fail('No owned WEB5 search response'))]),200);
+    stage='Renew the shared avatar while the catalogue search is held';
     assert.equal(await page.evaluate(async()=>{
-     const token=window.starClient.http.tokenStore.getToken();
-     return await window.refreshPortalSession()&&window.starClient.http.tokenStore.getToken()!==token;
+     const oldToken=window.oasisClient.http.tokenStore.getToken();
+     const renewed=await window.refreshPortalSession();
+     const token=window.oasisClient.http.tokenStore.getToken();
+     return renewed&&token!==oldToken&&window.starClient.http.tokenStore.getToken()===token;
     }),true);
-    stage='Render the saved child from the renewed graph read';
-    const rendered=page.locator('#oapp-map-modal-block.is-selected svg');
-    await rendered.getByText(child.name,{exact:true}).waitFor({state:'visible'});
-    assert.equal(oappGraphReads,2);
+    stage='Display the exact saved OAPP from the original response';
+    releaseHeld();
+    const result=panel.locator('.gs-result-row').filter({hasText:catalogueName});
+    await result.getByRole('button',{name:'View OAPP',exact:true}).waitFor({state:'visible'});
+    assert.equal(oappGraphReads,1);
    }finally{releaseHeld();holdOappGraph=null;}
-   const panel=page.locator('#oapp-map-modal-block.is-selected');
-   stage='Close the populated OAPP Map';
-   await panel.locator('#oapp-map-modal-close-btn').click();
+   await panel.locator('#global-search-modal-close-btn').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: OAPP Map resumed a pending real WEB5 graph read after avatar renewal.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Global Search retained the isolated WEB5 catalogue response across real WEB4 renewal.');
    return;
   }
 
