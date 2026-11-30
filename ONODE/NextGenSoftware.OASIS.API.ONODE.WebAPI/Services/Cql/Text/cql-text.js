@@ -1177,6 +1177,14 @@
       }
       if (allowBareBoolean && scalar === 'Boolean' && ['THEN', 'AND', 'OR', ')'].includes(peek()))
         return { ...selector, scalar, operator: 'Equal', value: true };
+      let explicitIgnoreCase = false;
+      if (accept('COLLATE')) {
+        if (scalar !== 'String') throw new Error('COLLATE requires a string field.');
+        if (accept('ORDINALIGNORECASE')) explicitIgnoreCase = true;
+        else if (!accept('ORDINAL')) throw new Error('COLLATE supports Ordinal and OrdinalIgnoreCase.');
+        if (peek() !== 'LIKE' && !(peek() === 'NOT' && tokens[index + 1]?.toUpperCase() === 'LIKE'))
+          throw new Error('Use COLLATE with LIKE or NOT LIKE.');
+      }
       const literal = () => readLiteral(scalar, Boolean(selector.metadataPath));
       const negated = accept('NOT');
       if (accept('IN')) {
@@ -1194,7 +1202,7 @@
         if (predicates.length > 12) throw new Error('NOT IN exceeds the twelve-filter budget.');
         return predicates;
       }
-      if (accept('ILIKE')) {
+      if (accept('ILIKE') || (explicitIgnoreCase && accept('LIKE'))) {
         const match = readLike(scalar, false, true, true);
         return { ...selector, scalar, operator: negated ? 'NotLike' : 'Like', value: match.value };
       }

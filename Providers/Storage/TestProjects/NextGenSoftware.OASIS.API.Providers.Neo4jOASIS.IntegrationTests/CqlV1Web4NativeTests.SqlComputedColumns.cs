@@ -51,8 +51,8 @@ public sealed partial class CqlV1Web4NativeTests
         var sql = "SELECT Id, CASE WHEN CAST(metadata.rank AS INT32) >= 2 AND IsActive THEN COALESCE(Description, Name) "
             + "WHEN CAST(metadata.rank AS INT32) = 1 THEN 'legacy' ELSE 'unknown' END AS Label, "
             + "COALESCE(CAST(metadata.stock AS INT32), CASE WHEN CAST(metadata.rank AS INT32) >= 2 THEN 7 ELSE 8 END) AS Quantity, "
-            + "CASE WHEN Name ILIKE 'PRI!%_RY' ESCAPE '!' AND Name NOT LIKE 'PRI!%_RY' ESCAPE '!' THEN 'match' WHEN Name NOT ILIKE 'LEG_CY' THEN 'other' ELSE 'legacy' END AS MatchLabel, "
-            + "CASE WHEN Description NOT ILIKE 'other' THEN 'present' ELSE 'absent' END AS DescriptionMatch, "
+            + "CASE WHEN Name COLLATE OrdinalIgnoreCase LIKE 'PRI!%_RY' ESCAPE '!' AND Name COLLATE Ordinal NOT LIKE 'PRI!%_RY' ESCAPE '!' THEN 'match' WHEN Name NOT ILIKE 'LEG_CY' THEN 'other' ELSE 'legacy' END AS MatchLabel, "
+            + "CASE WHEN Description COLLATE OrdinalIgnoreCase NOT LIKE 'other' THEN 'present' ELSE 'absent' END AS DescriptionMatch, "
             + "CASE WHEN CAST(metadata.label AS STRING) NOT ILIKE 'other' THEN 'present' ELSE 'absent' END AS MetadataMatch "
             + $"FROM {adapter.QueryProviderType} WHERE Id IN ({keys}) ORDER BY Id LIMIT 4";
         var compiler = new SqlCompiler();
@@ -91,7 +91,7 @@ public sealed partial class CqlV1Web4NativeTests
         {
             ["multiBranchAndPathValuedCase"] = true, ["nestedTypedCoalesce"] = true,
             ["callerVisibilityPreserved"] = true, ["mismatchedDomainsRefused"] = true,
-            ["computedCaseOrdinalIgnoreCaseLike"] = true, ["computedCaseDistinguishesOrdinalAndIgnoreCase"] = true, ["computedNotILikeExcludesNull"] = true, ["computedNotILikeExcludesMissing"] = true
+            ["computedCaseExplicitCollation"] = true, ["computedCaseOrdinalIgnoreCaseLike"] = true, ["computedCaseDistinguishesOrdinalAndIgnoreCase"] = true, ["computedNotILikeExcludesNull"] = true, ["computedNotILikeExcludesMissing"] = true
         });
     }
 }
