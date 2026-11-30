@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Routing uses the provider costs configured in DNA
+
+Selection never read `OASISHyperDriveConfig.CostConfig.ProviderCosts`; only costs set at runtime counted. Configured costs
+are now the baseline and a runtime update still wins (Core fa484ed7a2). The test failed without the fix (run 46338765361)
+and passed with it (run 46338811815). No configured costs means unchanged behaviour. Dev configures costs, so cost-based
+and automatic routing there can now choose differently. No DNA key or value changes. Real-backend routing acceptance stays open.
+
 ## 2026-11-29 - Weighted round-robin rotates request/avatar-scoped candidates
 
 Weighted round-robin deleted the rotation counts of candidates that were not on the node-wide load-balance list, so a
@@ -171,3 +178,5 @@ Previous status entries are preserved verbatim in [29November checkpoint](Archiv
 
 - Safe, Push Protocol, Proof of Humanity and Holonym pass capability-v1 5/5 (run 46313272806, Development b50b0bfe). Safe and Push default endpoints fixed (old Safe host only redirects; api.push.org certificate names another host).
 - Still open from this stream: Connext/Everclear API origin down; Gelato needs David's API key; Galadriel devnet retired; MapLibre needs a maps-specific probe; Akash and Ready Player Me API hosts no longer resolve; Ankr needs a key.
+
+- 2026-11-30: Civic, Self Protocol and Reclaim pass capability-v1 5/5 (run 46339635703). Reclaim could never activate before (403 without a User-Agent).

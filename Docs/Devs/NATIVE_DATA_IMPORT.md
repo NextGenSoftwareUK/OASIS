@@ -208,7 +208,7 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 `customers` (ObjectId keys), `products` (SKU keys, decimal prices, tag arrays) and `orders` (numeric keys, nested items);
 when configured, the SQLite native file gets `suppliers` and Neo4j gets `ShopLoyaltyMember` nodes. The
 sandbox page's Import tab seeds it, previews native records beside their holons, imports, and re-imports to show that
-holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the eight database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS or Solana connection, or an uploaded SQLite file. The same preview, mapping and import steps then run against the visitor's own data.
+holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the nine database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS or Solana connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
 
