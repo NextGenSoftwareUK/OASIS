@@ -35,11 +35,18 @@ public partial class QuestDBOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between1and10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access; content compiles to one native SELECT.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var catalogue = QuestDBCqlCompiler.Compile(scope.Result, QueryProviderType);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            var content = QuestDBCqlCompiler.CompileNative(plan.Query, QueryProviderType);
+            if (content.IsError) return Error(content.ErrorCode, content.Message);
             var selected = QuestDBCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "QuestDB history is not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated) return Error("CQL_PROVIDER_INACTIVE", "Activate explicit QuestDB tables before querying.");
+            if (selected.IsError) return await ExecuteContentQueryAsync(plan, catalogue.Result, content.Result, maximumResults, cancellationToken);
             var rows = new Dictionary<Guid, IHolon>();
             if (selected.Result.Count != 0)
             {
@@ -112,5 +119,45 @@ public partial class QuestDBOASIS : ICosmicQueryStorageProvider
         bytes += finalBytes;
         if (bytes > byteBudget) throw new NativePayloadLimitException();
         return (json.ToString(), bytes);
+    }
+
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan, IReadOnlyList<Guid> catalogue,
+        QuestDBCqlCompiler.NativeSelection content, int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (catalogue.Count == 0 || plan.Query.Limit == 0) return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true };
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(15));
+        using var connection = await OpenConnectionAsync(deadline.Token);
+        var names = catalogue.Select((_, index) => "@id" + index).ToArray();
+        var skip = plan.Query.Offset; var take = plan.Query.Limit ?? catalogue.Count;
+        // Erased markers (empty data) and soft-deleted records never consume a page position.
+        using var command = Command(connection,
+            "SELECT id, cast(ts AS LONG) AS cosmic_ts, data FROM oasis_holons WHERE id IN (" + string.Join(",", names) + ") AND data != '' " +
+            "AND coalesce(json_extract(data, '$.IsDeleted'), 'false') != 'true' AND (" + content.Where + ") ORDER BY " + content.OrderBy +
+            " LIMIT " + skip + ", " + (skip + take) + ";");
+        for (var index = 0; index < names.Length; index++) TextParameter(command, names[index][1..], catalogue[index].ToString("D"));
+        foreach (var (name, value) in content.Parameters) TextParameter(command, name, value);
+        using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, deadline.Token);
+        var admitted = new HashSet<Guid>(catalogue);
+        var rows = new List<IHolon>();
+        var bytesRemaining = 4 * 1024 * 1024;
+        while (await reader.ReadAsync(deadline.Token))
+        {
+            var key = reader.GetString(0);
+            if (!Guid.TryParseExact(key, "D", out var id) || !admitted.Contains(id) || reader.GetInt64(1) != 0)
+                throw new InvalidDataException("QuestDB native identity/timestamp differs from the admitted current-row contract.");
+            using var text = reader.GetTextReader(2);
+            var (json, bytes) = await ReadBoundedJsonAsync(text, Math.Min(1024 * 1024, bytesRemaining), deadline.Token);
+            bytesRemaining -= bytes;
+            var row = Des<Holon>(json);
+            if (row == null || row.Id != id || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("QuestDB payload differs from native key/read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(row);
+            if (rows.Count > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
+        }
+        var page = rows.ToArray();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }
