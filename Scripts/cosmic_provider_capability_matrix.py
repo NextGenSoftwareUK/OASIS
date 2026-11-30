@@ -58,6 +58,6 @@ if __name__ == "__main__":
     text = render()
     if "--check" in sys.argv:
         cur = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
-        if cur != text: print("Matrix is stale; regenerate it."); sys.exit(1)
+        if cur.replace(chr(13), "") != text: print("Matrix is stale; regenerate it."); sys.exit(1)
         print("Matrix is current."); sys.exit(0)
     open(OUT, "w", encoding="utf-8", newline="\n").write(text); print(OUT)
