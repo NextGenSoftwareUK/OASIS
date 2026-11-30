@@ -152,7 +152,7 @@ async function main(){
    orderLabelInvoices=[{status:'open',amount:0,billed:12,label:'Owned open invoice'},
     {status:'credited',amount:-4,billed:-4,label:'Owned credited invoice'}].map((row,index)=>{
     const id='in_'+owned+'_'+index;
-    return {...row,id,record:{_id:id,StripeInvoiceId:id,UserId:account.avatar.id,Description:row.label,Currency:'GBP',Status:row.status}};
+    return {...row,id,record:{_id:id,StripeInvoiceId:id,UserId:account.avatar.id,Description:row.label,Currency:'GBP',Status:row.status,...(row.status==='open'?{HostedInvoiceUrl:'http://example.invalid/invoice'}:{})}};
    });
    const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_orders';
    const docs=orderLabelInvoices.map(row=>'({...'+JSON.stringify(row.record)+',Amount:NumberDecimal('+JSON.stringify(String(row.amount))+'),BilledAmount:NumberDecimal('+JSON.stringify(String(row.billed))+'),CreatedAt:new Date()})');
@@ -623,6 +623,10 @@ async function main(){
     const row=modal.locator('.modal-item-row').filter({hasText:record.label});
     await row.waitFor({state:'visible'});
     assert.doesNotMatch(await row.locator('.modal-item-meta').innerText(),/paid/i);
+    if(record.status==='open'){
+     assert.equal(await row.getByText('View invoice unavailable',{exact:true}).isVisible(),true);
+     assert.equal(await row.getByRole('link',{name:'View invoice'}).count(),0);
+    }
     assert.match(await row.locator('.modal-item-meta').innerText(),record.status==='open'?/GBP 12 billed/:/GBP 4 credited/);
    }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
