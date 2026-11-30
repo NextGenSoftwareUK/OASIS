@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Routing uses the provider costs configured in DNA
+
+Selection never read `OASISHyperDriveConfig.CostConfig.ProviderCosts`; only costs set at runtime counted. Configured costs
+are now the baseline and a runtime update still wins (Core fa484ed7a2). The test failed without the fix (run 46338765361)
+and passed with it (run 46338811815). No configured costs means unchanged behaviour. Dev configures costs, so cost-based
+and automatic routing there can now choose differently. No DNA key or value changes. Real-backend routing acceptance stays open.
+
 ## 2026-11-29 - Farcaster and Loom no longer advertised as storage
 
 Both were already classified as non-record-stores. Their `ProviderCategory` is now `Social` (Network stays a capability),
