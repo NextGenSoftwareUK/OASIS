@@ -60,3 +60,4 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 
 - `DuckDBOASIS` implements native data import from an uploaded `.duckdb` file: read-only, external access and extension loading disabled, base tables only. DuckDB unit tests 19/19 and bootloader reader tests 3/3 passed locally. Not yet exercised against the deployed dev WEB4.
 - Native import: 9/238. Virtual holon mappings remain 3/238.
+- 2026-11-30: dev lists 9 import providers and `POST /api/native-data/DuckDBOASIS/sources` returned the table of a real uploaded file. The Playground's own-database form now offers DuckDB (Web4Site d75207d).
