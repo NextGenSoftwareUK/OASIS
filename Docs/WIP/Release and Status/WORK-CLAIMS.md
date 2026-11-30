@@ -387,3 +387,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for DuckDBOASIS (read-only upload of a .duckdb file) | COSMIC ORM | local: COSMIC ORM/CQL session | work/duckdb-native-import | 2026-11-29 | DONE (Development d0494b0629) |
 | HyperDrive cost-aware routing: configured DNA CostConfig.ProviderCosts is never used by selection; fix and test (Core) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | Core Development | 2026-11-30 | IN PROGRESS |
 | COSMIC X04 distributed inner/left join over independently scoped sources | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-29 | IN PROGRESS |
+| Web4Site CQL Playground: DuckDB in 'Import my own database' (file upload) | COSMIC ORM / CQL sandbox | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | IN PROGRESS |
