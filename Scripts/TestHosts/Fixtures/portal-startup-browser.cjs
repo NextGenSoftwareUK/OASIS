@@ -673,10 +673,23 @@ async function main(){
    assert.equal(await thread.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'');
    stage='Confirm no message was sent by the composer handoff';
    assert.deepEqual(sends,[]);
-   stage='Close the current conversation composer';
-   await messaging.locator('#messaging-modal-close-btn').click();
-   await messaging.waitFor({state:'hidden'});
-   assert.deepEqual(errors,[]);
+   try {
+    stage='Click Close in the current conversation composer';
+    await messaging.getByRole('button',{name:'Close',exact:true}).click();
+    stage='Wait for the current conversation composer to close';
+    await messaging.waitFor({state:'hidden'});
+    stage='Check for uncaught browser errors after closing the composer';
+    assert.deepEqual(errors,[]);
+   } catch (error) {
+    const sourceLine=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/)?.[1];
+    const closeButton=page.locator('#messaging-modal-close-btn');
+    console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({
+     name:'GlobalSearchMessaging',stage,errorType:error.name,sourceLine:Number(sourceLine||0),
+     closeButtonVisible:await closeButton.isVisible().catch(()=>false),
+     composerSelected:await messaging.count().catch(()=>0),uncaughtBrowserErrors:errors.length
+    }));
+    throw error;
+   }
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Global Search opened the composer for the verified WEB4 recipient without sending.');
    return;
   }
