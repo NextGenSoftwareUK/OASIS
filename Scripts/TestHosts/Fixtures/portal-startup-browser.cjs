@@ -638,7 +638,9 @@ async function main(){
     page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'})
    ]);
    assert.equal(initial.status(),200);
-   const defaults=await initial.json();
+   const initialRead=await initial.json();
+   assert.equal(initialRead.isError,false);
+   const defaults=initialRead.result;
    assert.equal(defaults.subject,'user:'+account.avatar.id);
    assert.equal(defaults.isDefault,true);
    await page.locator('#uw-mode').selectOption('off');
@@ -647,7 +649,11 @@ async function main(){
    stage='Save personal Usage warnings';
    const [savedReply]=await Promise.all([page.waitForResponse(r=>match(r,'POST')),page.locator('#uw-save').click()]);
    assert.equal(savedReply.status(),200);
-   const saved=await savedReply.json();
+   const savedEnvelope=await savedReply.json();
+   assert.equal(savedEnvelope.isError,false);
+   assert.equal(savedEnvelope.isSaved,true);
+   assert.equal(savedEnvelope.savedCount,1);
+   const saved=savedEnvelope.result;
    const values=view=>[view.subject,view.warningsOverride,view.isDefault,view.thresholds,view.emailRequested];
    const expected=['user:'+account.avatar.id,false,false,[20,85],false];
    assert.deepEqual(values(saved),expected);
@@ -655,7 +661,9 @@ async function main(){
    stage='Reload and independently read personal Usage warnings';
    const [readback]=await Promise.all([page.waitForResponse(r=>match(r,'GET')),page.reload({waitUntil:'domcontentloaded'})]);
    assert.equal(readback.status(),200);
-   assert.deepEqual(values(await readback.json()),expected);
+   const readEnvelope=await readback.json();
+   assert.equal(readEnvelope.isError,false);
+   assert.deepEqual(values(readEnvelope.result),expected);
    await page.locator('#uw-save').waitFor({state:'visible'});
    assert.equal(await page.locator('#uw-mode').inputValue(),'off');
    assert.equal(await page.locator('#uw-thresholds').inputValue(),'20, 85');
