@@ -477,4 +477,4 @@ Next claimed source families are inverse typed collections, explicitly opted-in 
 
 ### RavenDB native CQL breadth
 
-The native RavenDB fixture passed on feature revision `12ca466b`. It exercised exact equality and negation, ordinal prefix and suffix, and identity paging. It verified refusal of unsupported query shapes. The disposable-container cleanup step completed. Development rollout remains open. [CI evidence](GPT_RAVENDB_BREADTH_RESULT_46504662196.json).
+The native RavenDB fixture passed on feature revision `12ca466b`. It exercised exact equality and negation, ordinal prefix and suffix, and identity paging. It verified refusal of unsupported query shapes. The disposable-container cleanup step completed. The same native journey and cleanup step passed on exact Development revision `a0ad87ac`. [Development CI evidence](GPT_RAVENDB_BREADTH_RESULT_46508701876.json). [CI evidence](GPT_RAVENDB_BREADTH_RESULT_46504662196.json).
