@@ -21,7 +21,8 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Renew a live WEB4 session during an OPORTAL Orders read | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-orders-native-renewal | 2026-11-30 17:23:19 UTC | ACTIVE owned browser with true refresh and held response. |
+| Verify Usage through real WEB4 token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-usage-native-renewal | 2026-11-30 17:47:56 UTC | ACTIVE isolated read and browser renewal. |
+| Renew a live WEB4 session during an OPORTAL Orders read | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-orders-native-renewal | 2026-11-30 17:23:19 UTC | DONE isolated. Real WEB4 renewal rendered the stored invoice with the first request held. Run 46476603864, artifact 15406101726, all five cleanup checks passed. |
 | My Subscriptions token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:21:02 UTC | DONE focused regression and exact preview asset. OPORTAL dev af88f16eac0f99681b94037c81e3e08b86349b3b, preview 8173164126. Live browser renewal remains open. |
 | Restore Usage controls after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:08:51 UTC | DONE focused Usage renewal regression and exact preview asset. OPORTAL dev ec4eb292229431c55ad3e1489b766112d7ace24b, preview 8172864022. Real browser token renewal remains open. |
 | Recover pending Orders read after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:01:36 UTC | DONE focused regression and byte-verified OPORTAL dev preview. Portal 18b81e979da5599396940373380d1756373d2f5f, Vercel deployment 8172671855. Real browser renewal acceptance remains open. |
