@@ -37,7 +37,10 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 21/238 tracked projects: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 27 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB) | every provider that can expose its own data |
+
+All 27 registered provider types have matching reader factories at Development `a0e5db62`. Native and hosted acceptance remain independently tracked. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_a0e5db62.json).
+
 | Virtual holon mappings (`/api/native-data/{provider}/virtual-mappings/prepare`, `/{id}/query`, `/{id}/snapshot`): query native data in place without importing | 3/238 tracked projects (MongoDB, SQLite, Neo4j), and only whitelisted sandbox demo sources (`CqlV1Providers.VirtualMappings.cs`) | every provider, on any source the user maps (not just the demo sources) |
 
 Same rules as phase 2b: native where possible, a clearly flagged fallback otherwise, tracked as done/total.
