@@ -1017,9 +1017,20 @@ async function main(){
    const created=await context.request.post(proxy5Origin+'/api/quests',{headers,data:{
     id:require('node:crypto').randomUUID(),name:ownedQuestName,description:ownedQuestDescription
    }});
+   const httpStatus=created.status();
+   stage='Read the WEB5 create quest response HTTP '+httpStatus;
    const reply=await created.json();
-   assert.equal(created.status(),200);
+   if(httpStatus!==200||reply.isError!==false){
+    const message=String(reply.message||'');
+    const kind=/subscription|admission|quota/i.test(message)?'admission':
+     /authenticat|avatar/i.test(message)?'identity':
+     /source|path|directory/i.test(message)?'source':
+     /required|invalid|deserialize|validation/i.test(message)?'validation':'unclassified';
+    stage='WEB5 quest create HTTP '+httpStatus+' '+kind;
+   }
+   assert.equal(httpStatus,200);
    assert.equal(reply.isError,false);
+   stage='Verify the created quest identity and name';
    ownedQuestId=reply.result.id;
    assert.match(ownedQuestId,/^[0-9a-f-]{36}$/i);
    assert.equal(reply.result.name,ownedQuestName);
