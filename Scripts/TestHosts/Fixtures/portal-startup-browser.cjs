@@ -612,7 +612,7 @@ async function main(){
    const path='/api/subscription/orders/me';
    const [orders]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
-    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
+    modal.getByRole('tab',{name:'Orders',exact:true}).click()]);
    assert.equal(orders.status(),200);
    const body=await orders.json();
    assert.equal(body.isError,false);
@@ -835,7 +835,7 @@ async function main(){
    const path='/api/subscription/orders/me';
    const [orders]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
-    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
+    modal.getByRole('tab',{name:'Orders',exact:true}).click()]);
    assert.equal(orders.status(),200);
    const body=await orders.json();
    assert.equal(body.isError,false);
