@@ -25,6 +25,9 @@ using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
+using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
+using NextGenSoftware.OASIS.API.Providers.NileOASIS;
+using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
@@ -58,7 +61,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
-            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS,
+            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -98,6 +102,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
             ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
             ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
+            ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
+            ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
+            ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
             _ => null
         };
 

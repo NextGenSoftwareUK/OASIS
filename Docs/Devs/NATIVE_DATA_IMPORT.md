@@ -87,6 +87,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Neon, Nile, Fly.io Managed Postgres (`NeonOASIS`, `NileOASIS`, `FlyIOOASIS`) | The same settings and behaviour as PostgreSQL |
 | Weaviate | `url` (https origin), `apiKey` (optional), `classes` (optional, comma separated). A connection is required |
 | SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
@@ -290,6 +291,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - CockroachDB uses the same reader (workflow `native-import-cockroach.yml`; its `int` is 64-bit).
 - TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- `NeonOASIS`, `NileOASIS` and `FlyIOOASIS` inherit this reader. They are tested against stock PostgreSQL; the hosted
+  services themselves have not been exercised.
 - Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
 
 ## Redis (`RedisOASIS.NativeDataImport.cs`)
