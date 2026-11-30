@@ -33,11 +33,14 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
 | DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
 | ClickHouse | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46447974003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447974003) |
+| TimescaleDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46456027635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46456027635) |
+| Neon | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | local Neon stack CI [46462538649](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46462538649) |
+| PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 79/121 features native and verified (7 priority providers plus DuckDB, ClickHouse, Cassandra and ScyllaDB from the next tier).
+Total: 112/154 features native and verified (14 providers).
 
 ## Why each refusal is by design
 
@@ -60,5 +63,8 @@ Total: 79/121 features native and verified (7 priority providers plus DuckDB, Cl
 
 ## Open
 
-- **TimescaleDB:** shares the PostgreSQL compiler; content granted to its authority, native journey `qualify-cosmic-timescale-breadth-native.yml` pending.
+- **Supabase:** holons are stored as `data_json` TEXT and queried through PostgREST, which filters only inside json/jsonb
+  columns, returns every JSON scalar as text (`->>`), and orders by the database collation. Native content needs a
+  generated jsonb column in the hosted schema; metadata and ordering would stay refused. Queued.
+- **MySQL/MariaDB provider:** reuses `MySqlFamilyCqlCompiler` (authority-keyed); content is granted once its own native journey passes.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
