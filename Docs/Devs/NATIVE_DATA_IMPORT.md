@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -359,6 +360,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
+
+## S3-compatible object storage (`MinIOOASIS.NativeDataImport.cs`)
+
+- Each bucket is a source and each object a record keyed by its object key, paged in key order. A `.json` object up to
+  1 MB holding a JSON object contributes its top-level properties; every object has `key`, `size`, `etag` and
+  `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
+- Needs list and get permission only.
+- Test: `MinIONativeDataImportTests` on MinIO (workflow `native-import-s3.yml`); not yet tried against AWS S3.
 
 ## Sandbox
 

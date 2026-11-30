@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
 
 /// <summary>MinIO identity/configuration over shared encrypted S3 storage.
 /// Legacy plaintext objects are refused without mutation; configure a separately persisted key.</summary>
-public class MinIOOASIS : S3StorageProviderBase
+public partial class MinIOOASIS : S3StorageProviderBase
 {
     private static readonly string[] LegacyPrefixes = ["oasis-avatars/", "oasis-avatar-details/", "oasis-holons/", "oasis-indexes/"];
     protected virtual Core.Enums.ProviderType StorageProviderType => Core.Enums.ProviderType.MinIOOASIS;
