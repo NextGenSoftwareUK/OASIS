@@ -34,7 +34,7 @@ public class MinIONativeDataImportTests
             foreach (var (key, body) in new[] { ("a.json", "{\"name\":\"Ada\",\"age\":36}"), ("b/c.txt", "plain"), ("d.json", "not json") })
                 await admin.PutObjectAsync(new PutObjectRequest { BucketName = _bucket, Key = key, ContentBody = body });
 
-            var reader = new MinIOOASIS("reader.invalid:9000", "unused", "unused");
+            var reader = new MinIOOASIS("http://reader.invalid:9000", "unused", "unused");
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             Assert.AreEqual(_bucket, sources.Result.Single().Name);

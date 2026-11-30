@@ -91,7 +91,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.InfluxDBOASIS => new InfluxDBOASIS("http://reader.invalid", "unused", "unused", "unused"),
             ProviderType.PocketBaseOASIS => new PocketBaseOASIS("http://reader.invalid", "unused", "unused"),
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
-            ProviderType.MinIOOASIS => new MinIOOASIS("reader.invalid:9000", "unused", "unused"),
+            ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
             _ => null
         };
 
