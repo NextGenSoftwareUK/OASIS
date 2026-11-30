@@ -1336,6 +1336,12 @@ async function main(){
    selected=JSON.parse(await detailContent.textContent());
    assert.equal(selected.id,catalogueAppId);
    assert.ok(selected.relatedRecordIds.includes(child.id));
+   stage='Filter the OAPP Map while keeping the saved child in context';
+   const filter=panel.locator('#oapp-map-filter');
+   await filter.fill(child.name);
+   await panel.locator('svg').getByText(child.name,{exact:true}).waitFor({state:'visible'});
+   await panel.locator('svg').getByText(catalogueName,{exact:true}).waitFor({state:'visible'});
+   assert.equal(await panel.locator('svg line[marker-end]').count(),1);
    stage='Close the populated OAPP Map';
    await panel.locator('#oapp-map-modal-close-btn').click();
    await panel.waitFor({state:'hidden'});
