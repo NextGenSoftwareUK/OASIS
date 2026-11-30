@@ -1,0 +1,32 @@
+{
+  "development": "e36580eecd0e1f64c5f45185564ae4c943b10b04",
+  "registeredNativeImportProviders": [
+    "ActivityPubOASIS",
+    "ArangoDBOASIS",
+    "ArweaveOASIS",
+    "AzureCosmosDBOASIS",
+    "CassandraOASIS",
+    "CouchDBOASIS",
+    "DuckDBOASIS",
+    "DynamoDBOASIS",
+    "ElasticsearchOASIS",
+    "IPFSOASIS",
+    "MeilisearchOASIS",
+    "MongoDBOASIS",
+    "Neo4jOASIS",
+    "OpenSearchOASIS",
+    "PostgreSQLOASIS",
+    "QdrantOASIS",
+    "RedisOASIS",
+    "SOLIDOASIS",
+    "SQLLiteDBOASIS",
+    "ScyllaDBOASIS",
+    "SolanaOASIS",
+    "SolrOASIS",
+    "TimescaleDBOASIS",
+    "TypesenseOASIS"
+  ],
+  "registryAndFactoriesAgree": true,
+  "arweaveHostedEvidenceRecorded": true,
+  "couchDbQualificationRun": 46371917545
+}
