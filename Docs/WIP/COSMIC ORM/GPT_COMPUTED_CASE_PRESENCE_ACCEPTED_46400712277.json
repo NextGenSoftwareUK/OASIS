@@ -1,0 +1,20 @@
+{
+  "source": "6e07b2b3c5a1322fb39492ad481cde174cdced52",
+  "core": "779d4782e53c54ac83fe3d8db8b32345f374b700",
+  "providers": [
+    "MongoDBOASIS",
+    "SQLLiteDBOASIS",
+    "Neo4jOASIS"
+  ],
+  "nativePassed": 3,
+  "managedPassed": 0,
+  "actualWeb4Compiled": true,
+  "exactCleanupVerified": true,
+  "fullQ57Complete": false,
+  "run": 46400712277,
+  "artifact": 15370501263,
+  "sha256": "5cbc6bfdbbd0588efa4fe3cbe6d7674b98d5fe1dc07b8b89967e952e18ea6480",
+  "bytes": 3337,
+  "archiveSaved": false,
+  "ownedMongoStopped": true
+}
