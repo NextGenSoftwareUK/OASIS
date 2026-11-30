@@ -677,8 +677,10 @@ async function main(){
     return document.querySelectorAll('#gs-results .gs-result-row').length===0;
    });
    assert.equal(cleared,true);
+   stage='Close Global Search with Escape';
    await input.press('Escape');
    await modal.waitFor({state:'hidden'});
+   stage='Verify Global Search had no browser errors';
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: keyboard Global Search returned the real WEB4 directory result and cleared stale rows.');
    return;
