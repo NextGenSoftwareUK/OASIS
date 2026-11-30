@@ -679,6 +679,23 @@ async function main(){
    const live=await save(dataName+' live');
    assert.notEqual(target.id,live.id);
    savedHolonId=target.id;
+   stage='Check disposable Mongo container ownership';
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],
+    {encoding:'utf8',timeout:12000}).trim(),owner);
+   const query='const d=db.getSiblingDB('+JSON.stringify(owner+'_avatars')+');'+
+    'const rows=d.getCollection("HolonPurgeAudit").find({holonId:UUID('+JSON.stringify(target.id)+')},{_id:0,trigger:1,versionsRemoved:1}).toArray();'+
+    'print(JSON.stringify({rows,target:d.getCollection("Holon").countDocuments({HolonId:'+JSON.stringify(target.id)+'}),'+
+    'live:d.getCollection("Holon").countDocuments({HolonId:'+JSON.stringify(live.id)+'})}));';
+   stage='Read native retention audit and record counts';
+   const readNative=()=>JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',query],{encoding:'utf8',timeout:12000}));
+   stage='Prove both Mongo records exist before deleting';
+   const before=readNative();
+   assert.deepEqual(before.rows,[]);
+   assert.ok(before.target>=1);
+   assert.ok(before.live>=1);
    stage='Soft delete the disposable target';
    const metadata=target.providerMetaData||target.providerMetadata||target.ProviderMetaData;
    const nativeProvider=Object.entries(metadata||{}).find(([name])=>name.toLowerCase()==='mongodboasis')?.[1];
@@ -704,18 +721,8 @@ async function main(){
    assert.equal(result.status,'purged');
    assert.ok(result.versionsRemoved>=1);
    assert.equal((await status(live.id)).result.status,'none');
-   stage='Check disposable Mongo container ownership';
-   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
-   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
-   const mongo=owner+'_mongo';
-   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],
-    {encoding:'utf8',timeout:12000}).trim(),owner);
-   const query='const d=db.getSiblingDB('+JSON.stringify(owner+'_avatars')+');'+
-    'const rows=d.getCollection("HolonPurgeAudit").find({holonId:UUID('+JSON.stringify(target.id)+')},{_id:0,trigger:1,versionsRemoved:1}).toArray();'+
-    'print(JSON.stringify({rows,target:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(target.id)+')}),'+
-    'live:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(live.id)+')})}));';
    stage='Read native retention audit and record counts';
-   const proof=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',query],{encoding:'utf8',timeout:12000}));
+   const proof=readNative();
    stage='Check scheduled audit rows '+proof.rows.length;
    assert.deepEqual(proof.rows,[{trigger:'scheduled',versionsRemoved:result.versionsRemoved}]);
    stage='Check purged target Mongo count '+proof.target;
