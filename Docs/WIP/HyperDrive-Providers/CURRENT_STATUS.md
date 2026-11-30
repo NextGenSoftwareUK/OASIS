@@ -17,6 +17,10 @@ Isolated browser tests passed for the Avatar Search directory-to-conversation ha
 
 Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
 
+## 2026-11-30 - Checkout recovery renewal
+
+Isolated browser run 46530811894 retained the original pending checkout and displayed the provider-unavailable response after renewal, with one reconciliation and no replacement payment. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted paid verification remains open.
+
 ## 2026-11-30 - Manage billing renewal
 
 Isolated browser run 46527314849 showed the real WEB4 503 notice after token renewal with one POST and no redirect. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted Stripe remains open.

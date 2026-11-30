@@ -222,3 +222,7 @@ Run 46527314849 artifact 15428374865 had all five owned Startup cleanup checks t
 ### HyperDrive settings renewal, 2026-11-30
 
 Artifact 15431791279 from run 46529929822 inspected in memory: all five owned Startup cleanup checks passed. No shared Atlas or local build used.
+
+### Checkout recovery after renewal, 2026-11-30
+
+Run 46530811894 artifact 15433135029 inspected in memory. All five owned Startup cleanup checks passed; package container absent and package-check data writes zero.
