@@ -89,11 +89,11 @@ public sealed partial class CqlV1Web4NativeTests
             upJob = started.Result;
             originalUpRevision = upJob.Revision;
             Progress(upJob, 0, 0, CosmicModelMigrationJobStatus.Running);
-            var initial = await CosmicModelMigrationJobs.ReadBatchStateAsync(manager, adapter, upProfile, upId, startOperation);
-            Assert.IsFalse(initial.IsError, initial.Message);
-            Assert.IsTrue(initial.IsLoaded);
-            Assert.AreEqual(originalUpRevision, initial.Result.Job.Revision);
-            Assert.IsNull(initial.Result.History);
+            var createdState = await CosmicModelMigrationJobs.ReadBatchStateAsync(manager, adapter, upProfile, upId, startOperation);
+            Assert.IsFalse(createdState.IsError, createdState.Message);
+            Assert.IsTrue(createdState.IsLoaded);
+            Assert.AreEqual(originalUpRevision, createdState.Result.Job.Revision);
+            Assert.IsNull(createdState.Result.History);
         });
         await Timed("job-up-first-and-atomic-history",async()=>
         {
@@ -141,12 +141,13 @@ public sealed partial class CqlV1Web4NativeTests
             var latest = await CosmicModelMigrationJobs.ReadBatchStateAsync(manager, adapter, upProfile, upId, upOps[2]);
             Assert.IsFalse(latest.IsError, latest.Message);
             Assert.AreEqual(upJob.Revision, latest.Result.Job.Revision);
-            Assert.AreEqual(latest.Result.Job.LastHistoryId, latest.Result.History.Id);
+            Assert.AreEqual<Guid?>(latest.Result.Job.LastHistoryId, latest.Result.History.Id);
             Assert.AreEqual(latest.Result.Job.CommittedSteps, latest.Result.History.CommittedStepsAfter);
             var earlier = await CosmicModelMigrationJobs.ReadBatchStateAsync(manager, adapter, upProfile, upId, upOps[0]);
             Assert.IsFalse(earlier.IsError, earlier.Message);
             Assert.AreEqual(upJob.Revision, earlier.Result.Job.Revision);
             Assert.AreEqual(upOps[0], earlier.Result.History.OperationId);
+            Assert.AreEqual(originalUpRevision, earlier.Result.History.PreviousJobRevision);
             Assert.IsTrue(earlier.Result.History.CommittedStepsAfter < earlier.Result.Job.CommittedSteps);
             var history=await CosmicModelMigrationJobs.GetBatchHistoryAsync(manager,adapter,upProfile,upId,upOps[2]);Assert.IsFalse(history.IsError);
             Assert.AreEqual(0,history.Result.ExpectedSourceRevisions.Count);Assert.AreEqual(CosmicModelMigrationJobStatus.DrainedAtSnapshot,history.Result.StatusAfter);
@@ -202,6 +203,7 @@ public sealed partial class CqlV1Web4NativeTests
             ["staleJobRevisionRefusesWithoutHistory"]=true,["operationIdentityNeverReplays"]=true,
             ["exactDecimalAndUnmappedValuesPreserved"]=true,["publicReadDoesNotGrantMigration"]=true,
             ["privateActorOwnedProgressAndHistory"]=true,["emptyDrainIsSnapshotObservationOnly"]=true,
-            ["actualNativeTypedReloads"]=true,["cleanupIdentitiesRegisteredBeforeDispatch"]=true});
+            ["actualNativeTypedReloads"]=true,["cleanupIdentitiesRegisteredBeforeDispatch"]=true,
+            ["heldBatchStateReconciliation"]=true});
     }
 }
