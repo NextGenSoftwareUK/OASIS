@@ -1,0 +1,19 @@
+[
+  {
+    "provider": "OpenSearch",
+    "source": "303b9f23e7c80a80eabb7651ecd2c6b4e3f5d45c",
+    "run": 46489263900,
+    "artifact": 15412720652,
+    "archiveBytes": 1272,
+    "sha256": "19b85587a3a50abea2d5fdee3cbe3409cc2bd6c6865845894ae946263ab1321b",
+    "tests": {
+      "opensearch-breadth.trx": {
+        "passed": 1,
+        "names": [
+          "ContentQueriesAreNativeAndLegacyDocumentsAreRefusedNotMissed"
+        ]
+      }
+    },
+    "retainedArchive": false
+  }
+]

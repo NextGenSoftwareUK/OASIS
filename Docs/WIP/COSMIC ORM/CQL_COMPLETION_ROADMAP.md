@@ -54,6 +54,8 @@ The provider harness workflow classified 41 of 172 harnesses as passing. MongoDB
 
 The provider harness workflow classified 42 of 172 harnesses as passing. MongoDB and Neo4j passed and SQLite reported errors. The priority providers' isolated CQL and ORM qualification receipts remain in the parity checklist. [Harness evidence](GPT_PROVIDER_HARNESS_CLASSIFICATION_46467332750.json).
 
+OpenSearch passed one native content query breadth test on Development `303b9f23`. The case verifies native content queries and explicit refusal of legacy documents. [Exact CI evidence](GPT_OPENSEARCH_QUERY_BREADTH_303B9F23.json).
+
 Weaviate passed one native import test on Development `cacaebff` against a disposable Weaviate instance. The retained evidence identifies the exact workflow source and test summary. [Exact CI evidence](GPT_WEAVIATE_NATIVE_IMPORT_CI_CACAEBFF.json).
 
 SQL Server import and virtual query qualification passed on `44689c5f` against a disposable SQL Server. Development `39b1af92` retains that provider, integration test and workflow source. [Exact CI evidence](GPT_SQLSERVER_NATIVE_IMPORT_CI_44689C5F.json).
