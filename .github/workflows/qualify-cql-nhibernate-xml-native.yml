@@ -14,7 +14,7 @@ on:
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, xml-required-reference, xml-nested-reference, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, index-migration-additions, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index, xml-union-subclass, edmx-scalar, edmx-component, edmx-reference]
+        options: [all-xml, typed-references, xml-required-reference, xml-nested-reference, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, index-migration-additions, index-receipt-admission, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index, xml-union-subclass, edmx-scalar, edmx-component, edmx-reference]
         default: all-xml
 
 permissions:
@@ -121,6 +121,9 @@ jobs:
           elif [ "$CQL_XML_SUITE" = "index-migration-additions" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_m25_indexes_native.py
             runner_args=(migration-additions)
+          elif [ "$CQL_XML_SUITE" = "index-receipt-admission" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_m25_indexes_native.py
+            runner_args=(receipt-admission)
           elif [ "$CQL_XML_SUITE" = "unique-indexes" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_m25_unique_indexes_native.py
           elif [ "$CQL_XML_SUITE" = "relational-migration-batch" ]; then

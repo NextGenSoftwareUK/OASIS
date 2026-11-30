@@ -34,7 +34,15 @@ public sealed partial class CqlV1Web4NativeTests
         public MetadataIndexSpecificationProbe(ProviderType provider){NativeIndexProviderType=provider;}
         public Task<OASISResult<CosmicNativeIndexReceipt>> ExecuteNativeModelIndexAsync(CosmicNativeIndexSpecification specification,
             CosmicNativeIndexOperation operation,CancellationToken cancellationToken=default)
-        {Captured=specification;return Task.FromResult(new OASISResult<CosmicNativeIndexReceipt>(new(specification,false,"Absent",false)));}
+        {
+            Captured = specification;
+            var receipt = Respond == null
+                ? new OASISResult<CosmicNativeIndexReceipt>(new(specification, false, "Absent", false))
+                : Respond(specification);
+            return Task.FromResult(receipt);
+        }
+
+        public Func<CosmicNativeIndexSpecification, OASISResult<CosmicNativeIndexReceipt>>? Respond { get; set; }
     }
     private static CosmicModelBuilder MetadataIndexModel(bool includeBoolean=false)
     {
@@ -91,6 +99,34 @@ public sealed partial class CqlV1Web4NativeTests
             else Assert.AreNotEqual(stringSpec.NativeName,longSpec.NativeName,"Typed Mongo/SQLite domain filters are different physical definitions.");
         }
     }
+    [TestMethod]
+    public async Task NativeIndexOperatorRejectsUnboundOrContradictoryReceipts()
+    {
+        var model = MetadataIndexModel().Build().Result;
+        var index = model.Indexes.Single();
+        var probe = new MetadataIndexSpecificationProbe(ProviderType.SQLLiteDBOASIS);
+        var schema = new CosmicNativeIndexOperator(model, probe, new IndexHostAdmission(true));
+
+        var present = await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Inspect);
+        Assert.IsFalse(present.IsError, present.Message);
+        var earlier = present.Result;
+        probe.Respond = _ => new OASISResult<CosmicNativeIndexReceipt>(earlier);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_RECEIPT_INVALID",
+            (await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Inspect)).ErrorCode);
+
+        probe.Respond = spec => new OASISResult<CosmicNativeIndexReceipt>(new(spec, true, "Present", true));
+        Assert.AreEqual("COSMIC_MODEL_INDEX_RECEIPT_INVALID",
+            (await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Inspect)).ErrorCode);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_RECEIPT_INVALID",
+            (await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Drop)).ErrorCode);
+        Assert.IsFalse((await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Create)).IsError);
+
+        probe.Respond = spec => new OASISResult<CosmicNativeIndexReceipt>(new(spec, false, "Absent", false));
+        Assert.AreEqual("COSMIC_MODEL_INDEX_RECEIPT_INVALID",
+            (await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Create)).ErrorCode);
+        Assert.IsFalse((await schema.ExecuteAsync(index, CosmicNativeIndexOperation.Drop)).IsError);
+    }
+
     [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
     public Task NativeMappedMetadataIndexesPreserveTypedRowsAndLegacyEncoding(string providerName)
         =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyMetadataModelIndexes,
