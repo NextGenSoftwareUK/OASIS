@@ -643,8 +643,10 @@ async function main(){
    const held=new Promise(resolve=>{releaseFirst=resolve;});
    graphGate=async status=>{firstSeen(status);await held;};
    try{
-    stage='Navigate to the authenticated Social Graph popup';
-    await page.goto(origin+'/social-graph',{waitUntil:'domcontentloaded',timeout:8000});
+    stage='Wait for the Social Graph popup entry point on the signed-in page';
+    await page.waitForFunction(()=>typeof window.openSocialGraphModal==='function'&&document.getElementById('social-graph-modal-block'),null,{timeout:8000});
+    stage='Open Social Graph from the signed-in portal';
+    await page.evaluate(()=>window.openSocialGraphModal());
     stage='Verify Social Graph opens for the owned avatar';
     const graph=page.locator('#social-graph-modal-block.is-selected');
     await graph.waitFor({state:'visible'});
