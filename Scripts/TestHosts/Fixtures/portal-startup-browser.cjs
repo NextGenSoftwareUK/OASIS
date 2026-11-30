@@ -919,9 +919,19 @@ async function main(){
    });
    stage='Verify closure restored Home observed route '+closeState[0]+' history '+closeState[1]+
     ' dismissals '+closeState[2]+' modal visible '+closeState[3];
-   await page.waitForFunction(()=>window.location.pathname==='/portal.html'||window.location.pathname==='/',null,{timeout:5000});
+   assert.deepEqual(closeState,['/portal.html','home',1,false]);
+   stage='Verify one Free activation request observed '+freeActivationWrites;
    assert.equal(freeActivationWrites,1);
+   stage='Verify no browser errors observed '+errors.length+' page '+errors.filter(e=>e==='page-error').length+
+    ' admission '+errors.filter(e=>e==='network-admission').length;
    assert.deepEqual(errors,[]);
+   const blocked=otherServices.map(service=>{
+    if(service.includes('api.web6.'))return 'WEB6';
+    if(service.includes('api.starnet.'))return 'WEB5';
+    if(service.includes('api.web4.'))return 'WEB4';
+    return 'external';
+   });
+   stage='Verify isolated network requests observed '+blocked.slice(0,8).join(' ');
    assert.deepEqual(otherServices,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: the owned avatar activated Free from My Subscriptions and read its saved WEB4 plan without Stripe.');
    return;
