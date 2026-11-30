@@ -18,6 +18,10 @@ on:
         description: Exact candidate SHA for restricted CouchDB catalogue tests
         type: string
         default: ''
+      full_web4_unit_tests:
+        description: Run all WEB4 unit tests on the requested exact source
+        type: boolean
+        default: false
       architecture:
         description: Linux runner architecture for the WEB4 hosting qualification
         type: choice
@@ -85,6 +89,11 @@ jobs:
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
       - name: Restricted CouchDB catalogue tests
-        if: inputs.couchdb_catalogue_source != ''
+        if: inputs.couchdb_catalogue_source != '' && !inputs.full_web4_unit_tests
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~CqlCouchDbReadOnlyAdmissionTests --logger "console;verbosity=normal"
+
+      - name: Full WEB4 unit tests on the verified source
+        if: inputs.couchdb_catalogue_source != '' && inputs.full_web4_unit_tests
+        working-directory: OASIS
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
