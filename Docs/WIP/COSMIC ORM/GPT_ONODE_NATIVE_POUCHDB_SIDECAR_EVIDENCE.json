@@ -1,0 +1,12 @@
+{
+  "run": 46517731368,
+  "job": 142197817326,
+  "source": "036d7b59061f062827b7af9dc1de1323d230b83b",
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517731368",
+  "nativeVersion": "9.0.0",
+  "nativeStore": "isolated LevelDB",
+  "leaseVerified": true,
+  "idleExitVerified": true,
+  "closedHandles": 2,
+  "hostedDeploymentVerified": false
+}

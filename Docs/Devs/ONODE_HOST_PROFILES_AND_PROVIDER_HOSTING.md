@@ -189,6 +189,8 @@ DNA: `OASIS.Sandbox.Sidecars`: `OnDemand` (default `false`), `IdleMinutes` (defa
 - Log lines start with `SIDECAR`. Status, Wizard only: `GET /api/admin/cql/sidecars`.
 - Linux x64 and ARM64 CI each built WEB4 and passed four supervisor tests and eleven hosting tests. The supervisor held a disposable child process while leased and stopped it after release. Hosted provider execution and per-host deployment remain separate checks. [Linux x64](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517141306) · [Linux ARM64](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517352743).
 
+- The native PouchDB 9.0.0 check started a disposable LevelDB store through the on-demand supervisor, held it for an active lease, then verified a clean idle exit with both store handles closed. [PouchDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517731368).
+
 ## Plan
 
 1. On-demand sidecars: built on Development; rollout to be completed and verified.
