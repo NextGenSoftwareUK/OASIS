@@ -1,6 +1,11 @@
 name: CouchDB native CQL restart and federation
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: Exact commit to qualify with disposable CouchDB fixtures
+        type: string
+        default: ''
   workflow_call:
     secrets:
       PRIVATE_SUBMODULE_PAT:
@@ -16,10 +21,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.source || github.sha }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
+
+      - name: Verify the requested source revision
+        if: inputs.source != ''
+        working-directory: OASIS
+        env:
+          SOURCE_SHA: ${{ inputs.source }}
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 
       - name: Read the recorded Libraries revision
         id: libraries
