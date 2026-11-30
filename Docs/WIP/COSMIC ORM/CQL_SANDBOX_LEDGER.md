@@ -101,3 +101,10 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - SQL Server also implements the virtual mapping query contract (typed predicates before limit).
 - HyperDrive dropped its duplicate SQL Server reader.
 - Open: CI results, deployed dev check, publish Playground options.
+
+## 2026-11-30: SurrealDB, Chroma and ClickHouse native data import
+
+- Local: SurrealDB unit 23/23, Chroma 53/53, ClickHouse 56/56; integration projects build. Real-server tests run in their own workflows.
+- ClickHouse identity: unique sorting key (whole-table check, 10 s) else SHA-256 of the row.
+- ClickHouse virtual mappings: draft design only (`CLICKHOUSE_VIRTUAL_MAPPINGS_DESIGN.md`).
+- Open: CI results, deployed dev check, publish Playground options.

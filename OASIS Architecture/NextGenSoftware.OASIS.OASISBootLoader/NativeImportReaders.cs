@@ -45,6 +45,9 @@ using NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
 using NextGenSoftware.OASIS.API.Providers.WeaviateOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
+using NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
@@ -69,7 +72,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
             ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
             ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
-            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS
+            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS,
+            ProviderType.SurrealDBOASIS, ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -92,6 +96,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QdrantOASIS => new QdrantOASIS("http://reader.invalid"),
             ProviderType.WeaviateOASIS => new WeaviateOASIS("http://reader.invalid"),
             ProviderType.SQLServerDBOASIS => new SQLServerDBOASIS("Server=reader.invalid"),
+            ProviderType.SurrealDBOASIS => new SurrealDBOASIS("http://reader.invalid", "unused", "unused"),
+            ProviderType.ChromaOASIS => new ChromaOASIS("http://reader.invalid"),
+            ProviderType.ClickHouseOASIS => new ClickHouseOASIS("Host=reader.invalid"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
