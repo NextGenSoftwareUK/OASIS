@@ -271,7 +271,7 @@ async function main(){
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
   let holdCheckoutReturn;
-  let freeActivationWrites=0;
+  let freeActivationWrites=0,holdFreeActivationResponse;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -293,7 +293,10 @@ async function main(){
     if(popupGroup==='subscription-free-activation'&&request.method()==='POST'&&url.pathname==='/api/subscription/checkout/session'){
      assert.equal(++freeActivationWrites,1);
      assert.deepEqual(request.postDataJSON(),{planId:'free',successUrl:origin+'/subscription?tab=mysubs',cancelUrl:origin+'/subscription?tab=plans&checkout=cancelled'});
-     ownedOperation=true;
+     assert.equal(typeof holdFreeActivationResponse,'function');
+     const activation=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
+     await holdFreeActivationResponse(activation.status());
+     return route.fulfill({response:activation});
     }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
@@ -855,17 +858,34 @@ async function main(){
    stage='Open empty My Subscriptions for the owned avatar';
    await page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded',timeout:8000});
    await activate.waitFor({state:'visible'});
-   stage='Renew the owned session before clicking Activate Free';
-   const renewed=await page.evaluate(async()=>{
-    const before=window.oasisClient.http.tokenStore.getToken();
-    return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==before;
-   });
-   assert.equal(renewed,true);
-   stage='Activate Free and read the persisted subscription from WEB4';
-   const receipt=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/checkout/session'&&r.request().method()==='POST',{timeout:8000});
-   const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/subscriptions/me'&&r.request().method()==='GET',{timeout:8000});
-   await activate.click();
-   const [checkout,readback]=await Promise.all([receipt,saved]);
+   let confirmActivationResponse,releaseActivationResponse;
+   const activationResponse=new Promise(resolve=>{confirmActivationResponse=resolve;});
+   const holdingResponse=new Promise(resolve=>{releaseActivationResponse=resolve;});
+   holdFreeActivationResponse=async status=>{
+    confirmActivationResponse(status);
+    await holdingResponse;
+   };
+   const receipt=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/checkout/session'&&r.request().method()==='POST',{timeout:12000});
+   const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/subscriptions/me'&&r.request().method()==='GET',{timeout:12000});
+   const responses=Promise.all([receipt,saved]);
+   void responses.catch(()=>{});
+   try{
+    stage='Activate Free and hold the successful WEB4 response';
+    await activate.click();
+    const status=await Promise.race([activationResponse,page.waitForTimeout(6000).then(()=>assert.fail('No activation response to hold'))]);
+    assert.equal(status,200);
+    stage='Renew the owned session while the activation response is held';
+    const renewed=await page.evaluate(async()=>{
+     const before=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==before;
+    });
+    assert.equal(renewed,true);
+   }finally{
+    releaseActivationResponse();
+    holdFreeActivationResponse=null;
+   }
+   stage='Receive the activation response and read back the saved plan';
+   const [checkout,readback]=await responses;
    assert.equal(checkout.status(),200);
    assert.equal(readback.status(),200);
    const body=await readback.json();
