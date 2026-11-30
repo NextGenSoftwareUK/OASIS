@@ -652,7 +652,7 @@ async function main(){
    stage='Load Subscription Admin Analytics';
    const path='/api/subscription/admin/analytics';
    const analytics=response=>new URL(response.url()).pathname===path&&response.request().method()==='GET';
-   await modal.locator('#admin-kpis .admin-kpi').first().waitFor({state:'visible'});
+   await modal.locator('#admin-kpis').getByText('Customers',{exact:true}).waitFor({state:'visible'});
    assert.equal(adminAnalyticsReads,1);
    stage='Interrupt a refresh of previously loaded Analytics';
    await modal.locator('#admin-refresh').click();
