@@ -44,9 +44,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
+| QuestDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46525941406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525941406) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 157/220 features native and verified (20 providers).
+Total: 165/231 features native and verified (21 providers).
 
 ## Why each refusal is by design
 
@@ -89,7 +90,7 @@ Total: 157/220 features native and verified (20 providers).
   cannot be excluded natively, so native paging would be wrong. Widening needs those schema fields added to the provisioned
   cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
 - **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
-  (expected 8/11; metadata refused because its JSON type cannot be checked). Queued.
+  (8/11; metadata refused because its JSON type cannot be checked). Verified in CI 46525941406 (tables provisioned WAL/DEDUP by the workflow).
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
