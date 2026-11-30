@@ -80,4 +80,7 @@ Total: 155/209 features native and verified (19 providers).
   metadata stays refused because it exists only inside `DataJson`.
 - **RavenDB:** typed `Cql*` fields beside `DataJson`, `exact()` equality and prefix/suffix, non-stale waits and a readiness gate.
   Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.
+- **Typesense and Solr:** both index holons with automatic, analyzer-driven schemas (Typesense `.*`/`auto`). Before any
+  compiler work, a native probe must establish whether their exact-match filters are byte-exact and how they type metadata;
+  substring and suffix matching are not available in Typesense `filter_by`.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
