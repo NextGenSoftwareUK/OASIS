@@ -985,3 +985,13 @@ Use `HasOwnerUniqueIndex` with `NativeStoredDomainIgnoreMissingAndNull` to inclu
 ### NHibernate XML concrete inheritance
 
 Use nested `union-subclass` declarations for a physical concrete Holon hierarchy. Supply an explicit CLR allowlist, direct parent-child inheritance, a canonical assigned Guid root ID and a unique table alias for each concrete type. Abstract branches own no route and require concrete descendants. The native catalogue generates protected physical names from the imported model. Business fields inherit their declared storage aliases into each concrete payload. Register the mapped manifest through the trusted native storage owner before running writes or base queries.
+
+## EF6 EDMX model interchange
+
+Use `CosmicPocoModelBuilder<T>.ImportEdmx(xml, entitySet)` to import an EF6 v3 entity set into the CLR model contract supplied to the builder. The supported profile maps ordered assigned keys, scalar properties, store column aliases and nested complex properties. After a successful `Build()`, use `ExportEdmx(entitySet, storeEntitySet)` on the model to produce an EDMX document that the builder can import again. Check the `OASISResult<T>` at each step before using the model or resulting document.
+
+For an optional fixed reference between two Holon contracts, configure the owner and target with `CosmicModelBuilder.Entity<T>()` first. Call `ImportEdmxFixedReference<TOwner, TTarget>(xml, ownerSet, navigation, targetSet)` with the exact EDMX names. The navigation must be a public property of the owner whose CLR type matches the target. The supported association uses an optional GUID foreign key and an EF6 SQL Server store manifest. The import validates the association and its resulting model before accepting the mapping.
+
+After `Build()`, call `ExportEdmxFixedReference<TOwner, TTarget>(navigation)` on the resulting model to export that association. The same association can be imported into a fresh builder with the owner and target contracts configured. When the model resolves the reference, the native read evaluates the caller's access to the target. The SQL Server store declaration describes the EDMX mapping format. The round-trip and authorized reads were verified against MongoDB, SQLite and Neo4j. [Native qualification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46356403862)
+
+The profile supports the selected model or association. Broader association shapes and EF6 visual designer tooling remain open.
