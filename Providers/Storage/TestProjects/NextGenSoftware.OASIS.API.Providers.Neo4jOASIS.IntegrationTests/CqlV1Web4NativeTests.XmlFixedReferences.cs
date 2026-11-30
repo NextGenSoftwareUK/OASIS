@@ -165,8 +165,49 @@ public sealed partial class CqlV1Web4NativeTests
             nativeJourney: VerifyRequiredXmlReference,
             nativeJourneySuffix: "-xml-required-reference-native.json");
 
-    private static async Task<NativeFixtureJourneyProof> VerifyRequiredXmlReference(
+    private static string NestedRequiredReferenceXml() => FixedReferenceXml.Replace(
+        "column='association.targetId' cascade='none'/>",
+        "cascade='none'><column name='association.targetId' not-null='true'/></many-to-one>");
+
+    [TestMethod]
+    public void NestedXmlReferenceRejectsAmbiguousColumnsAndConstraints()
+    {
+        var xml = NestedRequiredReferenceXml();
+        var valid = new CosmicModelBuilder();
+        var imported = valid.ImportNHibernateXml(xml, FixedReferenceContracts());
+        Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
+        foreach (var invalid in new[]
+        {
+            xml.Replace("cascade='none'", "cascade='none' column='duplicate'"),
+            xml.Replace("cascade='none'", "cascade='none' not-null='false'"),
+            xml.Replace("not-null='true'/>", "not-null='true' unique='true'/>"),
+            xml.Replace("</many-to-one>", "<column name='second'/></many-to-one>")
+        })
+        {
+            var builder = new CosmicModelBuilder();
+            builder.Entity<Holon>();
+            Assert.IsTrue(builder.ImportNHibernateXml(invalid, FixedReferenceContracts()).IsError);
+            CollectionAssert.AreEqual(new[] { typeof(Holon) }, builder.Build().Result.EntityTypes.ToArray());
+        }
+    }
+
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeXmlNestedRequiredColumnUsesExistingReferenceOwner(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeJourney: (provider, owned, timings) => VerifyRequiredXmlReference(provider, owned, timings,
+                NestedRequiredReferenceXml()),
+            nativeJourneySuffix: "-xml-nested-reference-native.json");
+
+    private static Task<NativeFixtureJourneyProof> VerifyRequiredXmlReference(
         IOASISStorageProvider provider, List<Guid> owned, Dictionary<string, long> timings)
+        => VerifyRequiredXmlReference(provider, owned, timings,
+            FixedReferenceXml.Replace("cascade='none'", "cascade='none' not-null='true'"));
+
+    private static async Task<NativeFixtureJourneyProof> VerifyRequiredXmlReference(
+        IOASISStorageProvider provider, List<Guid> owned, Dictionary<string, long> timings, string xml)
     {
         var adapter = (ICosmicQueryStorageProvider)provider;
         var access = CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
@@ -186,9 +227,7 @@ public sealed partial class CqlV1Web4NativeTests
         };
         var manager = new HolonManager(provider, dna, registry);
         var builder = new CosmicModelBuilder();
-        var imported = builder.ImportNHibernateXml(
-            FixedReferenceXml.Replace("cascade='none'", "cascade='none' not-null='true'"),
-            FixedReferenceContracts());
+        var imported = builder.ImportNHibernateXml(xml, FixedReferenceContracts());
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);

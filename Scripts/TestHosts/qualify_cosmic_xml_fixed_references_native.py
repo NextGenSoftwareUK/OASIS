@@ -59,18 +59,23 @@ if sys.argv[1:] == ['ordinal-like']:
         'ownedFixturesAbsent': True, 'sharedDatabaseCalls': 0, 'deployed': False,
     }) + '\n', encoding='utf-8')
     sys.exit(0)
-if sys.argv[1:] == ['required-reference']:
+if sys.argv[1:] in (['required-reference'], ['nested-reference']):
     assert os.environ.get('GITHUB_ACTIONS') == 'true'
-    trx = 'xml-required-reference-native.trx'
+    nested = sys.argv[1:] == ['nested-reference']
+    report_stem = 'xml-nested-reference' if nested else 'xml-required-reference'
+    trx = f'{report_stem}-native.trx'
+    target = ('FullyQualifiedName~NativeXmlNestedRequiredColumnUsesExistingReferenceOwner|'
+              'FullyQualifiedName~NestedXmlReferenceRejectsAmbiguousColumnsAndConstraints') if nested else (
+                  'FullyQualifiedName~NativeXmlRequiredReferencePersistsAndRejectsClear')
     subprocess.run(['dotnet', 'test',
         'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests', *BOUNDS,
-        '--filter', 'FullyQualifiedName~NativeXmlRequiredReferencePersistsAndRejectsClear',
+        '--filter', target,
         '--results-directory', str(RESULTS), '--logger', f'trx;LogFileName={trx}'], cwd=ROOT, check=True)
     counters = ET.parse(RESULTS / trx).find('.//{*}Counters')
-    assert counters is not None and counters.attrib['total'] == counters.attrib['passed'] == '3'
+    assert counters is not None and counters.attrib['total'] == counters.attrib['passed'] == ('4' if nested else '3')
     assert counters.attrib['failed'] == '0'
     for provider in ('MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'):
-        report = json.loads((RESULTS / f'{provider}-xml-required-reference-native.json').read_text(encoding='utf-8-sig'))
+        report = json.loads((RESULTS / f'{provider}-{report_stem}-native.json').read_text(encoding='utf-8-sig'))
         assert report['provider'] == provider and report['checks'] == 3
         assert report['ownedCleanupIds'] == 2 and report['successfulHolonWrites'] == 1
         assert report['nativeProviderVerified'] and report['exactCleanupVerified']
