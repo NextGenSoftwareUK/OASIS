@@ -73,3 +73,9 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - `CouchDBOASIS` imports from a caller's CouchDB. CouchDB unit tests 44/44 and bootloader reader tests 3/3 passed locally; the integration project builds. A real-server test runs in the `couchdb-native-cql.yml` workflow. Native import: 11/238.
 - Open: CI real-server result, deployed dev check, then the Playground form entry.
 - 2026-11-30: CouchDB real-server acceptance passed in CI run 46371917545 (a5aea96747); dev lists CouchDBOASIS (11 providers). No public CouchDB was available for a deployed import check. Playground option published (Web4Site 242d5b7).
+
+## 2026-11-30: Meilisearch and Solr native data import
+
+- Readers for a caller's Meilisearch and Solr. Local: import unit tests pass (Meilisearch 3/3; Solr project 51/51), bootloader reader tests 3/3. Real-server tests run in `meilisearch-native-import.yml` and `solr-native-import.yml`. Native import: 13/238.
+- Found: 11 of 42 Meilisearch unit tests (storage save paths, not import) fail on Development; handed to the HyperDrive session.
+- Open: both CI results, deployed dev check, then publish the Playground options.
