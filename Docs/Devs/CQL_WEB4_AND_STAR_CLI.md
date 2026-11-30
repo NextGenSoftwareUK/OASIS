@@ -94,7 +94,7 @@ WEB4 sandbox page uses these server routes. For reviewed public examples, WEB4 c
 `CqlTextMiddleware` compiles before usage admission and gives the request the compiled query's path, so the existing
 admission routes and tariffs apply and no new `PREPARED_STORAGE_ADMISSION_JSON` entries are needed.
 
-On releases with native computed projections, ordinary stored MongoDB, SQLite and Neo4j row queries can select multiple CASE branches and nested COALESCE. Use LIKE for ordinal case-sensitive matching and ILIKE for ordinal ignore-case matching. Both support escaped wildcards.
+On releases with native computed projections, ordinary stored MongoDB, SQLite and Neo4j row queries can select multiple CASE branches and nested COALESCE. Use LIKE for ordinal case-sensitive matching and ILIKE for ordinal ignore-case matching. Both support escaped wildcards. To name the comparison explicitly, use `Name COLLATE Ordinal LIKE 'ab%'` or `Name COLLATE OrdinalIgnoreCase NOT LIKE 'ab%'`. Named collations apply to string LIKE predicates.
 
 ### Query stored and virtual Holons together
 
