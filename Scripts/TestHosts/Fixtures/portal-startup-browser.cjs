@@ -1017,15 +1017,21 @@ async function main(){
    const op=require('node:crypto').randomUUID();
    const headers={Authorization:'Bearer '+ownedToken,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};
    const sourceFolderPath=path.join(owned,'owned-mission-source');
+   stage='Prepare the owned Mission source directory';
    await fs.mkdir(sourceFolderPath);
+   stage='Send the owned Mission create to WEB5';
    const created=await context.request.post(proxy5Origin+'/api/missions/create',{headers,data:{
     name:ownedMissionName,description:ownedMissionDescription,sourceFolderPath
    }});
+   stage='Read the Mission create response HTTP '+created.status();
    const reply=await created.json();
    assert.equal(created.status(),200);
+   stage='Check Mission create outcome with explicit error '+(reply.isError===true);
    assert.equal(reply.isError,false);
+   stage='Check the persisted Mission identity';
    ownedMissionId=reply.result.id;
    assert.match(ownedMissionId,/^[0-9a-f-]{36}$/i);
+   stage='Check the saved Mission name';
    assert.equal(reply.result.name,ownedMissionName);
   }
   if(popupGroup==='web5-diff'){
