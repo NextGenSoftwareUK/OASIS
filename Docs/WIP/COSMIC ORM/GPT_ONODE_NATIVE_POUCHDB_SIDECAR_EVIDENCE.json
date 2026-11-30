@@ -8,5 +8,12 @@
   "leaseVerified": true,
   "idleExitVerified": true,
   "closedHandles": 2,
-  "hostedDeploymentVerified": false
+  "hostedDeploymentVerified": false,
+  "arm64": {
+    "run": 46520210145,
+    "source": "d9e6aaaf4f16eb2a8aa8fdca51aac1d47db32dc8",
+    "closedHandles": 2,
+    "hostingTestsPassed": 11,
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46520210145"
+  }
 }
