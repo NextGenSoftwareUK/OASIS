@@ -12,6 +12,8 @@ async function main(){
  assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
+ let ownedMissionId;
+ const ownedMissionName="Owned WEB5 mission", ownedMissionDescription="Exact saved mission details";
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
  let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
