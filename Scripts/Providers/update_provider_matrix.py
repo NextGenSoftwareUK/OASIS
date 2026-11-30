@@ -10,6 +10,14 @@ SDK={'Nethereum':r'new (?:Nethereum\.)?Web3\b|new Web3CoreOASIS\b','Npgsql':r'ne
  'AWS SDK':r'new (?:Amazon\.[\w.]+\.)?Amazon(?:S3|DynamoDB)Client\b',
  'Google Firestore':r'FirestoreDb\.(?:Create|CreateAsync)|new FirestoreDbBuilder\b',
  'Azure Cosmos':r'new CosmosClient\b','Solnet':r'ClientFactory\.GetClient\(','IPFS client':r'new IpfsClient\b'}
+# Owner decision 2026-11-29 (ACTIONS-FOR-DAVID, retirement decision): these backing services are
+# discontinued or unreachable. Code is kept as historical; rows are reported as retired, never as pending work.
+RETIRED={
+ 'FaunaOASIS':'Retired 2026-11-29: hosted FaunaDB shut down (2025)',
+ 'VercelKVOASIS':'Retired 2026-11-29: Vercel KV retired; stores moved to Upstash (UpstashOASIS)',
+ 'PolybaseOASIS':'Retired 2026-11-29: testnet.polybase.xyz no longer serves Polybase',
+ 'BasechainOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable',
+ 'LoomOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable'}
 # Explicit product roles override inherited template capabilities and incidental crypto SDK imports.
 NON_STORAGE=set("CargoOASIS HolonymOASIS ProofOfHumanityOASIS SelfProtocolOASIS CivicOASIS ReclaimProtocolOASIS BittensorOASIS GaladrielOASIS RitualOASIS IntelOpenVINOOASIS MapboxOASIS GoogleMapsOASIS GOMapOASIS HEREMapsOASIS MapLibreOASIS NianticLightshipOASIS WRLD3DOASIS ReadyPlayerMeOASIS DecentralandOASIS TheSandboxOASIS DuneAnalyticsOASIS CovalentOASIS TheGraphOASIS SubqueryOASIS GoldskyOASIS NansenOASIS ZapperOASIS BlockscoutOASIS MoralisOASIS MoralisStreamsOASIS AlchemyOASIS AnkrOASIS InfuraOASIS QuickNodeOASIS TenderlyOASIS ReservoirOASIS ENSOASIS ENSOffchainOASIS PolygonIDOASIS PrivyOASIS PrivyServerWalletsOASIS zkPassOASIS GitcoinPassportOASIS SuiZkLoginOASIS SafeOASIS ZkSyncSSOOASIS WorldIDOASIS LayerZeroOASIS PushProtocolOASIS WakuOASIS AkashOASIS LivepeerOASIS TemporalOASIS OrionProtocolOASIS LitProtocolOASIS".split())
 FAMILY_NAMES={
@@ -181,11 +189,12 @@ def build():
    role=override['family'];status=override['status'];blockers=override['blockers']
    sdk_text=override.get('sdk',sdk_text)
   blockers=list(dict.fromkeys(blockers))
+  if name in RETIRED:status='Retired';blockers=[RETIRED[name]]
   rows.append(f"| [{name}](../../../{rel.as_posix()}) | {role} | {sdk_text} | {status} | {'; '.join(blockers) or 'None recorded within suite scope'} |")
  header=f'''# Provider breadth-first status matrix
 
 Generated from **{len(rows)} shipping provider projects** by `python Scripts/Providers/update_provider_matrix.py`.
-Current roles: **{sum("| Non-storage |" in row for row in rows)} non-storage**, **{sum("| Non-storage |" not in row for row in rows)} storage/specialized-storage**. SDK/API source evidence remains unverified for **{sum("| No - unverified |" in row for row in rows)}** providers; **{sum("| No - reviewed missing adapter |" in row for row in rows)}** have hash-bound source reviews proving the current adapter is missing.
+Retired (code kept as historical): **{sum('| Retired |' in row for row in rows)}**. Current roles: **{sum("| Non-storage |" in row for row in rows)} non-storage**, **{sum("| Non-storage |" not in row for row in rows)} storage/specialized-storage**. SDK/API source evidence remains unverified for **{sum("| No - unverified |" in row for row in rows)}** providers; **{sum("| No - reviewed missing adapter |" in row for row in rows)}** have hash-bound source reviews proving the current adapter is missing.
 
 Current required storage suite: **{registry.get('currentCoreSuite','core-storage-v1')}**. Earlier-suite totals remain historical and do not establish a current-suite pass.
 

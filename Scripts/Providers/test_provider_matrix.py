@@ -91,6 +91,7 @@ class ProviderMatrixTests(unittest.TestCase):
         text=m.build();rows=[r for r in text.splitlines() if r.startswith('| [')]
         self.assertEqual(238,len(rows));self.assertFalse(any('| Other / capability review |' in r for r in rows))
         self.assertNotIn('[ProviderNameOASIS]',text)
+        for name in m.RETIRED: self.assertTrue(any(r.startswith('| ['+name+']') and '| Retired |' in r for r in rows), name)
         self.assertIn('capability-v1',text)
 
     def test_negative_sdk_review_requires_unchanged_complete_source(self):

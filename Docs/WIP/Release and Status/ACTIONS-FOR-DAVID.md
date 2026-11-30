@@ -1558,6 +1558,15 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - Neo4j Aura: create a free AuraDB instance `oasis-ci`; secrets `NEO4J_AURA_CI_URI`, `NEO4J_AURA_CI_USER`, `NEO4J_AURA_CI_PASSWORD`. (Neo4jOASIS itself already passes on a local Neo4j; Aura only adds the hosted path.)
   - LanceDB Cloud: embedded SDK52/52 plus persisted-key/derived-record proofs are accepted separately. For managed acceptance, create a dedicated empty project and API key, explicitly provision `oasis_records_v2` with non-null UTF8 `key`/`value`, and store `LANCEDB_CLOUD_URI`/`LANCEDB_CLOUD_API_KEY` in CI secrets. Keep legacy document tables intact; any retained-data migration requires a separately reviewed engineering plan. No credential is needed for the already accepted embedded checks.
   - Lens v2 (LensV2OASIS): a Lens profile on a test wallet and an access token from Lens auth; secrets `LENS_CI_PROFILE_ID`, `LENS_CI_ACCESS_TOKEN`. Not verified: the Lens v2 API may have been replaced by Lens Chain (LensOASIS already reads Lens Chain 232 publicly); if so, retire LensV2OASIS instead.
+  - BigQuery: a test project with an empty dataset `oasis_ci` and a service account limited to it; secrets `BIGQUERY_CI_PROJECT_ID`, `BIGQUERY_CI_DATASET`, `BIGQUERY_CI_SERVICE_ACCOUNT_JSON`.
+  - Databricks: a workspace, a SQL warehouse and an empty schema; secrets `DATABRICKS_CI_WORKSPACE_URL`, `DATABRICKS_CI_TOKEN`, `DATABRICKS_CI_WAREHOUSE_ID`.
+  - Redshift: an empty test database (Serverless is enough); secret `REDSHIFT_CI_CONNECTION_STRING`.
+  - Snowflake: a trial account, an empty database/schema and a role limited to it; secret `SNOWFLAKE_CI_CONNECTION_STRING`.
+  - Xata: an empty test database; secrets `XATA_CI_WORKSPACE_URL`, `XATA_CI_API_KEY`.
+  - Fastly KV: an empty KV store used only by CI (not the teaching store); secrets `FASTLY_CI_API_TOKEN`, `FASTLY_CI_KV_STORE_ID`.
+  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`.
+  - Algolia: an empty test application (not the teaching index) and an admin-scoped API key; secrets `ALGOLIA_CI_APP_ID`, `ALGOLIA_CI_API_KEY`.
+  - Story Protocol: an API key; secret `STORY_CI_API_KEY`. Not verified: it is an IP-asset registry API and may not be a record store at all, in which case it will be classified rather than tested.
 - Decision needed, services that appear to be discontinued: Fauna (FaunaDB shut down in 2025), Vercel KV (sunset; existing stores moved to Upstash, which UpstashOASIS already covers) and Polybase (testnet no longer reachable; please confirm). Options: (a) mark FaunaOASIS, VercelKVOASIS and PolybaseOASIS as retired and remove them from the provider matrix, or (b) keep them as historical code with no test target. Engineering's recommendation is (a).
 - Reason: these accounts are needed for the listed managed-service acceptance, not for already accepted local/adapter proofs. Credentials alone do not close missing record contracts, social capability mismatches or unqualified hosted semantics. Preserve the decisions below; do not rerun accepted native suites merely to update this list.
 - Status: OPEN 2026-11-25. Claims marked BLOCKED in WORK-CLAIMS.md.
@@ -1585,7 +1594,12 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
     4. Leave the heavy group CI-verified only. They already pass in CI.
 - Keyed indexer APIs (free tiers are enough, read-only): Alchemy, QuickNode, Ankr, Covalent (GoldRush), Moralis, Dune, Zapper, Tenderly, Goldsky and Nansen. Each needs one read-only key. Save each key on the Railway development WEB4 service as `CQL_<PROVIDER>_PUBLIC_READER_KEY`, for example `CQL_ALCHEMY_PUBLIC_READER_KEY`. These are lower priority than the demo databases.
 - GOMap routing origin: WEB4 deliberately refuses the public OSRM demo servers (`router.project-osrm.org`, `routing.openstreetmap.de`), because their usage policies forbid this use. Choose one option: (a) a small OSRM container on Railway development with the Berlin extract (fits the same demo-database approval above), or (b) a hosted routing API account. Then set `CQL_GOMAP_ROUTE_QUERY_SOURCE_ORIGIN` and `CQL_GOMAP_ROUTE_QUERY_SOURCE_OWNER`.
-- Retirement decision (same question as Fauna, Vercel KV and Polybase above): BasechainOASIS and LoomOASIS target Loom Network's Basechain sidechain. **Not verified:** this comes from background knowledge that Loom stopped developing Basechain years ago and that the network may be shut down or unmaintained. Nobody has probed its RPC (`basechain.dappchains.com`) or found an official notice. Polybase is also unconfirmed (its testnet was reported unreachable). Fauna (hosted FaunaDB, shutdown announced in 2025) and Vercel KV (retired, stores moved to Upstash, which UpstashOASIS covers) match public announcements. On request, a CQL session will send one read-only request to the Basechain and Polybase endpoints and look for official notices before you decide. Options: retire them from the matrix, or keep them as historical code.
+- Retirement decision (same question as Fauna, Vercel KV and Polybase above). Checked from the cloud session on 25 Nov 2026, one read-only attempt each, no retries:
+  - **Loom / Basechain** (BasechainOASIS, LoomOASIS use `https://basechain-mainnet.dappchains.com`): both `basechain-mainnet.dappchains.com` and `basechain.dappchains.com` were unreachable. The network proxy could not open a connection to either; it reports the host down or the name missing from public DNS. A web search found no official shutdown notice. Loom's last published update ([Q3 2024](https://medium.com/loom-network/loom-network-update-q3-2024-1367ef9458bd)) still described Basechain as live, and 2020 reporting covered Loom's pivot away from games ([Cointelegraph](https://cointelegraph.com/features/loom-network-responds-to-rumors-of-the-projects-demise)). So the public endpoint is gone, but no retirement has been announced.
+  - **Polybase** (`https://testnet.polybase.xyz/v0`): the host answers, but with a TLS certificate for an unrelated site (`usertour.twig.bio`), so the domain no longer serves Polybase. No official notice was found.
+  - **Fauna** (hosted FaunaDB shutdown announced in 2025) and **Vercel KV** (retired; stores moved to Upstash, which UpstashOASIS covers) match public announcements; not re-probed.
+  - Recommendation: retire all five (BasechainOASIS, LoomOASIS, PolybaseOASIS, FaunaOASIS, VercelKVOASIS) from the provider matrix, keeping their code as historical, because none has a reachable service. Options: (a) retire as recommended, or (b) keep them listed and accept that they can never return live records.
+  - **Decision (David, 29 Nov 2026): retire all five as recommended.** Done: `Scripts/Providers/update_provider_matrix.py` now has an explicit `RETIRED` list, so `PROVIDER_MATRIX.md` shows these five as `Retired` with the reason, never as pending work. Their code and `ProviderType` values are kept as historical, and no new work will be claimed for them.
 - Reason: without these, the providers above cannot return real records in the live sandbox. Everything that needs no account is being done meanwhile.
 - Status: OPEN 2026-11-25.
 
@@ -1729,7 +1743,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
   1. COSMIC sessions treat `ParentHolonId` as the persisted truth and `ParentHolon` as a non-persisted navigation. The legacy derivation stays for non-COSMIC STAR/ODK callers only. A05 then ships with fix-up. Recommended.
   2. Keep the legacy behaviour everywhere. A05 is then marked as not applicable, documenting that `ParentHolon` assignment is a write.
 - Reason: either choice changes what a save writes, which affects STAR/ODK celestial graphs, so it is your call.
-- Status: OPEN 2026-11-25 08:40 UTC. The claim in WORK-CLAIMS.md is marked BLOCKED; other rows continue.
+- Status: RESOLVED 2026-11-26: another session delivered A05 as a separate non-persisted inverse navigation (Core e754929), so `ParentHolon` save semantics were left unchanged. No reply needed.
 
 ## Approve deleting the six LOST_METHODS_REVIEW files
 
@@ -1868,3 +1882,15 @@ Status: OPEN (2026-11-29). Details: `API_SURFACE_SYNC_STATUS.md`. Agents were to
 - Step 3: run the workflow "MongoDB Atlas read smoke test" once (Actions > Run workflow), or tell an agent to.
 - Why you: the only existing Atlas string is the live one in Railway's `OASIS_DNA_JSON`; an agent will not copy a shared
   credential into GitHub, and a restricted user is safer. Until the secret exists the check reports "NOT RUN".
+
+## COSMIC O09/O10 caching (Redis) - decisions - 2026-11-29 (cloud-cosmic-B)
+
+- Context: rows O09 (second-level entity/collection cache) and O10 (query cache). The checklist said "Redis is excluded by policy"; you confirmed Redis is allowed. The repo already has a Redis provider with native CI (`redis-native-cql.yml`).
+- What David needs to do:
+  1. Decide which Redis to use. Recommended: one Redis per environment (dev, staging, production) on Railway, each connection string stored as a Railway/GitHub secret, never in source. Only your account can create these. Until they exist, the code is built and tested against a local Redis container in CI only.
+  2. Decide whether cache hits re-check permissions. Recommended: yes, every hit is checked against the reader's current permissions, exactly as an uncached read is. Alternatives: cache only public rows, or keep a separate cache per user. Both are simpler but much less useful.
+- Defaults the agent is building with unless you say otherwise:
+  - your own writes are visible immediately; other servers' writes within about 30 seconds (time limit plus invalidation over Redis pub/sub);
+  - only the stored encrypted form is cached, never decrypted values;
+  - caching is off unless a model or session turns it on.
+- Status: OPEN 2026-11-29. Engineering continues with the recommended defaults behind the opt-in; your answers can change them before production use.
