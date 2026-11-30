@@ -43,6 +43,8 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS
         public RedshiftOASIS(string connectionString)
         {
             _connectionString = connectionString;
+            ProviderName = "RedshiftOASIS";
+            ProviderDescription = "Amazon Redshift storage over its PostgreSQL protocol.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.RedshiftOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }

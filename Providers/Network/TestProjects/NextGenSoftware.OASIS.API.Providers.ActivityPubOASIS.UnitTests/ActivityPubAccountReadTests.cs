@@ -49,7 +49,8 @@ public class ActivityPubAccountReadTests
         var transport=new Transport{Status=HttpStatusCode.NotFound};using var provider=new ActivityPubOASIS("https://mastodon.invalid","",transport);
         var result=await provider.LoadAvatarByUsernameAsync("missing");Assert.True(result.IsError);
         Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,result.ErrorCode);
-        Assert.Equal(HttpStatusCode.NotFound,Assert.IsType<HttpRequestException>(result.Exception).StatusCode);
+        // Native absence is reported by its error code alone, so routing does not treat it as a failed provider.
+        Assert.Null(result.Exception);
     }
     [Theory][InlineData(false)][InlineData(true)]
     public async Task DetailProjectionIsSeparateAndUsesSameNativeIdentity(bool sync)

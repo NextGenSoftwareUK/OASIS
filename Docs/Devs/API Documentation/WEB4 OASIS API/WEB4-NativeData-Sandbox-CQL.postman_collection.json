@@ -1084,6 +1084,33 @@
               }
             },
             {
+              "name": "List the key patterns of your own Vercel KV",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/VercelKVOASIS/sources",
+                "description": "The Upstash settings. PgVectorOASIS takes the PostgreSQL settings.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List the key patterns of your own Redis",
               "request": {
                 "method": "POST",
