@@ -1,0 +1,20 @@
+name: Qualify the published Holon Diff seal status
+on:
+  push:
+    branches: [work/gpt-oportal-holon-seal-status]
+    paths:
+      - .github/workflows/qualify-oportal-holon-seal-status.yml
+      - .github/workflows/oportal-web5-startup-qualification.yml
+      - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  launch:
+    uses: ./.github/workflows/oportal-web5-startup-qualification.yml
+    with:
+      portal: 4a5cf826403123d9498fc52af4d29f74db178eb5
+      popup_group: web5-seal-status
+    secrets: inherit
