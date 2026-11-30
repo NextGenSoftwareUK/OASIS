@@ -14,6 +14,18 @@ Historical requested options (superseded; retained for context):
 
 The original request was to reply with1 or2 and held the claim pending that choice. This is superseded by the delivered named TPT implementation and David's continuing full-roadmap authorization. M21 remains a separate engineering-owned full physical TPC task; M19 is not substituted for it.
 
+## LOCAL-CONTAINER-RUNTIME-2026-11-30 - Install a local container runtime on the laptop (optional, speeds up verification)
+
+Status: open, 30 November 2026. This laptop has no Docker, no Podman, no WSL distribution and no local PostgreSQL, Redis or
+MongoDB server, so real-backend tests (HyperDrive, native storage, native import) can only run in GitHub Actions, where
+they are currently waiting hours in the queue. The existing `Scripts/TestHosts/Run-Reusable*` scripts expect a WSL
+Ubuntu with Podman that does not exist here.
+
+What only you can do (changes the system and needs admin rights and a restart):
+- Run `wsl --install -d Ubuntu`, restart, then in Ubuntu run `sudo apt-get install -y podman`.
+
+Not blocking: CI verifies the same things, later.
+
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
