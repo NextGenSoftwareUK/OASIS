@@ -18,7 +18,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['QuestPopup']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['MissionPopup']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -97,7 +97,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/quests','/forgot'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/missions','/forgot'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -1010,19 +1010,21 @@ async function main(){
    assert.equal(feed.result.filter(r=>r.isPositive===true).length,2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
   }
   if(popupGroup==='web5-records'){
-   stage='Create the owned quest through actual WEB5';
+   stage='Create the owned mission through actual WEB5';
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const op=require('node:crypto').randomUUID();
    const headers={Authorization:'Bearer '+ownedToken,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};
-   const created=await context.request.post(proxy5Origin+'/api/quests',{headers,data:{
-    id:require('node:crypto').randomUUID(),name:ownedQuestName,description:ownedQuestDescription
+   const sourceFolderPath=path.join(owned,'owned-mission-source');
+   await fs.mkdir(sourceFolderPath);
+   const created=await context.request.post(proxy5Origin+'/api/missions/create',{headers,data:{
+    name:ownedMissionName,description:ownedMissionDescription,sourceFolderPath
    }});
    const reply=await created.json();
    assert.equal(created.status(),200);
    assert.equal(reply.isError,false);
-   ownedQuestId=reply.result.id;
-   assert.match(ownedQuestId,/^[0-9a-f-]{36}$/i);
-   assert.equal(reply.result.name,ownedQuestName);
+   ownedMissionId=reply.result.id;
+   assert.match(ownedMissionId,/^[0-9a-f-]{36}$/i);
+   assert.equal(reply.result.name,ownedMissionName);
   }
   if(popupGroup==='web5-diff'){
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
@@ -1477,31 +1479,31 @@ async function main(){
     assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
-   await checkPopup('QuestPopup','#quests-modal-close-btn',async()=>{
-    stage='Load the owned quest from the Quests deep link';
+   await checkPopup('MissionPopup','#missions-modal-close-btn',async()=>{
+    stage='Load the owned mission from the Missions deep link';
     const [list]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/quests/all-for-avatar'&&r.request().method()==='GET'),
-     page.goto(origin+'/quests',{waitUntil:'domcontentloaded'})
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/missions/load-all-for-avatar'&&r.request().method()==='GET'),
+     page.goto(origin+'/missions',{waitUntil:'domcontentloaded'})
     ]);
     assert.equal(list.status(),200);
     const received=await list.json();
     assert.equal(received.isError,false);
-    assert.ok(received.result.some(quest=>quest.id===ownedQuestId));
-    const card=page.locator('#quests-my-list .quest-card').filter({hasText:ownedQuestName});
+    assert.ok(received.result.some(mission=>mission.id===ownedMissionId));
+    const card=page.locator('#missions-my-list .mission-card').filter({hasText:ownedMissionName});
     await card.waitFor({state:'visible'});
-    stage='Open the exact saved quest detail';
+    stage='Open the exact saved mission detail';
     const [detail]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/quests/'+ownedQuestId.toLowerCase()&&r.request().method()==='GET'),
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/missions/'+ownedMissionId.toLowerCase()&&r.request().method()==='GET'),
      card.getByRole('button',{name:'View details',exact:true}).click()
     ]);
     assert.equal(detail.status(),200);
     const record=await detail.json();
     assert.equal(record.isError,false);
-    assert.equal(record.result.id,ownedQuestId);
-    const panel=page.locator('#quests-detail');
-    await panel.getByText(ownedQuestDescription,{exact:true}).waitFor({state:'visible'});
-    stage='Return from the saved quest detail';
-    await panel.locator('#quests-detail-close-btn').click();
+    assert.equal(record.result.id,ownedMissionId);
+    const panel=page.locator('#missions-detail');
+    await panel.getByText(ownedMissionDescription,{exact:true}).waitFor({state:'visible'});
+    stage='Return from the saved mission detail';
+    await panel.locator('#missions-detail-close-btn').click();
     await panel.waitFor({state:'hidden'});
     assert.equal(await card.isVisible(),true);
    });
