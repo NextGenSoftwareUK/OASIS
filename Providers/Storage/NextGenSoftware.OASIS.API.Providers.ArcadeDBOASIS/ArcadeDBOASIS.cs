@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
     /// Command: POST {base}/api/v1/command/{db}  {{ language:"sql", command:"UPDATE ..." }}
     /// Auth:    HTTP Basic
     /// </summary>
-    public class ArcadeDBOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public partial class ArcadeDBOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous
