@@ -9,6 +9,10 @@ itself). No DNA change.
 
 Subscription Admin Analytics returned fresh WEB4 data after an interrupted refresh and tab revisit in run 46520043098. OAPP Map filter run 46517027733 preserved the saved parent and edge; renewal run 46518706892 rendered from the second actual WEB5 read. All three cleanup receipts passed. Hosted acceptance remains open. Windows disk cleanup separately restored observed free space from 11.50 GiB to 37.26 GiB.
 
+## 2026-11-30 - Avatar Search and Karma Ledger renewal
+
+Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+
 ## 2026-11-30 - Subscription retry fixes
 
 OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for the overage retry and hosted paid billing remain open.
