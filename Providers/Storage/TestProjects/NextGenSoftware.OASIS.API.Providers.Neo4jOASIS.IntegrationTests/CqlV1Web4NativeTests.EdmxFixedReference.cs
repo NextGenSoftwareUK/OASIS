@@ -12,13 +12,20 @@ public sealed partial class CqlV1Web4NativeTests
 {
     public sealed class EdmxReferenceOwner : Holon
     {
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public EdmxReferenceTarget? Target { get; set; }
     }
 
     public sealed class EdmxReferenceTarget : Holon
     {
         public string Badge { get; set; } = string.Empty;
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
         public List<EdmxReferenceOwner> Members { get; set; } = new();
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public List<EdmxReferenceOwner> InvalidMembers { get; } = new();
     }
 
     private const string EdmxReferenceFixture = """
@@ -126,6 +133,9 @@ public sealed partial class CqlV1Web4NativeTests
         var wrongInverse = EdmxReferenceFixture.Replace("FromRole=\"Target\" ToRole=\"Owner\"", "FromRole=\"Owner\" ToRole=\"Target\"");
         Assert.IsTrue(inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
             wrongInverse, "Owners", "Target", "Targets", "Members").IsError);
+        var serializedInverse = EdmxReferenceFixture.Replace("Name=\"Members\"", "Name=\"InvalidMembers\"");
+        Assert.IsTrue(inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
+            serializedInverse, "Owners", "Target", "Targets", "InvalidMembers").IsError);
         var inverse = inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
             EdmxReferenceFixture, "Owners", "Target", "Targets", "Members");
         Assert.IsFalse(inverse.IsError, inverse.Message + inverse.Exception);
