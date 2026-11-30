@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -359,6 +360,13 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
+
+## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
+
+- Each container is a source and each blob a record keyed by its name. A `.json` blob up to 1 MB holding a JSON object
+  contributes its top-level properties; every blob has `name`, `size`, `contentType`, `etag` and `lastModified`.
+  `oasis-*` containers are never read. Use a read-and-list SAS token where possible.
+- Test: `AzureBlobNativeDataImportTests` on Azurite (workflow `native-import-azureblob.yml`); not yet tried against Azure.
 
 ## Sandbox
 
