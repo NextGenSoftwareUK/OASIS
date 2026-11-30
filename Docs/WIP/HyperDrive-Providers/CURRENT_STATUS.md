@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Provider unit test projects repaired; four providers named
+
+A local sweep of provider unit test projects (CI runs none of them) found projects that no longer built or described
+removed behaviour; they now pass. Databricks, Redshift, Snowflake and Xata never set ProviderName or ProviderDescription:
+fixed. Still failing: SQLite (5) and TON (2) handed to the COSMIC session; Cosmos, Hashgraph, NEAR, Polkadot, IPFS,
+Neo4j (2), Web3Core and AWS native tests need external SDK packages or live nodes. PLANOASIS is declared in the
+BlockStackOASIS namespace (left as is: renaming a public type breaks callers). No DNA change.
+
 ## 2026-11-30 - Native data import for Pinecone
 
 PineconeOASIS reads a serverless index's namespaces and vector metadata (run 46515622649, Pinecone Local; not Pinecone
