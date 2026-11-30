@@ -13,11 +13,6 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
-    inputs:
-      shared_visits:
-        description: Run only the native SQLite shared place-visit ledger case
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -54,31 +49,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Verify shared place visits against an owned SQLite file
-        if: inputs.shared_visits
-        working-directory: OASIS
-        shell: pwsh
-        env:
-          OASIS_NATIVE_MAP_VISITS: owned-ci
-        run: |
-          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner shared-place-visits-ci -Operation {
-            dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SharedPlaceVisitsPersistAppRewardsAndReplayAcrossSQLiteReopen' --results-directory TestResults/SharedPlaceVisits --logger 'trx;LogFileName=visits.trx'
-            if ($LASTEXITCODE) { throw 'Shared place visit SQLite qualification failed' }
-            [xml]$report = Get-Content TestResults/SharedPlaceVisits/visits.trx
-            $counts = $report.TestRun.ResultSummary.Counters
-            if ($counts.passed -ne '1' -or $counts.total -ne '1' -or $counts.executed -ne '1') {
-              throw 'The native SQLite case must execute and pass exactly once'
-            }
-          }
-      - name: Retain the shared place visit result
-        if: always() && inputs.shared_visits
-        uses: actions/upload-artifact@v7
-        with:
-          name: sqlite-shared-place-visits
-          path: OASIS/TestResults/SharedPlaceVisits/visits.trx
-          retention-days: 30
       - name: Verify controlled WEB4 read integration
-        if: "!inputs.shared_visits"
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -94,11 +65,9 @@ jobs:
             }
           }
       - name: Start owned isolated MongoDB replica
-        if: "!inputs.shared_visits"
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/gomap_web4_mongo.py --operation start
       - name: Verify actual public routes and MongoDB through loopback WEB4 HTTP
-        if: "!inputs.shared_visits"
         working-directory: OASIS
         shell: pwsh
         env:
@@ -114,7 +83,7 @@ jobs:
             }
       - name: Retain compact qualification reports
         uses: actions/upload-artifact@v7
-        if: always() && !inputs.shared_visits
+        if: always()
         with:
           name: gomap-web4-cql
           path: |
@@ -125,11 +94,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Remove owned MongoDB container and anonymous volumes
-        if: always() && !inputs.shared_visits
+        if: always()
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/gomap_web4_mongo.py --operation stop
       - name: Retain final owned cleanup proof
-        if: always() && !inputs.shared_visits
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: gomap-web4-cleanup
