@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Subscription Admin retry run 46429424803](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed all five owned cleanup assertions. Artifact `15385216244` was read in memory and confirmed that the isolated containers, network and database volumes were absent. No local runtime or database was created.
+
 - 2026-11-30: [Sync Delivery History run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified cleanup of the owned containers, network and ephemeral Mongo volumes. All five cleanup flags passed. Receipt archive `15381082533` was inspected in memory (SHA-256 `14b7d01f4fde759ff69b8c3b36ffe658defe59260f4a5c3faaaffc8230556bcd`). No local browser profile or database was created.
 
 ## 2026-11-30 — OPORTAL shell-worker browser cleanup
