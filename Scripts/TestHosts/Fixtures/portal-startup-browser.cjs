@@ -2001,18 +2001,30 @@ async function main(){
      assert.equal(updated.result.isError,false);assert.equal(updated.result.result.id,savedHolonId);
      assert.equal(updated.result.result.name,dataName+' edited');assert.equal(updated.result.result.description,'Updated through detail form');
     }
-    stage='Data delete confirmation';await page.locator('#data-modal-block [data-tab="browse"]').click();
-    await page.locator('#data-browse-grid .data-card-delete[data-id="'+savedHolonId+'"]').click();
-    await page.locator('#data-confirm-overlay').waitFor({state:'visible'});
-    const deletion=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/delete-holon'&&r.request().method()==='DELETE');
-    const after=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST');
-    stage='Data delete';await page.locator('#data-confirm-delete-btn').click();const deleted=await (await deletion).json();
-    assert.equal(deleted.result.isError,false);assert.equal(deleted.result.result.id,savedHolonId,'Acknowledged deleted holon identity');
-    const remaining=await (await after).json();assert.equal(remaining.result.isError,false);assert.ok(Array.isArray(remaining.result.result));
-    assert.ok(!remaining.result.result.some(row=>row.id===savedHolonId));
-    await page.waitForFunction(id=>document.getElementById('data-modal-status').hidden&&
-     !document.querySelector('#data-browse-grid [data-holon-idx="'+id+'"]'),savedHolonId);
-    assert.equal(holonSaves,popupGroup==='data-edit'?2:1);assert.equal(pointReads,popupGroup==='data-edit'?2:1);assert.equal(holonDeletes,1);
+    stage='Open the Data delete confirmation by keyboard';
+    await page.locator('#data-modal-block [data-tab="browse"]').click();
+    const opener=page.locator('#data-browse-grid .data-card-delete[data-id="'+savedHolonId+'"]');
+    await opener.press('Enter');
+    const confirm=page.getByRole('alertdialog',{name:'Delete Holon?',exact:true});
+    await confirm.waitFor({state:'visible'});
+    const focused=()=>page.evaluate(()=>document.activeElement?.id);
+    assert.equal(await focused(),'data-confirm-cancel-btn');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(),'data-confirm-delete-btn');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(),'data-confirm-cancel-btn');
+    stage='Cancel only the inner dialog and retain the record';
+    await page.keyboard.press('Escape');
+    await confirm.waitFor({state:'hidden'});
+    await page.locator('#data-modal-block.is-selected').waitFor({state:'visible'});
+    assert.equal(await opener.evaluate(node=>node===document.activeElement),true);
+    assert.equal(holonDeletes,0);
+    const readback=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST');
+    await page.locator('#data-modal-block [data-tab="browse"]').click();
+    const remaining=await (await readback).json();
+    assert.equal(remaining.result.isError,false);
+    assert.ok(remaining.result.result.some(row=>row.id===savedHolonId));
+    assert.equal(holonDeletes,0);
    });
    await checkPopup('ClanLeave','#clan-close-btn',async()=>{
     stage='Clan member self leave selection';await page.evaluate(()=>window.openClanModal());await page.locator('[data-clan-view="'+clanId+'"]').click();
