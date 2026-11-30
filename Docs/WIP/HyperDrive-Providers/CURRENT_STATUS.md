@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Unmeasured providers rank last in geographic and cost routing
+
+A provider with no measured latency was assumed to be 50 ms, and one with no cost 0.01, so it could beat a measured
+provider. Unknown now ranks last; if nothing is measured the choice stays deterministic (Core 0584b22e8c). The test
+failed without the fix (run 46345938739) and passed with it (run 46346232207). Selection logic only; no DNA changes.
+
 ## 2026-11-30 - Routing uses the provider costs configured in DNA
 
 Selection never read `OASISHyperDriveConfig.CostConfig.ProviderCosts`; only costs set at runtime counted. Configured costs

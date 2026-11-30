@@ -134,6 +134,18 @@ public sealed class ProviderSelectionDeterminismTests
         manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.CostBased).Value.Should().Be(ProviderType.EthereumOASIS);
     }
 
+    [Fact]
+    public void GeographicAndCostRoutingPreferAMeasuredProviderOverAnUnmeasuredOne()
+    {
+        var manager = new ProviderManager(null) { IsAutoLoadBalanceEnabled = true };
+        manager.AddProvidersToAutoLoadBalanceList(new[] { ProviderType.EthereumOASIS, ProviderType.IPFSOASIS });
+        manager.PerformanceMonitor.UpdateGeographicInfo(ProviderType.IPFSOASIS, new GeographicInfo { NetworkLatency = 120 });
+        manager.PerformanceMonitor.UpdateCostAnalysis(ProviderType.IPFSOASIS, new CostAnalysis { TotalCost = 0.3 });
+
+        manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.Geographic).Value.Should().Be(ProviderType.IPFSOASIS);
+        manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.CostBased).Value.Should().Be(ProviderType.IPFSOASIS);
+    }
+
     private static ProviderManager NewManager()
     {
         var manager = new ProviderManager(null) { IsAutoLoadBalanceEnabled = true };
