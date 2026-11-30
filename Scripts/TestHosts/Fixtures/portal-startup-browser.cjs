@@ -712,10 +712,41 @@ async function main(){
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
-  await Promise.all([page.locator('#login-submit').click(),authentication]);
+  const passwordChallenge=popupGroup==='mfa-login'?page.waitForResponse(r=>
+   new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&r.request().method()==='POST'):null;
+  await Promise.all([page.locator('#login-submit').click(),authentication,passwordChallenge]);
+  if(passwordChallenge){
+   stage='Token-free authenticator challenge';
+   const passwordReply=await passwordChallenge;
+   assert.equal(passwordReply.status(),200);
+   const envelope=await passwordReply.json();
+   const pending=envelope.result?.result;
+   assert.ok(pending?.metaData?.mfaRequired===true&&pending.metaData.mfaChallengeToken,'Expected a real MFA challenge');
+   assert.ok(!pending.jwtToken&&!pending.refreshToken,'Password challenge must be token-free');
+   await page.locator('#login-mfa-panel').waitFor({state:'visible'});
+   assert.equal(await page.locator('#login-password').inputValue(),'');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('loggedIn')==='true'),false);
+   stage='Complete authenticator challenge in the portal';
+   await page.locator('#login-mfa-code').fill(await authenticatorCode());
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST'),
+    page.locator('#login-submit').click()
+   ]);
+   assert.equal(reply.status(),200);
+   const signed=(await reply.json()).result?.result;
+   assert.ok(signed?.id===account.avatar.id&&signed.jwtToken,'Confirmation must sign in the owned avatar');
+  }
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='mfa-login'){
+   assert.equal(await page.evaluate(()=>window.user.id),account.avatar.id);
+   await page.locator('#login-mfa-panel').waitFor({state:'hidden'});
+   assert.equal(await page.locator('#login-mfa-code').inputValue(),'');
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: password challenge stayed unsigned until authenticator confirmation signed in the owned avatar.');
+   return;
+  }
   if(popupGroup==='security-history'){
    stage='Open Security history preferences';
    await page.locator('#dash-card-plan').click();
