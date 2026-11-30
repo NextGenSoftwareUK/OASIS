@@ -82,7 +82,7 @@ jobs:
         run: |
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests \
             -m:2 -nr:false -p:UseSharedCompilation=false \
-            --filter 'FullyQualifiedName~DeclaredSchemaReportsScalarDomainsAndKeepsTheFileReadOnly|FullyQualifiedName~VirtualReadFiltersBeforeLimitAndKeepsImportedCompositeIdentity' \
+            --filter 'FullyQualifiedName~DeclaredSchemaReportsScalarDomainsAndKeepsTheFileReadOnly|FullyQualifiedName~VirtualReadFiltersBeforeLimitAndKeepsImportedCompositeIdentity|FullyQualifiedName~VirtualShapesPreserveNullsStableKeysAndIndependentBounds' \
             --logger trx --results-directory TestResults/duckdb-schema
       - name: Verify Azure Cosmos DB virtual query and identity rules
         if: ${{ inputs.sqlite_only != true && inputs.duckdb_only != true && inputs.source_ref != '' }}
