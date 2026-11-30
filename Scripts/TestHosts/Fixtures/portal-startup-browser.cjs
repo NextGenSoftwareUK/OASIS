@@ -704,7 +704,7 @@ async function main(){
    assert.equal(result.status,'purged');
    assert.ok(result.versionsRemoved>=1);
    assert.equal((await status(live.id)).result.status,'none');
-   stage='Verify owned Mongo audit and live control';
+   stage='Check disposable Mongo container ownership';
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
    assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
    const mongo=owner+'_mongo';
@@ -714,10 +714,15 @@ async function main(){
     'const rows=d.getCollection("HolonPurgeAudit").find({holonId:UUID('+JSON.stringify(target.id)+')},{_id:0,trigger:1,versionsRemoved:1}).toArray();'+
     'print(JSON.stringify({rows,target:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(target.id)+')}),'+
     'live:d.getCollection("Holon").countDocuments({HolonId:UUID('+JSON.stringify(live.id)+')})}));';
+   stage='Read native retention audit and record counts';
    const proof=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',query],{encoding:'utf8',timeout:12000}));
+   stage='Check scheduled audit rows '+proof.rows.length;
    assert.deepEqual(proof.rows,[{trigger:'scheduled',versionsRemoved:result.versionsRemoved}]);
+   stage='Check purged target Mongo count '+proof.target;
    assert.equal(proof.target,0);
+   stage='Check live control Mongo count '+proof.live;
    assert.ok(proof.live>=1);
+   stage='Close the native retention popup';
    await data.locator('#data-modal-close-btn').click();
    await data.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
