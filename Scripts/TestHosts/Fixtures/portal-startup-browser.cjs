@@ -281,7 +281,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  let ownerSettingsWrites=0;
+  let ownerSettingsWrites=0, holdMigrationCopy;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -481,6 +481,11 @@ async function main(){
       assert.ok(Object.hasOwn(migrationReads,body.providerType));assert.equal(++migrationReads[body.providerType],1);ownedOperation=true;
      }else if(url.pathname==='/api/data/copy-holon'){
       assert.equal(++migrationCopies,1);assert.deepEqual(body,{holonId:migrationRootId,sourceProvider:'MongoDBOASIS',destinationProvider:'SQLLiteDBOASIS'});ownedOperation=true;
+      if(holdMigrationCopy){
+       const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:12000});
+       await holdMigrationCopy(reply.status());
+       return route.fulfill({response:reply});
+      }
      }
     }
     if(popupGroup==='account-recovery'&&request.method()==='POST'){
@@ -1792,7 +1797,21 @@ async function main(){
     await page.locator('#pmig-holon-id').fill(migrationRootId);await page.locator('#pmig-src').selectOption('MongoDBOASIS');await page.locator('#pmig-dst').selectOption('SQLLiteDBOASIS');
     stage='Migration real source preview';await page.locator('#pmig-preview-source').click();
     await page.waitForFunction(()=>document.getElementById('pmig-preview').textContent.includes('Source: Owned migration root')&&document.getElementById('pmig-preview').textContent.includes('MongoDBOASIS'));
-    stage='Migration real destination copy';await page.locator('#pmig-form button[type="submit"]').click();
+    stage='Hold the real owned destination copy response';
+    let observed,release;
+    const copied=new Promise(resolve=>{observed=resolve;});
+    const hold=new Promise(resolve=>{release=resolve;});
+    holdMigrationCopy=async status=>{observed(status);await hold;};
+    try{
+     await page.locator('#pmig-form button[type="submit"]').click();
+     assert.equal(await Promise.race([copied,page.waitForTimeout(15000).then(()=>assert.fail('No owned copy response'))]),200);
+     stage='Renew the same avatar while its destination copy response is held';
+     assert.equal(await page.evaluate(async()=>{
+      const token=window.oasisClient.http.tokenStore.getToken();
+      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
+     }),true);
+    }finally{release();holdMigrationCopy=null;}
+    stage='Render the copied record acknowledgement after renewal';
     await page.waitForFunction(id=>document.getElementById('pmig-status').textContent==='Copy confirmed by WEB4 for '+id+'.',migrationRootId);
     stage='Migration real destination preview';await page.locator('#pmig-preview-destination').click();
     await page.waitForFunction(()=>document.getElementById('pmig-preview').textContent.includes('Destination: Owned migration root')&&document.getElementById('pmig-preview').textContent.includes('SQLLiteDBOASIS'));
