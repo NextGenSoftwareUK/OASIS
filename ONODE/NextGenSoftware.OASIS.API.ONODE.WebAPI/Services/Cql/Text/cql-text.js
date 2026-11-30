@@ -1623,8 +1623,12 @@
       expect('(');
       const distinct = operation === 'LongCount' && accept('DISTINCT');
       const selection = operation === 'LongCount'
-        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection())
-        : readAggregateSelection();
+        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection(true))
+        : readAggregateSelection(true);
+      if (selection?.expression) throw new Error('Grouped reductions require a supported projected input.');
+      if (selection?.function && (!['TextCoalesce', 'BooleanTextCase', 'Int32Coalesce'].includes(selection.function) ||
+          !['LongCount', 'Min', 'Max'].includes(operation) && selection.function !== 'Int32Coalesce'))
+        throw new Error('The grouped reduction and computed input domain are unsupported.');
       expect(')');
       if (distinct) {
         const type = selection.field === 'Version' ? 'Int32'
@@ -1835,6 +1839,14 @@
       function isMixedComputedKey(column) {
         return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(column.function);
       }
+      function startsComputedKey() {
+        return peek() === 'CASE' && tokens[index + 1] === 'WHEN'
+          || peek() === 'COALESCE' && tokens[index + 1] === '(';
+      }
+      function groupedOutputType(selection) {
+        return ['TextCoalesce', 'BooleanTextCase'].includes(selection.function) ? 'String'
+          : selection.valueType ?? projectionFields[selection.field.toLowerCase()][1];
+      }
       if (columns.some(column => column.function && !isMixedComputedKey(column)))
         throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');
       let keys = columns;
@@ -1847,12 +1859,16 @@
         do {
           const selected = readSelectPosition(selectedFields, 'GROUP BY');
           if (selected === null) throw new Error('GROUP BY cannot refer to an aggregate position.');
-          const alias = selected === undefined && !(peek() === 'CAST' && tokens[index + 1] === '(')
+          const computedKey = startsComputedKey();
+          const alias = selected === undefined && !computedKey && !(peek() === 'CAST' && tokens[index + 1] === '(')
             && !Object.hasOwn(projectionFields, peek()?.toLowerCase())
             ? columns.find(column => column.alias.toUpperCase() === peek())
             : null;
           if (alias) index++;
-          groupFields.push(selected ?? alias ?? readSelection());
+          const key = selected ?? alias ?? readSelection(computedKey);
+          if (key.expression || key.function && !isMixedComputedKey(key))
+            throw new Error('GROUP BY computed keys require a supported mapped grouping function.');
+          groupFields.push(key);
         } while (accept(','));
         const groupKeys = groupFields.map(selectionKey);
         if (groupFields.length > 8 || new Set(groupKeys).size !== groupFields.length)
@@ -1895,8 +1911,8 @@
           aggregate = groupedAggregates.find(({ binding }) => binding.operation === expression.operation &&
             Boolean(binding.distinct) === Boolean(expression.distinct) &&
             (binding.selection ? selectionKey(binding.selection) : null) === input)?.binding;
-        } else if (name === 'CAST' && tokens[index + 1] === '(') {
-          const expression = selectionKey(readSelection());
+        } else if (startsComputedKey() || name === 'CAST' && tokens[index + 1] === '(') {
+          const expression = selectionKey(readSelection(startsComputedKey()));
           key = columns.find(column => selectionKey(column) === expression);
         } else {
           aggregate = groupedAggregates.find(({ binding }) => binding.alias.toUpperCase() === name)?.binding;
@@ -1943,14 +1959,16 @@
           const { aggregate, key } = readGroupedResultColumn();
           if (!aggregate && !key) throw new Error('HAVING must name a selected aggregate or grouping key by alias or expression.');
           const alias = (aggregate ?? key).alias;
-          let type = key?.valueType ?? (key && projectionFields[key.field.toLowerCase()][1]);
+          let type = key && groupedOutputType(key);
           if (aggregate) {
-            const inputType = aggregate.selection?.valueType ?? 'Int32';
+            const inputType = aggregate.selection ? groupedOutputType(aggregate.selection) : 'Int32';
             if (aggregate.operation === 'LongCount') type = 'Count';
             else if (aggregate.operation === 'Average' && !['Single', 'Double'].includes(inputType)) type = 'Decimal';
             else type = inputType;
           }
-          const nullable = aggregate ? aggregate.operation !== 'LongCount' && aggregate.selection?.nullable === true : key.nullable || type === 'String';
+          const nullable = aggregate
+            ? aggregate.operation !== 'LongCount' && !aggregate.selection?.function && aggregate.selection?.nullable === true
+            : !key.function && (key.nullable || type === 'String');
           if (key && accept('NOT')) {
             expect('LIKE');
             const match = readLike(type, true);
@@ -2007,26 +2025,27 @@
         throw new Error('Grouped queries support up to twelve filters on the source records.');
       if (body.virtualMappingId) {
         const inputColumns = [{ field: 'Id', alias: 'Id' }];
-        const inputKeys = new Set();
+        const inputKeys = new Map();
         function addMappedInput(selection, groupingKey = false) {
-          if (!mappedValue(selection, groupingKey, groupingKey && isMixedComputedKey(selection)))
+          if (!mappedValue(selection, groupingKey, isMixedComputedKey(selection)))
             throw new Error('Mapped grouping requires direct STRING, BOOLEAN, GUID, INT32, INT64 or DOUBLE metadata fields; DATETIME is also admitted for grouping keys.');
           const key = selectionKey(selection);
           if (!inputKeys.has(key)) {
-            inputKeys.add(key);
-            inputColumns.push({ ...selection, alias: 'MixedInput' + inputKeys.size });
+            const alias = 'MixedInput' + (inputKeys.size + 1);
+            inputKeys.set(key, alias);
+            inputColumns.push({ ...selection, alias });
           }
+          return inputKeys.get(key);
         }
         keys.forEach(key => addMappedInput(key, true));
-        resultColumns.forEach(column => {
-          if (column.selection) {
-            if (column.selection.function)
-              throw new Error('Computed grouped selections require native function enrollment.');
-            addMappedInput(column.selection);
-          }
+        const bindings = resultColumns.map(column => {
+          const { selection, ...binding } = column;
+          if (!selection) return column;
+          const alias = addMappedInput(selection);
+          return selection.function ? { ...binding, projectedInputAlias: alias } : column;
         });
         if (inputColumns.length > 32) throw new Error('Use at most 31 different mapped grouping inputs.');
-        const grouping = { keys, columns: resultColumns, maximumGroups: grouped.maximumGroups };
+        const grouping = { keys, columns: bindings, maximumGroups: grouped.maximumGroups };
         for (const name of ['resultFilters', 'resultOrder', 'resultSkip', 'resultTake'])
           if (Object.hasOwn(grouped, name)) grouping[name] = grouped[name];
         return { path: 'data/query-cql/projection/mixed', body: {
@@ -2034,6 +2053,8 @@
           columns: inputColumns, grouping
         } };
       }
+      if (resultColumns.some(column => column.selection?.function))
+        throw new Error('Computed grouped reductions require a Virtual Holon mapping.');
       return { path: 'data/query-cql/grouped', body: grouped };
     }
     const bindRowOrder = order => {
