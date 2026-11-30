@@ -175,8 +175,6 @@
     },
     {
       "key": "s3SecretAccessKey",
-      "key": "azureBlobUrl",
-      "key": "azureBlobSasToken",
       "value": ""
     },
     {
@@ -185,6 +183,14 @@
     },
     {
       "key": "gcsProjectId",
+      "value": ""
+    },
+    {
+      "key": "azureBlobUrl",
+      "value": ""
+    },
+    {
+      "key": "azureBlobSasToken",
       "value": ""
     },
     {
@@ -703,7 +709,6 @@
             },
             {
               "name": "List the buckets of your own S3-compatible store",
-              "name": "List the containers of your own Azure Blob account",
               "request": {
                 "method": "POST",
                 "header": [
@@ -721,9 +726,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"endpoint\": \"{{s3Endpoint}}\",\n    \"accessKeyId\": \"{{s3AccessKeyId}}\",\n    \"secretAccessKey\": \"{{s3SecretAccessKey}}\"\n  }\n}",
-                "url": "{{web4BaseUrl}}/api/native-data/AzureStorageOASIS/sources",
-                "description": "Or accountName and accountKey. Optional: containers, prefix.",
-                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{azureBlobUrl}}\",\n    \"sasToken\": \"{{azureBlobSasToken}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the key patterns of your own Valkey",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/ValKeyOASIS/sources",
+                "description": "KeyDBOASIS, DragonflyOASIS and GarnetOASIS take the same settings as Redis.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{redisHost}}\",\n    \"password\": \"{{redisPassword}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -760,7 +789,7 @@
               }
             },
             {
-              "name": "List the key patterns of your own Valkey",
+              "name": "List the containers of your own Azure Blob account",
               "request": {
                 "method": "POST",
                 "header": [
@@ -773,11 +802,11 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/ValKeyOASIS/sources",
-                "description": "KeyDBOASIS, DragonflyOASIS and GarnetOASIS take the same settings as Redis.",
+                "url": "{{web4BaseUrl}}/api/native-data/AzureStorageOASIS/sources",
+                "description": "Or accountName and accountKey. Optional: containers, prefix.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{redisHost}}\",\n    \"password\": \"{{redisPassword}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{azureBlobUrl}}\",\n    \"sasToken\": \"{{azureBlobSasToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
