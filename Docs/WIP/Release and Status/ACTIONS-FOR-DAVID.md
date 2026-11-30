@@ -1922,3 +1922,15 @@ See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
   3. Neo4j targets with old receipts: migrating into a Neo4j that already holds write receipts in an older format is refused by design. Choose between auditing and upgrading those receipts, or requiring a clean Neo4j target.
   4. Checkpoint location: checkpoints are files on the host running the job. Decide whether that is acceptable, or whether they should move into the target store so a job can resume from another host.
 - Status: OPEN 2026-11-30.
+
+## API-SURFACE-TRANSPORT-2026-11-29 - Decide billing before switching on the generated gRPC/GraphQL operations
+
+Status: OPEN (2026-11-29). Details: `Docs/Devs/API Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md`.
+
+The generated operations are deployed switched off. Switched on, a call is metered once as the outer gRPC/GraphQL
+request and again as the REST route it runs.
+
+1. Recommended: do not meter the outer request for generated operations (the REST route's price applies). Say yes and an
+   agent makes that change in the WEB4, WEB5 and WEB6 usage policy selection, with tests.
+2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
+   before production.

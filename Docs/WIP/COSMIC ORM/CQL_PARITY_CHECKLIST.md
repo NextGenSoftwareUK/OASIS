@@ -2,7 +2,7 @@
 
 Counting rule: parity done/total = rows with ✅ in all three store columns across the five parity sections; COSMIC extensions are counted separately; not-applicable rows are excluded from both numbers. **Parity 158/168; extensions 7/13** (2026-11-30).
 
-2026-11-30 UTC — Q58 raw native read and X04 distributed join ✅ (CI 46340987344); O16 spatial and Q56 projection functions verified (CI 46309131720); X05 causal agreement ✅ (unit-verified, store-independent).
+2026-11-30 UTC — Q58 raw native read and X04 distributed join ✅ (CI 46340987344); O16 spatial and Q56 projection functions verified (CI 46309131720); X05 causal agreement ✅ (unit-verified, store-independent). Phase 2 started: generated [provider × COSMIC capability matrix](PROVIDER_COSMIC_CAPABILITY_MATRIX.md) (130 providers, 19 interfaces; `python3 Scripts/cosmic_provider_capability_matrix.py --check`). Open: X07 and X10/X10a/X10b need hosted acceptance; all other open parity rows are claimed by gpt-cosmic.
 
 2026-11-30 UTC — X08 committed history (full parent scope) 🟡 on MongoDB, SQLite and Neo4j: stored values per save, field-level authorization, old-key decryption, Manage-authorized retention prune and diagnostics; journey 3/3 locally, CI `qualify-cosmic-committed-history-native.yml` pending.
 
