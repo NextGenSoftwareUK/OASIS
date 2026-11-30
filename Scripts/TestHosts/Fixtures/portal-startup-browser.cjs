@@ -660,7 +660,14 @@ async function main(){
    const reply=await response;
    assert.equal(reply.status(),200);
    assert.equal(new URL(reply.url()).searchParams.get('query'),account.username);
-   await modal.getByText(account.username,{exact:true}).waitFor({state:'visible'});
+   stage='Check the returned directory identity and label';
+   const body=await reply.json();
+   assert.equal(body.isError,false);
+   assert.ok(Array.isArray(body.result));
+   const actual=body.result.find(row=>row.id===account.avatar.id);
+   assert.ok(actual&&actual.username===account.username,'Owned directory identity must be returned');
+   stage='Display the directory label for the matched avatar';
+   await modal.getByText(actual.name||actual.username,{exact:true}).waitFor({state:'visible'});
    await input.press('Enter');
    assert.equal(reads,1);
    stage='Clear stale results when the query changes';
