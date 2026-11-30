@@ -541,29 +541,6 @@ async function main(){
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
-  if(popupGroup==='personal-inventory'){
-   stage='Read the owned personal inventory from OPORTAL';
-   const [response]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/inventory'&&r.request().method()==='GET'),
-    page.evaluate(()=>window.openInventoryModal())]);
-   assert.equal(response.status(),200);
-   const body=await response.json();
-   assert.equal(body.result?.isError,false);
-   assert.ok(Array.isArray(body.result.result));
-   assert.ok(body.result.result.some(item=>item.id===inventoryItemId&&item.name===inventoryName&&item.quantity===3));
-   const modal=page.locator('#inventory-modal-block.is-selected');
-   const card=modal.locator('#inv-mine-list article').filter({hasText:inventoryName});
-   await card.getByRole('button',{name:'View details'}).click();
-   const detail=modal.locator('#inv-detail');
-   await detail.getByText(inventoryName,{exact:true}).waitFor();
-   await detail.getByText(inventoryItemId,{exact:true}).waitFor();
-   assert.equal(await detail.getByText('Image URI',{exact:true}).count(),0);
-   await modal.locator('#inventory-close-btn').click();
-   assert.equal(await modal.count(),0);
-   assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: stored personal inventory and omitted image field verified.');
-   return;
-  }
   if(popupGroup==='subscription-orders'){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
@@ -662,7 +639,35 @@ async function main(){
   await page.locator('#login-submit').click();
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
-  assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='personal-inventory'){
+   stage='Confirm the signed-in inventory avatar';
+   await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }else{
+   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  }
+  if(popupGroup==='personal-inventory'){
+   stage='Read the owned personal inventory from OPORTAL';
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/inventory'&&r.request().method()==='GET'),
+    page.evaluate(()=>window.openInventoryModal())]);
+   assert.equal(response.status(),200);
+   const body=await response.json();
+   assert.equal(body.result?.isError,false);
+   assert.ok(Array.isArray(body.result.result));
+   assert.ok(body.result.result.some(item=>item.id===inventoryItemId&&item.name===inventoryName&&item.quantity===3));
+   const modal=page.locator('#inventory-modal-block.is-selected');
+   const card=modal.locator('#inv-mine-list article').filter({hasText:inventoryName});
+   await card.getByRole('button',{name:'View details'}).click();
+   const detail=modal.locator('#inv-detail');
+   await detail.getByText(inventoryName,{exact:true}).waitFor();
+   await detail.getByText(inventoryItemId,{exact:true}).waitFor();
+   assert.equal(await detail.getByText('Image URI',{exact:true}).count(),0);
+   await modal.locator('#inventory-close-btn').click();
+   assert.equal(await modal.count(),0);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: stored personal inventory and omitted image field verified.');
+   return;
+  }
   if(popupGroup==='subscription-orders'){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
