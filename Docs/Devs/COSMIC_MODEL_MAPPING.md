@@ -945,7 +945,7 @@ M21 implementation is in progress: immutable concrete partition manifests, trust
 
 Use `CosmicNativeIndexMigrationPlan.Compare(beforeModel, afterModel, providerType)` to review native index changes between two frozen models. Changes are keyed by the provider's physical index name. Renaming a model declaration with the same physical definition leaves the index in place.
 
-For each planned addition, use `ExecuteAdditionAsync` with the exact native name, the activated native schema provider, and the host's operator admission policy. Inspect the resulting catalog entry before retrying a create whose outcome is unknown. Each create has its own native acknowledgement. Preserve these acknowledgements separately from logical data migration receipts. Retirement candidates require review across all deployed models because another model can share the same physical index.
+For each planned addition, use `ExecuteAdditionAsync` with the exact native name, the activated native schema provider, and the host's operator admission policy. Inspect the resulting catalog entry before retrying a create whose outcome is unknown. Each create has its own native acknowledgement. Preserve these acknowledgements separately from logical data migration receipts. For a retirement, pass the complete inventory of other models that will stay deployed to `ExecuteRetirementAsync`. A matching physical declaration in that inventory blocks the drop. Use `Inspect` to reconcile the exact catalog entry after an uncertain drop. Keep the inventory stable during the rollout.
 
 ## Resumable logical migration jobs
 
