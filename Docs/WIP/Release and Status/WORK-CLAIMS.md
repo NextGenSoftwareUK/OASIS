@@ -500,3 +500,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Demo plan item 5 slice 2: readiness check covers the backends the demo pages call (HoloNET sandbox service, WEB6 MCP) | Demo run-through | local: api-surface-sync (Claude) | work/demo-readiness | 2026-11-30T16:44+00:00 | IN PROGRESS |
 | Native data import for AzureBlobStorageOASIS (a caller's containers as sources, blobs as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-azureblob | 2026-11-30 | IN PROGRESS |
 | Native data import for GoogleCloudOASIS (Cloud Storage: a caller's buckets as sources, objects as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-gcs | 2026-11-30 | IN PROGRESS |
+
+| COSMIC phase 2b ArangoDB native AQL CQL breadth | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
