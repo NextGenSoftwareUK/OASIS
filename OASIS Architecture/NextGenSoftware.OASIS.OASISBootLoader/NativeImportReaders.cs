@@ -36,6 +36,7 @@ using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
 using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.UpstashOASIS;
 using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
 using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DragonflyOASIS;
@@ -79,7 +80,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
-            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS
+            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS,
+            ProviderType.UpstashOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -137,6 +139,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                 new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "reader", () => new byte[32]),
             ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
             ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
+            ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
             _ => null
         };
 

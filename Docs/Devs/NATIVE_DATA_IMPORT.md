@@ -103,6 +103,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
+| Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -445,6 +446,13 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only list, describe and query requests are sent.
 - Test: `MilvusNativeDataImportTests` on Milvus as both providers (workflow `native-import-milvus.yml`); not yet tried
   against Zilliz Cloud.
+
+## Upstash (`UpstashOASIS.NativeDataImport.cs`)
+
+- Each key pattern is a source and each matching key a record, over the REST API with read commands only. OASIS's own
+  keys are never read. Each page scans the matching keys once, so use narrow patterns.
+- Test: `UpstashNativeDataImportTests` through the serverless-redis-http proxy (workflow `native-import-upstash.yml`);
+  not yet tried against Upstash itself.
 
 ## Sandbox
 
