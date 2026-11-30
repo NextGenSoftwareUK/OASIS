@@ -858,9 +858,19 @@ async function main(){
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const path='/api/subscription/orders/me';
+
+   let ordersAction=modal.getByRole('tab',{name:'Orders',exact:true});
+   if(proveOrdersRetry){
+    stage='Interrupt the first Orders read';
+    await ordersAction.click();
+    ordersAction=modal.getByRole('button',{name:'Retry orders',exact:true});
+    await ordersAction.waitFor({state:'visible'});
+    assert.equal(ordersReads,1);
+    stage='Retry Orders against the real WEB4';
+   }
    const [orders]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'),
-    modal.getByRole('tab',{name:'Orders',exact:true}).click()]);
+    proveOrdersRetry ? ordersAction.press('Enter') : ordersAction.click()]);
    assert.equal(orders.status(),200);
    const body=await orders.json();
    assert.equal(body.isError,false);
@@ -879,6 +889,27 @@ async function main(){
      assert.equal(await link.getAttribute('target'),'_blank');
      assert.deepEqual((await link.getAttribute('rel')).split(/\s+/).sort(),['noopener','noreferrer']);
     }
+    stage='Download the invoice PDF through Orders';
+    const [download]=await Promise.all([
+     page.waitForEvent('download'),
+     row.getByRole('link',{name:'Invoice PDF',exact:true}).click()
+    ]);
+    try {
+     assert.equal(download.suggestedFilename(),'owned-invoice.pdf');
+     assert.equal(download.url(),invoicePdfUrl);
+     assert.deepEqual(await fs.readFile(await download.path()),invoiceBytes);
+    } finally { await download.delete(); }
+    assert.equal(invoiceDownloads,1);
+   }
+
+   if(proveOrdersRetry){
+    assert.equal(ordersReads,2);
+    assert.equal(await ordersAction.count(),0);
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'sub-tab-orders');
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    return;
    }
    stage='Orders exclude a foreign invoice';
    const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
