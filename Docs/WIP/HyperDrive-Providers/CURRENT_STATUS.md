@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for pgvector and Vercel KV; SQLite and TON unit tests repaired
+
+pgvector uses the PostgreSQL reader (real pgvector) and Vercel KV the Upstash reader (an Upstash-compatible proxy, not
+Vercel), run 46534761995; PgVectorOASIS now references Npgsql 9.0.3. SQLite 229/229 and TON 61 pass (7 skipped): a
+database provider no longer generates wallet keys, so the SQLite test checks a stored secret stays encrypted. No DNA
+change.
+
 ## 2026-11-30 - Provider unit test projects repaired; four providers named
 
 A local sweep of provider unit test projects (CI runs none of them) found projects that no longer built or described
