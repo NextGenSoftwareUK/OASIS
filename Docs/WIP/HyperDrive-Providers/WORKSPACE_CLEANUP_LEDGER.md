@@ -164,3 +164,5 @@ Run 46447003014 passed its Remove owned browser outputs step after archiving com
 Run 46450880811 artifact 15395050068 was inspected in memory. All five owned cleanup flags are true, and the runner removed its browser outputs.
 
 Run 46455179188 removed the downloaded PDF and its owned browser runtime. All five cleanup flags in receipt 15396396419 passed. Receipt inspected in memory.
+
+Orders retry 46459343666 (15398770296) and Settings reload 46461230550 (15399605640) both passed all five isolated cleanup checks. Compact receipts were inspected in memory.
