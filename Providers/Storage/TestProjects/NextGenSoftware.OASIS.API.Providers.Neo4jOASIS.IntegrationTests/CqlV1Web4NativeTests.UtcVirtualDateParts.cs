@@ -215,7 +215,6 @@ public sealed partial class CqlV1Web4NativeTests
             if (computedGrouping)
             {
                 request.ResultOperation = CqlProjectionV1ResultOperation.Group;
-                request.Take = 100;
                 request.Grouping = new CqlMixedGroupingV1Request
                 {
                     Keys = new[] { request.Columns[1] },
