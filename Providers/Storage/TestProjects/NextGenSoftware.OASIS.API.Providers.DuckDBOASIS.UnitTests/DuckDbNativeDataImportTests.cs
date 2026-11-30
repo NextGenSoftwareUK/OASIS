@@ -99,6 +99,103 @@ public class DuckDbNativeDataImportTests
     }
 
     [TestMethod]
+    public async Task DeclaredSchemaReportsScalarDomainsAndKeepsTheFileReadOnly()
+    {
+        var connection = Upload("""CREATE TABLE "sale items" (business VARCHAR, id UUID, total DECIMAL(12,4),""" +
+            " enabled BOOLEAN NOT NULL, units BIGINT, PRIMARY KEY (business,id));" +
+            " CREATE TABLE nested(values_list VARCHAR[]); CREATE VIEW hidden AS SELECT * FROM nested;");
+        var reader = Reader();
+        var schema = await reader.DiscoverNativeSchemaAsync("sale items", connection);
+        Assert.IsFalse(schema.IsError, schema.Message);
+        Assert.AreEqual(NativeDataSchemaEvidence.Declared, schema.Result.Evidence);
+        Assert.AreEqual(0, schema.Result.SampledRecords);
+        Assert.AreEqual("duckdb-file:shop.duckdb", schema.Result.ConnectionIdentity);
+        var fields = schema.Result.Fields.ToDictionary(field => field.Name);
+        Assert.AreEqual(5, fields.Count);
+        Assert.AreEqual(typeof(string), fields["business"].ValueType);
+        Assert.IsTrue(fields["business"].IsPrimaryKey);
+        Assert.IsFalse(fields["business"].Nullable);
+        Assert.AreEqual(typeof(Guid), fields["id"].ValueType);
+        Assert.IsTrue(fields["id"].IsPrimaryKey);
+        Assert.AreEqual(typeof(decimal), fields["total"].ValueType);
+        Assert.IsTrue(fields["total"].Nullable);
+        Assert.AreEqual(typeof(bool), fields["enabled"].ValueType);
+        Assert.IsFalse(fields["enabled"].Nullable);
+        Assert.AreEqual(typeof(long), fields["units"].ValueType);
+        var nested = await reader.DiscoverNativeSchemaAsync("nested", connection);
+        Assert.AreEqual("NATIVE_SCHEMA_UNSUPPORTED", nested.ErrorCode);
+        Assert.IsNull(nested.Result);
+        var hidden = await reader.DiscoverNativeSchemaAsync("hidden", connection);
+        Assert.AreEqual("NATIVE_SCHEMA_INVALID", hidden.ErrorCode);
+        Assert.IsNull(hidden.Result);
+        var bad = await reader.DiscoverNativeSchemaAsync("sale items");
+        Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", bad.ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task VirtualReadFiltersBeforeLimitAndKeepsImportedCompositeIdentity()
+    {
+        var source = Upload("CREATE TABLE entries (tenant INTEGER, id INTEGER, label VARCHAR COLLATE NOCASE," +
+            " active BOOLEAN, payload VARCHAR NOT NULL, PRIMARY KEY (tenant,id));" +
+            " INSERT INTO entries VALUES (1,1,'a',true,'other case'),(1,2,'A',false,'inactive'),(1,3,'A',true,'selected');" +
+            " CREATE TABLE unkeyed(label VARCHAR);");
+        var reader = Reader();
+        var filters = new[] { new System.Collections.Generic.KeyValuePair<string, object>("label", "A"),
+            new System.Collections.Generic.KeyValuePair<string, object>("active", true) };
+        var virtualRows = await reader.QueryNativeRecordsAsync("entries", filters, new[] { "payload" }, 1, source);
+        var imported = await reader.ReadNativeRecordsAsync("entries", null, 3, source);
+        Assert.IsFalse(virtualRows.IsError, virtualRows.Message);
+        Assert.IsFalse(imported.IsError, imported.Message);
+        var row = virtualRows.Result.Single();
+        Assert.AreEqual(imported.Result.Records[2].NativeKey, row.NativeKey);
+        Assert.AreEqual("selected", row.Fields["payload"]);
+        Assert.AreEqual(1, row.Fields.Count);
+
+        var unkeyed = await reader.QueryNativeRecordsAsync("unkeyed", "label", "A", new[] { "label" }, 1, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", unkeyed.ErrorCode);
+        var wrongDomain = await reader.QueryNativeRecordsAsync("entries", "id", "3", new[] { "payload" }, 1, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", wrongDomain.ErrorCode);
+        Assert.IsNull(wrongDomain.Result);
+    }
+
+    [TestMethod]
+    public async Task VirtualShapesPreserveNullsStableKeysAndIndependentBounds()
+    {
+        var source = Upload("CREATE TABLE items(id INTEGER PRIMARY KEY, label VARCHAR, enabled BOOLEAN);" +
+            " INSERT INTO items VALUES (2,'second',true),(1,'first',NULL);");
+        var reader = Reader();
+        var columns = new[] { new NativeProjectionColumn("label", "text", typeof(string)),
+            new NativeProjectionColumn("label", "duplicate", typeof(string)),
+            new NativeProjectionColumn("enabled", "active", typeof(bool), nullable: true) };
+        var projection = await reader.QueryNativeProjectionRecordsAsync("items", Array.Empty<NativeRecordFilter>(), columns, 1, source);
+        Assert.IsFalse(projection.IsError, projection.Message);
+        var projected = projection.Result.Single();
+        Assert.AreEqual("[1]", projected.NativeKey);
+        Assert.AreEqual("first", projected.Cells[0].Value);
+        Assert.AreEqual("first", projected.Cells[1].Value);
+        Assert.AreEqual(NativeProjectionValueState.Null, projected.Cells[2].State);
+        var identity = await reader.QueryNativeProjectionRecordsAsync("items", Array.Empty<NativeRecordFilter>(),
+            Array.Empty<NativeProjectionColumn>(), 1, source);
+        Assert.IsFalse(identity.IsError, identity.Message);
+        Assert.AreEqual(projected.NativeKey, identity.Result.Single().NativeKey);
+        Assert.AreEqual(0, identity.Result.Single().Cells.Count);
+        var wrongDomain = await reader.QueryNativeProjectionRecordsAsync("items", Array.Empty<NativeRecordFilter>(),
+            new[] { new NativeProjectionColumn("label", "wrong", typeof(bool)) }, 1, source);
+        Assert.AreEqual("NATIVE_PROJECTION_QUERY_INVALID", wrongDomain.ErrorCode);
+
+        var snapshot = await reader.QueryNativeSnapshotRecordsAsync("items", Array.Empty<NativeRecordFilter>(),
+            new[] { "label", "enabled" }, 200, source);
+        Assert.IsFalse(snapshot.IsError, snapshot.Message);
+        Assert.IsFalse(snapshot.IsSaved);
+        CollectionAssert.AreEqual(new[] { "[1]", "[2]" }, snapshot.Result.Select(row => row.NativeKey).ToArray());
+        Assert.IsNull(snapshot.Result[0].Fields["enabled"]);
+        var tooMany = await reader.QueryNativeSnapshotRecordsAsync("items", Array.Empty<NativeRecordFilter>(), new[] { "label" }, 201, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", tooMany.ErrorCode);
+        var ordinary = await reader.QueryNativePredicateRecordsAsync("items", Array.Empty<NativeRecordFilter>(), new[] { "label" }, 2, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", ordinary.ErrorCode);
+    }
+
+    [TestMethod]
     public async Task BadUploadsAreRefused()
     {
         foreach (var connection in new NativeConnection[]

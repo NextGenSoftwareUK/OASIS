@@ -150,6 +150,8 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 
 ## DuckDB (`DuckDBOASIS.NativeDataImport.cs`)
 
+Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support typed filtering, typed result projections and bounded snapshot preparation through the read-only uploaded-file connection.
+
 - Reads an uploaded DuckDB file from a private temporary copy opened with `ACCESS_MODE=READ_ONLY`,
   `enable_external_access=false` and extension loading off, so a crafted file cannot reach server files or the network.
 - Sources are base tables in `main`. Views are not listed or readable.
@@ -252,6 +254,8 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 ## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
 
 Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB tables in place. The native reader applies typed equality or inequality before limiting, selects source fields, and preserves the composite primary-key identity used by import. A named connection is required.
+
+The PostgreSQL reader also reports exact scalar catalog types, nullability and primary-key membership. Typed virtual projections preserve null cells and validate the declared type before reading rows. Snapshot preparation reads original fields in a read-only transaction with an optional filter and a 200-row bound.
 
 - Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
   each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
