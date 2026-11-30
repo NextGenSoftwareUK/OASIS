@@ -115,6 +115,24 @@ FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
 
 In Ask Your Data, select the same provider and saved mapping. Ask “Count the stored and virtual records with a present integer rank and call the result Ranked.” For API clients, send the question with `provider`, `virtualMappingId` and `execute: false` to review the drafted SQL and its compiled request before deciding whether to execute it.
 
+### Aggregate computed mapped values
+
+On releases with mixed computed aggregates, keep the saved mapping ID and use known field types for both the stored and virtual records. These examples use a text field named `region` and the Int32 `rank` field from the preceding example.
+
+```sql
+SELECT MIN(COALESCE(CAST(metadata.region AS STRING), 'unknown')) AS FirstRegion
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+```sql
+SELECT AVG(COALESCE(CAST(metadata.rank AS INT32), 0)) AS MeanRank
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+`MIN` and `MAX` accept text COALESCE or a Boolean CASE with literal text branches. `SUM` and `AVG` accept Int32 COALESCE. The reducer uses one winning row per logical identity. In the average example, missing ranks contribute zero and the result uses the decimal domain.
+
+For Ask Your Data, select the same provider and mapping. Ask “Average the integer rank across stored and virtual records, treating missing ranks as zero.” Review the drafted SQL before running it.
+
 ## From the STAR CLI
 
 Beam in first (`avatar beamin <username> <password>`); `cql` runs as that avatar with its JWT.

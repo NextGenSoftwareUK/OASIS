@@ -33,6 +33,8 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 
 For Ask, send `question` and set `execute` to `false` to review the draft. Set `publicExample` to `true` with the selected `provider` to require the draft to preserve a reviewed public row example, including its keys and timeout. WEB4 rejects a different source, filter, or out-of-bounds page with HTTP 422 before executing a query. A public example and a saved virtual mapping are mutually exclusive.
 
+On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
+
 ### Example
 
 ```http
