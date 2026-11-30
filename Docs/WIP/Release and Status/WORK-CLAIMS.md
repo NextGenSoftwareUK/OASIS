@@ -391,3 +391,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC X04 distributed inner/left join over independently scoped sources | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-29 | IN PROGRESS |
 | Web4Site CQL Playground: DuckDB in 'Import my own database' (file upload) | COSMIC ORM / CQL sandbox | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | DONE (Web4Site d75207d, verified live) |
 | GoldskyOASIS and SubqueryOASIS: activation reported success on error/null data; deactivation disposed the HttpClient | HyperDrive provider correctness | local: testharness-build-fix (Sonnet) | work/graphql-activation | 2026-11-30 | IN PROGRESS |
+| COSMIC X08 per-save committed delta/history API (full parent scope) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-x08 | 2026-11-30 03:00 | IN PROGRESS |
