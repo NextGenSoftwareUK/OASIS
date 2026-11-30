@@ -42,7 +42,7 @@ public class CosmosCqlBreadthNativeTests
         {
             Assert.IsFalse(query.IsError, query.Message);
             var planned = CosmicQueryPlanner.Plan(query.Result, ProviderType.AzureCosmosDBOASIS,
-                new[] { new CosmicQueryTarget(ProviderType.AzureCosmosDBOASIS, provider.QueryCapabilities) });
+                new[] { new CosmicQueryTarget(ProviderType.AzureCosmosDBOASIS, AzureCosmosDBOASIS.CqlCapabilities) });
             Assert.IsFalse(planned.IsError, planned.Message);
             var loaded = await provider.ExecuteCosmicQueryAsync(planned.Result);
             Assert.IsFalse(loaded.IsError, loaded.ErrorCode + " " + loaded.Message + loaded.Exception);
