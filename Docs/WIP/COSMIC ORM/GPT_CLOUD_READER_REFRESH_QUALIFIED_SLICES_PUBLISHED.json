@@ -1,0 +1,11 @@
+{
+  "publishedAt": "2026-11-30T14:06:41.541604+00:00",
+  "development": "215f415ecdff08a7fe7f66b0ad2c3e6e9220b8ca",
+  "previousDevelopment": "a37c9020a523ef65911d9289ce73e4d6c3c8a305",
+  "core": "be2e39f09401ed973ef678fb975bbfc997d86ca0",
+  "exactRegistryRun": 46434534576,
+  "scopedPackageRun": 46432559674,
+  "scopedPackageSource": "a8edff70fce306c4a8e8199c231e84897ba84e17",
+  "exactRegistrySource": "f552816dda41fc65f9b4b30d9e23ec7f0f4950d4",
+  "hostedAccepted": false
+}

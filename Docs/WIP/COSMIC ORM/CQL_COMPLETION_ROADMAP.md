@@ -57,17 +57,21 @@ Migration recovery and physical index operations passed exact WEB4 cql-api packa
 
 The read-only PostgreSQL virtual-source query passed on isolated PostgreSQL and TimescaleDB in [CI 46410216371](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371) at `a2235824`. Both runs verified filters before the row limit, import-compatible composite primary keys, selected fields, table admission, and PostgreSQL reader registration. The exact candidate awaits Development integration.
 
+#### Native reader Development publication
+
+Development `215f415e` includes the PostgreSQL and TimescaleDB declared schema, read-only snapshot and typed projection and the DuckDB declared schema, native filtering, typed projection and snapshot. The combined WEB4 build and both registry tests passed on the runtime inputs. Authenticated hosted queries remain pending. [Registry CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434534576) · [Publication evidence](GPT_CLOUD_READER_REFRESH_QUALIFIED_SLICES_PUBLISHED.json).
+
 #### PostgreSQL declared source schema
 
-Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413204588](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413204588) at `9d8de7db`. The read-only named connection describes scalar types, column nullability and composite primary-key roles without sampling rows. Unlisted tables and unsupported source types are refused. Development integration remains pending.
+Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413204588](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413204588) at `9d8de7db`. The read-only named connection describes scalar types, column nullability and composite primary-key roles without sampling rows. Unlisted tables and unsupported source types are refused. Published to Development in `215f415e`.
 
 #### PostgreSQL native snapshot candidates
 
-Read-only snapshot candidates passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413912179](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413912179) at `87c06d99`. The named connection reads original fields and canonical primary keys in one read-only transaction. Both providers verified empty filters, the 200-row bound, and refusal for an unlisted table. Development integration remains pending.
+Read-only snapshot candidates passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413912179](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413912179) at `87c06d99`. The named connection reads original fields and canonical primary keys in one read-only transaction. Both providers verified empty filters, the 200-row bound, and refusal for an unlisted table. Published to Development in `215f415e`.
 
 #### PostgreSQL typed virtual projection
 
-Typed source projection passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46414692578](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414692578) at `12ce9c55`. Both fixtures verified exact catalog domains, repeated source columns under independent aliases, null cells, and bounded identity-only reads. A mismatched declared output type was refused even when the filter selected no rows. Development integration remains pending.
+Typed source projection passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46414692578](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414692578) at `12ce9c55`. Both fixtures verified exact catalog domains, repeated source columns under independent aliases, null cells, and bounded identity-only reads. A mismatched declared output type was refused even when the filter selected no rows. Published to Development in `215f415e`.
 
 #### Azure Cosmos DB virtual projection acceptance
 
@@ -75,15 +79,15 @@ Typed virtual-source projection passed the Azure Cosmos DB emulator fixture and 
 
 #### DuckDB declared upload schema
 
-Declared catalog schema passed against an owned DuckDB file in [CI 46416222823](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46416222823) at `1a399626`. The fixture verified scalar types, nullability, composite primary-key roles, refusal of views and nested types, and the existing read-only upload admission. Actual WEB4 compiled. Development integration remains pending.
+Declared catalog schema passed against an owned DuckDB file in [CI 46416222823](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46416222823) at `1a399626`. The fixture verified scalar types, nullability, composite primary-key roles, refusal of views and nested types, and the existing read-only upload admission. Actual WEB4 compiled. Published to Development in `215f415e`.
 
 #### DuckDB keyed virtual source
 
-Native filtering passed against an owned DuckDB file in [CI 46417264314](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46417264314) at `90aff36f`. The fixture verified typed conjunctions before the limit, ordinal equality, composite import identity, and refusal of unkeyed tables or incompatible types. Actual WEB4 compiled. Development integration remains pending.
+Native filtering passed against an owned DuckDB file in [CI 46417264314](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46417264314) at `90aff36f`. The fixture verified typed conjunctions before the limit, ordinal equality, composite import identity, and refusal of unkeyed tables or incompatible types. Actual WEB4 compiled. Published to Development in `215f415e`.
 
 #### DuckDB typed projection and snapshot preparation
 
-Typed projection and snapshot preparation passed against an owned DuckDB file in [CI 46418124978](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46418124978) at `abed25ec`. The fixture verified alias-independent cells, explicit null, stable keys, identity-only output, and the separate snapshot bound. Actual WEB4 compiled. Development integration remains pending.
+Typed projection and snapshot preparation passed against an owned DuckDB file in [CI 46418124978](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46418124978) at `abed25ec`. The fixture verified alias-independent cells, explicit null, stable keys, identity-only output, and the separate snapshot bound. Actual WEB4 compiled. Published to Development in `215f415e`.
 
 ### Phase 2d: ONODE host profiles and provider hosting
 
