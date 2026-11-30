@@ -90,6 +90,9 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Neon, Nile, Fly.io Managed Postgres (`NeonOASIS`, `NileOASIS`, `FlyIOOASIS`) | The same settings and behaviour as PostgreSQL |
 | Weaviate | `url` (https origin), `apiKey` (optional), `classes` (optional, comma separated). A connection is required |
 | SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
+| SurrealDB | `url` (https origin), `namespace`, `database`, `username`, `password`, `tables` (optional). SurrealDB 2. A connection is required |
+| Chroma | `url` (https origin), `token`, `tenant`, `database`, `collections` (all optional but `url`). A connection is required |
+| ClickHouse | `url` (https origin of the HTTP interface), `database`, `username`, `password` (optional), `tables` (optional), `identity` (`auto`, `key`, `hash`). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
@@ -224,6 +227,24 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
   which also stops a server redirect reaching an internal host. System databases and schemas and the OASIS tables are refused.
 - Also supports virtual holon mappings with a saved connection: typed predicates run in SQL Server before the ordered limit;
   text is compared ordinally including trailing spaces; text matches take at most 4000 characters. Projection and snapshot reads are not offered.
+
+## SurrealDB (`SurrealDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source; each record keyed by its record id. Only `INFO FOR DB` and `SELECT` are sent, with table names checked first.
+- Pages are taken by offset in id order, so writes during an import can shift later pages. The OASIS tables are never read.
+
+## Chroma (`ChromaOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each item a record keyed by its id, with its metadata and `document`, not its embedding (v2 API).
+- Pages are by offset. The OASIS collections are never read.
+
+## ClickHouse (`ClickHouseOASIS.NativeDataImport.cs`)
+
+- Requests use the HTTP interface with `readonly=1`. ClickHouse does not enforce unique keys, so identity is chosen per table and
+  shows in each native key: `key:[...]` uses the sorting key only when `count() = uniqExact(key)` over the whole table, limited to
+  10 seconds; otherwise `sha256:...` of the row's canonical text (exact duplicates share one holon; a changed row imports as new).
+- The reader keeps no memory between imports. Set `identity=key` or `identity=hash` to stop a later import choosing differently;
+  `identity=key` refuses when uniqueness cannot be proven.
 
 ## Saved connections
 

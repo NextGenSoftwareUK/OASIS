@@ -193,6 +193,15 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
                 payload = JsonSerializer.SerializeToNode(record, record.GetType(), _jsonOpts)!.AsObject();
             payload["id"] = id;
             payload["providerUniqueStorageKey"] = JsonSerializer.SerializeToNode(keys, _jsonOpts);
+            if (record is IHolon contentHolon)
+            {
+                // Exact keyword fields for native CQL content queries (dynamic name/description stay untouched).
+                payload["cqlHolonId"] = key;
+                payload["cqlName"] = contentHolon.Name;
+                payload["cqlDescription"] = contentHolon.Description;
+                payload["cqlTextTruncated"] = OpenSearchCqlCompiler.ExceedsIndexedText(contentHolon.Name, contentHolon.Description);
+                payload["cqlContentVersion"] = OpenSearchCqlCompiler.ContentVersion;
+            }
             if (parentId.HasValue)
                 payload["parentHolonId"] = parentId.Value;
             await UpsertDocAsync(index, key, payload);
@@ -245,6 +254,13 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
                 await EnsureIndexAsync(IdxAvatars);
                 await EnsureIndexAsync(IdxDetails);
                 await EnsureIndexAsync(IdxHolons);
+                // CQL content fields are additive; documents written before them stay excluded from content queries.
+                using (var mapping = await _http.PutAsync($"{_baseUrl}/{IdxHolons}/_mapping", Json(new { properties = new Dictionary<string, object> {
+                    ["cqlHolonId"] = new { type = "keyword" },
+                    ["cqlName"] = new { type = "keyword", ignore_above = OpenSearchCqlCompiler.MaximumIndexedTextLength },
+                    ["cqlDescription"] = new { type = "keyword", ignore_above = OpenSearchCqlCompiler.MaximumIndexedTextLength },
+                    ["cqlContentVersion"] = new { type = "integer" }, ["cqlTextTruncated"] = new { type = "boolean" } } })))
+                    mapping.EnsureSuccessStatusCode();
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "OpenSearchOASIS activated.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: Error activating — {ex.Message}"); }
