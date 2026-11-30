@@ -1025,6 +1025,16 @@ async function main(){
    }});
    stage='Read the Mission create response HTTP '+created.status();
    const reply=await created.json();
+   if(created.status()!==200){
+    const message=typeof reply.message==='string'?reply.message:'';
+    const signature=reply.errors?'model validation':
+     /idempotenc|operation id/i.test(message)?'operation identity':
+     /name field is required|request body is required/i.test(message)?'required body fields':
+     /avatar|authenticated/i.test(message)?'avatar context':
+     /source folder|directory/i.test(message)?'source directory':
+     /admission|supported route|enroll|quota/i.test(message)?'usage admission':'unclassified';
+    stage='Mission create HTTP '+created.status()+' '+signature;
+   }
    assert.equal(created.status(),200);
    stage='Check Mission create outcome with explicit error '+(reply.isError===true);
    assert.equal(reply.isError,false);
