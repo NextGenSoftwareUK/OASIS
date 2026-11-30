@@ -246,18 +246,18 @@
       "value": ""
     },
     {
+      "key": "ravendbUrl",
+      "value": ""
+    },
+    {
+      "key": "ravendbDatabase",
+      "value": ""
+    },
+    {
+      "key": "ravendbCertificate",
       "key": "oracleHost",
-      "value": ""
-    },
-    {
       "key": "oracleService",
-      "value": ""
-    },
-    {
       "key": "oracleUsername",
-      "value": ""
-    },
-    {
       "key": "oraclePassword",
       "value": ""
     },
@@ -1100,6 +1100,7 @@
               }
             },
             {
+              "name": "List the collections of your own RavenDB database",
               "name": "List the key patterns of your own Vercel KV",
               "name": "List the tables of your own Oracle schema",
               "request": {
@@ -1114,10 +1115,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/VercelKVOASIS/sources",
-                "description": "The Upstash settings. PgVectorOASIS takes the PostgreSQL settings.",
+                "url": "{{web4BaseUrl}}/api/native-data/RavenDBOASIS/sources",
+                "description": "Optional settings: collections, certificatePassword.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{ravendbUrl}}\",\n    \"database\": \"{{ravendbDatabase}}\",\n    \"certificate\": \"{{ravendbCertificate}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/VercelKVOASIS/sources",
+                "description": "The Upstash settings. PgVectorOASIS takes the PostgreSQL settings.",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
                 "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
                 "description": "Optional settings: port, schema, tables.",
