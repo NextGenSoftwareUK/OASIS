@@ -266,6 +266,7 @@ internal static class CqlRequestCapture
                 : new CqlGroupedV1Column
                 {
                     Alias = column.Alias, KeyAlias = column.KeyAlias, Operation = column.Operation, Distinct = column.Distinct,
+                    ProjectedInputAlias = column.ProjectedInputAlias,
                     Selection = column.Selection == null ? null : new CqlScalarV1Selection
                     {
                         Field = column.Selection.Field, ValueType = column.Selection.ValueType,
