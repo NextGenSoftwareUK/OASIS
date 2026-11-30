@@ -41,7 +41,7 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 Development `b1a4a675` has matching declarations and factories for all 50 registered import provider types. Milvus, S3 via MinIO, and DynamoDB Local passed isolated native import and WEB4 reader registry checks. Zilliz is covered by the registry audit. [Registry and CI evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_B1A4A675.json).
 
-Development `dd7c4d29` adds PouchDB as the 51st registered provider type. The feature revision passed disposable PouchDB import, the CouchDB reader regression and WEB4 registry checks. The native reader and its fixture match Development. Development has its own run for the revised registry files. [PouchDB evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_DD7C4D29.json).
+Development `dd7c4d29` adds PouchDB as the 51st registered provider type. The feature revision passed disposable PouchDB import, the CouchDB reader regression and WEB4 registry checks. The native reader and its fixture match Development. Exact Development CI also passed import, the CouchDB regression and the revised WEB4 registry. [PouchDB evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_DD7C4D29.json).
 
 Development `94c27acb` has matching declarations and factories for all 46 registered import providers. Chroma and SurrealDB each passed one native import test in CI. ClickHouse passed native CQL breadth and import qualification at Development `9837c093` after the UTF-16 correction. [ClickHouse CI evidence](GPT_CLICKHOUSE_UTF16_ACCEPTED_46496362101.json). Development `0a231f35` also passed the SurrealDB native CQL breadth fixture with its disposable instance removed. [SurrealDB CI evidence](GPT_SURREALDB_BREADTH_ACCEPTED_46496772917.json). [Registry and provider evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_94C27ACB.json).
 

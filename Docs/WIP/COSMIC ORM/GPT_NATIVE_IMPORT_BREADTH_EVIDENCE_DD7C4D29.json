@@ -96,6 +96,33 @@
       "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NativeImportReaders.cs",
       "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NextGenSoftware.OASIS.OASISBootLoader.csproj"
     ],
-    "developmentRun": 46500390947
+    "developmentRun": 46500390947,
+    "developmentResult": {
+      "run": 46500390947,
+      "source": "dd7c4d29d1b027270d922d80ae15e72384205174",
+      "job": 142136500927,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46500390947",
+      "suites": [
+        1,
+        3,
+        4
+      ],
+      "verifiedSteps": [
+        "Set up job",
+        "Run actions/checkout@v7",
+        "Read the recorded Libraries revision",
+        "Run actions/checkout@v7",
+        "Run actions/checkout@v7",
+        "Run actions/setup-dotnet@v4",
+        "Import from a disposable pouchdb-server",
+        "The CouchDB reader's own tests still pass",
+        "The WEB4 reader registry offers PouchDB",
+        "Post Run actions/setup-dotnet@v4",
+        "Post Run actions/checkout@v7",
+        "Post Run actions/checkout@v7",
+        "Post Run actions/checkout@v7",
+        "Complete job"
+      ]
+    }
   }
 }
