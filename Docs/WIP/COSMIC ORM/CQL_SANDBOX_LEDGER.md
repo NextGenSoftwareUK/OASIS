@@ -55,3 +55,8 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
   capture; profiler regression test on a local replica set, which fails without the fix). Verified on dev 4aa724d68: rows,
   COUNT, projection and federation reads return 200, no Mongo errors in logs. Follow-up cb6f4a6d6b7: cancellation is reported
   as cancelled again, and MongoDBOASIS unit tests are 647 passed, 1 skipped (were 18 failing).
+
+## 2026-11-29: DuckDB native data import
+
+- `DuckDBOASIS` implements native data import from an uploaded `.duckdb` file: read-only, external access and extension loading disabled, base tables only. DuckDB unit tests 19/19 and bootloader reader tests 3/3 passed locally. Not yet exercised against the deployed dev WEB4.
+- Native import: 9/238. Virtual holon mappings remain 3/238.
