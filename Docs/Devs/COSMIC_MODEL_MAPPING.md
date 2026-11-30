@@ -966,13 +966,14 @@ var persisted = await CosmicModelMigrationJobs.GetAsync(
 var batch = await CosmicModelMigrationJobs.ExecuteNextBatchAsync(
     manager, adapter, profile, jobId, persisted.Result.Revision, batchOperationId);
 // Check batch.IsError/IsSaved. Result.Revisions contains source rows only.
-var history = await CosmicModelMigrationJobs.GetBatchHistoryAsync(
+var state = await CosmicModelMigrationJobs.ReadBatchStateAsync(
     manager, adapter, profile, jobId, batchOperationId);
+// Check state.IsError and state.IsLoaded before reading state.Result.
 ```
 
 Each step selects at most32 native source rows under the original frozen stable membership profile and atomically commits those rows, the conditional job revision and one private history row through the existing held native owner. A reconstructed identical profile can resume the persisted job. Source scope membership must not depend on aliases the migration changes; it is explicitly named, actor-bound and unwindowed. No default `CreatedBy==actor` filter is inserted: real application-admin grants remain eligible, while one selected unauthorized row refuses the entire batch rather than being skipped. Readable/public data does not grant migration writes.
 
-The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled through persisted job/history/receipt evidence; do not retry the mutation blindly. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
+The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled before another mutation. `ReadBatchStateAsync` reads the current job and the specified operation history through one native owner. A history record confirms the recorded commit, even if the job has since advanced. A loaded state with null History leaves that operation unconfirmed. Under Read Committed, a concurrent commit can make the two reads disagree. In that case the method returns a reconciliation error and the caller can read the state again. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
 
 For Down, create a distinct job/profile using the after model and `CosmicModelMigrationDirection.Down`. Its source must carry the plan's To stamp. Set `allowUnversionedTarget: true` only when the original Up profile explicitly admitted an unversioned baseline; Down restores that original absence rather than inventing a replacement version stamp. Up's `allowUnversionedSource` is a separate explicit policy.
 
