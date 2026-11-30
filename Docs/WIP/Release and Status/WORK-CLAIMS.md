@@ -408,4 +408,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC X07 shared multi-host key ring (certificate-protected persisted ring; KMS acceptance needs owner account) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | COSMIC Phase2Inventory complete provider matrix inventory | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-30T07:26:40+00:00 | DONE 2026-11-30 (Development 608a7319; 235/235 inventory rows verified) |
-
+| Native data import for RedisOASIS (a caller's Redis: key patterns as sources, keys as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-redis | 2026-11-30 | IN PROGRESS |
