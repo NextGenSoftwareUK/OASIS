@@ -34,7 +34,13 @@ public class MinIONativeDataImportTests
             foreach (var (key, body) in new[] { ("a.json", "{\"name\":\"Ada\",\"age\":36}"), ("b/c.txt", "plain"), ("d.json", "not json") })
                 await admin.PutObjectAsync(new PutObjectRequest { BucketName = _bucket, Key = key, ContentBody = body });
 
-            var reader = new MinIOOASIS("http://reader.invalid:9000", "unused", "unused");
+            // OASIS_S3_NATIVE_IMPORT_PRODUCT=AWSS3 runs the same reader through the AWS S3 provider identity.
+            var product = Environment.GetEnvironmentVariable("OASIS_S3_NATIVE_IMPORT_PRODUCT") ?? "MinIO";
+            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "AWSS3"
+                ? new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(
+                    new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.USEast1), "unused-bucket", () => new byte[32])
+                : new MinIOOASIS("http://reader.invalid:9000", "unused", "unused");
+            Assert.AreEqual(product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             Assert.AreEqual(_bucket, sources.Result.Single().Name);

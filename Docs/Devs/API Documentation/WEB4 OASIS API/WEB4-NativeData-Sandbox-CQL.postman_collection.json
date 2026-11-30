@@ -735,6 +735,33 @@
               }
             },
             {
+              "name": "List the buckets of your own AWS S3",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AWSS3OASIS/sources",
+                "description": "endpoint is the regional AWS origin; set region to match. AWSOASIS takes the DynamoDB settings.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"endpoint\": \"{{s3Endpoint}}\",\n    \"accessKeyId\": \"{{s3AccessKeyId}}\",\n    \"secretAccessKey\": \"{{s3SecretAccessKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List the buckets of your own S3-compatible store",
               "request": {
                 "method": "POST",

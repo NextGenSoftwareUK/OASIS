@@ -17,4 +17,7 @@
     <Compile Include="../../../Shared/TestSupport/AtomicConformanceCheckpoint.cs" Link="Shared/AtomicConformanceCheckpoint.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.MinIOOASIS\NextGenSoftware.OASIS.API.Providers.MinIOOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.csproj" />
+  </ItemGroup>
 </Project>

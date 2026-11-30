@@ -45,7 +45,12 @@ public class DynamoNativeDataImportTests
                     ["tags"] = new() { L = new() { new() { S = "x" } } }
                 });
 
-            var reader = new DynamoDBOASIS("reader", "reader", "us-east-1");
+            // OASIS_DYNAMO_NATIVE_IMPORT_PRODUCT=AWS runs the same reader through AWSOASIS, which inherits it.
+            var product = Environment.GetEnvironmentVariable("OASIS_DYNAMO_NATIVE_IMPORT_PRODUCT") ?? "DynamoDB";
+            DynamoDBOASIS reader = product == "AWS"
+                ? new global::NextGenSoftware.OASIS.API.Providers.AWSOASIS.AWSOASIS("us-east-1", "reader", "reader")
+                : new DynamoDBOASIS("reader", "reader", "us-east-1");
+            Assert.AreEqual(product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             Assert.AreEqual(_table, sources.Result.Single().Name);

@@ -14,13 +14,13 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
 
-namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS
+namespace NextGenSoftware.OASIS.Providers.Shared.S3
 {
     /// <summary>
     /// Native data import from any S3-compatible store with credentials the caller supplies (never the server's own).
     /// Each bucket is a source and each object a record keyed by its object key. There is no configured store.
     /// </summary>
-    public partial class MinIOOASIS : INativeDataImportProvider
+    public abstract partial class S3StorageProviderBase : INativeDataImportProvider
     {
         private const int MaximumNativePage = 100;
         private const long MaximumNativeJsonBytes = 1024 * 1024;
@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS
             { "endpoint", "region", "accessKeyId", "secretAccessKey", "sessionToken", "buckets", "prefix" };
         private static readonly Regex NativeBucket = new Regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", RegexOptions.CultureInvariant);
 
-        public Core.Enums.ProviderType NativeDataProviderType => Core.Enums.ProviderType.MinIOOASIS;
+        public NextGenSoftware.OASIS.API.Core.Enums.ProviderType NativeDataProviderType => ProviderType.Value;
 
         public string DescribeNativeConnection(NativeConnection connection) =>
             connection == null ? null! : "s3://" + NativeTarget.Parse(connection).Endpoint.Authority.ToLowerInvariant();
