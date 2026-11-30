@@ -1,0 +1,101 @@
+{
+  "registeredProviders": [
+    "AWSOASIS",
+    "AWSS3OASIS",
+    "ActivityPubOASIS",
+    "ArangoDBOASIS",
+    "ArcadeDBOASIS",
+    "ArweaveOASIS",
+    "AzureCosmosDBOASIS",
+    "AzureStorageOASIS",
+    "CassandraOASIS",
+    "ChromaOASIS",
+    "ClickHouseOASIS",
+    "CockroachDBOASIS",
+    "CouchDBOASIS",
+    "DragonflyOASIS",
+    "DuckDBOASIS",
+    "DynamoDBOASIS",
+    "ElasticsearchOASIS",
+    "FirebaseOASIS",
+    "FlyIOOASIS",
+    "GarnetOASIS",
+    "GoogleCloudOASIS",
+    "IPFSOASIS",
+    "InfluxDBOASIS",
+    "KeyDBOASIS",
+    "MeilisearchOASIS",
+    "MilvusOASIS",
+    "MinIOOASIS",
+    "MongoDBOASIS",
+    "Neo4jOASIS",
+    "NeonOASIS",
+    "NileOASIS",
+    "OpenSearchOASIS",
+    "PineconeOASIS",
+    "PlanetScaleOASIS",
+    "PocketBaseOASIS",
+    "PostgreSQLOASIS",
+    "PouchDBOASIS",
+    "QdrantOASIS",
+    "RedisOASIS",
+    "SOLIDOASIS",
+    "SQLLiteDBOASIS",
+    "SQLServerDBOASIS",
+    "ScyllaDBOASIS",
+    "SolanaOASIS",
+    "SolrOASIS",
+    "SupabaseOASIS",
+    "SurrealDBOASIS",
+    "TigrisOASIS",
+    "TimescaleDBOASIS",
+    "TursoOASIS",
+    "TypesenseOASIS",
+    "UpstashOASIS",
+    "ValKeyOASIS",
+    "WeaviateOASIS",
+    "ZillizOASIS"
+  ],
+  "unchangedSourcePaths": [
+    ".github/workflows/native-import-pinecone.yml",
+    "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests/NativeImportReadersTests.cs",
+    "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NextGenSoftware.OASIS.OASISBootLoader.csproj",
+    "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PineconeOASIS/PineconeOASIS.NativeDataImport.cs",
+    "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.IntegrationTests/PineconeNativeDataImportTests.cs"
+  ],
+  "changedRegistryPaths": [
+    "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NativeImportReaders.cs"
+  ],
+  "feature": {
+    "run": 46515622649,
+    "source": "39582bdc4324e3b4ac3384a690016de2ce60a11b",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46515622649",
+    "status": "completed",
+    "conclusion": "success",
+    "job": 142190286809,
+    "suites": [
+      1,
+      4
+    ],
+    "verifiedSteps": [
+      "Import from a disposable Pinecone Local index",
+      "The WEB4 reader registry offers Pinecone"
+    ]
+  },
+  "development": {
+    "run": 46517741095,
+    "source": "945c73a87e433a1beb3e7af83d59b1cf8f144b92",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517741095",
+    "status": "completed",
+    "conclusion": "success",
+    "job": 142197821891,
+    "suites": [
+      1,
+      4
+    ],
+    "verifiedSteps": [
+      "Import from a disposable Pinecone Local index",
+      "The WEB4 reader registry offers Pinecone"
+    ]
+  }
+}
