@@ -77,7 +77,7 @@ public class ClickHouseNativeImportAcceptanceTests
         CollectionAssert.AreEqual(repeated.Select(record => record.NativeKey).ToArray(), (await ReadAll("repeated")).Select(record => record.NativeKey).ToArray());
 
         await Execute($"CREATE TABLE {database}.people (id Int64, name Nullable(String), score Float64, active Bool, joined DateTime64(3,'UTC')) ENGINE = MergeTree ORDER BY id");
-        await Execute($"INSERT INTO {database}.people VALUES (1,'Ada',1.5,true,'2026-01-02 00:00:00'),(2,'Ada ',2,false,'2025-01-01 00:00:00'),(3,NULL,inf,true,'2026-02-01 00:00:00'),(10,'\xF0\x9F\x98\x80x\ty',5,false,'2025-01-01 00:00:00')");
+        await Execute($"INSERT INTO {database}.people VALUES (1,'Ada',1.5,true,'2026-01-02 00:00:00'),(2,'Ada ',2,false,'2025-01-01 00:00:00'),(3,NULL,inf,true,'2026-02-01 00:00:00'),(10,'😀x\ty',5,false,'2025-01-01 00:00:00')");
         async Task Matches(string expected, params NativeRecordFilter[] filters)
         {
             var found = await reader.QueryNativePredicateRecordsAsync("people", filters, new[] { "id" }, 50, connection);
