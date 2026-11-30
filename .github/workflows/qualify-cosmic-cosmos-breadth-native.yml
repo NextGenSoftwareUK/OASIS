@@ -1,0 +1,77 @@
+name: Qualify COSMIC Azure Cosmos DB CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTests/CosmosCqlBreadthNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-cosmos-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cosmos-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify Azure Cosmos DB CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name cosmic-cosmos-breadth --publish 127.0.0.1:8081:8081 --env AZURE_COSMOS_EMULATOR_PARTITION_COUNT=8             mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:9a4f69121f20c1d6502db84625c71ebb441ab61b01880a7b2d3d8031c6dac429
+          for attempt in $(seq 1 90); do
+            code="$(curl --insecure --silent --output /dev/null --max-time 2 --write-out '%{http_code}' https://127.0.0.1:8081/ || true)"
+            if [[ "$code" == 200 || "$code" == 401 ]]; then break; fi
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          export OASIS_COSMOS_CQL_BREADTH=1
+          mkdir -p TestResults/CosmosBreadth
+          dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CosmosCqlBreadthNativeTests' --results-directory TestResults/CosmosBreadth --logger 'trx;LogFileName=cosmos-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/CosmosBreadth/cosmos-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Remove owned Cosmos emulator
+        if: always()
+        run: docker rm -f -v cosmic-cosmos-breadth || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-cosmos-breadth-native
+          path: OASIS/TestResults/CosmosBreadth/cosmos-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2
