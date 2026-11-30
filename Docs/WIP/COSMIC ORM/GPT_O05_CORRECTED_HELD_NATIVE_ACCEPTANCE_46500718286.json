@@ -1,0 +1,27 @@
+{
+  "run": 46500718286,
+  "job": 142137661769,
+  "source": "2796c557b8ca945e904dc4fd41de8c360baedcfb",
+  "core": "1213104c61e25597ec307e0e7678fb1ca73dd233",
+  "artifact": 15417268394,
+  "bytes": 22488,
+  "sha256": "6d0e98f2d00fe545b99791313a70e9d17c062267b260c741e13ccb071e8378d9",
+  "conclusion": "success",
+  "namedProfilesVerified": true,
+  "profiles": {
+    "MongoDBOASIS": "Snapshot",
+    "SQLLiteDBOASIS": "Serializable",
+    "Neo4jOASIS": "ReadCommitted"
+  },
+  "unsuccessfulCases": [],
+  "isolationPassed": 3,
+  "admissionPassed": 1,
+  "cleanup": {
+    "MongoDBOASIS": true,
+    "SQLLiteDBOASIS": true,
+    "Neo4jOASIS": true
+  },
+  "mixedOwnerChecksPerProvider": 30,
+  "fullO05Complete": false,
+  "developmentRuntimeMatched": false
+}
