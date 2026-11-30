@@ -680,10 +680,13 @@ async function main(){
    assert.notEqual(target.id,live.id);
    savedHolonId=target.id;
    stage='Soft delete the disposable target';
-   assert.match(target.providerRevisionId,/^[0-9a-f-]{36}$/i);
-   const removed=await page.evaluate(async ({id,providerRevisionId})=>window.oasisClient.http.request('DELETE','api/data/delete-holon',{
-    body:{id,softDelete:true,providerType:'MongoDBOASIS',expectedRevisions:{[id]:providerRevisionId}}
-   }),target);
+   const metadata=target.providerMetaData||target.providerMetadata||target.ProviderMetaData;
+   const nativeProvider=Object.entries(metadata||{}).find(([name])=>name.toLowerCase()==='mongodboasis')?.[1];
+   const revision=Object.entries(nativeProvider||{}).find(([key])=>key.toLowerCase()==='cosmic.providerrevisionid')?.[1];
+   assert.match(revision,/^[0-9a-f-]{36}$/i);
+   const removed=await page.evaluate(async ({id,revision})=>window.oasisClient.http.request('DELETE','api/data/delete-holon',{
+    body:{id,softDelete:true,providerType:'MongoDBOASIS',operationId:crypto.randomUUID(),expectedRevisions:{[id]:revision}}
+   }),{id:target.id,revision});
    assert.equal(removed.isError,false);
    assert.equal(removed.result.id,target.id);
    stage='Read bounded worker status for the target';
