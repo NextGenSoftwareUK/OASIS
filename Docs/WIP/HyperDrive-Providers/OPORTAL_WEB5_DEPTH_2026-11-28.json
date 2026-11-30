@@ -1,10 +1,11 @@
 {
-  "source": "89d03b27997a598d0adb36e9d161dd2753ee3b0b",
-  "imageSource": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
-  "core": "c14e31908b3678b8a7e383af2e90d9cf960f3556",
-  "star": "5db9aa200b1eb8ad45011c1de061423520f33aee",
-  "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
-  "packageRun": 46122388004,
-  "packageArtifact": 15254635013,
-  "scope": "Package-only exact image proof retained; recovery browser not accepted. New populated Map/Launcher journey, current Development WEB5 shipping source, native Mongo only. Existing empty cases not selected."
+  "source": "85d41ba799643d18dfaa9cf37343d6912069f531",
+  "imageSource": "85d41ba799643d18dfaa9cf37343d6912069f531",
+  "core": "be2e39f09401ed973ef678fb975bbfc997d86ca0",
+  "star": "273dc73d68a6f8536b27567cd5599484a8610544",
+  "image": "sha256:2b64988aade9e22b5ac981bf78c3d2527697a7f292f05a37242bf0fa4b28023e",
+  "packageRun": 46488951583,
+  "packageArtifact": 15412470320,
+  "scope": "Owned OAPP map draw after an exact native WEB5 graph create and deep read; popup acceptance pending.",
+  "onodeCore": "7611a1b5b86a6e13ab034388e57edbae99d5a151"
 }

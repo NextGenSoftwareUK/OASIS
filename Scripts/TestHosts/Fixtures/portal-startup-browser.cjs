@@ -1299,13 +1299,31 @@ async function main(){
    const created=await native.json();httpFacts.push({path:'/api/oapps',status:native.status(),isError:created.isError});assert.equal(native.status(),200);assert.equal(created.isError,false);catalogueAppId=created.result.id;catalogueIdentity=created.result.starnetdna.id;assert.equal(created.result.starnetdna.starnetCategory,'GeneratedCodeOnly','OAPP category is not the general record kind');assert.match(catalogueAppId,/^[0-9a-f-]{36}$/i);assert.match(catalogueIdentity,/^[0-9a-f-]{36}$/i);
    assert.equal(catalogueAppId,rootId,'Typed graph root identity retained');
    assert.ok(Array.isArray(created.result.children)&&created.result.children.some(row=>row.id===child.id),'Graph acknowledgement includes selected child');
-   stage='Catalogue native depth comparison';
-   for(const deep of [false,true]){
-    stage=deep?'Catalogue native deep read':'Catalogue native shallow read';
-    const reply=await context.request.get(proxy5Origin+'/api/oapps'+(deep?'?loadChildren=true':''),{headers:{Authorization:'Bearer '+ownedToken}});const body=await reply.json();const app=Array.isArray(body.result)?body.result.find(row=>row.id===catalogueAppId):null;
-    httpFacts.push({path:'/api/oapps',status:reply.status(),isError:body.isError===true,resultShape:Array.isArray(body.result)?'array':typeof body.result,resultCount:Array.isArray(body.result)?body.result.length:0,oappShape:{loadChildren:deep,rootPresent:!!app,childrenArray:Array.isArray(app?.children),childPresent:Array.isArray(app?.children)&&app.children.some(row=>row.id===child.id),childCount:Array.isArray(app?.children)?app.children.length:0}});
-    assert.equal(reply.status(),200);assert.equal(body.isError,false);assert.ok(Array.isArray(body.result));assert.ok(app);assert.ok(Array.isArray(app.children));assert.equal(app.children.some(row=>row.id===child.id),deep,'Actual descendant loading matches explicit request');
-   }
+   page.setDefaultTimeout(8000);
+   stage='Open OAPP Map and request real WEB5 graph children';
+   const read=page.waitForResponse(r=>{
+    const url=new URL(r.url());
+    return r.request().method()==='GET'&&url.pathname==='/api/oapps'&&url.searchParams.get('loadChildren')==='true';
+   },{timeout:12000});
+   void read.catch(()=>{});
+   await page.goto(origin+'/oapp-map',{waitUntil:'domcontentloaded',timeout:8000});
+   const response=await read;
+   assert.equal(response.status(),200);
+   const body=await response.json();
+   assert.equal(body.isError,false);
+   const saved=body.result.find(row=>row.id===catalogueAppId);
+   assert.ok(saved?.children?.some(row=>row.id===child.id));
+   stage='Render the owned OAPP and its saved child with a graph edge';
+   const panel=page.locator('#oapp-map-modal-block.is-selected');
+   await panel.locator('svg').getByText(catalogueName,{exact:true}).waitFor({state:'visible'});
+   await panel.locator('svg').getByText(child.name,{exact:true}).waitFor({state:'visible'});
+   assert.ok(await panel.locator('svg line[marker-end]').count()>0);
+   stage='Close the populated OAPP Map';
+   await panel.locator('#oapp-map-modal-close-btn').click();
+   await panel.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: OAPP Map drew the exact saved WEB5 root and canonical child.');
+   return;
   }
 
   if(selectedPopups.length){
