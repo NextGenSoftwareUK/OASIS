@@ -237,7 +237,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 await using var command = Command(
                     "SELECT c.relname::text, EXISTS(SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary), c.reltuples::double precision " +
                     "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
-                    "WHERE n.nspname = @schema AND c.relkind IN ('r','p') AND NOT c.relispartition " +
+                    "WHERE n.nspname = @schema AND c.relkind IN ('r','p') AND c.relispartition IS NOT TRUE " +
                     "AND c.relname NOT LIKE 'oasis\\_%' AND has_table_privilege(c.oid, 'SELECT') ORDER BY c.relname");
                 command.Parameters.AddWithValue("schema", Target.Schema);
                 var tables = new List<NativeTable>();
