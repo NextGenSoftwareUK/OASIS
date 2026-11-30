@@ -1,0 +1,22 @@
+{
+  "source": "3971dc4d1b68a5c591a03172f1156e8def1ce449",
+  "providers": {
+    "MinIOOASIS": {
+      "run": 46468231105,
+      "job": 142022719431,
+      "workflow": ".github/workflows/native-import-s3.yml",
+      "nativePassed": 1,
+      "registryPassed": 4
+    },
+    "CockroachDBOASIS": {
+      "run": 46468231125,
+      "job": 142022719493,
+      "workflow": ".github/workflows/native-import-cockroach.yml",
+      "nativePassed": 1,
+      "registryPassed": 4
+    }
+  },
+  "evidence": "filtered GitHub Actions test summaries",
+  "logsRetainedLocally": false,
+  "hostedAcceptanceVerified": false
+}

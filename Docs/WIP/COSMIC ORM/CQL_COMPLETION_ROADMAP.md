@@ -41,6 +41,9 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 Development `3971dc4d` has matching declarations and factories for all 32 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_POST_S3_COCKROACH.json).
 
+CockroachDB and MinIO each passed one disposable native reader test and four registry tests on Development `3971dc4d`. The native tests covered discovery, bounded paging, stable keys and typed values. [CI evidence](GPT_NATIVE_IMPORT_COCKROACH_MINIO_CI_3971dc4d.json).
+
+
 
 Development `07578593` has matching declarations and factories for all 30 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_POST_TURSO.json).
 
