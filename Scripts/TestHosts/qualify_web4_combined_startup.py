@@ -136,6 +136,11 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if popup_group == 'web5-seal-status':
+                # Enable verification on this run's WEB4 node without enabling any avatar or app switch.
+                seal_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                seal_dna['OASIS']['HolonSeal']={'Enabled':True,'Key':secrets.token_hex(32),'KeyId':'owned-qualification'}
+                fixture_env['OASIS_DNA_JSON']=json.dumps(seal_dna,separators=(',',':'))
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
