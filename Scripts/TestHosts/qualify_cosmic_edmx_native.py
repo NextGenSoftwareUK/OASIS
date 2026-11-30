@@ -18,7 +18,14 @@ SUITES = {
 }
 assert len(sys.argv) <= 2
 suite = sys.argv[1] if len(sys.argv) == 2 else "scalar"
+SUITES["reference"] = (
+    "EdmxFixedReferenceRejectsInvalidAssociationBeforeAdmission",
+    "EdmxFixedReferenceUsesAuthorizedNativeReads",
+    {"edmxFixedReferenceNativeLoad", "edmxFixedReferenceStoreAlias", "edmxFixedReferenceCallerIsolation"},
+)
 managed, native, evidence = SUITES[suite]
+expected_evidence = evidence if suite == "reference" else {evidence}
+expected_checks, expected_writes = (3, 2) if suite == "reference" else (1, 1)
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
@@ -32,10 +39,10 @@ counts = ET.parse(RESULTS / report_name).find(".//{*}Counters").attrib
 assert counts["total"] == counts["passed"] == "4" and counts["failed"] == "0"
 for provider in PROVIDERS:
     report = json.loads((RESULTS / f"{provider}-edmx-{suite}-native.json").read_text(encoding="utf-8-sig"))
-    assert report["provider"] == provider and report["checks"] == 1
-    assert report["ownedCleanupIds"] == report["successfulHolonWrites"] == 1
+    assert report["provider"] == provider and report["checks"] == expected_checks
+    assert report["ownedCleanupIds"] == report["successfulHolonWrites"] == expected_writes
     assert report["nativeProviderVerified"] and report["exactCleanupVerified"]
-    assert set(report["evidence"]) == {evidence} and all(report["evidence"].values())
+    assert set(report["evidence"]) == expected_evidence and all(report["evidence"].values())
 subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
 source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 assert source == os.environ["GITHUB_SHA"]
