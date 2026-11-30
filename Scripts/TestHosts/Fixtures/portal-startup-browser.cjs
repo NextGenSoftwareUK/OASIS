@@ -855,6 +855,12 @@ async function main(){
    stage='Open empty My Subscriptions for the owned avatar';
    await page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded',timeout:8000});
    await activate.waitFor({state:'visible'});
+   stage='Renew the owned session before clicking Activate Free';
+   const renewed=await page.evaluate(async()=>{
+    const before=window.oasisClient.http.tokenStore.getToken();
+    return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==before;
+   });
+   assert.equal(renewed,true);
    stage='Activate Free and read the persisted subscription from WEB4';
    const receipt=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/checkout/session'&&r.request().method()==='POST',{timeout:8000});
    const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/subscriptions/me'&&r.request().method()==='GET',{timeout:8000});
@@ -865,10 +871,14 @@ async function main(){
    const body=await readback.json();
    assert.equal(body.isError,false);
    assert.ok(body.result.some(plan=>plan.planId==='free'&&plan.status==='active'));
-   stage='Show persisted Free activation and close My Subscriptions';
-   await settings.getByText(/Free plan activated/).waitFor({state:'visible'});
+   stage='Render the persisted Free plan';
+   await settings.locator('#sub-mysubs-list').getByText('Free',{exact:true}).waitFor({state:'visible'});
+   stage='Show the Free activation status';
+   await page.waitForFunction(()=>document.getElementById('subscription-status')?.textContent.includes('Free plan activated'),null,{timeout:5000});
+   stage='Remove the activation action after saving Free';
    await activate.waitFor({state:'hidden'});
-   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   stage='Dismiss My Subscriptions and verify the popup closed';
+   await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
    assert.equal(freeActivationWrites,1);
    assert.deepEqual(errors,[]);
