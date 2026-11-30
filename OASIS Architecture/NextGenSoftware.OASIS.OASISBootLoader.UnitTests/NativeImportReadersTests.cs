@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(40, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(43, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -74,6 +74,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.GarnetOASIS, new NativeConnection { ["host"] = "localhost", ["password"] = "p", ["patterns"] = "a:*" }),
                 (ProviderType.GoogleCloudOASIS, new NativeConnection { ["endpoint"] = "https://localhost/", ["accessToken"] = "t" }),
                 (ProviderType.AzureStorageOASIS, new NativeConnection { ["url"] = "https://localhost/", ["accountName"] = "a", ["accountKey"] = "aw==" }),
+                (ProviderType.NeonOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.NileOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.FlyIOOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),

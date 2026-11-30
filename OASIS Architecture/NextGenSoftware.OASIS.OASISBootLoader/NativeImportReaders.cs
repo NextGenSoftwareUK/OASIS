@@ -27,6 +27,9 @@ using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
+using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
+using NextGenSoftware.OASIS.API.Providers.NileOASIS;
+using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
 using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
@@ -65,7 +68,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
             ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
-            ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS
+            ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
+            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -111,6 +115,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.GarnetOASIS => new GarnetOASIS("reader.invalid:6379"),
             ProviderType.GoogleCloudOASIS => new GoogleCloudOASIS("reader", "reader", enableStorage: false, enableFirestore: false, enableBigQuery: false),
             ProviderType.AzureStorageOASIS => new AzureStorageOASIS("UseDevelopmentStorage=true"),
+            ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
+            ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
+            ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
             _ => null
         };
 
