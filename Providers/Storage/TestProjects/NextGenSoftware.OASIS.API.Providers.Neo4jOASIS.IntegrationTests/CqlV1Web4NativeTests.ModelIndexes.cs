@@ -102,19 +102,29 @@ public sealed partial class CqlV1Web4NativeTests
         var model=builder.Build();Assert.IsFalse(model.IsError,model.Message+model.Exception);
         var schema=new CosmicNativeIndexOperator(model.Result,(ICosmicNativeIndexSchemaProvider)provider,new IndexHostAdmission(true));
         var declaration=model.Result.Indexes.Single();
+        var baselineBuilder = new CosmicModelBuilder();
+        baselineBuilder.Entity<Holon>();
+        var baseline = baselineBuilder.Build();
+        Assert.IsFalse(baseline.IsError, baseline.Message);
+        var indexProvider = (ICosmicNativeIndexSchemaProvider)provider;
+        var migration = CosmicNativeIndexMigrationPlan.Compare(baseline.Result, model.Result, authority);
+        var addition = migration.Additions.Single().NativeName;
+        var admitted = new IndexHostAdmission(true);
+        var invalid = await migration.ExecuteAdditionAsync(addition, CosmicNativeIndexOperation.Drop, indexProvider, admitted);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_MIGRATION_INVALID", invalid.ErrorCode);
+        Assert.AreEqual(0, admitted.Calls);
         try
         {
-            var absent=await Timed("index-catalog-before",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            var absent=await Timed("index-catalog-before",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Inspect,indexProvider,admitted));
             Assert.IsFalse(absent.IsError,absent.Message+absent.Exception);Assert.IsFalse(absent.Result.Exists);
-            var deniedSchema=new CosmicNativeIndexOperator(model.Result,(ICosmicNativeIndexSchemaProvider)provider,new IndexHostAdmission(false));
-            var denied=await Timed("index-operator-denied",()=>deniedSchema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Create));
+            var denied=await Timed("index-operator-denied",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,new IndexHostAdmission(false)));
             Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MODEL_INDEX_OPERATOR_REQUIRED",denied.ErrorCode);
-            var create=await Timed("index-create",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Create));
+            var create=await Timed("index-create",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,admitted));
             Assert.IsFalse(create.IsError,create.Message+create.Exception);
             Assert.IsTrue(create.Result.Exists);Assert.IsTrue(create.Result.SchemaChanged);Assert.IsFalse(create.IsSaved);
             Assert.AreEqual("CollectionWide",create.Result.Specification.Scope);Assert.IsFalse(create.Result.Specification.OptimizerUsageProven);
             Assert.IsFalse(create.Result.Specification.IsUnique);
-            var present=await Timed("index-catalog-created",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            var present=await Timed("index-catalog-created",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Inspect,indexProvider,admitted));
             Assert.IsFalse(present.IsError,present.Message+present.Exception);Assert.IsTrue(present.Result.Exists);Assert.IsFalse(present.Result.SchemaChanged);
             Assert.AreEqual(create.Result.Specification.NativeName,present.Result.Specification.NativeName);
             var after=(await Timed("index-owner-after",()=>Read(access))).Single();

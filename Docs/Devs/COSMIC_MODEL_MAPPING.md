@@ -941,6 +941,12 @@ Named inverse collections, stored-domain unique indexes, generated migration bun
 ### M21 private concrete-type source — 29 November 2026 UTC
 M21 implementation is in progress: immutable concrete partition manifests, trusted same-owner write capture, abstract-source intent preservation and atomic concrete-leaf materialization are authored with private native MongoDB/SQLite primitives. Provider registration/capability enrollment is OFF; shipping owner coverage is not complete. Native qualification 0/3; owner families qualified 0/6. This source-only increment requires actual WEB4 and portable Core compile checks; a compile is not native feature acceptance. Full M21 remains OPEN, main153/168 unchanged. Existing authoritative parent routing and replica collection-completeness rules are unchanged; local partition integrity does not prove replica completeness. No data migration, database calls or deployment is authorized by this source snapshot. No public TPC usage example is published until real shipping provider lifecycle paths are enrolled and qualified.
 
+## Deploying physical model indexes
+
+Use `CosmicNativeIndexMigrationPlan.Compare(beforeModel, afterModel, providerType)` to review native index changes between two frozen models. Changes are keyed by the provider's physical index name. Renaming a model declaration with the same physical definition leaves the index in place.
+
+For each planned addition, use `ExecuteAdditionAsync` with the exact native name, the activated native schema provider, and the host's operator admission policy. Inspect the resulting catalog entry before retrying a create whose outcome is unknown. Each create has its own native acknowledgement. Preserve these acknowledgements separately from logical data migration receipts. Retirement candidates require review across all deployed models because another model can share the same physical index.
+
 ## Resumable logical migration jobs
 
 Named native3/3 profile verified in [46242733759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46242733759); actual WEB4 build and owned cleanup passed. This is a bounded, explicit host-enrolled scalar model migration, not arbitrary physical DDL, an automatic all-provider scan or a permanent whole-model completion guarantee.
