@@ -384,3 +384,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Solution Integrity: add 7 new projects (Nile/DenoDeploy/FlyIO/NetlifyBlobs integration tests, 3 Scripts/TestHosts search probes) to both solutions | CI | cloud: cloud-cql-C | work/cloud-cql-C-solution2 | 2026-11-29 23:35 | IN PROGRESS |
 | COSMIC O06 ambient System.Transactions single-store enlistment (distributed promotion refused) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-o06 | 2026-11-29 23:50 | IN PROGRESS |
 | COSMIC Q59 stored procedures/functions with returned and out values | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-q59 | 2026-11-29 23:50 | IN PROGRESS |
+| Native data import for DuckDBOASIS (read-only upload of a .duckdb file) | COSMIC ORM | local: COSMIC ORM/CQL session | work/duckdb-native-import | 2026-11-29 | IN PROGRESS |
