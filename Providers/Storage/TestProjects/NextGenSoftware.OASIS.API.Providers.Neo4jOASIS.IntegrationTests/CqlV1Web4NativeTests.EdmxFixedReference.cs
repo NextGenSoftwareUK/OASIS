@@ -10,6 +10,17 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 
 public sealed partial class CqlV1Web4NativeTests
 {
+    public sealed class EdmxReferenceOwner : Holon
+    {
+        public EdmxReferenceTarget? Target { get; set; }
+    }
+
+    public sealed class EdmxReferenceTarget : Holon
+    {
+        public string Badge { get; set; } = string.Empty;
+        public List<EdmxReferenceOwner> Members { get; set; } = new();
+    }
+
     private const string EdmxReferenceFixture = """
     <edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
       <edmx:Runtime>
@@ -41,6 +52,7 @@ public sealed partial class CqlV1Web4NativeTests
             <EntityType Name="TargetEntity">
               <Key><PropertyRef Name="Id"/></Key>
               <Property Name="Id" Type="Guid" Nullable="false"/>
+              <NavigationProperty Name="Members" Relationship="Self.OwnerTarget" FromRole="Target" ToRole="Owner"/>
             </EntityType>
             <Association Name="OwnerTarget">
               <End Type="Self.OwnerEntity" Role="Owner" Multiplicity="*"/>
@@ -88,10 +100,10 @@ public sealed partial class CqlV1Web4NativeTests
     private static CosmicModelBuilder EdmxReferenceBuilder()
     {
         var builder = new CosmicModelBuilder();
-        var target = builder.Entity<FixedReferenceTarget>();
-        target.HasDiscriminator("association.kind").HasValue<FixedReferenceTarget>("target");
+        var target = builder.Entity<EdmxReferenceTarget>();
+        target.HasDiscriminator("association.kind").HasValue<EdmxReferenceTarget>("target");
         target.Property(row => row.Badge).HasMetadataKey("association.badge");
-        builder.Entity<FixedReferenceOwner>().HasDiscriminator("association.kind").HasValue<FixedReferenceOwner>("owner");
+        builder.Entity<EdmxReferenceOwner>().HasDiscriminator("association.kind").HasValue<EdmxReferenceOwner>("owner");
         return builder;
     }
 
@@ -102,22 +114,30 @@ public sealed partial class CqlV1Web4NativeTests
         var wrongRole = EdmxReferenceFixture.Replace("ToRole=\"Target\"", "ToRole=\"Owner\"");
         var wrongKey = EdmxReferenceFixture.Replace("ColumnName=\"association.targetId\"", "ColumnName=\"owner_id\"");
         foreach (var invalid in new[] { wrongRole, wrongKey })
-            Assert.IsTrue(builder.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+            Assert.IsTrue(builder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
                 invalid, "Owners", "Target", "Targets").IsError);
-        var imported = builder.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+        var imported = builder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
             EdmxReferenceFixture, "Owners", "Target", "Targets");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var model = builder.Build();
         Assert.IsFalse(model.IsError, model.Message + model.Exception);
 
+        var inverseBuilder = EdmxReferenceBuilder();
+        var wrongInverse = EdmxReferenceFixture.Replace("FromRole=\"Target\" ToRole=\"Owner\"", "FromRole=\"Owner\" ToRole=\"Target\"");
+        Assert.IsTrue(inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
+            wrongInverse, "Owners", "Target", "Targets", "Members").IsError);
+        var inverse = inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
+            EdmxReferenceFixture, "Owners", "Target", "Targets", "Members");
+        Assert.IsFalse(inverse.IsError, inverse.Message + inverse.Exception);
+
         var unbound = new CosmicModelBuilder();
-        unbound.Entity<FixedReferenceOwner>();
-        var target = unbound.Entity<FixedReferenceTarget>();
-        Assert.IsTrue(unbound.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+        unbound.Entity<EdmxReferenceOwner>();
+        var target = unbound.Entity<EdmxReferenceTarget>();
+        Assert.IsTrue(unbound.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
             EdmxReferenceFixture, "Owners", "Target", "Targets").IsError);
         Assert.IsFalse(unbound.Build().IsError);
-        target.HasDiscriminator("association.kind").HasValue<FixedReferenceTarget>("target");
-        var retried = unbound.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+        target.HasDiscriminator("association.kind").HasValue<EdmxReferenceTarget>("target");
+        var retried = unbound.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
             EdmxReferenceFixture, "Owners", "Target", "Targets");
         Assert.IsFalse(retried.IsError, retried.Message + retried.Exception);
     }
@@ -144,26 +164,33 @@ public sealed partial class CqlV1Web4NativeTests
         var manager = new HolonManager(provider, dna, registry);
         var access = CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
         var builder = EdmxReferenceBuilder();
-        var imported = builder.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+        var imported = builder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
             EdmxReferenceFixture, "Owners", "Target", "Targets");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);
-        var exported = built.Result.ExportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>("Target");
+        var exported = built.Result.ExportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>("Target");
         Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
         StringAssert.Contains(exported.Result, "ColumnName=\"association.targetId\"");
         var secondBuilder = EdmxReferenceBuilder();
-        var reimported = secondBuilder.ImportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>(
+        var reimported = secondBuilder.ImportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>(
             exported.Result, "Owners", "Target", "Targets");
         Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
         var roundTrip = secondBuilder.Build();
         Assert.IsFalse(roundTrip.IsError, roundTrip.Message + roundTrip.Exception);
-        var model = roundTrip.Result;
-        var reexported = model.ExportEdmxFixedReference<FixedReferenceOwner, FixedReferenceTarget>("Target");
+        var referenceModel = roundTrip.Result;
+        var reexported = referenceModel.ExportEdmxFixedReference<EdmxReferenceOwner, EdmxReferenceTarget>("Target");
         Assert.IsFalse(reexported.IsError, reexported.Message + reexported.Exception);
         Assert.AreEqual(exported.Result, reexported.Result);
-        var owner = new FixedReferenceOwner { Id = Guid.NewGuid(), Name = "edmx-public-owner", IsActive = true, IsPublic = true };
-        var target = new FixedReferenceTarget { Id = Guid.NewGuid(), Name = "edmx-private-target", Badge = "native-target", IsActive = true, IsPublic = false };
+        var inverseBuilder = EdmxReferenceBuilder();
+        var inverse = inverseBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
+            EdmxReferenceFixture, "Owners", "Target", "Targets", "Members");
+        Assert.IsFalse(inverse.IsError, inverse.Message + inverse.Exception);
+        var inverseModel = inverseBuilder.Build();
+        Assert.IsFalse(inverseModel.IsError, inverseModel.Message + inverseModel.Exception);
+        var model = inverseModel.Result;
+        var owner = new EdmxReferenceOwner { Id = Guid.NewGuid(), Name = "edmx-public-owner", IsActive = true, IsPublic = true };
+        var target = new EdmxReferenceTarget { Id = Guid.NewGuid(), Name = "edmx-private-target", Badge = "native-target", IsActive = true, IsPublic = false };
         owned.Add(owner.Id);
         owned.Add(target.Id);
         using (var writer = CosmicSession.Create(manager, adapter, access, model).Result)
@@ -177,7 +204,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsTrue(saved.IsSaved);
         }
         using var reader = CosmicSession.Create(manager, adapter, access, model).Result;
-        var loaded = await reader.Linq<FixedReferenceOwner>().Result.Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
+        var loaded = await reader.Linq<EdmxReferenceOwner>().Result.Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
         Assert.IsFalse(loaded.IsError, loaded.Message + loaded.Exception);
         Assert.IsNull(loaded.Result.Target);
         Assert.IsTrue(loaded.Result.MetaData.ContainsKey("association.targetId"));
@@ -185,20 +212,25 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(reference.IsError, reference.Message + reference.Exception);
         Assert.IsTrue(reference.IsLoaded);
         Assert.AreEqual(target.Id, reference.Result.Id);
+        Assert.AreEqual(0, reference.Result.Members.Count);
+        var members = await reader.LoadCollectionAsync(reference.Result, row => row.Members, 2);
+        Assert.IsFalse(members.IsError, members.Message + members.Exception);
+        CollectionAssert.AreEqual(new[] { owner.Id }, members.Result.Select(row => row.Id).ToArray());
 
         using var foreign = CosmicSession.Create(manager, adapter, CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result, model).Result;
-        var publicOwner = await foreign.Linq<FixedReferenceOwner>().Result.Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
+        var publicOwner = await foreign.Linq<EdmxReferenceOwner>().Result.Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
         Assert.IsFalse(publicOwner.IsError, publicOwner.Message + publicOwner.Exception);
         var hidden = await foreign.LoadReferenceAsync(publicOwner.Result, row => row.Target);
         Assert.IsFalse(hidden.IsError, hidden.Message + hidden.Exception);
         Assert.IsFalse(hidden.IsLoaded);
         Assert.IsNull(hidden.Result);
         Assert.IsTrue(publicOwner.Result.MetaData.ContainsKey("association.targetId"));
-        return new NativeFixtureJourneyProof(3, 2, new Dictionary<string, bool>
+        return new NativeFixtureJourneyProof(4, 2, new Dictionary<string, bool>
         {
             ["edmxFixedReferenceNativeLoad"] = true,
             ["edmxFixedReferenceStoreAlias"] = true,
-            ["edmxFixedReferenceCallerIsolation"] = true
+            ["edmxFixedReferenceCallerIsolation"] = true,
+            ["edmxInverseForeignKeyNativeLoad"] = true
         });
     }
 }

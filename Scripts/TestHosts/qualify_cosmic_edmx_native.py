@@ -21,11 +21,11 @@ suite = sys.argv[1] if len(sys.argv) == 2 else "scalar"
 SUITES["reference"] = (
     "EdmxFixedReferenceRejectsInvalidAssociationBeforeAdmission",
     "EdmxFixedReferenceUsesAuthorizedNativeReads",
-    {"edmxFixedReferenceNativeLoad", "edmxFixedReferenceStoreAlias", "edmxFixedReferenceCallerIsolation"},
+    {"edmxFixedReferenceNativeLoad", "edmxFixedReferenceStoreAlias", "edmxFixedReferenceCallerIsolation", "edmxInverseForeignKeyNativeLoad"},
 )
 managed, native, evidence = SUITES[suite]
 expected_evidence = evidence if suite == "reference" else {evidence}
-expected_checks, expected_writes = (3, 2) if suite == "reference" else (1, 1)
+expected_checks, expected_writes = (4, 2) if suite == "reference" else (1, 1)
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
