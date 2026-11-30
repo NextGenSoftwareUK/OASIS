@@ -1,0 +1,13 @@
+{
+  "source": "e3a91776bc8a8c095142c40e6e94f154278123c4",
+  "core": "ecb223462bd593f4e6ee31001eff6df70454c911",
+  "imageDigest": "sha256:3e9ec418a032ef8f40f477b0aa8d8f795c2b0fbf6b0ce6c17131756ef04844ab",
+  "run": 46399823895,
+  "artifact": 15368818455,
+  "archiveBytes": 777,
+  "sha256": "955cb9ccec19f93a6b3ea82ee8844f37150d258c149947d4c83295435d7f24d7",
+  "artifactRetained": false,
+  "imageRun": 46397598205,
+  "cleanupVerified": true,
+  "developmentRolloutPending": true
+}
