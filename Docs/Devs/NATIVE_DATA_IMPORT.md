@@ -79,6 +79,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | ActivityPub | `instanceUrl` (the https origin of a Mastodon-compatible server), `accessToken`. Reads that account's statuses, followers and following |
 | IPFS | `apiUrl` (the HTTP API of an IPFS node, for example `https://ipfs.example.com:5001/`), `paths` (`/ipfs/<cid>` or `/ipns/<name>` directories). Lists them with `POST /api/v0/ls` through that node |
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
+| DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -135,6 +136,15 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
   `Neo4jOASIS.NativeImportLabels` (comma-separated) are ever read, through a read-only session.
 - Each label is a source; each node a record keyed by its element id, paged in element-id order. Properties keep their
   scalar types; lists and maps become JSON text.
+
+## DuckDB (`DuckDBOASIS.NativeDataImport.cs`)
+
+- Reads an uploaded DuckDB file from a private temporary copy opened with `ACCESS_MODE=READ_ONLY`,
+  `enable_external_access=false` and extension loading off, so a crafted file cannot reach server files or the network.
+- Sources are base tables in `main`. Views are not listed or readable.
+- Rows page in rowid order; the native key is the declared primary key as a JSON array, or `rowid:N` without one.
+- Integers, floating point, decimals, booleans, timestamps and UUIDs keep their types; values wider than 64 bits stay
+  exact as text; lists and structs become JSON text; blobs become base64.
 
 ## Saved connections
 
