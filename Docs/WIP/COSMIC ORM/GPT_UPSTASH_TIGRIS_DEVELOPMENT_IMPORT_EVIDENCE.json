@@ -1,0 +1,94 @@
+{
+  "registry": [
+    "AWSOASIS",
+    "AWSS3OASIS",
+    "ActivityPubOASIS",
+    "ArangoDBOASIS",
+    "ArcadeDBOASIS",
+    "ArweaveOASIS",
+    "AzureCosmosDBOASIS",
+    "AzureStorageOASIS",
+    "CassandraOASIS",
+    "ChromaOASIS",
+    "ClickHouseOASIS",
+    "CockroachDBOASIS",
+    "CouchDBOASIS",
+    "DragonflyOASIS",
+    "DuckDBOASIS",
+    "DynamoDBOASIS",
+    "ElasticsearchOASIS",
+    "FirebaseOASIS",
+    "FlyIOOASIS",
+    "GarnetOASIS",
+    "GoogleCloudOASIS",
+    "IPFSOASIS",
+    "InfluxDBOASIS",
+    "KeyDBOASIS",
+    "MeilisearchOASIS",
+    "MilvusOASIS",
+    "MinIOOASIS",
+    "MongoDBOASIS",
+    "Neo4jOASIS",
+    "NeonOASIS",
+    "NileOASIS",
+    "OpenSearchOASIS",
+    "PlanetScaleOASIS",
+    "PocketBaseOASIS",
+    "PostgreSQLOASIS",
+    "PouchDBOASIS",
+    "QdrantOASIS",
+    "RedisOASIS",
+    "SOLIDOASIS",
+    "SQLLiteDBOASIS",
+    "SQLServerDBOASIS",
+    "ScyllaDBOASIS",
+    "SolanaOASIS",
+    "SolrOASIS",
+    "SupabaseOASIS",
+    "SurrealDBOASIS",
+    "TigrisOASIS",
+    "TimescaleDBOASIS",
+    "TursoOASIS",
+    "TypesenseOASIS",
+    "UpstashOASIS",
+    "ValKeyOASIS",
+    "WeaviateOASIS",
+    "ZillizOASIS"
+  ],
+  "results": {
+    "upstash": {
+      "run": 46512172467,
+      "source": "8f77d336262cf8e3bc011f88a206342497d8c461",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512172467",
+      "status": "completed",
+      "conclusion": "success",
+      "job": 142178102902,
+      "suites": [
+        1,
+        4
+      ],
+      "verifiedSteps": [
+        "Import through an Upstash-compatible REST proxy over Redis",
+        "The WEB4 reader registry offers Upstash"
+      ]
+    },
+    "tigris": {
+      "run": 46512172328,
+      "source": "8f77d336262cf8e3bc011f88a206342497d8c461",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512172328",
+      "status": "completed",
+      "conclusion": "success",
+      "job": 142178103272,
+      "suites": [
+        1,
+        1,
+        1,
+        4
+      ],
+      "verifiedSteps": [
+        "Import from a disposable MinIO",
+        "The WEB4 reader registry offers S3"
+      ]
+    }
+  }
+}

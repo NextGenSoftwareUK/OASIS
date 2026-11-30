@@ -37,7 +37,7 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 52 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 54 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB, Upstash, Tigris | every provider that can expose its own data |
 
 Development `b1a4a675` has matching declarations and factories for all 50 registered import provider types. Milvus, S3 via MinIO, and DynamoDB Local passed isolated native import and WEB4 reader registry checks. Zilliz is covered by the registry audit. [Registry and CI evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_B1A4A675.json).
 
@@ -482,3 +482,7 @@ The native RavenDB fixture passed on feature revision `12ca466b`. It exercised e
 ### CouchDB native CQL breadth
 
 The isolated native CouchDB journey passed at Development `a0ad87ac`. It covered comparisons, string operators, negation, typed metadata and ordering. The owned-container cleanup step passed. [CI evidence](GPT_COUCHDB_BREADTH_RESULT_46508703452.json).
+
+### Upstash and Tigris native import on Development
+
+Development `8f77d336` passed Upstash import through an Upstash-compatible Redis REST proxy and Tigris import through disposable MinIO, plus the WEB4 registry checks. Managed-cloud import remains open. [CI evidence](GPT_UPSTASH_TIGRIS_DEVELOPMENT_IMPORT_EVIDENCE.json).
