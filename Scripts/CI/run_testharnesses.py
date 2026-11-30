@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Run every built provider TestHarness console program and classify the outcome.
+
+Intended to run inside a network namespace that only has loopback, so a harness can never reach (or write to) a
+real remote service. Harness programs print OASISResult messages and usually exit 0 even when an operation failed,
+so a pass needs exit code 0, no unhandled exception and no error text in the output.
+"""
+import csv
+import glob
+import os
+import pty
+import re
+import subprocess
+import sys
+
+TIMEOUT = int(os.environ.get('HARNESS_TIMEOUT', '45'))
+ERROR = re.compile(r'unhandled exception|\bexception\b|\berror\b|\bfailed\b|\bfailure\b|unable to|could not|refused', re.I)
+NETWORK = re.compile(r'network is unreachable|connection refused|name or service not known|temporary failure in name resolution'
+                     r'|no such host|nodename nor servname|cannot assign requested address|SocketException|HttpRequestException', re.I)
+CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be )?(set|provide|configure)|api ?key|private key|connection string', re.I)
+
+
+def harnesses():
+    for project in sorted(glob.glob('Providers/*/TestProjects/*TestHarness/*.csproj')):
+        folder = os.path.dirname(project)
+        configs = glob.glob(os.path.join(folder, 'bin', 'Debug', 'net*', '*.runtimeconfig.json'))
+        dll = configs[0].replace('.runtimeconfig.json', '.dll') if configs else None
+        yield os.path.basename(folder), dll
+
+
+def run(dll):
+    # Many harnesses end with Console.ReadKey, which needs a terminal; give them one with Enter already typed.
+    terminal, stdin = pty.openpty()
+    os.write(terminal, b'\r' * 64)
+    try:
+        done = subprocess.run(['dotnet', os.path.basename(dll)], cwd=os.path.dirname(dll), stdin=stdin,
+                              capture_output=True, timeout=TIMEOUT)
+        return done.returncode, (done.stdout + done.stderr).decode('utf-8', 'replace')
+    except subprocess.TimeoutExpired as expired:
+        return 'timeout', ((expired.stdout or b'') + (expired.stderr or b'')).decode('utf-8', 'replace')
+    finally:
+        os.close(stdin)
+        os.close(terminal)
+
+
+def classify(code, output):
+    first = next((line.strip() for line in output.splitlines() if ERROR.search(line)), '')
+    if code == 0 and not first:
+        return 'pass', ''
+    if NETWORK.search(output):
+        return 'needs-backend', first
+    if CONFIG.search(first):
+        return 'needs-config', first
+    if code == 'timeout':
+        return 'timeout', first or (output.strip().splitlines() or [''])[-1]
+    if code != 0:
+        return 'crash', first or (output.strip().splitlines() or [''])[-1]
+    return 'errors-reported', first
+
+
+def main(out):
+    os.makedirs(os.path.join(out, 'logs'), exist_ok=True)
+    rows = []
+    for name, dll in harnesses():
+        short = name.replace('NextGenSoftware.OASIS.API.Providers.', '').replace('.TestHarness', '')
+        if dll is None:
+            rows.append((short, 'not-built', '', ''))
+            continue
+        code, output = run(dll)
+        status, detail = classify(code, output)
+        with open(os.path.join(out, 'logs', short + '.log'), 'w', encoding='utf-8') as log:
+            log.write(output if len(output) <= 20000 else output[:10000] + '\n...\n' + output[-10000:])
+        rows.append((short, status, str(code), detail[:240]))
+        print('%-45s %-16s %s' % (short, status, detail[:160]), flush=True)
+    with open(os.path.join(out, 'results.csv'), 'w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(('harness', 'status', 'exit', 'first_error'))
+        writer.writerows(rows)
+    counts = {}
+    for row in rows:
+        counts[row[1]] = counts.get(row[1], 0) + 1
+    print('\nTOTAL %d: %s' % (len(rows), ', '.join('%s=%d' % kv for kv in sorted(counts.items()))))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
