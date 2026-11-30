@@ -86,8 +86,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
-            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS,
-            ProviderType.PgVectorOASIS, ProviderType.VercelKVOASIS
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
+            ProviderType.VercelKVOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
