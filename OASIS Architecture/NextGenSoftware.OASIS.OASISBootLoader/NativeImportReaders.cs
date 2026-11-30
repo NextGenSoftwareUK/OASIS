@@ -16,6 +16,7 @@ using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.FirebaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
@@ -55,7 +56,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
-            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS
+            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
+            ProviderType.GoogleCloudOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -93,6 +95,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
             ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
             ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
+            ProviderType.GoogleCloudOASIS => new GoogleCloudOASIS("reader", "reader", enableStorage: false, enableFirestore: false, enableBigQuery: false),
             _ => null
         };
 
