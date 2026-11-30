@@ -58,6 +58,7 @@ jobs:
             if curl -fsS --max-time 3 http://127.0.0.1:18004/build/version >/dev/null 2>&1; then break; fi
             [[ "$attempt" != 60 ]]; sleep 2
           done
+          curl -fsS -X PUT "http://127.0.0.1:18004/admin/databases?name=oasis_cql_breadth&replicationFactor=1"             -H 'Content-Type: application/json' -d '{"DatabaseName":"oasis_cql_breadth","Settings":{},"Disabled":false}' >/dev/null
           export OASIS_RAVENDB_CQL_BREADTH_URL=http://127.0.0.1:18004
           mkdir -p TestResults/RavenDbBreadth
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~RavenDbCqlBreadthNativeTests' --results-directory TestResults/RavenDbBreadth --logger 'trx;LogFileName=ravendb-breadth.trx'
