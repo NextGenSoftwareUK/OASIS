@@ -1832,8 +1832,11 @@
     if (columns.some(column => column.expression) && (body.virtualMappingId || distinct || groupedAggregates.length || peek() === 'GROUP'))
       throw new Error('General computed expressions require ordinary stored row projection.');
     if (distinct || groupedAggregates.length || peek() === 'GROUP') {
-      if (columns.some(column => column.function))
-        throw new Error('Computed SELECT grouping and DISTINCT require native grouped-function support.');
+      function isMixedComputedKey(column) {
+        return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(column.function);
+      }
+      if (columns.some(column => column.function && !isMixedComputedKey(column)))
+        throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');
       let keys = columns;
       if (!distinct) {
         expect('GROUP');
@@ -2006,7 +2009,7 @@
         const inputColumns = [{ field: 'Id', alias: 'Id' }];
         const inputKeys = new Set();
         function addMappedInput(selection, groupingKey = false) {
-          if (!mappedValue(selection, groupingKey))
+          if (!mappedValue(selection, groupingKey, groupingKey && isMixedComputedKey(selection)))
             throw new Error('Mapped grouping requires direct STRING, BOOLEAN, GUID, INT32, INT64 or DOUBLE metadata fields; DATETIME is also admitted for grouping keys.');
           const key = selectionKey(selection);
           if (!inputKeys.has(key)) {
