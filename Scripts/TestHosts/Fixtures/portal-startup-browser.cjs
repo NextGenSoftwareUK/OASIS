@@ -696,7 +696,7 @@ async function main(){
    const id=incomingNotificationIds[0];
    const panel=page.locator('#notif-panel');
    const readButton=panel.getByRole('button',{name:'Mark notification read',exact:true});
-   const unreadRow=panel.locator('.notif-row').filter({has:readButton});
+   const unreadRow=panel.locator('.notif-row:has([data-notification-id])');
    stage='Open and read the standalone notification bell';
    await page.locator('#notif-bell-btn').click();
    await panel.waitFor({state:'visible'});
