@@ -50,7 +50,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Ankr activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _isActivated = false; _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _isActivated = false; IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
