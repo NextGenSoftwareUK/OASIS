@@ -605,35 +605,6 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: MCP config and clipboard matched the active isolated avatar session.');
    return;
   }
-  if(popupGroup==='subscription-order-labels'){
-   stage='Render open and credited Orders';
-   const settings=page.locator('#settings-modal-block.is-selected');
-   const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   const [response]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/orders/me'&&r.request().method()==='GET'),
-    page.goto(origin+'/subscription?tab=orders',{waitUntil:'domcontentloaded'})]);
-   assert.equal(response.status(),200);
-   const body=await response.json();
-   assert.equal(body.isError,false);
-   assert.equal(body.result.length,orderLabelInvoices.length);
-   for(const record of orderLabelInvoices){
-    const stored=body.result.find(order=>order.id===record.id);
-    assert.deepEqual([stored.status,stored.amount,stored.billedAmount],[record.status,record.amount,record.billed]);
-    const row=modal.locator('.modal-item-row').filter({hasText:record.label});
-    await row.waitFor({state:'visible'});
-    assert.doesNotMatch(await row.locator('.modal-item-meta').innerText(),/paid/i);
-    if(record.status==='open'){
-     assert.equal(await row.getByText('View invoice unavailable',{exact:true}).isVisible(),true);
-     assert.equal(await row.getByRole('link',{name:'View invoice'}).count(),0);
-    }
-    assert.match(await row.locator('.modal-item-meta').innerText(),record.status==='open'?/GBP 12 billed/:/GBP 4 credited/);
-   }
-   await settings.getByRole('button',{name:'Close',exact:true}).click();
-   await settings.waitFor({state:'hidden'});
-   assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders distinguished open and credited native invoices.');
-   return;
-  }
   if(popupGroup==='subscription-orders'){
    stage='Read the stored invoice from Orders';
    await page.locator('#dash-card-plan').click();
@@ -755,6 +726,35 @@ async function main(){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
+  if(popupGroup==='subscription-order-labels'){
+   stage='Render open and credited Orders';
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/orders/me'&&r.request().method()==='GET'),
+    page.goto(origin+'/subscription?tab=orders',{waitUntil:'domcontentloaded'})]);
+   assert.equal(response.status(),200);
+   const body=await response.json();
+   assert.equal(body.isError,false);
+   assert.equal(body.result.length,orderLabelInvoices.length);
+   for(const record of orderLabelInvoices){
+    const stored=body.result.find(order=>order.id===record.id);
+    assert.deepEqual([stored.status,stored.amount,stored.billedAmount],[record.status,record.amount,record.billed]);
+    const row=modal.locator('.modal-item-row').filter({hasText:record.label});
+    await row.waitFor({state:'visible'});
+    assert.doesNotMatch(await row.locator('.modal-item-meta').innerText(),/paid/i);
+    if(record.status==='open'){
+     assert.equal(await row.getByText('View invoice unavailable',{exact:true}).isVisible(),true);
+     assert.equal(await row.getByRole('link',{name:'View invoice'}).count(),0);
+    }
+    assert.match(await row.locator('.modal-item-meta').innerText(),record.status==='open'?/GBP 12 billed/:/GBP 4 credited/);
+   }
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders distinguished open and credited native invoices.');
+   return;
   }
   if(popupGroup==='security-history'){
    stage='Open Security history preferences';
