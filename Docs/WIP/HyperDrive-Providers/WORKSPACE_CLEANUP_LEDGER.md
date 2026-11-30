@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Manage billing and Plans outage browser runs passed all owned cleanup flags. Artifacts 15421243498 and 15421366805 were inspected without local extraction.
+
 - 2026-11-30: Free activation run 46502374413 removed all owned test resources. Artifact 15420770273 inspected in memory.
 
 - 2026-11-30: Mission creation 46497644307, signed-out checkout 46498672831 and Free in-flight renewal 46496544338 passed all five owned cleanup checks. Artifacts 15415791475, 15413599376 and 15413269920 were inspected in memory.
