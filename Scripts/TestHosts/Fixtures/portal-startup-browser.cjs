@@ -270,12 +270,12 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let holdFirstOrderRead;
+  let holdFirstSubscriptionRead;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(holdFirstOrderRead&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/subscription/orders/me') await holdFirstOrderRead(request);
+    if(holdFirstSubscriptionRead&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/subscription/subscriptions/me') await holdFirstSubscriptionRead(request);
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -818,25 +818,33 @@ async function main(){
    return;
   }
   if(popupGroup==='subscription-orders'){
-   stage='Open owned Subscription Orders';
-   await page.locator('#dash-card-plan').click();
+   stage='Activate the real Free plan for the disposable avatar';
+   const destination=origin+'/subscription?tab=mysubs';
+   const activation=await context.request.post(proxyOrigin+'/api/subscription/checkout/session',{
+    headers:{Authorization:'Bearer '+ownedToken},
+    data:{planId:'free',successUrl:destination,cancelUrl:origin+'/subscription?tab=plans'}
+   });
+   assert.equal(activation.status(),200);
+   const activationBody=await activation.json();
+   assert.equal(activationBody.isError,false);
+   assert.equal(activationBody.sessionUrl,destination);
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   const path='/api/subscription/orders/me';
+   const path='/api/subscription/subscriptions/me';
    let count=0,firstAuthorization,seenFirst,releaseFirst;
    const firstSeen=new Promise(resolve=>{seenFirst=resolve;});
    const held=new Promise(resolve=>{releaseFirst=resolve;});
-   holdFirstOrderRead=async request=>{
+   holdFirstSubscriptionRead=async request=>{
     if(++count===1){
      firstAuthorization=await request.headerValue('authorization');seenFirst();
      await held;
     }
    };
    try{
-    stage='Select the Orders tab';
-    await modal.getByRole('tab',{name:'Orders',exact:true}).click();
-    stage='Hold the real Orders request';
-    await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Orders did not start'))]);
+    stage='Open My Subscriptions through the real deep link';
+    await page.goto(destination,{waitUntil:'domcontentloaded'});
+    stage='Hold the real subscription request';
+    await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Subscriptions did not start'))]);
     stage='Renew the real WEB4 session mid-read';
     const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.ok(firstToken&&firstAuthorization==='Bearer '+firstToken);
@@ -844,22 +852,23 @@ async function main(){
     assert.equal(refreshed,true);
     const renewed=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.ok(renewed&&renewed!==firstToken);
-    stage='Render the owned order before releasing the first read';
-    await modal.getByText(invoiceDescription,{exact:true}).waitFor({state:'visible',timeout:12000});
-    await modal.getByText(/GBP 9 paid/).waitFor({state:'visible'});
+    stage='Render the active Free subscription before releasing the first read';
+    const plan=modal.locator('#sub-mysubs-list .modal-item-row').filter({hasText:'Free'});
+    await plan.waitFor({state:'visible',timeout:12000});
+    await plan.getByText('active',{exact:true}).waitFor({state:'visible'});
     assert.equal(count,2);
-    const oldRead=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET');
+    const oldRead=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET');
     releaseFirst();
     await oldRead;
-    assert.equal(await modal.getByText(invoiceDescription,{exact:true}).count(),1);
+    assert.equal(await plan.count(),1);
    }finally{
     releaseFirst();
-    holdFirstOrderRead=null;
+    holdFirstSubscriptionRead=null;
    }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders rendered the stored invoice through a renewed WEB4 session while its first read was held.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: My Subscriptions rendered the active Free plan with a renewed WEB4 token while the first read was held.');
    return;
   }
   if(['checkout-journal','checkout-unavailable'].includes(popupGroup)){
