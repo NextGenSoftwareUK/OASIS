@@ -535,9 +535,10 @@ async function main(){
    errors.push('page-error');
    if(popupGroup==='keyboard-search'){
     const type=['Error','ReferenceError','TypeError','SyntaxError','RangeError'].includes(error.name)?error.name:'Other';
-    const frame=String(error.stack||'').match(/assets\/js\/([a-z0-9-]+\.js):(\d+):(\d+)/i);
+    const frame=String(error.stack||'').match(/assets\/js\/([a-z0-9-]+\.js)(?:\?[^\s:]*)?:(\d+):(\d+)/i);
+    const property=String(error.message||'').match(/\(reading '([a-zA-Z0-9_]{1,35})'\)/)?.[1];
     httpFacts.push({path:'/api/avatar/search-directory',status:0,isError:true,
-     routingMessage:'BrowserError='+type+'; frame='+(frame?frame.slice(1).join(':'):'Unknown')});
+     routingMessage:'BrowserError='+type+'; frame='+(frame?frame.slice(1).join(':'):'Unknown')+'; property='+(property||'Unknown')});
    }
   });
   if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
