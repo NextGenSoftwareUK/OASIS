@@ -1249,7 +1249,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         removed.Should().BeSameAs(record);
         providerManager.CurrentStorageProvider.Should().BeSameAs(provider.Object);
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
-        provider.VerifyAll();
+        // The injected provider is already active; the contract is that both commands reach it, not that it is re-activated.
+        provider.Verify(x => x.AddKarmaToAvatar(avatar, KarmaTypePositive.HelpOtherPerson, KarmaSourceType.Game,
+            "quest", "helped another player", null), Times.Once);
+        provider.Verify(x => x.RemoveKarmaFromAvatar(avatar, KarmaTypeNegative.DropLitter, KarmaSourceType.Game,
+            "quest", "dropped litter", null), Times.Once);
     }
 
     [Fact]
@@ -1739,7 +1743,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
-        var result = await new ClanManager(providerManager).UpdateClanAsync(clan);
+        var result = await new ClanManager(providerManager).UpdateClanAsync(clan, actingAvatarId: ownerId);
 
         result.IsError.Should().BeFalse(result.Message);
         result.Result.OwnerAvatarId.Should().Be(ownerId);
@@ -1831,7 +1835,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
-        var result = await new ClanManager(providerManager).AddAvatarToClanAsync(clanId, candidateId);
+        var result = await new ClanManager(providerManager).AddAvatarToClanAsync(clanId, candidateId, actingAvatarId: ownerId);
 
         result.IsError.Should().BeTrue();
         stored.MemberIds.Should().Equal(ownerId);
@@ -1870,7 +1874,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
         var result = await new ClanManager(providerManager).SendItemToClanAsync(
-            senderId, clanId, item.Name, itemId: item.Id, providerType: ProviderType.IPFSOASIS);
+            senderId, clanId, item.Name, itemId: item.Id, providerType: ProviderType.IPFSOASIS, actingAvatarId: senderId);
 
         result.IsError.Should().BeTrue();
         storedDetail.Inventory.Should().ContainSingle().Which.Should().BeSameAs(item);
@@ -1960,7 +1964,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
         var result = await new ClanManager(providerManager).SendItemToClanAsync(
-            senderId, clanId, "Crystal", quantity: 2, providerType: ProviderType.IPFSOASIS);
+            senderId, clanId, "Crystal", quantity: 2, providerType: ProviderType.IPFSOASIS, actingAvatarId: senderId);
 
         result.IsError.Should().BeTrue();
         result.Message.Should().Contain("insufficient quantity");

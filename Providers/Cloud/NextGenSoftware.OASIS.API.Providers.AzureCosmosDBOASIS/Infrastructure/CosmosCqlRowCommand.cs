@@ -18,8 +18,9 @@ internal static class CosmosCqlRowCommand
         {
             var equality = new[] { CosmicQueryComparisonOperator.Equal, CosmicQueryComparisonOperator.NotEqual };
             var fields = new List<CosmicQueryFieldCapability>();
+            var stringOperations = new[] { CosmicQueryStringOperator.Contains, CosmicQueryStringOperator.StartsWith, CosmicQueryStringOperator.EndsWith };
             foreach (var name in new[] { "Name", "Description" })
-                fields.Add(new(name, typeof(string), equality));
+                fields.Add(new(name, typeof(string), equality, stringOperations));
             foreach (var name in new[] { "IsActive", "IsPublic" })
                 fields.Add(new(name, typeof(bool), equality));
             foreach (var name in new[] { "Id", "ParentHolonId", "VersionId", "PreviousVersionId", "CreatedByAvatarId", "ModifiedByAvatarId" })
@@ -29,9 +30,12 @@ internal static class CosmosCqlRowCommand
             return new CosmicQueryCapabilities(CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
                 CosmicQueryFeatures.Not | CosmicQueryFeatures.NullLiteral | CosmicQueryFeatures.BooleanConstant |
                 CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Metadata |
-                CosmicQueryFeatures.MetadataExists | CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.Membership, fields.ToArray(),
-                new[] { typeof(string), typeof(bool), typeof(bool?) }
-                    .Select(type => new CosmicQueryMetadataCapability(type, equality)).ToArray());
+                CosmicQueryFeatures.MetadataExists | CosmicQueryFeatures.MetadataNull | CosmicQueryFeatures.Membership |
+                CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith, fields.ToArray(),
+                new[] {
+                    new CosmicQueryMetadataCapability(typeof(string), equality, stringOperations),
+                    new CosmicQueryMetadataCapability(typeof(bool), equality),
+                    new CosmicQueryMetadataCapability(typeof(bool?), equality) });
         }
     }
 

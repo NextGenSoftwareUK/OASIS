@@ -32,6 +32,7 @@ internal sealed class CosmosCqlPredicateSql
             CosmicQueryComparison comparison => Compare(comparison),
             CosmicQueryMetadataTest test => MetadataTest(test),
             CosmicQueryMembership membership => Membership(membership),
+            CosmicQueryStringMatch match => StringMatch(match),
             _ => throw new NotSupportedException("Cosmos CQL predicate has not been admitted.")
         };
     }
@@ -75,6 +76,33 @@ internal sealed class CosmosCqlPredicateSql
         var guard = expected == typeof(string) || expected == typeof(Guid) ? "IS_STRING" : expected == typeof(bool) ? "IS_BOOL" : "IS_NUMBER";
         var normalized = "IIF(" + guard + "(" + field + "), " + field + " " + symbol + " " + parameter + ", false)";
         return operation == CosmicQueryComparisonOperator.NotEqual ? "(NOT " + normalized + ")" : normalized;
+    }
+
+    // Case-sensitive (ordinal) native string functions; absent, null and non-string values are false.
+    private string StringMatch(CosmicQueryStringMatch match)
+    {
+        if (match.Path.ValueType != typeof(string)) throw new NotSupportedException("Cosmos string operators require a string path.");
+        var function = match.Operator switch
+        {
+            CosmicQueryStringOperator.Contains => "CONTAINS",
+            CosmicQueryStringOperator.StartsWith => "STARTSWITH",
+            CosmicQueryStringOperator.EndsWith => "ENDSWITH",
+            _ => throw new NotSupportedException("Unknown Cosmos string operator.")
+        };
+        string field, guard;
+        if (match.Path.IsMetadata)
+        {
+            string exists;
+            (field, exists) = MetadataPath(match.Path.Segments);
+            guard = "(" + exists + " AND " + MetadataDomainGuard(match.Path, field) + ")";
+        }
+        else
+        {
+            CanonicalType(match.Path);
+            field = "c[\"" + match.Path.Segments[0] + "\"]"; // Fixed whitelist, never caller property text.
+            guard = "IS_STRING(" + field + ")";
+        }
+        return "IIF(" + guard + ", " + function + "(" + field + ", " + Bind(match.Value) + ", false), false)";
     }
 
     private static Type CanonicalType(CosmicQueryPath path)

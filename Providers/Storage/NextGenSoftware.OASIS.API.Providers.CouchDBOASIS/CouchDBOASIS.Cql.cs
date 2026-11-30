@@ -32,26 +32,61 @@ public partial class CouchDBOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT","Result budget must be between1 and10,000.");
             var admission=QueryCapabilities.AdmitPlan(plan);
             if(admission.IsError)return Error(admission.ErrorCode,admission.Message);
-            var selected=CouchDbCqlCompiler.Compile(plan.Query,QueryProviderType);
+            // The authorized catalogue comes from scope and read access only; content predicates compile to Mango.
+            var source=CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if(source.IsError)return Error(source.ErrorCode,source.Message);
+            var shape=CouchDbCqlCompiler.CompileFind(plan.Query,QueryProviderType,Array.Empty<Guid>());
+            if(shape.IsError)return Error(shape.ErrorCode,shape.Message);
+            var selected=CouchDbCqlCompiler.Compile(source.Result,QueryProviderType);
             if(selected.IsError)return Error(selected.ErrorCode,selected.Message);
             if(IsVersionControlEnabled)return Error("CQL_CAPABILITY_UNSUPPORTED","Version-control mode requires a verified revision query policy.");
             cancellationToken.ThrowIfCancellationRequested();
             if(!IsProviderActivated)return Error("CQL_PROVIDER_INACTIVE","Activate configured CouchDB before querying.");
-            var rows = new List<IHolon>();
+            var catalogue = selected.Result.Where(id => plan.Query.ReadAccess.CanRead(id, false, Guid.Empty)).ToArray();
+            var find = CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, catalogue);
+            if (find.IsError) return Error(find.ErrorCode, find.Message);
+            // One native Mango _find applies selection, deletion filtering and the window in CouchDB.
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/{DbHolons}/_find")
+            { Content = new StringContent(find.Result.ToJsonString(), System.Text.Encoding.UTF8, "application/json") };
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                // CouchDB error/reason describe the rejected request shape; they carry no record data.
+                string reason = null;
+                try
+                {
+                    using var failure = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+                    reason = (failure.RootElement.TryGetProperty("error", out var e) ? e.GetString() : null) + ": " +
+                        (failure.RootElement.TryGetProperty("reason", out var r) ? r.GetString() : null);
+                }
+                catch (JsonException) { reason = "unreadable error body"; }
+                throw new HttpRequestException("CouchDB _find returned " + (int)response.StatusCode + " (" + reason + ").");
+            }
             var budget = new CqlPayloadBudget();
-            foreach (var id in selected.Result.Where(id => plan.Query.ReadAccess.CanRead(id, false, Guid.Empty)))
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var payload = new MemoryStream();
+            var buffer = new byte[8192];
+            int count;
+            while ((count = await stream.ReadAsync(buffer, cancellationToken)) != 0) { budget.Consume(count); payload.Write(buffer, 0, count); }
+            using var document = JsonDocument.Parse(payload.ToArray());
+            var rows = new List<IHolon>();
+            var admitted = new HashSet<string>(catalogue.Select(id => id.ToString("D")), StringComparer.Ordinal);
+            foreach (var native in document.RootElement.GetProperty("docs").EnumerateArray())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var row = await ReadCqlHolonAsync(id, budget, cancellationToken);
-                if (row == null) continue;
-                if (!plan.Query.ReadAccess.CanRead(row))
+                if (!native.TryGetProperty("_id", out var nativeId) || nativeId.ValueKind != JsonValueKind.String || !admitted.Contains(nativeId.GetString()))
+                    throw new InvalidDataException("CouchDB returned a document outside the authorized catalogue.");
+                if (!native.TryGetProperty("_rev", out var revision) || revision.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(revision.GetString()))
+                    throw new InvalidDataException("Native CouchDB revision is missing.");
+                if (native.TryGetProperty("_conflicts", out var conflicts) && (conflicts.ValueKind != JsonValueKind.Array || conflicts.GetArrayLength() != 0))
+                    throw new CqlRevisionConflictException();
+                var row = NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStored<Holon>(native.GetRawText());
+                if (row == null || row.Id.ToString("D") != nativeId.GetString() || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
                     throw new InvalidDataException("Native holon differs from read authority.");
-                if(row.IsDeleted)continue;
-                row.Children=Array.Empty<IHolon>();rows.Add(row);
+                row.Children = Array.Empty<IHolon>(); rows.Add(row);
             }
-            // Independent native document reads; no database/federated snapshot claim.
-            var page=rows.Skip(plan.Query.Offset).Take(plan.Query.Limit??rows.Count).ToArray();
-            if(page.Length>maximumResults)return Error("CQL_QUERY_LIMIT","Complete page exceeds result budget.");
+            var page = rows.ToArray();
+            if (page.Length > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
             cancellationToken.ThrowIfCancellationRequested();
             return new(Array.AsReadOnly<IHolon>(page)){IsLoaded=true,LoadedCount=page.Length};
         }

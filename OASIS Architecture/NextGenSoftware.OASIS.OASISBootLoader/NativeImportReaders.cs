@@ -45,8 +45,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
-            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS,
-            ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS
+            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
