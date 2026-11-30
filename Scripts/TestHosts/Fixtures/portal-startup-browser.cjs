@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','seal-positive','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','seal-positive','retention-worker','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -639,6 +639,69 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='retention-worker'){
+   const prefs='/api/avatar/version-purge';
+   const reply=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()===method);
+   const envelope=raw=>typeof raw.isError==='boolean'?raw:raw.result;
+   stage='Opt one disposable avatar into version retention';
+   await page.locator('#dash-card-plan').click();
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const select=settings.locator('#settings-purge-select');
+   await settings.getByRole('button',{name:'Security',exact:true}).click();
+   const [savedChoice]=await Promise.all([reply(prefs,'POST'),select.selectOption('true')]);
+   const choice=envelope(await savedChoice.json());
+   assert.equal(choice.isError,false);
+   assert.equal(choice.result.enabled,true);
+   assert.equal(choice.result.effectiveDays,0);
+   assert.equal(choice.result.nodeAvailable,true);
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   stage='Save disposable target and live control through Data';
+   await page.locator('#dash-card-holons').click();
+   const data=page.locator('#data-modal-block');
+   await page.waitForFunction(()=>document.getElementById('data-modal-status').hidden);
+   await data.locator('[data-tab="save"]').click();
+   async function save(name){
+    await data.locator('#data-save-name').fill(name);
+    await data.locator('#data-save-desc').fill('Owned create read delete journey');
+    const [response]=await Promise.all([reply('/api/data/save-holon','POST'),data.locator('#data-save-btn').click()]);
+    const result=envelope(await response.json());
+    assert.equal(result.isSaved,true);
+    assert.match(result.result.id,/^[0-9a-f-]{36}$/i);
+    return result.result;
+   }
+   const target=await save(dataName);
+   const live=await save(dataName+' live');
+   assert.notEqual(target.id,live.id);
+   savedHolonId=target.id;
+   stage='Soft delete the disposable target';
+   assert.match(target.providerRevisionId,/^[0-9a-f-]{36}$/i);
+   const removed=await page.evaluate(async ({id,providerRevisionId})=>window.oasisClient.http.request('DELETE','api/data/delete-holon',{
+    body:{id,softDelete:true,providerType:'MongoDBOASIS',expectedRevisions:{[id]:providerRevisionId}}
+   }),target);
+   assert.equal(removed.isError,false);
+   assert.equal(removed.result.id,target.id);
+   stage='Read bounded worker status for the target';
+   const status=id=>page.evaluate(async key=>window.oasisClient.http.get('api/data/holon-purge/status/'+key),id);
+   let result;
+   for(let attempt=0;attempt<6;attempt++){
+    const current=await status(target.id);
+    assert.equal(current.isError,false);
+    result=current.result;
+    if(result.status==='purged')break;
+    assert.ok(['none','pending'].includes(result.status));
+    await new Promise(resolve=>setTimeout(resolve,2500));
+   }
+   assert.equal(result.holonId,target.id);
+   assert.equal(result.status,'purged');
+   assert.ok(result.versionsRemoved>=1);
+   assert.equal((await status(live.id)).result.status,'none');
+   await data.locator('#data-modal-close-btn').click();
+   await data.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated scheduled retention purged the disposable soft deleted target.');
+   return;
+  }
   if(popupGroup==='seal-positive'){
    const prefs='/api/avatar/holon-seal';
    const reply=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()===method);
