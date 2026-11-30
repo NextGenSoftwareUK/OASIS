@@ -88,3 +88,9 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - Open: CI result, deployed dev check, then publish the Playground option.
 - 2026-11-30: Typesense real-server import acceptance passed (CI 46398240871), 41/41 unit tests on d3dae744b5, dev lists it (20 providers). Playground option published (Web4Site c1e510c).
 - 2026-11-30: Playground own-database form now offers PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch (Web4Site 8f626ed). Live check: all 20 types listed; an OpenSearch request reached dev and refused localhost. No real import was run through these six forms.
+
+## 2026-11-30: Qdrant native data import
+
+- Reader for a caller's Qdrant. Qdrant unit tests 41/41 and bootloader reader tests 3/3 passed locally; real-server test runs in `qdrant-native-import.yml`.
+- Virtual mappings for PostgreSQL assessed, not started: needs `INativeDataQueryProvider` (typed predicates, projection, snapshot reads) plus the controller and Playground connection lists.
+- Open: CI result, deployed dev check, then publish the Playground option.
