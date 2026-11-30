@@ -94,7 +94,7 @@ public class CouchDbCqlExecutionTests
         Assert.IsFalse(result.IsError,result.Message);
         var selector=h.Finds.Single()["selector"]!.ToJsonString();
         StringAssert.Contains(selector,"\"$regex\":\"^co" + "\\\\" + ".f\"");
-        StringAssert.Contains(selector,"\"$not\"");
+        StringAssert.Contains(selector,"\"$exists\":false");
         StringAssert.Contains(selector,"\"IsDeleted\":{\"$ne\":true}");
     }
     [TestMethod]

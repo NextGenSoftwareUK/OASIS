@@ -86,8 +86,10 @@ public class CosmicFederationPlanningTests
         Assert.Null(result.Result);
     }
 
+    // Mode 1 (RepeatableSnapshot) is admitted by the planner since X06 and executes only under a
+    // CosmicDistributedSnapshot handle; agreement without sealing and graph federation still refuse.
     [Theory]
-    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    [InlineData(0)] [InlineData(2)]
     public void UnenrolledAgreementRepeatabilityAndGraphContractsFailExplicitly(int mode)
     {
         var source=CosmicQuery<Holon>.Create();

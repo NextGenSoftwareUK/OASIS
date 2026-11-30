@@ -116,14 +116,18 @@ public static class CouchDbCqlCompiler
             case CosmicQueryComparison comparison when comparison.Literal.Kind == CosmicQueryScalarKind.Null:
                 throw new ArgumentException("CouchDB CQL null literals are not admitted.");
             case CosmicQueryComparison comparison when !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id":
-                var id = new JsonObject { ["_id"] = new JsonObject { ["$eq"] = ((Guid)comparison.Literal.Value).ToString("D") } };
-                return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? new JsonObject { ["$not"] = id } : id;
+                return new JsonObject { ["_id"] = new JsonObject { [comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "$ne" : "$eq"] =
+                    ((Guid)comparison.Literal.Value).ToString("D") } };
             case CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(string):
                 var value = (string)comparison.Literal.Value;
                 if (value.Contains('\0')) throw new ArgumentException("CouchDB strings cannot contain NUL.");
-                var equal = On(comparison.Path, new JsonObject { ["$type"] = "string", ["$eq"] = value });
-                // CLR string inequality is the complement of equality (null and absent are unequal).
-                return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? new JsonObject { ["$not"] = equal } : equal;
+                if (comparison.Operator == CosmicQueryComparisonOperator.Equal)
+                    return On(comparison.Path, new JsonObject { ["$type"] = "string", ["$eq"] = value });
+                // CLR string inequality is the complement of typed equality: present with any other value
+                // (null, another type or another string), or absent.
+                return new JsonObject { ["$or"] = new JsonArray(
+                    On(comparison.Path, new JsonObject { ["$ne"] = value }),
+                    On(comparison.Path, new JsonObject { ["$exists"] = false })) };
             case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(long):
                 // An integral JSON number ($mod applies to integers only); doubles never match a long path.
                 return On(comparison.Path, new JsonObject { ["$type"] = "number", ["$mod"] = new JsonArray(1, 0),
