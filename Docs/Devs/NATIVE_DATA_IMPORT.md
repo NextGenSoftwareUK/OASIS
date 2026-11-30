@@ -106,6 +106,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
 | ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
 | Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
+| Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -459,6 +460,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   keys are never read. Each page scans the matching keys once, so use narrow patterns.
 - Test: `UpstashNativeDataImportTests` through the serverless-redis-http proxy (workflow `native-import-upstash.yml`);
   not yet tried against Upstash itself.
+
+## Pinecone (`PineconeOASIS.NativeDataImport.cs`)
+
+- Each namespace of the index is a source (the default one is `__default__`) and each vector a record keyed by its id,
+  with its metadata as fields. Vector values are left out and the `oasis` namespace is never read.
+- Listing ids needs a serverless index.
+- Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
+  Pinecone itself.
 
 ## Sandbox
 

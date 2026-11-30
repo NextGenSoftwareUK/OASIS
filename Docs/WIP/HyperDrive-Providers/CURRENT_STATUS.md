@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Pinecone
+
+PineconeOASIS reads a serverless index's namespaces and vector metadata (run 46515622649, Pinecone Local; not Pinecone
+itself). No DNA change.
+
 ## 2026-11-30 - Native data import for Upstash and Tigris
 
 Upstash reads over its REST API (run 46509971614, through the serverless-redis-http proxy); Tigris delegates to the shared

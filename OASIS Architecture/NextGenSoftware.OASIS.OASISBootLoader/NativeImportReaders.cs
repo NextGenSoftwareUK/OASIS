@@ -33,6 +33,7 @@ using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.PineconeOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
@@ -83,7 +84,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
-            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -144,6 +145,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArcadeDBOASIS => new ArcadeDBOASIS("http://reader.invalid:2480"),
             ProviderType.TigrisOASIS => new TigrisOASIS("reader", "reader"),
             ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
+            ProviderType.PineconeOASIS => new PineconeOASIS("https://reader.invalid", "unused"),
             _ => null
         };
 

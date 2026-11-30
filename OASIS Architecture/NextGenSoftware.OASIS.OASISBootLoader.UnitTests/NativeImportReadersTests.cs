@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(54, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(55, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -85,6 +85,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.ArcadeDBOASIS, new NativeConnection { ["url"] = "https://localhost/", ["username"] = "u", ["password"] = "p", ["database"] = "d" }),
                 (ProviderType.TigrisOASIS, new NativeConnection { ["endpoint"] = "https://localhost/", ["accessKeyId"] = "k", ["secretAccessKey"] = "s" }),
                 (ProviderType.UpstashOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["patterns"] = "a:*" }),
+                (ProviderType.PineconeOASIS, new NativeConnection { ["indexHost"] = "https://localhost/", ["apiKey"] = "k" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),
