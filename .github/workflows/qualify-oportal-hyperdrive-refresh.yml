@@ -1,7 +1,7 @@
 name: Qualify OPORTAL HyperDrive tab refresh
 on:
   push:
-    branches: [work/gpt-oportal-hyperdrive-preference-renewal]
+    branches: [work/gpt-oportal-hyperdrive-storage-renewal]
     paths:
       - .github/workflows/qualify-oportal-hyperdrive-refresh.yml
       - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     env:
       DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
-      PORTAL_COMMIT: 487fb943fa4bc37780cb9d3f6e94ca8157e82150
+      PORTAL_COMMIT: 3bec8f154eb678232723a315682ba5cc97337751
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,7 +68,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Save and verify the owned routing preference after renewal
+      - name: Save and verify the owned storage policy after renewal
         working-directory: OASIS
         env:
           OASIS_STARTUP_POPUP_GROUP: hyperdrive-refresh

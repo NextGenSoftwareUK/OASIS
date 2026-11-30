@@ -226,12 +226,11 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(holdSettingsSave&&url.pathname==='/api/settings/hyperdrive-settings'&&request.method()==='PUT'){
+    if(holdSettingsSave&&url.pathname==='/api/settings/holon-storage-policy'&&request.method()==='PUT'){
      assert.equal(++settingsWrites,1);
-     const data=request.postDataJSON();
-     assert.equal(data.autoLoadBalancingEnabled,false);
-     assert.equal(data.autoReplicationEnabled,null);
-     assert.equal(data.autoFailoverEnabled,null);
+     assert.equal(url.search,'');
+     assert.deepEqual(request.postDataJSON(),{schemaVersion:1,mode:'Virtual',readCache:'None',
+      maximumCacheBytes:0,maximumCacheAgeSeconds:0,materializeOnExplicitSave:false});
      const response=await route.fetch({url:proxyOrigin+url.pathname,timeout:8000});
      await holdSettingsSave(response.status());
      return route.fulfill({response});
@@ -1957,36 +1956,36 @@ async function main(){
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
-    stage='Load the owned HyperDrive routing preferences';
+    stage='Load the owned HyperDrive storage policy';
     await page.waitForFunction(()=>typeof window.openHyperdriveModal==='function'&&document.getElementById('hd-modal-block'));
-    await page.evaluate(()=>window.openHyperdriveModal('settings'));
+    await page.evaluate(()=>window.openHyperdriveModal('storage'));
     const panel=page.locator('#hd-modal-block.is-selected');
-    const form=panel.locator('#hd-settings-form');
+    const form=panel.locator('#hd-storage-form');
     await form.waitFor({state:'visible'});
-    const setting=form.locator('[name="autoLoadBalancingEnabled"]');
-    await setting.selectOption('false');
+    const setting=form.locator('[name="mode"]');
+    await setting.selectOption('Virtual');
     let observed,release;
     const saved=new Promise(resolve=>{observed=resolve;});
     const hold=new Promise(resolve=>{release=resolve;});
     holdSettingsSave=async status=>{observed(status);await hold;};
     try{
      stage='Hold one real avatar preference save';
-     await form.getByRole('button',{name:'Save routing preferences'}).click();
+     await form.getByRole('button',{name:'Save storage policy'}).click();
      assert.equal(await Promise.race([saved,page.waitForTimeout(8000).then(()=>assert.fail('No owned routing save'))]),200);
      stage='Renew the same avatar while its preference save response is held';
      assert.equal(await page.evaluate(async()=>{
       const token=window.oasisClient.http.tokenStore.getToken();
       return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
      }),true);
-     stage='Read back the saved routing preference from WEB4';
-     const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/hyperdrive-settings');
+     stage='Read back the saved storage policy from WEB4';
+     const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/holon-storage-policy');
      release();
      const response=await read;
      assert.equal(response.status(),200);
      const json=await response.json();
-     assert.equal(json.result.avatarOverrides.autoLoadBalancingEnabled,false);
-     await panel.getByText('Routing preferences saved.',{exact:true}).waitFor({state:'visible'});
-     assert.equal(await setting.inputValue(),'false');
+     assert.equal(json.result.avatarPolicy.mode,'Virtual');
+     await panel.getByText('Storage settings saved. Existing records have not been moved or hidden.',{exact:true}).waitFor({state:'visible'});
+     assert.equal(await setting.inputValue(),'Virtual');
      assert.equal(settingsWrites,1);
     }finally{release();holdSettingsSave=null;}
    });
