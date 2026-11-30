@@ -122,7 +122,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
             ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
             ProviderType.AWSS3OASIS => new AWSS3OASIS(new Amazon.S3.AmazonS3Client(new Amazon.Runtime.AnonymousAWSCredentials(),
-                Amazon.RegionEndpoint.USEast1), "reader", () => new byte[32]),
+                new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "reader", () => new byte[32]),
             ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
             _ => null
         };

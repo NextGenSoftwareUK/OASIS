@@ -38,7 +38,7 @@ public class MinIONativeDataImportTests
             var product = Environment.GetEnvironmentVariable("OASIS_S3_NATIVE_IMPORT_PRODUCT") ?? "MinIO";
             NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "AWSS3"
                 ? new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(
-                    new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.USEast1), "unused-bucket", () => new byte[32])
+                    new AmazonS3Client(new AnonymousAWSCredentials(), new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "unused-bucket", () => new byte[32])
                 : new MinIOOASIS("http://reader.invalid:9000", "unused", "unused");
             Assert.AreEqual(product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
