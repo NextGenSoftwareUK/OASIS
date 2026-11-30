@@ -1,17 +1,8 @@
 name: MongoDB Atlas read smoke test
 
-# Local and CI replica sets allow commands that the Atlas shared tier refuses, so a
-# Mongo provider or CQL read-path change also needs this tiny real-Atlas check.
-# See AGENTS.md, "Testing MongoDB".
+# The shared Atlas stand-down prohibits automatic diagnostics. An exception
+# requires the owner coordination documented in AGENTS.md before dispatch.
 on:
-  push:
-    branches: [Development, 'work/**', 'claude/**']
-    paths:
-      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
-      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoAtlasSmokeTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/**'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
-      - '.github/workflows/mongo-atlas-smoke.yml'
   workflow_dispatch:
 
 permissions:

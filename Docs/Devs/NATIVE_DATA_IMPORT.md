@@ -81,6 +81,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
+| CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -154,6 +155,12 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - Records hold the transaction header (tags as JSON text, content type, data size, block height and timestamp), not its data.
   A transaction not yet in a block has empty block fields.
 - A gateway error, including a GraphQL error in a 200 response, fails the read; it is never treated as an empty page.
+
+## CouchDB (`CouchDBOASIS.NativeDataImport.cs`)
+
+- Each database is a source; each document a record keyed by `_id`, read with `_all_docs` and paged by key (at most 500 per request).
+- System databases (`_users` and so on), the OASIS databases and design documents are never read. `_id` and `_rev` are not fields.
+- Numbers keep integer or decimal precision; nested objects and arrays become JSON text.
 
 ## Saved connections
 

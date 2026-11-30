@@ -66,3 +66,9 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 
 - `ArweaveOASIS` imports a wallet's public transaction headers through a caller-supplied gateway. Arweave unit tests 71 passed, 1 skipped; bootloader reader tests 3/3; the public gateway's response shape was checked directly. Native import: 10/238.
 - Open: verify on deployed dev, then publish the Playground form entry.
+- 2026-11-30: Arweave import verified on deployed dev with a real wallet: sources, preview of 2 records and an import of 5 (5 created, 0 failed). `arweave.net` returns no transactions for some older wallets even when queried directly, and one first call on a wallet failed with NATIVE_IMPORT_READ_FAILED then returned 0 records on retry. The Playground option is published (Web4Site 09c951b).
+
+## 2026-11-30: CouchDB native data import
+
+- `CouchDBOASIS` imports from a caller's CouchDB. CouchDB unit tests 44/44 and bootloader reader tests 3/3 passed locally; the integration project builds. A real-server test runs in the `couchdb-native-cql.yml` workflow. Native import: 11/238.
+- Open: CI real-server result, deployed dev check, then the Playground form entry.

@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.RestTransport.Web4;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -868,6 +869,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
             services.AddAuthentication("OASIS")
                 .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Middleware.OASISAuthHandler>("OASIS", null);
+            NextGenSoftware.OASIS.API.RestTransport.RestOperationRegistration.AddRestOperationDispatcher(services);
             services.AddGrpc(options => options.Interceptors.Add<Security.OASISGrpcAuthorizationInterceptor>());
 
             services.AddGraphQLServer()
@@ -876,6 +878,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 .BindRuntimeType<System.Collections.Generic.Dictionary<string, object>>("JSON")
                 .AddQueryType<Query>()
                 .AddMutationType<Mutation>()
+                .AddRestOperationFields()
                 .UseField<Security.OASISGraphQLAuthorizationMiddleware>()
                 .AddType<GraphQL.Types.AvatarType>()
                 .AddType<GraphQL.Types.HolonType>()
@@ -922,6 +925,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            // First, so a generated gRPC/GraphQL operation runs through every middleware below.
+            NextGenSoftware.OASIS.API.RestTransport.RestOperationRegistration.UseRestOperationDispatcher(app);
             // Railway terminates TLS at its edge and forwards plain HTTP, so without this UseHttpsRedirection
             // saw scheme=http and 301-redirected https://.../graphql to http://.../graphql (a downgrade).
             // Must run before UseHttpsRedirection/UseRouting so Request.Scheme is already corrected.
@@ -1093,6 +1098,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 endpoints.MapGraphQL();
                 endpoints.MapControllers();
                 Services.HyperDrive.CosmicHolonReplicationEndpoints.MapCosmicHolonReplicationReadiness(endpoints);
+                NextGenSoftware.OASIS.API.RestTransport.Web4.RestGrpcEndpoints.MapRestOperationGrpcServices(endpoints);
                 endpoints.MapGrpcService<AvatarGrpcService>();
                 endpoints.MapGrpcService<KarmaGrpcService>();
                 endpoints.MapGrpcService<DataGrpcService>();
