@@ -44,8 +44,12 @@ public class UpstashNativeDataImportTests
             await Run("SADD", "queue:set", "z", "a");
             await Run("ZADD", "queue:rank", "1.5", "ada");
 
-            var reader = new UpstashOASIS("https://reader.invalid", "unused");
-            Assert.AreEqual("UpstashOASIS", reader.NativeDataProviderType.ToString());
+            // OASIS_UPSTASH_NATIVE_IMPORT_PRODUCT=VercelKV runs the same reader through that provider identity.
+            var product = Environment.GetEnvironmentVariable("OASIS_UPSTASH_NATIVE_IMPORT_PRODUCT") ?? "Upstash";
+            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "VercelKV"
+                ? new global::NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.VercelKVOASIS("https://reader.invalid", "unused")
+                : new UpstashOASIS("https://reader.invalid", "unused");
+            Assert.AreEqual(product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             CollectionAssert.AreEqual(new[] { "user:*", "queue:*" }, sources.Result.Select(source => source.Name).ToArray());

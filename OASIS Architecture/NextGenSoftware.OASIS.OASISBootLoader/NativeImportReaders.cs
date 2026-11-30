@@ -39,6 +39,8 @@ using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
 using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
+using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
 using NextGenSoftware.OASIS.API.Providers.UpstashOASIS;
 using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
 using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
@@ -84,7 +86,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
-            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS,
+            ProviderType.PgVectorOASIS, ProviderType.VercelKVOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -146,6 +149,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS => new TigrisOASIS("reader", "reader"),
             ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
             ProviderType.PineconeOASIS => new PineconeOASIS("https://reader.invalid", "unused"),
+            ProviderType.PgVectorOASIS => new PgVectorOASIS("Host=reader.invalid"),
+            ProviderType.VercelKVOASIS => new VercelKVOASIS("https://reader.invalid", "unused"),
             _ => null
         };
 
