@@ -124,6 +124,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Protos\rest_operations.proto" GrpcServices="Server" />
+    <Compile Include="..\..\OASIS Architecture\RestTransport\*.cs" LinkBase="RestTransport" />
     <Protobuf Include="Protos\common.proto" GrpcServices="None" />
     <Protobuf Include="Protos\avatar.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\karma.proto" GrpcServices="Server" />

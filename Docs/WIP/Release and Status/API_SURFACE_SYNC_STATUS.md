@@ -4,9 +4,9 @@ Check: `Scripts/check_api_surface_sync.py` (workflow `.github/workflows/api-surf
 
 | API | REST routes | SDK | MCP | Postman | gRPC operations | GraphQL operations |
 | --- | --- | --- | --- | --- | --- | --- |
-| WEB4 | 852 | 852/852 | 851/851 (102 dedicated) | 852/852 | 147/736 | 123/736 |
-| WEB5 | 639 | 639/639 | 639/639 (0 dedicated) | 639/639 | 56/633 | 129/633 |
-| WEB6 | 121 | 121/121 | 119/119 (0 dedicated) | 121/121 | 46/107 | 18/107 |
+| WEB4 | 852 | 852/852 | 851/851 (102 dedicated) | 852/852 | 732/732 | 732/732 |
+| WEB5 | 639 | 639/639 | 639/639 (0 dedicated) | 639/639 | 632/632 | 632/632 |
+| WEB6 | 121 | 121/121 | 119/119 (0 dedicated) | 121/121 | 107/107 | 107/107 |
 | WEB7 | 7 | 7/7 | 7/7 (0 dedicated) | 7/7 | 7/7 | 7/7 |
 | WEB8 | 8 | 8/8 | 8/8 (0 dedicated) | 8/8 | 8/8 | 8/8 |
 | WEB9 | 1 | 1/1 | 1/1 (0 dedicated) | 1/1 | 1/1 | 1/1 |
@@ -23,16 +23,21 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
   changing routes there, run the catalogue script and `check_api_surface_sync.py --update-backlog`.
 
 ## Not done / not verified
-- **gRPC and GraphQL parity is not reached** (WEB7-WEB10 are complete; WEB4, WEB5 and WEB6 are not). The unmatched
-  operations are listed one by one under `WEBn grpc` / `WEBn graphql` in `Scripts/api_surface_backlog.json`. The check now
-  fails on any new operation without an rpc and a field, so the backlog can only shrink. Matching is by name (plus the
-  allowlist `grpcMap` / `graphqlMap`), so WEB4/WEB5 figures can understate coverage where a name differs.
+- **Generated gRPC and GraphQL operations are off by default.** The counts above include them; no deployed host exposes
+  them until `OASIS_REST_TRANSPORT=true` is set, and no live call has been made. A host that meters requests must first stop
+  metering the outer gRPC/GraphQL request (ACTIONS-FOR-DAVID, API-SURFACE-TRANSPORT-2026-11-29).
 - Excluded from gRPC/GraphQL with reasons (`api_surface_allowlist.json`): webhooks, discovery and API description documents,
-  OpenAI wire compatibility, A2A JSON-RPC, server-sent event streams and OpenID Connect endpoints.
-- Next milestone: add typed rpcs and resolvers domain by domain (start with WEB6, the smallest: 61 gRPC, 89 GraphQL).
-  A generic pass-through rpc/field was not built: it would add an untyped path through authentication and billing.
+  OpenAI wire compatibility, A2A JSON-RPC, server-sent event streams, OpenID Connect endpoints and multipart file uploads.
 - The `Subscription usage protocol` workflow now builds (fix `4aa724d68cf`) but fails COSMIC string-length tests; handed to
   the COSMIC ORM session on 2026-11-29.
 - The hosted MCP server needs `WEB<n>_API_BASE_URL` set (see ACTIONS-FOR-DAVID); no live call has been made.
 - Verified: the full MCP test project passes (564/564, locally with the CI's sibling sources) and the MCP server builds on all
   platforms (run 46312941249).
+
+## 2026-11-29: gRPC and GraphQL parity by generation
+- `Scripts/generate_rest_transport.py` generates an rpc and a field for every REST operation without a hand-written one
+  (WEB4 585/609, WEB5 576/503, WEB6 61/89 rpcs/fields). Each runs through the host's REST pipeline
+  (`OASIS Architecture/RestTransport`), so authorization and validation are the REST ones.
+- Verified locally: all three hosts build; `RestTransport.Tests` passes 4/4 for WEB4, WEB5 and WEB6. CI runs WEB4
+  (WEB5/WEB6 sources are private). The gRPC/GraphQL backlog is empty.
+- Details: `Docs/Devs/API Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md`.

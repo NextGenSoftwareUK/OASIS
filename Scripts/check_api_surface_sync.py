@@ -147,38 +147,49 @@ def postman_routes(api):
     return found
 
 
+GENERATED = "rest_operations.proto"
+
+
 def op_slug(text):
     return re.sub(r"async$", "", slug(text))
 
 
-def rpc_index(api):
+def rpc_index(api, include_generated=True):
     """{service: rpc names} from the API's protos; None when absent."""
     folder = ROOT / PROTOS[api]
     if not folder.is_dir():
         return None
     services = {}
     for path in folder.rglob("*.proto"):
+        if not include_generated and path.name == GENERATED:
+            continue
         src = rest.strip_comments(path.read_text(encoding="utf-8-sig"))
         for name, body in re.findall(r"service\s+(\w+)\s*\{(.*?)\n\}", src, re.S):
-            key = op_slug(name.replace("Service", "").replace("Grpc", ""))
+            key = name.replace("Service", "").replace("Grpc", "")
+            key = op_slug(key[4:] if path.name == GENERATED else key)
             services.setdefault(key, {}).update({op_slug(r): f"{name}.{r}" for r in re.findall(r"rpc\s+(\w+)", body)})
     return services
 
 
-def resolver_index(api):
+def resolver_index(api, include_generated=True):
     """{field slug: method name} from the API's GraphQL resolvers; None when absent."""
     folder = ROOT / GRAPHQL[api]
     if not folder.is_dir():
         return None
     method = re.compile(r"^\s*public\s+(?:async\s+)?[\w<>\[\]?, .]+?\s+(\w+)\s*\(", re.M)
-    return {op_slug(m): m for path in folder.rglob("*.cs")
-            for m in method.findall(rest.strip_comments(path.read_text(encoding="utf-8-sig")))}
+    found = {op_slug(m): m for path in folder.rglob("*.cs")
+             for m in method.findall(rest.strip_comments(path.read_text(encoding="utf-8-sig")))}
+    generated = folder.parent / "Generated/RestOperationGraphQL.g.cs"
+    if include_generated and generated.exists():
+        names = re.findall(r'\[GraphQLName\("(\w+)"\)\]', generated.read_text(encoding="utf-8"))
+        found.update({op_slug(n): n for n in names})
+    return found
 
 
-def operation_rows(api, routes, allow, backlog):
+def operation_rows(api, routes, allow, backlog, include_generated=True):
     """gRPC and GraphQL coverage per operation (controller action; route variants count once)."""
     operations = sorted({(c, m) for _, _, c, m in routes.values()})
-    rpcs, resolvers = rpc_index(api), resolver_index(api)
+    rpcs, resolvers = rpc_index(api, include_generated), resolver_index(api, include_generated)
     for surface, index in (("grpc", rpcs), ("graphql", resolvers)):
         if index is None:
             yield surface, None, None
