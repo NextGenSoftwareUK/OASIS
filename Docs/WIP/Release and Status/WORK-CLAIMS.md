@@ -402,7 +402,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC X09 web2/web3 migration with resumable verified equivalence | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-x09 | 2026-11-30 06:00 | IN PROGRESS |
 
 | COSMIC phase 2 generated provider x COSMIC capability matrix (script + WIP doc) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | DONE 2026-11-30 (Development 6624d41, master ddcc477) |
-| HyperDrive v2 real-backend fail-over/replication verification (owned CI backends only; no shared Atlas, 535/543 untouched) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | work/hd-failover-verify | 2026-11-30 | IN PROGRESS |
+| HyperDrive v2 real-backend fail-over/replication verification (owned CI backends only; no shared Atlas, 535/543 untouched) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | work/hd-failover-verify | 2026-11-30 | DONE Development 4612c78e0f (run 46369511709; MongoDB, SQLite, SQL Server) |
 | Native data import for PostgreSQLOASIS (shared PostgreSQL reader; TimescaleDB, CockroachDB, Neon follow) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-postgres | 2026-11-30 | IN PROGRESS |
 | Native data import for CouchDBOASIS (a caller's CouchDB: databases as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/couchdb-native-import | 2026-11-30 | CODE ON Development a5aea96747; CI run 46371917545 and dev verification pending |
 
