@@ -1,0 +1,101 @@
+{
+  "registry": {
+    "development": "b1a4a67528b0258cb26bf28073d0906ea2d87a86",
+    "registeredNativeImportProviders": [
+      "AWSOASIS",
+      "AWSS3OASIS",
+      "ActivityPubOASIS",
+      "ArangoDBOASIS",
+      "ArweaveOASIS",
+      "AzureCosmosDBOASIS",
+      "AzureStorageOASIS",
+      "CassandraOASIS",
+      "ChromaOASIS",
+      "ClickHouseOASIS",
+      "CockroachDBOASIS",
+      "CouchDBOASIS",
+      "DragonflyOASIS",
+      "DuckDBOASIS",
+      "DynamoDBOASIS",
+      "ElasticsearchOASIS",
+      "FirebaseOASIS",
+      "FlyIOOASIS",
+      "GarnetOASIS",
+      "GoogleCloudOASIS",
+      "IPFSOASIS",
+      "InfluxDBOASIS",
+      "KeyDBOASIS",
+      "MeilisearchOASIS",
+      "MilvusOASIS",
+      "MinIOOASIS",
+      "MongoDBOASIS",
+      "Neo4jOASIS",
+      "NeonOASIS",
+      "NileOASIS",
+      "OpenSearchOASIS",
+      "PlanetScaleOASIS",
+      "PocketBaseOASIS",
+      "PostgreSQLOASIS",
+      "QdrantOASIS",
+      "RedisOASIS",
+      "SOLIDOASIS",
+      "SQLLiteDBOASIS",
+      "SQLServerDBOASIS",
+      "ScyllaDBOASIS",
+      "SolanaOASIS",
+      "SolrOASIS",
+      "SupabaseOASIS",
+      "SurrealDBOASIS",
+      "TimescaleDBOASIS",
+      "TursoOASIS",
+      "TypesenseOASIS",
+      "ValKeyOASIS",
+      "WeaviateOASIS",
+      "ZillizOASIS"
+    ],
+    "registryAndFactoriesAgree": true,
+    "arweaveHostedEvidenceRecorded": true,
+    "couchDbQualificationRun": 46371917545
+  },
+  "isolatedImportResults": [
+    {
+      "provider": "Milvus",
+      "run": 46494666630,
+      "job": 142116207227,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46494666630",
+      "source": "b1a4a67528b0258cb26bf28073d0906ea2d87a86",
+      "suites": [
+        1,
+        1,
+        4
+      ],
+      "status": "success"
+    },
+    {
+      "provider": "S3",
+      "run": 46494667444,
+      "job": 142116210006,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46494667444",
+      "source": "b1a4a67528b0258cb26bf28073d0906ea2d87a86",
+      "suites": [
+        1,
+        1,
+        4
+      ],
+      "status": "success"
+    },
+    {
+      "provider": "DynamoDB",
+      "run": 46494666585,
+      "job": 142116208311,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46494666585",
+      "source": "b1a4a67528b0258cb26bf28073d0906ea2d87a86",
+      "suites": [
+        1,
+        1,
+        4
+      ],
+      "status": "success"
+    }
+  ]
+}
