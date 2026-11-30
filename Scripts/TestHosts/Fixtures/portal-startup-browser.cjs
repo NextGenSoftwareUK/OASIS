@@ -1989,7 +1989,8 @@ async function main(){
      stage='Return to the storage tab while the mutation is pending';
      await panel.locator('[data-tab="settings"]').click();
      await panel.locator('[data-tab="storage"]').click();
-     assert.equal(await form.locator('#hd-storage-fields').isDisabled(),true);
+     assert.equal(await form.locator('#hd-storage-fields').evaluate(fields=>fields.disabled),true);
+     assert.equal(await setting.isDisabled(),true);
      assert.equal(await setting.inputValue(),'Virtual');
      stage='Read back the saved storage policy from WEB4';
      const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/holon-storage-policy');
