@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Oracle, RavenDB, BigQuery, QuestDB and Litestream
+
+Oracle (run 46536646154, Oracle Database Free 23), RavenDB (run 46536524234, unsecured server: client certificates not
+exercised), BigQuery (run 46538156452, bigquery-emulator, not Google), QuestDB (run 46538778677) and Litestream's restored
+SQLite file through the SQLite reader (run 46539966748). No DNA change.
+
 ## 2026-11-30 - Native data import for pgvector and Vercel KV; SQLite and TON unit tests repaired
 
 pgvector uses the PostgreSQL reader (real pgvector) and Vercel KV the Upstash reader (an Upstash-compatible proxy, not
