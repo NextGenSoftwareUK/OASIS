@@ -734,8 +734,23 @@ async function main(){
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
+  stage='submit Beam In';
   await Promise.all([page.locator('#login-submit').click(),authentication]);
-  await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  stage='await browser session';
+  try {
+   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  } catch (error) {
+   if(popupGroup==='subscription-order-labels'){
+    const state=await page.evaluate(()=>({
+     root: location.pathname==='/' || location.pathname==='/portal.html',
+     beamIn: location.pathname==='/beamin',
+     dashboardReady: Boolean(document.getElementById('dashboard')?.getClientRects().length),
+     sessionFlagSet: localStorage.getItem('loggedIn')!==null
+    }));
+    stage='await browser session '+Object.entries(state).map(([key,value])=>key+'='+value).join(' ');
+   }
+   throw error;
+  }
   if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
