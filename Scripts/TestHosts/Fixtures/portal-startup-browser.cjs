@@ -270,10 +270,19 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let graphGate,graphReads=0;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/messaging/messages'&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='0'){
+     graphReads++;
+     if(graphReads===1){
+      const real=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
+      await graphGate(real.status());
+      return route.fulfill({response:real});
+     }
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -626,6 +635,34 @@ async function main(){
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  }
+  if(popupGroup==='social-activity'){
+   page.setDefaultTimeout(8000);
+   let firstSeen,releaseFirst;
+   const first=new Promise(resolve=>{firstSeen=resolve;});
+   const held=new Promise(resolve=>{releaseFirst=resolve;});
+   graphGate=async status=>{firstSeen(status);await held;};
+   try{
+    stage='Open Social Graph and hold its first real contacts read';
+    await page.goto(origin+'/social-graph',{waitUntil:'domcontentloaded',timeout:8000});
+    assert.equal(await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts read'))]),200);
+    stage='Renew the same signed-in avatar while its graph page is pending';
+    assert.equal(await page.evaluate(async()=>{
+     const token=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
+    }),true);
+    stage='Render the owned contact from the resumed read';
+    const graph=page.locator('#social-graph-modal-block.is-selected');
+    await graph.locator('circle[data-contact-id="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
+    assert.equal(graphReads,2);
+    releaseFirst();
+    stage='Close the Social Graph popup';
+    await graph.locator('#social-graph-modal-close-btn').click();
+    await graph.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Social Graph resumed its pending real WEB4 page after session renewal.');
+   }finally{releaseFirst();graphGate=null;}
+   return;
   }
   if(popupGroup==='subscription-order-labels'){
    stage='Render open and credited Orders';
