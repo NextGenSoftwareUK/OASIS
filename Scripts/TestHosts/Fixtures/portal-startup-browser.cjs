@@ -530,7 +530,16 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: current shipping WEB5 SDK cold detail read reports real native missing record and declared400, with legacy test-data configuration explicitly enabled. API contract scope only; no new popup or whole-portal credit.');
    return;
   }
-  const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
+  const page=await context.newPage();
+  page.on('pageerror',error=>{
+   errors.push('page-error');
+   if(popupGroup==='keyboard-search'){
+    const type=['Error','ReferenceError','TypeError','SyntaxError','RangeError'].includes(error.name)?error.name:'Other';
+    const frame=String(error.stack||'').match(/assets\/js\/([a-z0-9-]+\.js):(\d+):(\d+)/i);
+    httpFacts.push({path:'/api/avatar/search-directory',status:0,isError:true,
+     routingMessage:'BrowserError='+type+'; frame='+(frame?frame.slice(1).join(':'):'Unknown')});
+   }
+  });
   if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
