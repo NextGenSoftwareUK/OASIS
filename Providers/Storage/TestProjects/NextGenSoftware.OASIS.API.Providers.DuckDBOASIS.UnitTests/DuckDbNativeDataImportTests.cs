@@ -133,6 +133,32 @@ public class DuckDbNativeDataImportTests
     }
 
     [TestMethod]
+    public async Task VirtualReadFiltersBeforeLimitAndKeepsImportedCompositeIdentity()
+    {
+        var source = Upload("CREATE TABLE entries (tenant INTEGER, id INTEGER, label VARCHAR COLLATE NOCASE," +
+            " active BOOLEAN, payload VARCHAR NOT NULL, PRIMARY KEY (tenant,id));" +
+            " INSERT INTO entries VALUES (1,1,'a',true,'other case'),(1,2,'A',false,'inactive'),(1,3,'A',true,'selected');" +
+            " CREATE TABLE unkeyed(label VARCHAR);");
+        var reader = Reader();
+        var filters = new[] { new System.Collections.Generic.KeyValuePair<string, object>("label", "A"),
+            new System.Collections.Generic.KeyValuePair<string, object>("active", true) };
+        var virtualRows = await reader.QueryNativeRecordsAsync("entries", filters, new[] { "payload" }, 1, source);
+        var imported = await reader.ReadNativeRecordsAsync("entries", null, 3, source);
+        Assert.IsFalse(virtualRows.IsError, virtualRows.Message);
+        Assert.IsFalse(imported.IsError, imported.Message);
+        var row = virtualRows.Result.Single();
+        Assert.AreEqual(imported.Result.Records[2].NativeKey, row.NativeKey);
+        Assert.AreEqual("selected", row.Fields["payload"]);
+        Assert.AreEqual(1, row.Fields.Count);
+
+        var unkeyed = await reader.QueryNativeRecordsAsync("unkeyed", "label", "A", new[] { "label" }, 1, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", unkeyed.ErrorCode);
+        var wrongDomain = await reader.QueryNativeRecordsAsync("entries", "id", "3", new[] { "payload" }, 1, source);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", wrongDomain.ErrorCode);
+        Assert.IsNull(wrongDomain.Result);
+    }
+
+    [TestMethod]
     public async Task BadUploadsAreRefused()
     {
         foreach (var connection in new NativeConnection[]

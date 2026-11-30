@@ -26,28 +26,11 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     return RefuseSchema("NATIVE_SCHEMA_INVALID", "The uploaded file does not admit a base table with that name.");
                 var keys = (await NativePrimaryKeyAsync(upload.Connection, sourceName, cancellationToken).ConfigureAwait(false))
                     .ToHashSet(StringComparer.Ordinal);
-                using var command = upload.Connection.CreateCommand();
-                command.CommandText = "SELECT column_name, data_type, is_nullable, numeric_precision " +
-                    "FROM information_schema.columns WHERE table_schema = 'main' AND table_name = $table " +
-                    "ORDER BY ordinal_position LIMIT 129";
-                var table = command.CreateParameter();
-                table.ParameterName = "table";
-                table.Value = sourceName;
-                command.Parameters.Add(table);
-
-                var fields = new List<NativeDataSchemaField>();
-                using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    if (fields.Count == 128)
-                        return RefuseSchema("NATIVE_SCHEMA_UNSUPPORTED", "The DuckDB source has more than 128 fields.");
-                    var name = reader.GetString(0);
-                    var type = DeclaredDuckDbScalar(reader.GetString(1), reader.IsDBNull(3) ? null : Convert.ToInt32(reader.GetValue(3)));
-                    var nullable = reader.GetString(2);
-                    if (type == null || nullable is not ("YES" or "NO"))
-                        return RefuseSchema("NATIVE_SCHEMA_UNSUPPORTED", "A DuckDB column has no exact declared scalar contract.");
-                    fields.Add(new NativeDataSchemaField(name, type, nullable == "YES", keys.Contains(name)));
-                }
+                var columns = await NativeColumnsAsync(upload.Connection, sourceName, cancellationToken).ConfigureAwait(false);
+                if (columns.Count is < 1 or > 128 || columns.Any(column => column.ValueType == null))
+                    return RefuseSchema("NATIVE_SCHEMA_UNSUPPORTED", "Schema requires one to 128 fields with exact declared scalar types.");
+                var fields = columns.Select(column =>
+                    new NativeDataSchemaField(column.Name, column.ValueType, column.Nullable, keys.Contains(column.Name)));
                 var schema = new NativeDataSchema(NativeDataProviderType, sourceName, "table", fields,
                     NativeDataSchemaEvidence.Declared, connectionIdentity: DescribeNativeConnection(connection));
                 return new OASISResult<NativeDataSchema>(schema) { IsLoaded = true };
@@ -62,6 +45,29 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 return RefuseSchema("NATIVE_SCHEMA_READ_FAILED", "Reading the uploaded DuckDB schema failed.");
             }
+        }
+
+        private sealed record NativeColumn(string Name, Type ValueType, bool Nullable);
+
+        private static async Task<IReadOnlyList<NativeColumn>> NativeColumnsAsync(DbConnection connection, string sourceName,
+            CancellationToken cancellationToken)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT column_name, data_type, is_nullable, numeric_precision " +
+                "FROM information_schema.columns WHERE table_schema = 'main' AND table_name = $table " +
+                "ORDER BY ordinal_position LIMIT 129";
+            AddVirtualParameter(command, "table", sourceName);
+            var columns = new List<NativeColumn>();
+            using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var nullability = reader.GetString(2);
+                var type = nullability is "YES" or "NO"
+                    ? DeclaredDuckDbScalar(reader.GetString(1), reader.IsDBNull(3) ? null : Convert.ToInt32(reader.GetValue(3)))
+                    : null;
+                columns.Add(new NativeColumn(reader.GetString(0), type, nullability == "YES"));
+            }
+            return columns;
         }
 
         private static Type DeclaredDuckDbScalar(string type, int? precision) => type switch
