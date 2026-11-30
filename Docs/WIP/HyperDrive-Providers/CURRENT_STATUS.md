@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-29 - Weighted round-robin rotates request/avatar-scoped candidates
+
+Weighted round-robin deleted the rotation counts of candidates that were not on the node-wide load-balance list, so a
+request or avatar list always selected the same provider. Fixed in Core ec1e1f1fb6. The new test failed without the fix
+(run 46321624405) and passed with it (run 46321761438). This is selection logic only; global routing, failover and
+replication acceptance on real backends remain open. No DNA or setting changes.
+
 ## 2026-11-29 - Farcaster and Loom no longer advertised as storage
 
 Both were already classified as non-record-stores. Their `ProviderCategory` is now `Social` (Network stays a capability),
