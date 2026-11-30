@@ -139,7 +139,7 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
-  let billingPortalWrites=0, holdBillingReply;
+  let billingPortalWrites=0, holdBillingReply, holdRecoveryReply, reconciliations=0;
   if(popupGroup==='subscription-billing-unavailable'){
    stage='Seed an owned subscriber with a fixture billing identity';
    ownedToken=await admitFree(account);
@@ -330,7 +330,13 @@ async function main(){
      }
     }
     if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
-     url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
+     url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile'){
+     assert.equal(++reconciliations,1);
+     assert.ok(holdRecoveryReply);
+     const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
+     await holdRecoveryReply(reply.status());
+     return route.fulfill({response:reply});
+    }
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
      assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
      assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
@@ -924,9 +930,24 @@ async function main(){
    if(popupGroup==='checkout-unavailable'){
     stage='Original checkout retained when Stripe is unavailable';
     const reconcilePath='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile';
-    const [unavailable]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST'),
-     modal.getByRole('button',{name:'Check original checkout',exact:true}).click()]);
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===reconcilePath&&r.request().method()==='POST',{timeout:20000});
+    void response.catch(()=>{});
+    let observed,release;
+    const heldStatus=new Promise(resolve=>{observed=resolve;});
+    const hold=new Promise(resolve=>{release=resolve;});
+    holdRecoveryReply=async status=>{observed(status);await hold;};
+    try{
+     await modal.getByRole('button',{name:'Check original checkout',exact:true}).click();
+     assert.equal(await Promise.race([heldStatus,page.waitForTimeout(8000).then(()=>assert.fail('No owned reconcile response'))]),503);
+     stage='Renew the same avatar while checkout reconciliation is held';
+     assert.equal(await page.evaluate(async()=>{
+      const token=window.oasisClient.http.tokenStore.getToken();
+      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
+     }),true);
+    }finally{release();holdRecoveryReply=null;}
+    const unavailable=await response;
+    assert.equal(reconciliations,1);
+    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.equal(unavailable.status(),503);
     const result=await unavailable.json();
     assert.equal(result.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
