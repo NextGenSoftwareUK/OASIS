@@ -85,6 +85,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
+| Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
@@ -186,6 +187,11 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - Each collection is a source; each document a record keyed by `id`, read with `q=*` search pages of at most 250.
 - Pages are numbered, so documents added or removed during an import can shift later pages. The continuation token keeps its page size.
 - A search cut off by the server time limit fails the read. The OASIS collections are never read.
+
+## Qdrant (`QdrantOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each point a record keyed by its id, paged with the scroll offset Qdrant returns.
+- Records hold the payload, not the vectors. The OASIS collections are never read.
 
 ## Saved connections
 

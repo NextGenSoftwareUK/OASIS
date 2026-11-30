@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(21, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(22, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);

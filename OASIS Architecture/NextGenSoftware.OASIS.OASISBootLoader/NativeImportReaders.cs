@@ -22,6 +22,7 @@ using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
 using NextGenSoftware.OASIS.API.Providers.SolrOASIS;
 using NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
+using NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
@@ -38,12 +39,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         public static readonly IReadOnlyList<ProviderType> SupportedTypes = new[]
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
-            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS, ProviderType.DuckDBOASIS,
-            ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
-            ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS,
-            ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS, ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS,
-            ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
-            ProviderType.DynamoDBOASIS
+            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
+            ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
+            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -63,6 +63,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.MeilisearchOASIS => new MeilisearchOASIS("http://reader.invalid"),
             ProviderType.SolrOASIS => new SolrOASIS(),
             ProviderType.TypesenseOASIS => new TypesenseOASIS("http://reader.invalid", "unused"),
+            ProviderType.QdrantOASIS => new QdrantOASIS("http://reader.invalid"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
