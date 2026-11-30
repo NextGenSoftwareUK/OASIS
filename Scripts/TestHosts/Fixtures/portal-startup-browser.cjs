@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-games','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-games','web5-cross-game-quests','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','web5-games'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','web5-games','web5-cross-game-quests'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -691,6 +691,46 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='web5-cross-game-quests'){
+   assert.ok(api5,'Full WEB5 Startup required');
+   stage='Create matching and unmarked owned WEB5 quests';
+   const crypto=require('node:crypto');
+   const marker=crypto.randomBytes(5).toString('hex');
+   async function createQuest(name,metaData){
+    const operationId=crypto.randomUUID();
+    const response=await context.request.post(proxy5Origin+'/api/quests',{
+     headers:{Authorization:'Bearer '+ownedToken,'X-COSMIC-Operation-Id':operationId,'Idempotency-Key':operationId},
+     data:{id:crypto.randomUUID(),name,description:'Owned quest catalogue qualification',isActive:true,metaData}
+    });
+    assert.equal(response.status(),200);
+    const body=await response.json();
+    assert.equal(body.isError,false);
+    assert.match(body.result.id,/^[0-9a-f-]{36}$/i);
+    return body.result;
+   }
+   const included=await createQuest('Owned Cross-Game Quest '+marker,{CrossGame:'true'});
+   const excluded=await createQuest('Owned ordinary quest '+marker,{});
+   assert.notEqual(included.id,excluded.id);
+   stage='Read only the matching quest through the Games popup';
+   await page.locator('#dash-card-games').click();
+   const games=page.locator('#games-modal-block');
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/games/cross-game-quests'&&r.request().method()==='GET'),
+    games.locator('[data-tab="quests"]').click()
+   ]);
+   assert.equal(response.status(),200);
+   const body=await response.json();
+   assert.equal(body.isError,false);
+   assert.deepEqual(body.result.map(quest=>[quest.id,quest.name]),[[included.id,included.name]]);
+   const list=games.locator('#games-quests-list');
+   await list.getByText(included.name,{exact:true}).waitFor({state:'visible'});
+   assert.equal(await list.getByText(excluded.name,{exact:true}).count(),0);
+   await games.locator('#games-close-btn').click();
+   await games.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: real WEB5 persisted two authored quests and the Games popup listed only the marked quest.');
+   return;
+  }
   if(popupGroup==='web5-games'){
    assert.ok(api5,'Full WEB5 Startup required');
    stage='Create a game through owned WEB5 Startup';

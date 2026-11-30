@@ -1,0 +1,20 @@
+name: Qualify OPORTAL Cross-Game Quests
+on:
+  push:
+    branches: [work/gpt-oportal-cross-game-quests]
+    paths:
+      - .github/workflows/qualify-oportal-cross-game-quests.yml
+      - .github/workflows/oportal-web5-startup-qualification.yml
+      - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  cross-game-quests:
+    uses: ./.github/workflows/oportal-web5-startup-qualification.yml
+    with:
+      portal: d65238c2df1513b434023e0a834b48a94bfaa393
+      popup_group: web5-cross-game-quests
+    secrets: inherit
