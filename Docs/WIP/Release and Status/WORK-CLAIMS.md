@@ -407,4 +407,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for CouchDBOASIS (a caller's CouchDB: databases as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/couchdb-native-import | 2026-11-30 | CODE ON Development a5aea96747; CI run 46371917545 and dev verification pending |
 
 | COSMIC X07 shared multi-host key ring (certificate-protected persisted ring; KMS acceptance needs owner account) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
-| COSMIC Phase2Inventory complete provider matrix inventory | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-30T07:26:40+00:00 | IN PROGRESS: enumerate all shipping provider project rows, including zero declared interfaces, and retain independent runtime acceptance tracking. |
+| COSMIC Phase2Inventory complete provider matrix inventory | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-30T07:26:40+00:00 | DONE 2026-11-30 (Development 608a7319; 235/235 inventory rows verified) |
+
