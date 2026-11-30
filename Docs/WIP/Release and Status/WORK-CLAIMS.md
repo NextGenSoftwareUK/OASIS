@@ -400,3 +400,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | HyperDrive geographic/cost routing: providers with unknown latency or cost outrank measured ones (row added after completion; the original claim push failed) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | Core Development | 2026-11-30 | DONE Development bb2f4ccd, Core 0584b22e (red 46345938739, green 46346232207) |
 | COSMIC X06 repeatable distributed snapshots | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-x06 | 2026-11-30 06:00 | IN PROGRESS |
 | COSMIC X09 web2/web3 migration with resumable verified equivalence | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-x09 | 2026-11-30 06:00 | IN PROGRESS |
+
+| COSMIC phase 2 generated provider x COSMIC capability matrix (script + WIP doc) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
