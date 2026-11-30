@@ -246,8 +246,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 {
                     var name = reader.GetString(0);
                     if (Target.Tables != null && !Target.Tables.Contains(name, StringComparer.Ordinal)) continue;
-                    var estimate = reader.GetDouble(2);
-                    // reltuples is -1 until the table has been analysed.
+                    var estimate = reader.IsDBNull(2) ? -1 : reader.GetDouble(2);
+                    // reltuples is -1 until the table has been analysed, and CockroachDB leaves it empty.
                     tables.Add(new NativeTable(name, reader.GetBoolean(1), estimate < 0 ? null : (long)estimate));
                 }
                 return tables;
