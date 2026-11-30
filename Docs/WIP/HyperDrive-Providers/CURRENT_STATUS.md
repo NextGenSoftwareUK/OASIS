@@ -1,5 +1,30 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Subscription Admin read retries
+
+- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The [first browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46428809738) reached the retry but its test route bypassed the isolated proxy and received a hosted 401. Verifier `5263f87f824e3045003efe15be983817292a007e` moves failure injection into the existing isolated route handler. Real WEB4 retry acceptance is pending.
+
+## 2026-11-30 — Checkout confirmation account isolation
+
+- OPORTAL dev `9933a2979a3c2754337430f7c681073acfe8a48b` keeps confirmation scoped to the active session, including replacement events that preserve the token string. The existing privacy suite at `aa49eb37d108c6c60290fb3d6f0849d2d9fee4b4` passed both the stale-response case and the current-session subscription readback. [Vercel Preview](https://oportal-oeogwltoc-oasis-team.vercel.app) deployment `8166964680` served the exact JavaScript (SHA-256 `e98b5e25dce4416bfc6ab238acd7ce04f8061219841a0ed32f3d599d17941274`). Live Stripe lifecycle verification remains open.
+
+## 2026-11-30 — Subscription usage summary account isolation
+
+- OPORTAL dev `ab53fe641c7533d9a535dc3313c5467f700ebb85` invalidates the summary on account transitions and checks the current client and token before displaying usage. The session-privacy regression verified that a late response cannot restore prior usage after sign-out, an account switch during readiness cannot dispatch the old summary read, and a fresh account shows its own totals. Vercel Preview `8166899807` served matching JavaScript bytes, SHA-256 `c15b3ed86e7bd932d430fb285fa2dcb44956695c4c7f0ab6544e3d1d4e64350e`. Authenticated hosted verification remains open.
+
+## 2026-11-30 — Populated Sync Delivery History
+
+- [Isolated OPORTAL browser run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified completed Upsert and Delete entries in order, with their state and attempts, through real WEB4 and owned MongoDB. It excluded a completed entry for a different avatar and verified the dedicated Refresh and Close controls. The fixture paused its worker. Artifact `15381082533` recorded all five cleanup checks passing. Hosted acceptance remains open.
+
+## 2026-11-30 — Subscription and HyperDrive tab accessibility
+
+- OPORTAL dev `38b50e54f506002491c39dfcd535c86cd5bc6013` and `6798cb676e295e1850f30a49b6ed29a745f3c69c` add selected-tab semantics and manual keyboard activation in HyperDrive and Subscription. Direct checks exercised arrow wrapping, Home and End, selection and focus restoration. Arrow navigation left the active panel and requests alone. Activating Orders emitted its route event and started one load. Vercel Preview `8166799416` served all four JavaScript and HTML assets with SHA-256 hashes identical to the committed bytes. Authenticated hosted keyboard and screen-reader verification remain open. [Vercel Preview](https://oportal-44zm3odcj-oasis-team.vercel.app)
+
+## 2026-11-30 — My Subscription schedule
+
+- [Isolated OPORTAL browser run 46423812923](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423812923) verified the renewal date and scheduled end in My Subscription against the same owned WEB4 subscription in both states. Manage billing remained visible. The run did not open the billing provider or charge a payment method. Artifact `15380525987` records successful owned cleanup. Hosted paid lifecycle acceptance remains open.
+
+
 ## 2026-11-30 - Native data import for Cassandra and ScyllaDB
 
 One shared reader over a supplied connection; both passed against real servers in CI (run 46424024178). Node addresses the
