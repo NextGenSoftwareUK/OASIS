@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','files-binary','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','files-binary':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -36,7 +36,10 @@ async function main(){
  const clanName='Owned portal clan '+process.env.GITHUB_RUN_ID;
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
  let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
- const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
+ const binaryFiles=popupGroup==='files-binary';
+ const fileName=binaryFiles?'owned-roundtrip.bin':'owned-roundtrip.txt';
+ const fileMime=binaryFiles?'application/octet-stream':'text/plain';
+ const fileBytes=binaryFiles?Buffer.from([0,255,128,13,10,0,65,254]):Buffer.from('Owned portal file roundtrip.\n','utf8');
  let fileId,fileUploads=0,fileDeletes=0;
  let routeId,routeCreates=0,routeUpdates=0;
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
@@ -352,10 +355,10 @@ async function main(){
       assert.equal(++markedNotifications,1);assert.deepEqual([...request.postDataJSON()].sort(),[...incomingNotificationIds].sort());ownedOperation=true;
      }
     }
-    if(popupGroup==='files-write'){
+    if(['files-write','files-binary'].includes(popupGroup)){
      if(request.method()==='POST'&&url.pathname==='/api/files/upload-file'){
       assert.equal(++fileUploads,1,'One explicit owned upload');assert.equal(request.postDataJSON(),fileBytes.toString('base64'));
-      assert.equal(url.searchParams.get('fileName'),'owned-roundtrip.txt');assert.equal(url.searchParams.get('description'),'Owned file roundtrip');ownedOperation=true;
+      assert.equal(url.searchParams.get('fileName'),fileName);assert.equal(url.searchParams.get('contentType'),fileMime);assert.equal(url.searchParams.get('description'),'Owned file roundtrip');ownedOperation=true;
      }else if(request.method()==='DELETE'&&fileId&&url.pathname==='/api/files/delete-file/'+fileId){
       assert.equal(++fileDeletes,1,'One explicit owned file delete');ownedOperation=true;
      }
@@ -2085,7 +2088,15 @@ async function main(){
     stage='Files upload form';await page.locator('#dash-card-files').click();
     await page.waitForFunction(()=>document.getElementById('files-stat-count').textContent==='0');
     await page.locator('#files-modal-block [data-tab="upload"]').click();
-    await page.locator('#files-upload-input').setInputFiles({name:'owned-roundtrip.txt',mimeType:'text/plain',buffer:fileBytes});
+    const input=page.locator('#files-upload-input');
+    if(binaryFiles){
+     stage='Files empty payload validation';
+     await input.setInputFiles({name:fileName,mimeType:fileMime,buffer:Buffer.alloc(0)});
+     await page.locator('#files-upload-btn').click();
+     await page.getByText('The upload API requires a non-empty file.',{exact:true}).waitFor({state:'visible'});
+     assert.equal(fileUploads,0);
+    }
+    await input.setInputFiles({name:fileName,mimeType:fileMime,buffer:fileBytes});
     await page.locator('#files-upload-desc').fill('Owned file roundtrip');
     stage='Files upload';const uploadResponse=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/files/upload-file');
     await page.locator('#files-upload-btn').click();const raw=await(await uploadResponse).json(),upload=typeof raw.isError==='boolean'?raw:raw.result;
@@ -2094,7 +2105,7 @@ async function main(){
     assert.ok((await page.locator('#files-list').textContent()).includes('Owned file roundtrip'));
     stage='Files download';const downloadEvent=page.waitForEvent('download');await page.locator('[data-file-download="'+fileId+'"]').click();
     const download=await downloadEvent;
-    try{assert.equal(download.suggestedFilename(),'owned-roundtrip.txt');const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);assert.deepEqual(Buffer.concat(chunks),fileBytes);}finally{await download.delete();}
+    try{assert.equal(download.suggestedFilename(),fileName);const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);assert.deepEqual(Buffer.concat(chunks),fileBytes);}finally{await download.delete();}
     stage='Files delete';page.once('dialog',dialog=>dialog.accept());await page.locator('[data-file-delete="'+fileId+'"]').click();
     await page.waitForFunction(()=>document.getElementById('files-stat-count').textContent==='0'&&document.getElementById('files-list').textContent.includes('No files stored yet'));
     assert.equal(fileUploads,1);assert.equal(fileDeletes,1);
