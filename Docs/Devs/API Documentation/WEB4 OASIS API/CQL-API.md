@@ -33,6 +33,8 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 
 For Ask, send `question` and set `execute` to `false` to review the draft. Set `publicExample` to `true` with the selected `provider` to require the draft to preserve a reviewed public row example, including its keys and timeout. WEB4 rejects a different source, filter, or out-of-bounds page with HTTP 422 before executing a query. A public example and a saved virtual mapping are mutually exclusive.
 
+On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
+
 ### Example
 
 ```http
@@ -68,7 +70,7 @@ The typed projection route accepts a column with `alias` and `expression`. The t
 
 ### Ordinal LIKE on native stored rows
 
-Use `ILIKE` or `NOT ILIKE` for explicit ordinal ignore-case matching. Typed requests use the same Like and NotLike operators with `comparison: "OrdinalIgnoreCase"` inside the value. Accent differences and different Unicode normalization forms still compare as distinct. Wildcards, escapes and null handling follow LIKE.
+Use `ILIKE` or `NOT ILIKE` for explicit ordinal ignore-case matching. Typed requests use the same Like and NotLike operators with `comparison: "OrdinalIgnoreCase"` inside the value. Accent differences and different Unicode normalization forms still compare as distinct. Wildcards, escapes and null handling follow LIKE. In SQL text, `COLLATE Ordinal` and `COLLATE OrdinalIgnoreCase` can precede LIKE or NOT LIKE on a string field.
 
 MongoDB, SQLite and Neo4j row queries support LIKE and NOT LIKE on admitted string fields. A percent sign matches zero or more Unicode scalar values. An unescaped underscore matches one scalar value. Use ESCAPE to match a literal percent sign, underscore, or escape character. Matching is ordinal and case-sensitive. NOT LIKE excludes null and missing values.
 

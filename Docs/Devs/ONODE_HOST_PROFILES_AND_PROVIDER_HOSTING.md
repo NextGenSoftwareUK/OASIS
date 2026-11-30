@@ -10,7 +10,7 @@ Running the current Railway setup: [Railway deployment guide](RAILWAY_DEPLOYMENT
 
 Many ONODEs (WEB4 to WEB10) will run on different hosts: Railway, Holo, ThreeFold, Akash, Flux, Fly.io or the Oracle free tier, Raspberry Pis and home servers. Hosts differ in memory, processor type and what they allow a container to run. Each node must only start what its host supports, and providers should be hosted wherever it is cheapest (free tiers first) instead of all on Railway.
 
-## Proposed DNA (not built)
+## Host profile and connection settings
 
 `ONODE.HostProfile` describes the machine the node runs on:
 
@@ -19,8 +19,8 @@ Many ONODEs (WEB4 to WEB10) will run on different hosts: Railway, Holo, ThreeFol
 | `Name` | Label, for example `Railway`, `Holo`, `RaspberryPi` |
 | `CanRunSidecars` | Whether the host can run local helper processes |
 | `AllowedSidecars` | Which sidecars may run on this host (list) |
-| `MaxMemoryMB` | Memory the node must stay within |
-| `Architecture` | `x64` or `arm64` |
+| `MaxMemoryMB` | Descriptive host memory budget in MB |
+| `Architecture` | Descriptive architecture, for example `x64` or `arm64` |
 
 Each provider section gets a connection mode:
 
@@ -31,23 +31,134 @@ Each provider section gets a connection mode:
 | `Sidecar` | A helper process the node starts itself | none |
 | `Disabled` | Not used on this node | none |
 
-Illustration only:
-
-```json
-"ONODE": {
-  "HostProfile": { "Name": "RaspberryPi", "CanRunSidecars": false, "AllowedSidecars": [], "MaxMemoryMB": 1024, "Architecture": "arm64" }
-}
-```
-
-```json
-"MongoDBOASIS": { "ConnectionMode": "External", "ConnectionString": "<from a secret>" },
-"SQLLiteDBOASIS": { "ConnectionMode": "Local", "LocalAddress": "<local database file>" },
-"Neo4jOASIS": { "ConnectionMode": "Disabled" }
-```
-
 ### The rule
 
 A node activates a provider only if its mode works on this host. Unsupported providers are skipped with a clear log line. HyperDrive routes, replicates and fails over only to the providers the node really has. This is a stated configuration rule, not a fallback path: a provider that is configured and supported but fails must still report a real error.
+
+## Setup examples
+
+Merge one example into the node's existing DNA. Keep the existing credentials and provider-specific options in the host's secret store. Set your deployment's actual image architecture, memory limit and persistent volume on the host. The profile name describes the node, and registration uses the explicit connection mode and sidecar settings. An empty `AllowedSidecars` list places no per-provider restriction when `CanRunSidecars` is true. Use exact provider names for a nonempty allowlist. A provider still needs its own sidecar startup implementation.
+
+### Railway
+
+Stateless WEB4 connecting to a managed MongoDB service. Keep the existing connection string in the service secret store.
+
+```json
+{
+  "OASIS": {
+    "ONODE": {
+      "HostProfile": {
+        "Name": "Railway",
+        "CanRunSidecars": false
+      }
+    },
+    "StorageProviders": {
+      "MongoDBOASIS": {
+        "ConnectionMode": "External"
+      }
+    }
+  }
+}
+```
+
+### Holo
+
+Portable ONODE profile for a host without an admitted local conductor. Keep HoloOASIS disabled until its own conductor and connection are qualified.
+
+```json
+{
+  "OASIS": {
+    "ONODE": {
+      "HostProfile": {
+        "Name": "Holo",
+        "CanRunSidecars": false
+      }
+    },
+    "StorageProviders": {
+      "HoloOASIS": {
+        "ConnectionMode": "Disabled"
+      }
+    }
+  }
+}
+```
+
+### ThreeFold
+
+Node with an IPFS daemon already reachable on its private network. Replace the example address with the daemon's Kubo API address.
+
+```json
+{
+  "OASIS": {
+    "ONODE": {
+      "HostProfile": {
+        "Name": "ThreeFold",
+        "CanRunSidecars": false
+      }
+    },
+    "StorageProviders": {
+      "IPFSOASIS": {
+        "ConnectionMode": "Local",
+        "LocalAddress": "http://10.0.0.2:5001"
+      }
+    }
+  }
+}
+```
+
+### Akash
+
+Container profile using an existing external graph service. Leave its credential-bearing connection settings in protected configuration.
+
+```json
+{
+  "OASIS": {
+    "ONODE": {
+      "HostProfile": {
+        "Name": "Akash",
+        "CanRunSidecars": false
+      }
+    },
+    "StorageProviders": {
+      "Neo4jOASIS": {
+        "ConnectionMode": "External"
+      }
+    }
+  }
+}
+```
+
+### Raspberry Pi
+
+ARM64 node with a writable persistent volume owned by the ONODE service account. Point SQLite at the mounted file.
+
+```json
+{
+  "OASIS": {
+    "ONODE": {
+      "HostProfile": {
+        "Name": "RaspberryPi",
+        "CanRunSidecars": false,
+        "Architecture": "arm64"
+      }
+    },
+    "StorageProviders": {
+      "SQLLiteDBOASIS": {
+        "ConnectionMode": "Local",
+        "LocalAddress": "Data Source=/var/lib/oasis/holons.db"
+      }
+    }
+  }
+}
+```
+
+### Verify a node
+
+1. Confirm the host architecture, volume permissions and reachable provider address before starting the API.
+2. Start the API and verify its loaded profile and provider admission in startup logs. Keep connection strings and tokens out of the operation log.
+3. Check the public health endpoint and verify the expected deployed revision. Use an isolated fixture for one authenticated provider query, and verify that any disabled provider is absent from HyperDrive routing on that node.
+
+These are configuration examples. Record native and hosted acceptance for each environment after verification, including ARM64 where applicable.
 
 ## Where to host providers cheaply
 
@@ -83,7 +194,7 @@ DNA: `OASIS.Sandbox.Sidecars`: `OnDemand` (default `false`), `IdleMinutes` (defa
 1. On-demand sidecars: built on Development; rollout to be completed and verified.
 2. `HostProfile` and `ConnectionMode` in the DNA, with typed C# defaults and every `OASIS_DNA` copy (and Railway `OASIS_DNA_JSON`) synced.
 3. Move stateful services off Railway to free tiers, so Railway runs only the thin APIs.
-4. A node-profile setup guide with sample DNA for Railway, Holo, ThreeFold, Akash and a Raspberry Pi. Not every provider or sidecar has been checked on arm64.
+4. Use the node-profile examples above for Railway, Holo, ThreeFold, Akash and Raspberry Pi. Qualify the selected provider and architecture on each host.
 
 ## Current state (26-27 November 2026)
 

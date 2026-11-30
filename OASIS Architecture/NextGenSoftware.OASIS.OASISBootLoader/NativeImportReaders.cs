@@ -12,11 +12,15 @@ using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.FirebaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
@@ -45,7 +49,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
-            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS
+            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
+            ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -75,6 +80,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DynamoDBOASIS => new DynamoDBOASIS("reader", "reader", "us-east-1"),
             ProviderType.CassandraOASIS => new CassandraOASIS(new[] { "reader.invalid" }),
             ProviderType.ScyllaDBOASIS => new ScyllaDBOASIS("reader.invalid"),
+            ProviderType.FirebaseOASIS => new FirebaseOASIS("https://reader.invalid"),
+            ProviderType.SupabaseOASIS => new SupabaseOASIS("https://reader.invalid", "unused"),
+            ProviderType.PlanetScaleOASIS => new PlanetScaleOASIS("Server=reader.invalid"),
+            ProviderType.InfluxDBOASIS => new InfluxDBOASIS("http://reader.invalid", "unused", "unused", "unused"),
             _ => null
         };
 

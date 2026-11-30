@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.OASISBootLoader;
 using Xunit;
@@ -13,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(24, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(28, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -27,8 +28,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
-            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.PostgreSQLOASIS));
-            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.TimescaleDBOASIS));
+            foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
+            {
+                var reader = NativeImportReaders.Create(type);
+                Assert.IsAssignableFrom<INativeDataSchemaProvider>(reader);
+                Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(reader);
+                Assert.IsAssignableFrom<INativeDataSnapshotQueryProvider>(reader);
+            }
         }
 
         [Fact]
@@ -54,6 +60,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.DynamoDBOASIS, new NativeConnection { ["region"] = "us-east-1", ["accountId"] = "000000000000", ["accessKeyId"] = "k", ["secretAccessKey"] = "s", ["endpoint"] = "https://localhost/" }),
                 (ProviderType.CassandraOASIS, new NativeConnection { ["host"] = "localhost", ["keyspace"] = "app" }),
                 (ProviderType.ScyllaDBOASIS, new NativeConnection { ["host"] = "10.0.0.5", ["keyspace"] = "app" }),
+                (ProviderType.FirebaseOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
+                (ProviderType.SupabaseOASIS, new NativeConnection { ["url"] = "https://localhost/", ["apiKey"] = "k" }),
+                (ProviderType.PlanetScaleOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.InfluxDBOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["org"] = "o", ["bucket"] = "b" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),

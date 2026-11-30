@@ -1,8 +1,65 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for InfluxDB 2
+
+Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
+InfluxDB 2.7 in CI (run 46444515941). No DNA change.
+
+## 2026-11-30 — Holon Diff unsealed status
+
+- [Browser run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) published one owned WEB5 version, matched the stored ID in the actual WEB4 seal result and displayed Unsealed in Holon Diff. Diagnostic run `46440043328` established that the node with default settings returned Unavailable for the same ID. An ephemeral key enabled verification only in the isolated fixture, with no owner or app switch enabled. Actual sealing and hosted acceptance remain open.
+
+## 2026-11-30 — Required fields and popup cache URLs
+
+- [Holon Designer browser run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) exported a required custom Guid field in the actual downloaded JSON, kept built-in Id required, and let the user remove the custom field and close. All five cleanup checks passed.
+- OPORTAL dev `7b35d8c390fd1bc8f7f8f418da444e1830bbe13c` references fresh markup URLs for Subscription, Subscription Admin, HyperDrive, Chain Explorer and Holon Designer. [Preview deployment 8168916993](https://oportal-nnxanuzu0-oasis-team.vercel.app) served the exact loader script and all five markup files from those URLs. The preview rewrote two unrelated billing-script query strings to their content hashes.
+
+
+## 2026-11-30 - Native data import for MySQL and MariaDB
+
+PlanetScaleOASIS reads a caller's tables over the MySQL protocol in a read-only session; passed on MySQL 8.4 and
+MariaDB 11.4 in CI (run 46440702312). Not yet tried against hosted PlanetScale. No DNA change.
+
+## 2026-11-30 — Karma refresh request count
+
+- OPORTAL dev `3f31e89e9545c7a5c247425ea5f3bad8389ef6ce` prevents overlapping refreshes. Focused checks verified a burst produced one set of three reads and a later refresh remained available. [Vercel Preview](https://oportal-g6mjlw0tp-oasis-team.vercel.app) deployment `8168671107` served matching script bytes. Hosted timing remains open.
+
+## 2026-11-30 — Active billing action and free-plan route
+
+- OPORTAL dev `deec17b6610ad96193c00fbbb9909f2e614ab25f` scopes pending checkout and billing redirects to the originating portal session. Free activation now confirms the plan after the portal changes to My Subscription. The privacy suite at `9404f4e0a228db2278620a9dc18a931ace752b2f` passed same-token session replacement for both redirects and the free activation route change. [Vercel Preview](https://oportal-dtf5gk7v2-oasis-team.vercel.app) deployment `8168593046` served the exact changed script. Hosted Stripe and real free-plan confirmation UI remain open.
+
+## 2026-11-30 — Account deletion requirements
+
+- [Isolated browser run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) verified the read-only assessment through real isolated WEB4 in OPORTAL Security. The eligible owned fixture reported no billing or ownership requirements. The browser observed no account or billing writes and closed normally. All five cleanup flags passed. Hosted review and permanent account deletion remain open.
+
+## 2026-11-30 — Subscription catalogue retry and OAPP Launcher reads
+
+- OPORTAL dev `0282e6304b38485842620916ed3523043fcf0c51` uses the existing Plans retry control for an empty catalogue. The targeted regression loaded an empty result, clicked Retry and rendered an available plan. [Vercel Preview](https://oportal-7w46jn3ou-oasis-team.vercel.app) deployment `8168249680` served the matching script. The isolated WEB4 image has no Stripe catalogue and already has a real 503 error-path receipt. Recovery from an empty hosted catalogue and the paid lifecycle remain open.
+- OPORTAL dev `42b2799484035f788525575e3440fb727de2082f` coalesces repeated Launcher reads for the same selection. Focused checks confirmed one pending request for repeated Refresh clicks, a new details request for a new selection and explicit retry on failure. [Published target browser run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) passed against real WEB5. It published one owned OAPP, read the persisted HTTP target by STARNET ID, loaded that controlled target in a separate browser tab without an opener and closed both views. WEB5 exited normally and all owned cleanup checks passed. Hosted execution and device verification remain open.
+
+## 2026-11-30 — Binary Files browser acceptance
+
+- [Isolated browser run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) verified the empty-file guard before dispatch, an owned octet-stream upload and download with exact filename and bytes, delete, an empty list and normal close. WEB4 and MongoDB were real isolated fixtures. All five cleanup checks passed. Large-file behavior and hosted acceptance remain open.
+
+## 2026-11-30 — Older Chain Explorer activity
+
+- [Isolated browser run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) wrote 51 owned records through WEB4 and verified that OPORTAL loaded the first 50, requested offset 50 on demand, filtered the oldest record into view and closed. Portal `90bc0842f7be6cc5893e6f71c896593937e89ace`, verifier `7201235aab9e8bcf606e7cac854347317a198118`. All five cleanup checks passed. Hosted acceptance remains open.
+
+
+## 2026-11-30 - Native data import for Firebase and Supabase; chain provider unit tests repaired
+
+Both read a caller's project with GET only and passed in CI: Firebase Realtime Database against its emulator (run
+46429455522, Cloud Firestore not covered) and Supabase against PostgREST over PostgreSQL (run 46430838090, not a hosted
+project). The Optimism, Scroll, Base, Avalanche, Linea and Fantom unit test projects no longer compiled against their
+providers; each now checks identity and honest activation failure offline (2/2 each, local).
+
+## 2026-11-30 — Standalone password reset recovery link
+
+- OPORTAL dev `5a839c385ca13bedc8b9b4c38b291390044f0a02` keeps submission disabled when the token is missing and links directly to Forgot Password. [Vercel Preview](https://oportal-p92wo5szn-oasis-team.vercel.app/reset-password.html) deployment `8167632091` served the exact changed page and the existing `/forgot` rewrite and form. [Expired-link browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed on real isolated WEB4. It rejected the expired link, confirmed the original password still worked and opened Forgot Password. Hosted email and remaining invalid-link cases stay open.
+
 ## 2026-11-30 — Subscription Admin read retries
 
-- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The [first browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46428809738) reached the retry but its test route bypassed the isolated proxy and received a hosted 401. Verifier `5263f87f824e3045003efe15be983817292a007e` moves failure injection into the existing isolated route handler. Real WEB4 retry acceptance is pending.
+- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The first browser run `46428809738` bypassed the isolated proxy on retry and received a hosted 401. The [corrected isolated WEB4 browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed: ordinary access was denied, the Wizard retried one interrupted invoice GET, rendered the real result and closed. All five cleanup flags passed in artifact `15385216244`. Hosted admin verification remains open.
 
 ## 2026-11-30 — Checkout confirmation account isolation
 

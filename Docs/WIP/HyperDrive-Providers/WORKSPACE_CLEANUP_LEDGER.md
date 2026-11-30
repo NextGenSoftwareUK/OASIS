@@ -1,5 +1,21 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Holon Diff run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) passed all five cleanup checks, including isolated WEB5 exit and removal of its DNA and the owned Mongo volumes. Archive `15389064763` was inspected in memory.
+
+- 2026-11-30: [Holon Designer run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) deleted its download and verified all five isolated cleanup flags. Archive `15390625125` was inspected in memory.
+
+- 2026-11-30: [Account requirements run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) removed owned containers, network and ephemeral database contents. All five cleanup flags passed in archive `15388131614`, inspected in memory.
+
+- 2026-11-30: [OAPP Launcher run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) closed both browser views, shut down the owned WEB5 process normally, and removed the owned containers, network, ephemeral Mongo volumes and WEB5 DNA. All five cleanup flags and the exact browser outcome were inspected in memory from artifact `15388651009`.
+
+- 2026-11-30: [Binary Files run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) removed its browser download and verified the owned containers, network and ephemeral Mongo volumes were gone. All five cleanup flags passed in archive `15387496684`, inspected in memory.
+
+- 2026-11-30: [Chain Explorer run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) removed the owned containers, network and ephemeral database volumes. All five cleanup flags passed, verified in evidence archive `15386497743`.
+
+- 2026-11-30: [Expired reset browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed all five cleanup checks. Readback of archive `15386285677` in memory confirmed the owned containers and network were absent and ephemeral database volumes removed.
+
+- 2026-11-30: [Subscription Admin retry run 46429424803](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed all five owned cleanup assertions. Artifact `15385216244` was read in memory and confirmed that the isolated containers, network and database volumes were absent. No local runtime or database was created.
+
 - 2026-11-30: [Sync Delivery History run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified cleanup of the owned containers, network and ephemeral Mongo volumes. All five cleanup flags passed. Receipt archive `15381082533` was inspected in memory (SHA-256 `14b7d01f4fde759ff69b8c3b36ffe658defe59260f4a5c3faaaffc8230556bcd`). No local browser profile or database was created.
 
 ## 2026-11-30 — OPORTAL shell-worker browser cleanup
