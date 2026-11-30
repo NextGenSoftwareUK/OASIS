@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ main, master, Development ]
 
+# A newer push to the same branch supersedes the running pipeline, so pushes cannot pile up in the queue.
+# Pull requests, releases and tags are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
+
 env:
   DOTNET_VERSION: '10.0.x'
   NODE_VERSION: '24.x'
