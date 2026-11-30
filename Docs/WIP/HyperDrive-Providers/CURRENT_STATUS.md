@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Manage billing and Plans pricing error
+
+Isolated WEB4 browser checks passed for the billing unavailable notice without redirect (46507951445) and keyboard navigation from the pricing error to My Subscriptions (46506231276). Hosted Stripe remains open.
+
 ## 2026-11-30 - Free activation after renewal
 
 Isolated browser run 46502374413 verified one Free activation, real session renewal, saved active-plan readback, confirmation and return to Home. Exact runtime and all owned cleanup confirmed in artifact 15420770273.
