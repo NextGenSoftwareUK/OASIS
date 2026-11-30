@@ -96,7 +96,7 @@ jobs:
       - name: Verify exact grouped LINQ selector admission
         if: ${{ inputs.grouped_selector_only == true && inputs.source_ref != '' }}
         run: |
-          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GroupedExtremumRefusesComputedSelectorInsteadOfReadingItsRawPath' --logger trx --results-directory TestResults/grouped-selector
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GroupedExtremumRefusesComputedSelectorInsteadOfReadingItsRawPath|FullyQualifiedName~GroupedRecordCountRefusesComputedSelectorInsteadOfReadingItsRawPath' --logger trx --results-directory TestResults/grouped-selector
       - name: Verify named collation guidance in the backend Ask prompt
         if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt != true && inputs.source_ref != '' }}
         run: |
