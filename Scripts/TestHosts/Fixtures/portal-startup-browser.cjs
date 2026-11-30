@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','startup-fragment-priority','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','startup-fragment-priority','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -611,6 +611,51 @@ async function main(){
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AccountRecovery',passed:true,stage:'New password login and old password refusal',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
+   return;
+  }
+  if(popupGroup==='startup-fragment-priority'){
+   stage='Open protected subscription deep link';
+   await page.addInitScript(()=>{
+    window.addEventListener('portal-auth-ready',()=>performance.mark('oasis-actual-auth-ready'),{once:true});
+    window.addEventListener('portal-components-ready',()=>performance.mark('oasis-actual-components-ready'),{once:true});
+   });
+   const path='/subscription?tab=orders';
+   await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+   const login=page.locator('#login-form');
+   await login.waitFor({state:'visible'});
+   await page.waitForFunction(()=>performance.getEntriesByName('oasis-actual-components-ready').length===1);
+   const timing=await page.evaluate(()=>{
+    const auth=performance.getEntriesByName('oasis-actual-auth-ready')[0].startTime;
+    const complete=performance.getEntriesByName('oasis-actual-components-ready')[0].startTime;
+    const features=performance.getEntriesByType('resource').filter(entry=>{
+     const url=new URL(entry.name);
+     return url.origin===location.origin&&(
+      (url.pathname.startsWith('/assets/components/modals/')&&!/\/(login|signup|forgot|reset)\.html$/.test(url.pathname)) ||
+      url.pathname==='/assets/components/notifications-panel.html');
+    });
+    return {authReadyMs:Math.round(auth),componentsReadyMs:Math.round(complete),
+     featureRequests:features.length,featureRequestsBeforeAuth:features.filter(entry=>entry.startTime<auth).length};
+   });
+   assert.equal(timing.featureRequests,39);
+   assert.equal(timing.featureRequestsBeforeAuth,0);
+   assert.ok(timing.authReadyMs>0&&timing.componentsReadyMs>=timing.authReadyMs);
+   stage='Sign in and restore the Orders route';
+   await login.locator('#login-email').fill(account.username);
+   await login.locator('#login-password').fill(account.password);
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/orders/me'&&r.request().method()==='GET'),
+    page.locator('#login-submit').click()
+   ]);
+   assert.equal(response.status(),200);
+   const orders=await response.json();
+   assert.equal(orders.isError,false);
+   assert.deepEqual(orders.result,[]);
+   await page.locator('#settings-modal-block.is-selected #sub-orders-list').getByText('No orders found.',{exact:true}).waitFor({state:'visible'});
+   assert.equal(new URL(page.url()).searchParams.get('tab'),'orders');
+   assert.equal(await page.evaluate(()=>window.user.id),account.avatar.id);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_FRAGMENT_PRIORITY:'+JSON.stringify(timing));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: feature fragments started after sign-in readiness and the protected Orders route opened after sign-in.');
    return;
   }
   const navigationStart=performance.now();
