@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -142,6 +142,22 @@ async function main(){
   let ownedInvoiceId, foreignOrdersToken;
   const invoiceDescription='Isolated November subscription invoice';
   let orderLabelInvoices;
+  let statementLinks;
+  if(popupGroup==='subscription-statement-links'){
+   stage='Seed owned overage statements';
+   const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owned,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owned+'_mongo', scope=owned+'_accounting';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
+   statementLinks=[
+    {_id:'ovg_'+'1'.repeat(64),Month:'2026-01',HostedInvoiceUrl:'https://example.invalid/invoice'},
+    {_id:'ovg_'+'2'.repeat(64),Month:'2026-02',HostedInvoiceUrl:'http://example.invalid/invoice'}
+   ].map(row=>({...row,Scope:scope,UserId:account.avatar.id,State:'open',PaymentFailed:false}));
+   const collection='db.getSiblingDB('+JSON.stringify(scope)+').subscription_overage_statements';
+   const records=statementLinks.map(row=>'({...'+JSON.stringify(row)+',AmountMinorUsd:NumberLong("123"),CreatedAtUtc:new Date()})');
+   const write='const result='+collection+'.insertMany(['+records.join(',')+']);print(JSON.stringify({acknowledged:result.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',write],{encoding:'utf8',timeout:15000})).acknowledged,true);
+  }
   let optOutWrites=0, optOutFailedPricing=0;
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Seed owned usage preference';
@@ -761,10 +777,42 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+  if(!['subscription-order-labels','subscription-usage-opt-out','subscription-statement-links'].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
+  if(popupGroup==='subscription-statement-links'){
+   stage='Read and display owned statement links';
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/overages/statements'&&r.request().method()==='GET'),
+    page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'})
+   ]);
+   assert.equal(reply.status(),200);
+   const records=await reply.json();
+   assert.equal(records.length,2);
+   for(const [index,expected] of statementLinks.entries()){
+    const stored=records.find(record=>record.id===expected._id);
+    assert.deepEqual([stored.month,stored.hostedInvoiceUrl,stored.state],[expected.Month,expected.HostedInvoiceUrl,'open']);
+    const row=modal.locator('.modal-item-row').filter({hasText:expected.Month});
+    await row.waitFor({state:'visible'});
+    const link=row.getByRole('link',{name:'View or pay Stripe invoice',exact:true});
+    if(index===0){
+     assert.equal(await link.getAttribute('href'),expected.HostedInvoiceUrl);
+     assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+    }else{
+     await row.getByText('View or pay Stripe invoice unavailable',{exact:true}).waitFor({state:'visible'});
+     assert.equal(await link.count(),0);
+    }
+    assert.equal(await row.getByRole('button',{name:'Retry this invoice',exact:true}).isVisible(),true);
+   }
+   await settings.getByRole('button',{name:'Close',exact:true}).click();
+   await settings.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Usage kept both real statements visible and exposed only the valid invoice link.');
+   return;
   }
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Disable saved overages while pricing is unavailable';
