@@ -126,5 +126,6 @@ The first inventory covers every distinct non-merge OASIS parent/dependency chan
 - Document ingest and semantic search work under usage metering: embeddings are batched and priced (`openai` / `text-embedding-3-small`).
 - Streaming completions now carry `finishReason` and `toolCalls`, including on `/v1/chat/completions`.
 - Anthropic calls no longer send a null temperature.
-- Model catalogue v13: Claude Haiku 4.5 price corrected to $1 / $5 per million tokens.
+- MCP tool count is 531 (the published figure of 508 was out of date).
+- Model catalogue v14: Claude Haiku 4.5 price corrected to $1 / $5 per million tokens.
 
