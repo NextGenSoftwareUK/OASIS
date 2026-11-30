@@ -2,11 +2,12 @@ name: DynamoDB native data import
 
 on:
   push:
-    branches: [work/native-import-dynamodb, Development]
+    branches: [work/native-import-aws, Development]
     paths:
       - '.github/workflows/native-import-dynamodb.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS/DynamoDBOASIS.NativeDataImport.cs'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests/DynamoNativeDataImportTests.cs'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSOASIS/AWSOASIS.cs'
   workflow_dispatch:
 
 permissions:
@@ -57,11 +58,13 @@ jobs:
           container="$(docker run -d -p 127.0.0.1:18000:8000 amazon/dynamodb-local:2.5.4 -jar DynamoDBLocal.jar -inMemory -sharedDb)"
           trap 'docker rm -fv "$container" >/dev/null' EXIT
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18000 >/dev/null
-          OASIS_DYNAMO_NATIVE_IMPORT_ENDPOINT=http://127.0.0.1:18000 dotnet test \
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~DynamoNativeDataImportTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          for product in DynamoDB AWS; do
+            OASIS_DYNAMO_NATIVE_IMPORT_ENDPOINT=http://127.0.0.1:18000 OASIS_DYNAMO_NATIVE_IMPORT_PRODUCT="$product" dotnet test \
+              "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests" \
+              --filter "FullyQualifiedName~DynamoNativeDataImportTests" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import-$product.trx" --results-directory "$RUNNER_TEMP/trx"
+            grep -q 'passed="1"' "$RUNNER_TEMP/trx/import-$product.trx"
+          done
       - name: The WEB4 reader registry offers DynamoDB
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \

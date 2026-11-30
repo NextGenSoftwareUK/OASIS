@@ -1,5 +1,15 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - OPORTAL checkout renewal and populated Quests
+
+Isolated shipping API browser checks passed for checkout renewal (46493634020) and owned Quest creation, exact detail, Back and Close (46493337871). Free activation persisted and showed confirmation after session renewal; dismissal remains open. See [the browser evidence](OPORTAL_FREE_ACTIVATION_2026-11-30.md).
+
+## 2026-11-30 - Native data import for AWS S3, AWSOASIS, Milvus and Zilliz Cloud
+
+The S3 reader moved to the shared S3 base, so AWSS3OASIS has it (run 46488312838, MinIO); AWSOASIS reports itself through
+the DynamoDB reader (run 46488839889, DynamoDB Local); Milvus and Zilliz share one REST reader (run 46489371085, real
+Milvus). AWS and Zilliz Cloud themselves have not been exercised. No DNA change.
+
 ## 2026-11-30 - Native data import for Neon, Nile and Fly.io Postgres
 
 NeonOASIS, NileOASIS and FlyIOOASIS inherit the PostgreSQL reader (run 46482559562, against stock PostgreSQL 17; the

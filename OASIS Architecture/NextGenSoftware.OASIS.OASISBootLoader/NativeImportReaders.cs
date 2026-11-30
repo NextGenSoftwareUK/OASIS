@@ -6,6 +6,8 @@ using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
+using NextGenSoftware.OASIS.API.Providers.AWSOASIS;
+using NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
 using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
@@ -22,6 +24,8 @@ using NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
+using NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
+using NextGenSoftware.OASIS.API.Providers.ZillizOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
@@ -73,9 +77,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
             ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
             ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
-            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS,
-            ProviderType.SurrealDBOASIS, ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS,
-            ProviderType.PouchDBOASIS
+            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
+            ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
+            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -127,6 +131,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
             ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
             ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
+            ProviderType.MilvusOASIS => new MilvusOASIS("http://reader.invalid:19530"),
+            ProviderType.ZillizOASIS => new ZillizOASIS("https://reader.invalid", "unused"),
+            ProviderType.AWSS3OASIS => new AWSS3OASIS(new Amazon.S3.AmazonS3Client(new Amazon.Runtime.AnonymousAWSCredentials(),
+                new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "reader", () => new byte[32]),
+            ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
             ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
             _ => null
         };

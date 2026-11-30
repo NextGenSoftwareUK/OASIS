@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
         private static readonly Regex NativeRegion = new Regex("^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$", RegexOptions.CultureInvariant);
         private static readonly Regex NativeAccount = new Regex("^[0-9]{12}$", RegexOptions.CultureInvariant);
 
-        public Core.Enums.ProviderType NativeDataProviderType => Core.Enums.ProviderType.DynamoDBOASIS;
+        public Core.Enums.ProviderType NativeDataProviderType => ProviderType.Value;
 
         public string DescribeNativeConnection(NativeConnection connection)
         {
