@@ -1100,6 +1100,7 @@
               }
             },
             {
+              "name": "List the key patterns of your own Vercel KV",
               "name": "List the tables of your own Oracle schema",
               "request": {
                 "method": "POST",
@@ -1113,10 +1114,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
-                "description": "Optional settings: port, schema, tables.",
+                "url": "{{web4BaseUrl}}/api/native-data/VercelKVOASIS/sources",
+                "description": "The Upstash settings. PgVectorOASIS takes the PostgreSQL settings.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
+                "description": "Optional settings: port, schema, tables.",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {

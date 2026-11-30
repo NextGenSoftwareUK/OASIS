@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
     /// Stores OASIS avatars and holons in Vercel KV. Vercel KV is Upstash Redis, reached over the Upstash REST API with the
     /// KV_REST_API_URL and KV_REST_API_TOKEN values from the Vercel project.
     /// </summary>
-    public class VercelKVOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
+    public partial class VercelKVOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
     {
         private readonly UpstashRestBackend _backend;
 

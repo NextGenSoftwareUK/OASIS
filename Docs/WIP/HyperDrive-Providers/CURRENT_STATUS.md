@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for pgvector and Vercel KV; SQLite and TON unit tests repaired
+
+pgvector uses the PostgreSQL reader (real pgvector) and Vercel KV the Upstash reader (an Upstash-compatible proxy, not
+Vercel), run 46534761995; PgVectorOASIS now references Npgsql 9.0.3. SQLite 229/229 and TON 61 pass (7 skipped): a
+database provider no longer generates wallet keys, so the SQLite test checks a stored secret stays encrypted. No DNA
+change.
+
 ## 2026-11-30 - Provider unit test projects repaired; four providers named
 
 A local sweep of provider unit test projects (CI runs none of them) found projects that no longer built or described
@@ -20,6 +27,22 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 ## 2026-11-30 - Avatar Search and Karma Ledger renewal
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+
+## 2026-11-30 - Provider Migration renewal
+
+Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
+
+## 2026-11-30 - HyperDrive Storage renewal
+
+Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. App-specific and hosted policy verification remain open.
+
+## 2026-11-30 - HyperDrive settings renewal
+
+Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
+
+## 2026-11-30 - Checkout recovery renewal
+
+Isolated browser run 46530811894 retained the original pending checkout and displayed the provider-unavailable response after renewal, with one reconciliation and no replacement payment. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted paid verification remains open.
 
 ## 2026-11-30 - Manage billing renewal
 
