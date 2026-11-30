@@ -196,7 +196,7 @@ public sealed partial class CqlV1Web4NativeTests
         return new NativeFixtureJourneyProof(7,7,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
-            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true,["physicalMigrationApplyRetirements"]=true,["physicalIndexDeploymentHistory"]=true});
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true,["physicalMigrationApplyRetirements"]=true,["physicalIndexDeploymentHistory"]=true,["publicIndexDeploymentHost"]=true});
     }
 
     // The hosted CI fixture owns the entire isolated store and this lease never crosses processes.
@@ -265,33 +265,37 @@ public sealed partial class CqlV1Web4NativeTests
         owned.Add(deployment);
         var admission = new IndexHostAdmission(true);
         await using var lease = new PhysicalIndexFixtureLease();
-        var runner = new CosmicPhysicalIndexDeploymentRunner(manager, adapter, access, plan, binding,
+        var host = new CosmicPhysicalIndexDeploymentHost(manager, adapter, access, plan, binding,
             storageFingerprint, admission, lease);
-        var started = await runner.StartAsync(deployment, CosmicNativeIndexOperation.Create, new[] { indexName },
+        var started = await host.StartAsync(deployment, CosmicNativeIndexOperation.Create, new[] { indexName },
             Guid.NewGuid(), default);
         Assert.IsFalse(started.IsError, started.Message + started.Exception);
         Assert.IsTrue(started.IsSaved);
-        Assert.AreEqual(0L, started.Result.Checkpoint.Revision);
+        Assert.AreEqual(deployment, started.Result.Id);
+        Assert.AreEqual(plan.PlanFingerprint, started.Result.PlanFingerprint);
+        Assert.AreEqual(0, started.Result.Evidence.Count);
         var revision = started.Result.NativeRevision;
-        var advanced = await runner.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
+        var advanced = await host.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
         Assert.IsFalse(advanced.IsError, advanced.Message + advanced.Exception);
         Assert.IsTrue(advanced.IsSaved);
-        Assert.IsTrue(advanced.Result.Checkpoint.Complete);
-        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.NativeAcknowledgment, advanced.Result.Checkpoint.Evidence.Single());
+        Assert.IsTrue(advanced.Result.Complete);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.NativeAcknowledgment, advanced.Result.Evidence.Single());
         Assert.AreNotEqual(revision, advanced.Result.NativeRevision);
         Assert.AreEqual(1, admission.Calls);
 
-        var stale = await runner.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
+        var stale = await host.AdvanceAsync(deployment, revision, Array.Empty<CosmicModel>(), default);
         Assert.AreEqual("COSMIC_INDEX_DEPLOYMENT_REVISION_CONFLICT", stale.ErrorCode);
-        var current = await runner.AdvanceAsync(deployment, advanced.Result.NativeRevision, Array.Empty<CosmicModel>(), default);
+        var current = await host.ReadAsync(deployment);
         Assert.IsFalse(current.IsError, current.Message + current.Exception);
         Assert.IsTrue(current.IsLoaded);
-        Assert.IsTrue(current.Result.Checkpoint.Complete);
+        Assert.IsTrue(current.Result.Complete);
+        Assert.AreEqual(advanced.Result.NativeRevision, current.Result.NativeRevision);
         Assert.AreEqual(1, admission.Calls);
 
         var foreign = CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
-        var foreignStore = new CosmicPhysicalIndexDeploymentStore(manager, adapter, foreign, plan, binding, storageFingerprint);
-        var hidden = await foreignStore.LoadAsync(deployment, default);
+        var foreignHost = new CosmicPhysicalIndexDeploymentHost(manager, adapter, foreign, plan, binding,
+            storageFingerprint, admission, lease);
+        var hidden = await foreignHost.ReadAsync(deployment);
         Assert.IsTrue(hidden.IsError || !hidden.IsLoaded);
         Assert.IsNull(hidden.Result);
 
@@ -311,13 +315,13 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(pending.IsSaved);
 
         var recoveryAdmission = new PhysicalIndexRecoveryAdmission();
-        var resumed = new CosmicPhysicalIndexDeploymentRunner(manager, adapter, access, plan, binding,
+        var resumed = new CosmicPhysicalIndexDeploymentHost(manager, adapter, access, plan, binding,
             storageFingerprint, recoveryAdmission, lease);
         var reconciled = await resumed.AdvanceAsync(recovery, pending.Result.NativeRevision, Array.Empty<CosmicModel>(), default);
         Assert.IsFalse(reconciled.IsError, reconciled.Message + reconciled.Exception);
         Assert.IsTrue(reconciled.IsSaved);
-        Assert.IsTrue(reconciled.Result.Checkpoint.Complete);
-        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.CatalogObservation, reconciled.Result.Checkpoint.Evidence.Single());
+        Assert.IsTrue(reconciled.Result.Complete);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.CatalogObservation, reconciled.Result.Evidence.Single());
         Assert.AreEqual(1, recoveryAdmission.Inspections);
     }
 }
