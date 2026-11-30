@@ -270,6 +270,10 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let optOutSeen, releaseOptOut;
+  const savedOptOut=new Promise(resolve=>{optOutSeen=resolve;});
+  const holdOptOut=new Promise(resolve=>{releaseOptOut=resolve;});
+
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -296,7 +300,10 @@ async function main(){
      if(request.method()==='POST'&&path==='/api/subscription/toggle-pay-as-you-go'){
       assert.equal(++optOutWrites,1);
       assert.deepEqual(request.postDataJSON(),{enabled:false});
-      ownedOperation=true;
+      const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+      optOutSeen(reply.status());
+      await holdOptOut;
+      return route.fulfill({response:reply});
      }
     }
     if(popupGroup==='security-history'&&request.method()==='POST'){
@@ -668,12 +675,25 @@ async function main(){
    await modal.getByText('Could not load overage pricing.',{exact:true}).waitFor({state:'visible'});
    const disable=modal.getByRole('button',{name:'Disable future overages',exact:true});
    const saved=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/toggle-pay-as-you-go'&&r.request().method()==='POST');
-   await disable.click();
+   try{
+    await disable.click();
+    stage='Renew with the saved opt-out response held';
+    assert.equal(await Promise.race([savedOptOut,page.waitForTimeout(10000).then(()=>assert.fail('No native opt-out response'))]),200);
+    const usageRefresh=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/usage'&&r.request().method()==='GET');
+    const renewed=await page.evaluate(async()=>{
+     const prior=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&prior!==window.oasisClient.http.tokenStore.getToken();
+    });
+    assert.equal(renewed,true);
+    assert.equal((await usageRefresh).status(),200);
+   }finally{releaseOptOut();}
+   stage='Display confirmed opt-out after renewal';
    const reply=await saved;
    assert.equal(reply.status(),200);
    const acknowledgement=await reply.json();
    assert.equal(acknowledgement.success,true);
    assert.equal(acknowledgement.payAsYouGoEnabled,false);
+   await page.locator('#subscription-status.subscription-status--success').waitFor({state:'visible'});
    const persisted=await context.request.get(proxyOrigin+'/api/subscription/usage',{headers:{Authorization:'Bearer '+ownedToken}});
    assert.equal(persisted.status(),200);
    assert.equal((await persisted.json()).payAsYouGoEnabled,false);
@@ -683,7 +703,7 @@ async function main(){
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: saved overage opt-out persisted on isolated WEB4 while the pricing request failed.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: saved overage opt-out acknowledged across real token renewal and persisted on isolated WEB4.');
    return;
   }
   if(popupGroup==='subscription-statement-links'){
