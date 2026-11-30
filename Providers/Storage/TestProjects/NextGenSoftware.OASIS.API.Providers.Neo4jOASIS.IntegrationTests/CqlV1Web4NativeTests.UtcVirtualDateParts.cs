@@ -57,9 +57,21 @@ public sealed partial class CqlV1Web4NativeTests
                     computedCount: false, computedNumeric: true),
             nativeJourneySuffix: "-mapped-computed-numeric-native.json");
 
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeMappedComputedGroupingUsesLiveKeys(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeSourceJourney: (provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created,
+                    computedCount: false, computedGrouping: true),
+            nativeJourneySuffix: "-mapped-computed-grouping-native.json");
+
     private static async Task<NativeFixtureJourneyProof> VerifyVirtualProjectionJourney(
         IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
-        Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false, bool computedNumeric = false)
+        Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false, bool computedNumeric = false,
+        bool computedGrouping = false)
     {
         var reader = (INativeDataProjectionQueryProvider)provider;
         var mp = provider as MongoProvider;
@@ -178,7 +190,7 @@ public sealed partial class CqlV1Web4NativeTests
                 Filters=new[]{new CqlV1Filter{MetadataPath=new[]{"keyAlias"},Scalar=CqlV1Scalar.String,
                     Operator=CqlV1Operator.NotEqual,Value=JsonSerializer.SerializeToElement("bad")}},
                 Columns=columns.ToArray()};
-            var computedText = computedCount || computedExtrema;
+            var computedText = computedCount || computedExtrema || computedGrouping;
             if (computedText)
             {
                 request.ResultOperation = computedExtrema ? CqlProjectionV1ResultOperation.Min
@@ -199,6 +211,20 @@ public sealed partial class CqlV1Web4NativeTests
                     Alias = "Observed", ValueType = "Int32", MetadataPath = new[] { "observedAlias" },
                     Nullable = true, Function = CqlV1Function.Int32Coalesce, Int32Replacement = 0
                 } };
+            }
+            if (computedGrouping)
+            {
+                request.ResultOperation = CqlProjectionV1ResultOperation.Group;
+                request.Take = 100;
+                request.Grouping = new CqlMixedGroupingV1Request
+                {
+                    Keys = new[] { request.Columns[1] },
+                    Columns = new[]
+                    {
+                        new CqlGroupedV1Column { Alias = "Observed", KeyAlias = "Observed" },
+                        new CqlGroupedV1Column { Alias = "Rows", Operation = "LongCount" }
+                    }
+                };
             }
             var compiled=CqlV1Compiler.CompileVirtualProjection(request);
             var filters=new[]{new NativeRecordFilter("keyAlias",CosmicQueryComparisonOperator.NotEqual,"bad")};
@@ -269,6 +295,33 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(snapshotProof.IsError,snapshotProof.Message+snapshotProof.Exception);
             var snapshotIds=snapshotProof.Result.Providers.Single().Rows.Select(row=>(Guid)row.Values[0]).ToHashSet();
             Assert.AreEqual(1,snapshotIds.Count);Assert.IsTrue(snapshotIds.Contains(snapshot.Id));
+            if (computedGrouping)
+            {
+                var plan = CqlV1Compiler.CompileMixedGrouping(query, request.Grouping);
+                var grouped = await Timed("mapped-computed-grouping", () => Task.FromResult(
+                    CosmicMixedProjectionResults.Group(plan, actor, mapping.Id, materialized, projected.Result)));
+                Assert.IsFalse(grouped.IsError, grouped.Message + grouped.Exception);
+                var counts = grouped.Result.ToDictionary(row => (string)row["Observed"], row => (long)row["Rows"]);
+                Assert.AreEqual(3, counts.Count);
+                Assert.AreEqual(2L, counts[beforeDate.ToString("O")]);
+                Assert.AreEqual(1L, counts[afterDate.ToString("O")]);
+                Assert.AreEqual(1L, counts["unknown"]);
+                Assert.IsFalse(counts.ContainsKey("stale"));
+                var deniedGrouping = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
+                Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedGrouping.ErrorCode);
+                foreach (var row in projected.Result.Where(row => row.Id != snapshot.Id))
+                    Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result);
+                var afterGrouping = await fingerprint();
+                Assert.AreEqual(before.Length, afterGrouping.Length);
+                for (var index = 0; index < before.Length; index++)
+                    CollectionAssert.AreEqual(before[index], afterGrouping[index]);
+                return new NativeFixtureJourneyProof(5, 3, new Dictionary<string, bool>
+                {
+                    ["computedGroupsVerified"] = true, ["staleSnapshotExcluded"] = true,
+                    ["foreignActorRefused"] = true, ["rawSourcesPreserved"] = true,
+                    ["virtualOnlyNotImported"] = true
+                });
+            }
             if (computedNumeric)
             {
                 var sum = await Timed("mapped-computed-sum", () => Task.FromResult(

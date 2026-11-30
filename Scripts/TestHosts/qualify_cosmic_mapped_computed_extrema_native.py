@@ -26,14 +26,19 @@ def qualify(project, method, report_name, expected):
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
 os.environ["OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT"] = str(ROOT)
-assert sys.argv[1:] in ([], ["numeric"])
+assert sys.argv[1:] in ([], ["numeric"], ["grouping"])
 numeric = sys.argv[1:] == ["numeric"]
-suite = "numeric" if numeric else "extrema"
+grouping = sys.argv[1:] == ["grouping"]
+suite = sys.argv[1] if sys.argv[1:] else "extrema"
 native_test = ("NativeMappedComputedNumericPreservesExactSumAndMean" if numeric
                else "NativeMappedComputedExtremaExcludeStaleSnapshots")
+if grouping:
+    native_test = "NativeMappedComputedGroupingUsesLiveKeys"
 report_stem = f"mapped-computed-{suite}"
 evidence = (EVIDENCE - {"computedMinimumVerified", "computedMaximumVerified"}
             | {"computedSumVerified", "computedAverageVerified"}) if numeric else EVIDENCE
+if grouping:
+    evidence = EVIDENCE - {"computedMinimumVerified", "computedMaximumVerified"} | {"computedGroupsVerified"}
 qualify("Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests",
         native_test, f"{report_stem}-native.trx", 3)
 for provider in PROVIDERS:
@@ -42,7 +47,10 @@ for provider in PROVIDERS:
     assert report["ownedCleanupIds"] == report["successfulHolonWrites"] == 2
     assert report["nativeProviderVerified"] and report["exactCleanupVerified"]
     assert set(report["evidence"]) == evidence and all(report["evidence"].values())
-if not numeric:
+if grouping:
+    qualify("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests",
+            "MixedComputedGroupingBindsExactReplacementAndAcceptsDistinctInputs", f"{report_stem}-wire.trx", 1)
+elif not numeric:
     qualify("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests", "MixedComputedReductionUsesTheNativeOutputDomain",
             f"{report_stem}-wire.trx", 4)
 subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
@@ -53,6 +61,6 @@ core = subprocess.check_output(["git", "-C", core_path, "rev-parse", "HEAD"], cw
 pinned_core = subprocess.check_output(["git", "rev-parse", f"{source}:{core_path}"], cwd=ROOT, text=True).strip()
 assert core == pinned_core
 (RESULTS / f"source-{report_stem}.json").write_text(json.dumps({
-    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "wirePassed": 0 if numeric else 4,
+    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "wirePassed": 1 if grouping else (0 if numeric else 4),
     "actualWeb4Compiled": True, "ownedFixturesAbsent": True, "sharedDatabaseCalls": 0,
 }) + "\n", encoding="utf-8")

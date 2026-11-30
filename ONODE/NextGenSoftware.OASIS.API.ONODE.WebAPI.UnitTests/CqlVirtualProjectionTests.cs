@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
@@ -178,6 +179,27 @@ public sealed class CqlVirtualProjectionTests
         var stored = CqlV1Compiler.CompileProjection(request, Guid.NewGuid(), ProviderType.MongoDBOASIS,
             null, CqlVirtualProjection.MaximumRows);
         Assert.Equal(outputType, stored.Columns[1].ValueType);
+    }
+
+    [Fact]
+    public void MixedComputedGroupingBindsExactReplacementAndAcceptsDistinctInputs()
+    {
+        var mapping = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            "SELECT COALESCE(CAST(metadata.region AS STRING), 'unknown') AS Region, "
+            + "COALESCE(CAST(metadata.region AS STRING), 'missing') AS AlternateRegion, COUNT(*) AS Total "
+            + $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Region, AlternateRegion");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(CqlProjectionV1ResultOperation.Group, request.ResultOperation);
+        Assert.Equal(2, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var stored = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        Assert.NotNull(CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+
+        request.Grouping.Keys[0].NullReplacement = "different";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
     }
 
     private static CqlProjectionV1Request Request() => new()
