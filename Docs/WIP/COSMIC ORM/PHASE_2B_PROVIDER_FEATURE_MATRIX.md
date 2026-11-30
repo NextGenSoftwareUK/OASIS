@@ -38,11 +38,12 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
 | ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
 | Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
+| OpenSearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46486695023](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46486695023) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 133/176 features native and verified (16 providers).
+Total: 141/187 features native and verified (17 providers).
 
 ## Why each refusal is by design
 
@@ -62,6 +63,8 @@ Total: 133/176 features native and verified (16 providers).
   ordering are refused; ArangoDB orders and pages by identity.
 - **Cassandra and ScyllaDB:** holon content is one `data_json` TEXT column, and their query language has no JSON
   functions or substring search in WHERE (`ALLOW FILTERING` only filters typed columns), so content cannot be native.
+- **OpenSearch:** dynamic mappings already own `name`/`description` (text plus a 256-character keyword), so CQL writes
+  dedicated `cqlName`/`cqlDescription` keyword fields with the same readiness gate as Elasticsearch; metadata stays refused.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
   there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
 
