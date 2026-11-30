@@ -50,6 +50,14 @@ These counts describe shipping source. Qualification and hosted coverage are rec
 
 Migration recovery and physical index operations passed exact WEB4 cql-api package qualification in [CI 46403657737](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46403657737) for `9bd26bce`. The cleanup receipt confirms zero data writes and removal of the owned container.
 
+#### PostgreSQL virtual source acceptance
+
+The read-only PostgreSQL virtual-source query passed on isolated PostgreSQL and TimescaleDB in [CI 46410216371](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371) at `a2235824`. Both runs verified filters before the row limit, import-compatible composite primary keys, selected fields, table admission, and PostgreSQL reader registration. The exact candidate awaits Development integration.
+
+#### Azure Cosmos DB virtual projection acceptance
+
+Typed virtual-source projection passed the Azure Cosmos DB emulator fixture and actual WEB4 compilation in [CI 46410742119](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410742119) at `69eecc1d`. The fixture covers bounded unfiltered and conjunctive reads, identity-only projection, exact String and Boolean cells, explicit null versus missing, and refusal for a container partitioned by another key. Development integration remains pending.
+
 ### Phase 2d: ONODE host profiles and provider hosting
 
 Design (PROPOSED, not built): `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`. Each ONODE starts only what its host supports, and providers are hosted wherever is cheapest.
