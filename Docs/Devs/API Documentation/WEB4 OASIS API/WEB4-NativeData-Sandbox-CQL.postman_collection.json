@@ -114,6 +114,22 @@
       "value": ""
     },
     {
+      "key": "mysqlHost",
+      "value": ""
+    },
+    {
+      "key": "mysqlDatabase",
+      "value": ""
+    },
+    {
+      "key": "mysqlUsername",
+      "value": ""
+    },
+    {
+      "key": "mysqlPassword",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -511,6 +527,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{supabaseUrl}}\",\n    \"apiKey\": \"{{supabaseApiKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own MySQL or MariaDB",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/PlanetScaleOASIS/sources",
+                "description": "Also serves PlanetScale. Optional settings: port, tables, sslMode.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{mysqlHost}}\",\n    \"database\": \"{{mysqlDatabase}}\",\n    \"username\": \"{{mysqlUsername}}\",\n    \"password\": \"{{mysqlPassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
