@@ -1,7 +1,7 @@
 name: Qualify Subscription Admin read retry
 on:
   push:
-    branches: [work/gpt-oportal-admin-read-retry]
+    branches: [work/gpt-oportal-admin-refresh-revisit]
     paths:
       - .github/workflows/qualify-oportal-admin-read-retry.yml
       - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     env:
       DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
-      PORTAL_COMMIT: 4222292e5e39277f7c7a2e33a5b1b328ea214df3
+      PORTAL_COMMIT: 0bc73ec8806a0d3c04a63a67e95fa4f7dedfaeb4
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,7 +71,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Interrupt and retry the administrator invoice read
+      - name: Verify Analytics reload on return after a failed refresh
         working-directory: OASIS
         env:
           OASIS_STARTUP_POPUP_GROUP: admin-read-retry
