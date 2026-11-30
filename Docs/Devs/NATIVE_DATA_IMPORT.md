@@ -83,6 +83,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -230,6 +231,17 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 - TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
+
+## Redis (`RedisOASIS.NativeDataImport.cs`)
+
+- Each key pattern is a source and each matching key a record keyed by the key, paged in ordinal key order. OASIS's own
+  `oasis/` keys are never read.
+- A hash becomes its fields; a string holding a JSON object becomes its top-level fields, any other string a `value`
+  field; lists, sets and sorted sets become JSON in `value`. Streams cannot be read: narrow the pattern.
+- Only read commands are sent, to the one host that was checked (no cluster or sentinel discovery).
+- Each page scans the matching keys once, so very large keyspaces import slowly: use narrow patterns.
+- `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `RedisNativeDataImportTests` (workflow `native-import-redis.yml`).
 
 ## Sandbox
 

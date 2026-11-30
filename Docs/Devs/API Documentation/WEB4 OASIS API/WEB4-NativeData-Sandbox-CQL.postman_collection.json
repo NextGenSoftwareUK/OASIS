@@ -42,6 +42,14 @@
       "value": ""
     },
     {
+      "key": "redisHost",
+      "value": ""
+    },
+    {
+      "key": "redisPassword",
+      "value": ""
+    },
+    {
       "key": "pgHost",
       "value": ""
     },
@@ -292,7 +300,7 @@
                   }
                 ],
                 "url": "{{web4BaseUrl}}/api/native-data/{{provider}}/sources",
-                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB fileName/fileBase64, Arweave gatewayUrl/owners, PostgreSQL host/database/username/password.",
+                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB fileName/fileBase64, Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"uri\": \"{{mongoUri}}\",\n    \"database\": \"{{mongoDatabase}}\"\n  }\n}",
@@ -323,6 +331,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{pgHost}}\",\n    \"database\": \"{{pgDatabase}}\",\n    \"username\": \"{{pgUsername}}\",\n    \"password\": \"{{pgPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the key patterns of your own Redis",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/RedisOASIS/sources",
+                "description": "Optional settings: port, username, database, tls. Each pattern is a source.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{redisHost}}\",\n    \"password\": \"{{redisPassword}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
