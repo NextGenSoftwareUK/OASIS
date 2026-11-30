@@ -88,8 +88,9 @@ jobs:
           sudo groupadd -f noegress
           sudo iptables -I OUTPUT -m owner --gid-owner noegress ! -d 127.0.0.0/8 -j REJECT
           sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
-          if sudo -u "$USER" -g noegress timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
-          sudo -u "$USER" -g noegress env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" python3 Scripts/CI/run_testharnesses.py "$out"
+          restricted=(sudo setpriv --reuid="$(id -u)" --regid="$(getent group noegress | cut -d: -f3)" --clear-groups)
+          if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
+          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
