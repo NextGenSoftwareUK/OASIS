@@ -246,6 +246,22 @@
       "value": ""
     },
     {
+      "key": "oracleHost",
+      "value": ""
+    },
+    {
+      "key": "oracleService",
+      "value": ""
+    },
+    {
+      "key": "oracleUsername",
+      "value": ""
+    },
+    {
+      "key": "oraclePassword",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -1075,6 +1091,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"indexHost\": \"{{pineconeIndexHost}}\",\n    \"apiKey\": \"{{pineconeApiKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own Oracle schema",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
+                "description": "Optional settings: port, schema, tables.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

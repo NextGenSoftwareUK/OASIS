@@ -107,6 +107,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
 | Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
+| Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -468,6 +469,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Listing ids needs a serverless index.
 - Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
   Pinecone itself.
+
+## Oracle Database (`OracleDBOASIS.NativeDataImport.cs`)
+
+- Each table of the schema with a primary key of number, character, date or timestamp (without time zone) columns is a
+  source and each row a record keyed by those values, paged in primary-key order. `OASIS_` tables are never read.
+- Whole numbers and decimals keep their precision where they fit; binary columns are base64.
+- `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
 
 ## Sandbox
 
