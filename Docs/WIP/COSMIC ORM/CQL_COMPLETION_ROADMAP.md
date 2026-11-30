@@ -41,7 +41,7 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 Development `b1a4a675` has matching declarations and factories for all 50 registered import provider types. Milvus, S3 via MinIO, and DynamoDB Local passed isolated native import and WEB4 reader registry checks. Zilliz is covered by the registry audit. [Registry and CI evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_B1A4A675.json).
 
-Development `94c27acb` has matching declarations and factories for all 46 registered import providers. Chroma and SurrealDB each passed one native import test in CI. The ClickHouse entry is covered by the registry audit. [Registry and provider evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_94C27ACB.json).
+Development `94c27acb` has matching declarations and factories for all 46 registered import providers. Chroma and SurrealDB each passed one native import test in CI. ClickHouse passed native CQL breadth and import qualification at Development `9837c093` after the UTF-16 correction. [ClickHouse CI evidence](GPT_CLICKHOUSE_UTF16_ACCEPTED_46496362101.json). [Registry and provider evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_94C27ACB.json).
 
 
 Development `39b1af92` has matching declarations and factories for all 43 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_39B1AF92.json).

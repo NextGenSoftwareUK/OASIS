@@ -1,0 +1,50 @@
+{
+  "source": "9837c09311cba7b3b18ffebcb5b735f2da1bd38f",
+  "run": 46496362101,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46496362101",
+  "jobs": [
+    {
+      "name": "clickhouse-breadth",
+      "id": 142122227156,
+      "suites": [
+        1
+      ],
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Read reviewed dependency pins",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Run actions/setup-dotnet@v6",
+        "Verify ClickHouse CQL breadth natively",
+        "Remove owned ClickHouse",
+        "Run actions/upload-artifact@v7",
+        "Post Run actions/setup-dotnet@v6",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Complete job"
+      ]
+    }
+  ],
+  "import": {
+    "run": 46496361732,
+    "job": 142122226533,
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46496361732",
+    "suites": [
+      1
+    ],
+    "steps": [
+      "Set up job",
+      "Run actions/checkout@v7",
+      "Read the recorded Libraries revision",
+      "Run actions/checkout@v7",
+      "Run actions/setup-dotnet@v6",
+      "Import from a disposable ClickHouse",
+      "Post Run actions/setup-dotnet@v6",
+      "Post Run actions/checkout@v7",
+      "Post Run actions/checkout@v7",
+      "Complete job"
+    ]
+  }
+}
