@@ -175,9 +175,9 @@ def run_owned_browser(command, environment, timeout=150):
             except ProcessLookupError:
                 process.wait(timeout=5)
             _, stderr = process.communicate(timeout=5)
-        phases = re.findall(r'^PORTAL_MFA_STAGE:(enrol|challenge|confirm|code-ready|response|confirmed|cleanup)
-    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
-, stderr, re.MULTILINE)
+        allowed_phases = ('enrol', 'challenge', 'confirm', 'code-ready', 'response', 'confirmed', 'cleanup')
+        markers = {'PORTAL_MFA_STAGE:' + phase: phase for phase in allowed_phases}
+        phases = [markers[line] for line in stderr.splitlines() if line in markers]
         details = ' MFA phases: ' + ', '.join(phases[-7:]) + '.' if phases else ''
         raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.' + details)
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
