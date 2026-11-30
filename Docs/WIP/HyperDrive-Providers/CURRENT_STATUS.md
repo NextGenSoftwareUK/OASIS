@@ -17,6 +17,10 @@ Isolated browser tests passed for the Avatar Search directory-to-conversation ha
 
 Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
 
+## 2026-11-30 - HyperDrive Storage renewal
+
+Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. App-specific and hosted policy verification remain open.
+
 ## 2026-11-30 - HyperDrive settings renewal
 
 Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.

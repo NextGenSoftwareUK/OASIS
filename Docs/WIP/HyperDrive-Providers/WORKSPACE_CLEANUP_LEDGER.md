@@ -230,3 +230,7 @@ Run 46530811894 artifact 15433135029 inspected in memory. All five owned Startup
 ### Provider Migration renewal, 2026-11-30
 
 Run 46534011123 artifact 15433153867 inspected in memory. All five owned Startup cleanup checks passed; package container absent and package-check data writes zero.
+
+### HyperDrive Storage renewal, 2026-11-30
+
+Run 46534474934 artifact 15433067943 inspected in memory. All five owned Startup cleanup checks passed.
