@@ -134,14 +134,16 @@ public sealed class CqlVirtualProjectionTests
     [InlineData(CqlProjectionV1ResultOperation.CountDistinct)]
     public void MixedComputedCountRetainsTheTypedNativeValue(CqlProjectionV1ResultOperation operation)
     {
-        var request = Request();
-        request.Take = 1;
-        request.ResultOperation = operation;
-        request.Columns[1] = new CqlProjectionV1Column
-        {
-            Alias = "Label", MetadataPath = new[] { "label" }, ValueType = "String",
-            Function = CqlV1Function.TextCoalesce, NullReplacement = "unknown"
-        };
+        var mapping = Guid.NewGuid();
+        var distinct = operation == CqlProjectionV1ResultOperation.CountDistinct ? "DISTINCT " : "";
+        var compiled = new CqlTextCompiler().Compile(
+            $"SELECT COUNT({distinct}COALESCE(CAST(metadata.label AS STRING), 'unknown')) AS Total " +
+            $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' WHERE metadata.category = 'coffee'");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        Assert.Equal("Total", compiled.ScalarAlias);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal<Guid?>(mapping, request.VirtualMappingId);
+        Assert.Equal(operation, request.ResultOperation);
 
         var mapped = CqlV1Compiler.CompileVirtualProjection(request);
         var column = Assert.Single(mapped.Columns);
