@@ -1306,7 +1306,10 @@ async function main(){
     return r.request().method()==='GET'&&url.pathname==='/api/oapps'&&url.searchParams.get('loadChildren')==='true';
    },{timeout:12000});
    void read.catch(()=>{});
-   await page.goto(origin+'/oapp-map',{waitUntil:'domcontentloaded',timeout:8000});
+   await page.waitForFunction(()=>typeof window.openOappMapModal==='function' &&
+    !!document.getElementById('oapp-map-modal-block'),{},{timeout:8000});
+   stage='Request real WEB5 graph children from the signed-in OAPP Map popup';
+   await page.evaluate(()=>window.openOappMapModal());
    const response=await read;
    assert.equal(response.status(),200);
    const body=await response.json();
