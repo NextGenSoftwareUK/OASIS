@@ -258,8 +258,8 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.IsFalse(maximum.IsError, maximum.Message + maximum.Exception);
                 Assert.AreEqual(beforeDate.ToString("O"), minimum.Result.Value);
                 Assert.AreEqual("zzz", maximum.Result.Value);
-                var denied = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
-                Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", denied.ErrorCode);
+                var deniedExtrema = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
+                Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedExtrema.ErrorCode);
                 foreach (var row in projected.Result.Where(row => row.Id != snapshot.Id))
                     Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result);
                 var afterExtrema = await fingerprint();
