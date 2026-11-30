@@ -666,6 +666,7 @@ async function main(){
     await settings.getByRole('button',{name:'Close',exact:true}).click();
     await settings.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders keyboard retry recovered the owned invoice and kept focus in the Orders panel.');
     return;
    }
    stage='Orders exclude a foreign invoice';
@@ -909,6 +910,7 @@ async function main(){
     await settings.getByRole('button',{name:'Close',exact:true}).click();
     await settings.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Orders keyboard retry recovered the owned invoice and kept focus in the Orders panel.');
     return;
    }
    stage='Orders exclude a foreign invoice';
