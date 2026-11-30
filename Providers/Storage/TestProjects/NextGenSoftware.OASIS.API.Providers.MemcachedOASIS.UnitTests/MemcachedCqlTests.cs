@@ -117,7 +117,7 @@ public class MemcachedCqlTests
             Assert.IsFalse(plan.IsError, plan.Message);
             var result = await provider.ExecuteCosmicQueryAsync(plan.Result);
             Assert.IsTrue(result.IsError, "Transport failure must not look like a cache miss.");
-            Assert.AreEqual("CQL_QUERY_FAILED", result.ErrorCode);
+            Assert.AreEqual("CQL_PROVIDER_INACTIVE", result.ErrorCode);
             Assert.IsNull(result.Result);
             var saved = await provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "Must not save" }, saveChildren: false);
             Assert.IsTrue(saved.IsError);
