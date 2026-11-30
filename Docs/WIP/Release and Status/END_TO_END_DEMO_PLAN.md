@@ -134,6 +134,6 @@ All70previously documented native successes missing from the registry are now ha
 
 ## 2026-11-30: demo readiness check (item 5, first slice)
 - `python3 Scripts/demo_readiness_check.py` sends one anonymous GET to each dev service the demo uses; run it before a rehearsal.
-- First run: 9/10 ready. `sandbox.oasisomniverse.one` (WEB4 sandbox page) does not resolve; the DNS records are the open
-  "WEB4 and WEB6 sandbox DNS" entry in ACTIONS-FOR-DAVID.
+- 9/11 ready. `sandbox.web4.` and `sandbox.web6.oasisomniverse.one` do not resolve: two CNAME records are needed at
+  NameSilo (ACTIONS-FOR-DAVID, "WEB4 and WEB6 sandbox DNS"; targets confirmed against Vercel on 30 November).
 - It only shows that a service answers. No demo step has been rehearsed with it.

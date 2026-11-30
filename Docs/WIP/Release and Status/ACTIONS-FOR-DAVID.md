@@ -1216,6 +1216,7 @@ Open 13 November. Approve the Vercel OASIS team access request when a fresh one-
 ### WEB4 and WEB6 sandbox DNS
 
 - **Status (17 November UTC)** Open. The previous Vercel project assignments are documented below. Both sandbox names still return NXDOMAIN. Development WEB4 already permits credentialed browser sessions for the intended WEB4 sandbox origin. The generated Vercel preview origin permits bearer requests through wildcard CORS, without session cookies. David chose the sandbox names for consistency with HoloNET. The earlier dev.web4 record request is superseded. The WEB4 alias currently points to the ready preview for website revision 1216613a9c66. Authenticated access to that preview returned HTTP 200 and served the mixed CQL paging asset. Anonymous access to the generated preview URL still redirects to Vercel sign-in.
+- **Checked (30 November)** Both names still do not resolve, which blocks demo steps 5 and 6. Vercel reports exactly the two targets below as the records it expects. In NameSilo (DNS Manager for oasisomniverse.one) add type CNAME, host `sandbox.web4`, value `6022d70f3a03e68f.vercel-dns-017.com`; and type CNAME, host `sandbox.web6`, value `d8f3f9dacdc03719.vercel-dns-017.com`.
 - **David action** Add two CNAME records in the existing NameSilo zone for oasisomniverse.one.
   - Host sandbox.web4 points to 6022d70f3a03e68f.vercel-dns-017.com.
   - Host sandbox.web6 points to d8f3f9dacdc03719.vercel-dns-017.com.
@@ -1369,14 +1370,6 @@ Historical entry (closed by the completion update above). Approved 13 November. 
 Open 13 November. Approve the Vercel OASIS team access request when a fresh one-time consent link is provided, so engineering can open and verify the protected Development demo preview in a browser. No production change is requested. GitHub deployment 7802106867 confirms the successful preview for Web4Site revision 068b892f558a. The connected Vercel account still needs OASIS team authorization. Team authorization allows preview inspection. The preview hostname separately lacks the WEB4 credentialed session origin required for a live browser run. [Protected preview](https://web4-site-26o21ws1l-oasis-team.vercel.app/web4-sandbox.html).
 
 16 November update. Existing authenticated Vercel CLI access verified the protected WEB4 preview. The earlier team-consent action is closed. Vercel verified ownership and assigned dev.web4.oasisomniverse.one to the work/cosmic-cql preview branch.
-
-### WEB4 and WEB6 sandbox DNS
-
-- **Status (17 November UTC)** Open. The previous Vercel project assignments are documented below. Both sandbox names still return NXDOMAIN. Development WEB4 already permits credentialed browser sessions for the intended WEB4 sandbox origin. The generated Vercel preview origin permits bearer requests through wildcard CORS, without session cookies. David chose the sandbox names for consistency with HoloNET. The earlier dev.web4 record request is superseded. The WEB4 alias currently points to the ready preview for website revision 1216613a9c66. Authenticated access to that preview returned HTTP 200 and served the mixed CQL paging asset. Anonymous access to the generated preview URL still redirects to Vercel sign-in.
-- **David action** Add two CNAME records in the existing NameSilo zone for oasisomniverse.one.
-  - Host sandbox.web4 points to 6022d70f3a03e68f.vercel-dns-017.com.
-  - Host sandbox.web6 points to d8f3f9dacdc03719.vercel-dns-017.com.
-- **Reason** These records provide the HTTPS addresses for the Development sandboxes. Engineering will verify DNS, certificates, the redirects from each sandbox root, preview protection and the WEB4 signed browser flow. [WEB4 domains](https://vercel.com/oasis-team/web4-site/settings/domains) · [WEB6 domains](https://vercel.com/oasis-team/web6-site/settings/domains)
 
 ## Older tracked wallet export review
 
