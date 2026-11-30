@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.Utilities;
 using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
@@ -99,6 +100,21 @@ public sealed class ProviderSelectionDeterminismTests
         manager.LastProviderSelectionDiagnostic.RequestedStrategy.Should().Be(LoadBalancingStrategy.CostBased);
         manager.LastProviderSelectionDiagnostic.Reason.Should().Contain("disabled");
         manager.LastProviderSelectionDiagnostic.Candidates.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void WeightedRoundRobinRotatesScopedCandidatesThatAreNotOnTheNodeList()
+    {
+        var manager = new ProviderManager(null) { IsAutoLoadBalanceEnabled = true };
+        manager.AddProvidersToAutoLoadBalanceList(new[] { ProviderType.MongoDBOASIS });
+        var scoped = new[] { new EnumValue<ProviderType>(ProviderType.EthereumOASIS), new EnumValue<ProviderType>(ProviderType.IPFSOASIS) };
+
+        var selected = Enumerable.Range(0, 4)
+            .Select(_ => manager.SelectOptimalProviderForLoadBalancing(LoadBalancingStrategy.WeightedRoundRobin, scoped).Value)
+            .ToArray();
+
+        selected.Should().Equal(ProviderType.EthereumOASIS, ProviderType.IPFSOASIS,
+            ProviderType.EthereumOASIS, ProviderType.IPFSOASIS);
     }
 
     private static ProviderManager NewManager()
