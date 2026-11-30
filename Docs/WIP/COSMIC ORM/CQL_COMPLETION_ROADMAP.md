@@ -490,3 +490,7 @@ Development `8f77d336` passed Upstash import through an Upstash-compatible Redis
 ### Pinecone native import on Development
 
 Development `945c73a8` passed one disposable Pinecone Local import test and four WEB4 registry tests. Managed Pinecone verification remains open. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517741095) · [Evidence](GPT_PINECONE_DEVELOPMENT_IMPORT_EVIDENCE.json).
+
+### Restricted CouchDB catalogue regression
+
+The focused WEB4 suite passed all nine tests on the rollout and Development-based candidates. The restricted source fetched only the authorised document for a mixed key request and made zero HTTP calls when its allowed key set was empty. Native restart, federation, and package qualification remain separate. [Focused CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46526798113) · [Evidence](GPT_COUCHDB_RESTRICTED_CATALOGUE_EVIDENCE.json).

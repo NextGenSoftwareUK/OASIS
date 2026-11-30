@@ -1,0 +1,21 @@
+{
+  "verification": [
+    {
+      "run": 46526103587,
+      "source": "a88ffdc9863039915c60f215e9637bcab17b901d",
+      "workflowRevision": "df025ae42a83c6d9bb9bf20e825b5d453a20ac9c",
+      "job": 142227443843,
+      "testsPassed": 9,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46526103587"
+    },
+    {
+      "run": 46526798113,
+      "source": "0f3a2a2fc82b472b8de9fc3306d5d9878037b70b",
+      "workflowRevision": "c4922c825c4e5f39bc0aee9909b8140db16661f7",
+      "job": 142229869970,
+      "testsPassed": 9,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46526798113"
+    }
+  ],
+  "hostedVerified": false
+}
