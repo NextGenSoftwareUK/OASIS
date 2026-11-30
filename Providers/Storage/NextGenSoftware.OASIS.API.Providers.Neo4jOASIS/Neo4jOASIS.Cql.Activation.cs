@@ -29,10 +29,9 @@ public partial class Neo4jOASIS : ICosmicReadOnlyQueryActivation
                 config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
             {
             var invalid = await (await transaction.RunAsync(
-                "MATCH (h:Holon) OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
-                + "WITH h,collect(p) AS projections WHERE size(projections)<>1 "
-                + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
-                + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) "
+                NeoCqlProjection.InvalidOrdinaryProjection
+                + "RETURN 1 AS invalid LIMIT 1 UNION "
+                + NeoCqlProjection.InvalidConcreteLocator
                 + "RETURN 1 AS invalid LIMIT 1", new { schema = NeoCqlProjection.SchemaVersion })
                 .ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
