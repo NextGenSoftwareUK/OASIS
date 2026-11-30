@@ -57,7 +57,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
         }
     }
 
-    private sealed class SqliteHeldTransactionCommands:ICosmicConcreteTypeTransactionCommands,ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class SqliteHeldTransactionCommands:ICosmicConcreteTypeTransactionCommands,ICosmicNativeSavepointCommands,ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
         private readonly object sourceRepository;
@@ -110,6 +110,24 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
             CosmicNativeTransactionOptions options)
         {this.provider=provider;this.sourceRepository=sourceRepository;this.context=context;this.repository=repository;
             this.native=native;this.enlisted=enlisted;Access=access;this.options=options;}
+        bool ICosmicNativeSavepointCommands.SupportsNativeSavepoints => enlisted.SupportsSavepoints;
+        async Task ICosmicNativeSavepointCommands.CreateNativeSavepointAsync(string name, CancellationToken token)
+        {
+            using var cancellation = Bounded(token);
+            await enlisted.CreateSavepointAsync(name, cancellation.Token).ConfigureAwait(false);
+        }
+        async Task ICosmicNativeSavepointCommands.RollbackNativeSavepointAsync(string name, CancellationToken token)
+        {
+            using var cancellation = Bounded(token);
+            await enlisted.RollbackToSavepointAsync(name, cancellation.Token).ConfigureAwait(false);
+            context.ChangeTracker.Clear();
+        }
+        async Task ICosmicNativeSavepointCommands.ReleaseNativeSavepointAsync(string name, CancellationToken token)
+        {
+            using var cancellation = Bounded(token);
+            await enlisted.ReleaseSavepointAsync(name, cancellation.Token).ConfigureAwait(false);
+        }
+
         private TimeSpan Remaining()=>options.Duration-elapsed.Elapsed;
         private void RequireActive(bool requireSource=true)
         {
