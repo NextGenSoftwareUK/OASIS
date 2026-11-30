@@ -24,13 +24,13 @@ public static partial class CqlV1Compiler
             request.Columns is not { Length: >= 1 and <= 32 })
             throw new ArgumentException("Mixed projection requires supported native predicates, selected ordering and a bounded result.");
 
-        var countSelectedValues = request.ResultOperation is CqlProjectionV1ResultOperation.CountValues
-            or CqlProjectionV1ResultOperation.CountDistinct;
         if (request.ResultOperation != CqlProjectionV1ResultOperation.Rows && request.Columns.Any(column =>
-            (column?.Function is CqlV1Function.TextCoalesce or CqlV1Function.BooleanTextCase or CqlV1Function.Int32Coalesce)
-                && !countSelectedValues || column?.Function is CqlV1Function.UtcYear or CqlV1Function.UtcMonth
-                or CqlV1Function.UtcDay or CqlV1Function.UtcDayOfYear or CqlV1Function.UtcHour or CqlV1Function.UtcMinute or CqlV1Function.UtcSecond))
-            throw new ArgumentException("The mapped computed scalar is unavailable for the selected aggregate.");
+            column?.Function is CqlV1Function.UtcYear or CqlV1Function.UtcMonth or CqlV1Function.UtcDay
+                or CqlV1Function.UtcDayOfYear or CqlV1Function.UtcHour or CqlV1Function.UtcMinute or CqlV1Function.UtcSecond))
+            throw new ArgumentException("UTC date parts are unavailable for the selected aggregate.");
+        if (request.ResultOperation == CqlProjectionV1ResultOperation.Group && request.Columns.Any(column =>
+            column?.Function is CqlV1Function.TextCoalesce or CqlV1Function.BooleanTextCase or CqlV1Function.Int32Coalesce))
+            throw new ArgumentException("Grouped aggregates require direct mapped values.");
 
         if ((request.ResultOperation == CqlProjectionV1ResultOperation.Group) != (request.Grouping != null))
             throw new ArgumentException("Only mixed grouping accepts a grouping description.");
