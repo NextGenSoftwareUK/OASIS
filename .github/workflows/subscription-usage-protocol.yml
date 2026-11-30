@@ -42,6 +42,10 @@ on:
         description: Verify grouped LINQ selector admission without a database
         type: boolean
         default: false
+      grouped_wire_only:
+        description: Select the mixed grouped text and wire tests with grouped_selector_only
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -94,9 +98,13 @@ jobs:
       - name: Build WEB4 for compiled-controller protocol tests
         run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Debug -m:1
       - name: Verify exact grouped LINQ selector admission
-        if: ${{ inputs.grouped_selector_only == true && inputs.source_ref != '' }}
+        if: ${{ inputs.grouped_selector_only == true && inputs.grouped_wire_only != true && inputs.source_ref != '' }}
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GroupedExtremumRefusesComputedSelectorInsteadOfReadingItsRawPath|FullyQualifiedName~GroupedRecordCountRefusesComputedSelectorInsteadOfReadingItsRawPath' --logger trx --results-directory TestResults/grouped-selector
+      - name: Verify mixed grouped text and wire binding
+        if: ${{ inputs.grouped_selector_only == true && inputs.grouped_wire_only == true && inputs.source_ref != '' }}
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~MixedCaseGroupingBindsBothArmsOfEachProjectedKey|FullyQualifiedName~MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases' --logger trx --results-directory TestResults/grouped-wire
       - name: Verify named collation guidance in the backend Ask prompt
         if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt != true && inputs.source_ref != '' }}
         run: |
