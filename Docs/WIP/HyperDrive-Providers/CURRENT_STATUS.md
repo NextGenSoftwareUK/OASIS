@@ -366,3 +366,10 @@ Global Search messaging passed isolated browser run 46450880811 on portal 424528
 OPORTAL Orders PDF passed isolated run 46455179188 on portal ac6475ea and verifier d290c864. Real WEB4 supplied the stored order. One click downloaded the expected filename and exact 327 bytes from owned HTTPS, and the modal closed. Receipt 15396396419. Checkout recovery fix 6b8ef925 and regression 9368bf35 passed focused checks, and preview 8170920130 served the exact script. Hosted Stripe PDF delivery and lifecycle remain open.
 
 OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invoice by keyboard after one interrupted GET, preserved focus and closed normally (15398770296). Security reload 46461230550 recovered the saved sealing and retention preferences after two interrupted reads, issued only GET requests, re-enabled controls and closed (15399605640). Hosted rollout and purge execution remain open.
+
+### 30 November OPORTAL verification
+
+- Isolated test runs 46476603864 (Orders), 46478322683 (My Subscriptions) and 46479067917 (Usage) rendered real WEB4 data after renewing while each first read was held. The disposable account activated Free through the API. Plans-to-Free activation, hosted renewal and paid settlement remain open.
+- Isolated Chain Explorer run 46478811728 fetched fresh data after Escape and reopened with three owned records. Child detail run 46471609283 rendered the saved child and passed Back and Close. Hosted coverage remains open.
+- WEB4 scheduled retention passed isolated run 46475555413 and integrated in Development 0be6b3af. The stored audit, purged target and preserved live control were verified. Hosted rollout remains open.
+- Provider Health dev 54c7c722 passed the focused hidden-tab regression. Preview 8173973622 served the committed script. Real browser background behavior remains open.

@@ -19,3 +19,7 @@ CI46117837269 kept both outcomes failed because the reusable close assertion sti
 ## Acceptance
 
 CI46118199642 passed2/2new real-backend popup journeys with both normal closes, real API authentication, graceful API exit and all owned cleanup assertions. Control0183241a, portalb49209a3, immutable API sourcedaf058b5/digest8dff46bf. JSON receipt records exact scope. No product behavior change was needed. Older accepted popup cohorts were not rerun. Hosted/billing/populated activity/whole-portal acceptance remain open.
+
+## Chain Explorer reopen, 30 November
+
+[Isolated run 46478811728](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46478811728) passed on OPORTAL dev 21640d84f910a6f4521575b93fcd701aaf5cbee8, WEB4 85d41ba799643d18dfaa9cf37343d6912069f531, verifier d8d3627232eb6c877d13b622a11a20605f45de48. Escape dismissed the popup with the first request held. Reopening fetched and rendered all three owned records before releasing the first request. The table remained populated and Close worked. Artifact 15405983345, 4326 bytes, SHA-256 676b35d52076dbd3a58d07c8c02d9827af0bfe51c1bcce7abf18c070a06bda49. Hosted acceptance remains open.
