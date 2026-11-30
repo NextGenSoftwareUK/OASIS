@@ -133,16 +133,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             }
         }
 
-        private static bool MatchesVirtualScalar(NativeColumn column, object value) => value switch
-        {
-            string => column.Type == "text" || column.Type == "character varying" ||
-                column.Type.StartsWith("character varying(", StringComparison.Ordinal),
-            bool => column.Type == "boolean",
-            int => column.Type is "integer" or "smallint",
-            long => column.Type == "bigint",
-            Guid => column.Type == "uuid",
-            _ => false
-        };
+        private static bool MatchesVirtualScalar(NativeColumn column, object value) =>
+            DeclaredScalarType(column.Type) == value.GetType();
 
         private static OASISResult<IReadOnlyList<NativeRecord>> RefuseNativeQuery(string code, string message) =>
             new OASISResult<IReadOnlyList<NativeRecord>> { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };

@@ -150,7 +150,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
         };
 
         private sealed record NativeTable(string Name, bool HasPrimaryKey, long? EstimatedRows);
-        private sealed record NativeColumn(string Name, string Type, int KeyPosition);
+        private sealed record NativeColumn(string Name, string Type, int KeyPosition, bool NotNull);
 
         private sealed record NativeTarget(string Host, int Port, string Database, string Schema, string[]? Tables)
         {
@@ -256,7 +256,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             public async Task<IReadOnlyList<NativeColumn>> ColumnsAsync(NativeTable table, CancellationToken cancellationToken)
             {
                 await using var command = Command(
-                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(array_position((i.indkey::int2[])[0:i.indnkeyatts - 1], a.attnum), 0) " +
+                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(array_position((i.indkey::int2[])[0:i.indnkeyatts - 1], a.attnum), 0), a.attnotnull " +
                     "FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace " +
                     "LEFT JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary " +
                     "WHERE n.nspname = @schema AND c.relname = @table AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum");
@@ -265,7 +265,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 var columns = new List<NativeColumn>();
                 await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    columns.Add(new NativeColumn(reader.GetString(0), reader.GetString(1), reader.GetInt32(2)));
+                    columns.Add(new NativeColumn(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetBoolean(3)));
                 return columns;
             }
 

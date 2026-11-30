@@ -1,5 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using TimescaleReader = NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.TimescaleDBOASIS;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using Npgsql;
 
@@ -57,7 +60,9 @@ public class PostgreSqlNativeDataImportTests
                 await Execute(_database, "INSERT INTO readings VALUES ('2026-01-01T00:00:00Z',1,1.5),('2026-01-03T00:00:00Z',1,2.5),('2026-01-05T00:00:00Z',2,3.5)");
             }
 
-            var reader = new PostgreSQLOASIS("Host=reader.invalid");
+            PostgreSQLOASIS reader = timescale ? new TimescaleReader("Host=reader.invalid") : new PostgreSQLOASIS("Host=reader.invalid");
+            Assert.AreEqual(timescale ? ProviderType.TimescaleDBOASIS : ProviderType.PostgreSQLOASIS,
+                reader.NativeDataProviderType);
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             CollectionAssert.AreEquivalent(timescale ? new[] { "customers", "Order Lines", "readings" } : new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
@@ -143,6 +148,39 @@ public class PostgreSqlNativeDataImportTests
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync(socket)).ErrorCode);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
             Assert.AreEqual($"postgresql://127.0.0.1:15432/{_database}/public", reader.DescribeNativeConnection(Connection()));
+
+            await Execute(_database,
+                "CREATE TABLE scalar_shape (tenant text, id uuid, label varchar(40), enabled boolean NOT NULL, " +
+                "rank smallint, received_seq bigint, PRIMARY KEY (tenant,id));");
+            var schemaProvider = (INativeDataSchemaProvider)reader;
+            var discovered = await schemaProvider.DiscoverNativeSchemaAsync("scalar_shape", Connection());
+            Assert.IsFalse(discovered.IsError, discovered.Message);
+            var shape = discovered.Result;
+            Assert.AreEqual(reader.NativeDataProviderType, shape.Provider);
+            Assert.AreEqual(NativeDataSchemaEvidence.Declared, shape.Evidence);
+            Assert.AreEqual(0, shape.SampledRecords);
+            Assert.AreEqual($"postgresql://127.0.0.1:15432/{_database}/public", shape.ConnectionIdentity);
+            Assert.AreEqual(6, shape.Fields.Count);
+            var byName = shape.Fields.ToDictionary(field => field.Name);
+            Assert.AreEqual(typeof(Guid), byName["id"].ValueType);
+            Assert.IsTrue(byName["id"].IsPrimaryKey);
+            Assert.IsTrue(byName["tenant"].IsPrimaryKey);
+            Assert.IsFalse(byName["tenant"].Nullable);
+            Assert.AreEqual(typeof(string), byName["label"].ValueType);
+            Assert.IsTrue(byName["label"].Nullable);
+            Assert.AreEqual(typeof(bool), byName["enabled"].ValueType);
+            Assert.IsFalse(byName["enabled"].Nullable);
+            Assert.AreEqual(typeof(int), byName["rank"].ValueType);
+            Assert.AreEqual(typeof(long), byName["received_seq"].ValueType);
+
+            var unsupported = await schemaProvider.DiscoverNativeSchemaAsync("customers", Connection());
+            Assert.AreEqual("NATIVE_SCHEMA_UNSUPPORTED", unsupported.ErrorCode);
+            Assert.IsNull(unsupported.Result);
+            var restricted = Connection();
+            restricted["tables"] = "customers";
+            var omitted = await schemaProvider.DiscoverNativeSchemaAsync("scalar_shape", restricted);
+            Assert.AreEqual("NATIVE_SCHEMA_INVALID", omitted.ErrorCode);
+            Assert.IsNull(omitted.Result);
 
             NativeConnectionGuard.AllowPrivateOverride = false;
             var secured = Connection();
