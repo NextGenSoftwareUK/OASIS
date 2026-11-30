@@ -27,7 +27,9 @@ public class UpstashNativeDataImportTests
         admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         async Task Run(params string[] command)
         {
-            using var response = await admin.PostAsync("", new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8, "application/json"));
+            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            using var response = await admin.PostAsync("", content);
             Assert.IsTrue(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         }
         var previous = NativeConnectionGuard.AllowPrivateOverride;

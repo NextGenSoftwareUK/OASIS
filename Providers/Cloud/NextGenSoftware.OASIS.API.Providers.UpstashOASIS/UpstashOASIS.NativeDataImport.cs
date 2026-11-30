@@ -187,7 +187,9 @@ namespace NextGenSoftware.OASIS.API.Providers.UpstashOASIS
 
         private static async Task<JsonDocument> CommandNativeAsync(HttpClient client, CancellationToken cancellationToken, params string[] command)
         {
-            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8, "application/json");
+            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8);
+            // Exactly application/json: REST front ends reject a charset parameter.
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             using var response = await client.PostAsync("", content, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new InvalidDataException($"Upstash answered {(int)response.StatusCode}.");
             return JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
