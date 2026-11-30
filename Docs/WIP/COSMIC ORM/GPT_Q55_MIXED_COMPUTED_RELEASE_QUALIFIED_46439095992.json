@@ -1,0 +1,17 @@
+{
+  "run": 46439095992,
+  "job": 141918974194,
+  "source": "d583087f0fce5136008af774d617e239643d6bc0",
+  "actualWeb4Compiled": true,
+  "promptTestsPassed": 1,
+  "nativeRuns": [
+    46435199969,
+    46435716999
+  ],
+  "sharedDataQueries": 0,
+  "liveWeb6Called": false,
+  "artifact": 15388002933,
+  "bytes": 32268,
+  "sha256": "b8529b148319b30cac4363ed47a0018ec9d8a5ec8bfac2e231c81ef516d74e8f",
+  "artifactRetainedLocally": false
+}
