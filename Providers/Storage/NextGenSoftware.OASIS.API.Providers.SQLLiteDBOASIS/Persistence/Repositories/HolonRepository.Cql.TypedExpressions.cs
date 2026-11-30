@@ -48,7 +48,7 @@ public partial class HolonRepository
                     {
                         var cell=ProjectionOperand(path,prefix+"c"+index,comparable);
                         var optional=!path.ValueType.IsValueType||Nullable.GetUnderlyingType(path.ValueType)!=null;
-                        return "("+cell.State+")"+(optional?" IN (1,2)":"=2");
+                        return "("+cell.State+")"+(optional?" IN (0,1,2)":"=2");
                     }).ToArray();
                     var valid=guards.Length==0?"1":string.Join(" AND ",guards);
                     var predicate=Translate(expression.Condition);

@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -86,11 +88,20 @@ public class CosmicFederationPlanningTests
         Assert.Null(result.Result);
     }
 
-    // Mode 1 (RepeatableSnapshot) is admitted by the planner since X06 and executes only under a
-    // CosmicDistributedSnapshot handle; agreement without sealing and graph federation still refuse.
+    [Fact]
+    public async Task RepeatableSnapshotPlansRequireADistributedSnapshotHandle()
+    {
+        var options=CosmicFederationOptions.Create(consistency:CosmicFederationConsistency.RepeatableSnapshot).Result;
+        var plan=CosmicFederationPlanner.Plan(CosmicQuery<Holon>.Create(),options,ProviderType.MongoDBOASIS,new[]{Target(ProviderType.MongoDBOASIS)});
+        Assert.False(plan.IsError,plan.Message);
+        var moving=await CosmicFederationExecutor.ExecuteAsync(plan.Result,System.Array.Empty<ICosmicQueryStorageProvider>());
+        Assert.Equal("CQL_FEDERATION_SNAPSHOT_REQUIRED",moving.ErrorCode);
+        Assert.Null(moving.Result);
+    }
+
     [Theory]
     [InlineData(0)] [InlineData(2)]
-    public void UnenrolledAgreementRepeatabilityAndGraphContractsFailExplicitly(int mode)
+    public void UnenrolledAgreementAndGraphContractsFailExplicitly(int mode)
     {
         var source=CosmicQuery<Holon>.Create();
         if(mode==2)source=source.WithChildren(CosmicQueryGraphOptions.Create().Result).Result;

@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -25,6 +25,12 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `ActivityPubOASIS` | `instanceUrl`, `accessToken` |
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
+| `DuckDBOASIS` | `fileName`, `fileBase64` |
+| `ArweaveOASIS` | `gatewayUrl`, `owners` |
+| `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
+| `ElasticsearchOASIS`, `OpenSearchOASIS` | `url`, optional `username`/`password` or `apiKey`, `indices` |
+| `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
+| `PostgreSQLOASIS`, `TimescaleDBOASIS` | `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables`, `sslMode` |
 
 Only public internet addresses are reachable unless DNA `OASIS.NativeImport.AllowPrivateAddresses` is true. Secrets are used
 for the one call and removed from error messages.
@@ -60,6 +66,19 @@ Content-Type: application/json
   "mapping": { "sourceName": "customers", "nameField": "fullName" },
   "pageSize": 200,
   "maximumRecords": 1000
+}
+```
+
+### Example: import your own PostgreSQL
+
+```http
+POST /api/native-data/PostgreSQLOASIS/sources/customers/import
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{
+  "connection": { "host": "db.example.net", "database": "shop", "username": "reader", "password": "..." },
+  "mapping": { "sourceName": "customers", "nameField": "full_name" }
 }
 ```
 

@@ -1,5 +1,36 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Fastly KV native accepted (local Viceroy)
+
+FastlyOASIS passes the shared core-storage suite 26/26 in both sync and async on Fastly's official local runtime,
+Viceroy 0.22.0: [CI 46383230051](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051), source d1afe6d5.
+The provider's hosted management API has no local server, so a pinned Fastly Compute app (`ComputeService/`,
+@fastly/js-compute 4.4.1) serves the KV store through Fastly's in-Compute KV API; the same package runs on Fastly.
+Scoped local-runtime evidence only (Viceroy KV is in memory): managed Fastly KV acceptance stays open. Details:
+`FASTLY_KV_NATIVE_2026-11-30.md`. BigQuery stays blocked (the goccy emulator reports no DML row counts).
+
+## 2026-11-30 - Redis import no longer writes to the source; partial batch results for Typesense, Solr and Qdrant
+
+With INFO and CONFIG disabled, the Redis client library wrote a short-lived key on connect to test whether the server
+accepts writes, so Redis native import was not read-only. SET and DEL are now unavailable to it. The write-counting test
+failed without the fix (run 46395268250) and passed with it (46395435112). Typesense, Solr and Qdrant reported nothing
+saved after a partly saved batch and dropped the cause of a failed save; fixed, unit tests pass locally.
+
+## 2026-11-30 - Native data import for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch
+
+Each reads a caller-supplied connection, read-only, and passed against a real server in CI: PostgreSQL and TimescaleDB
+(run 46386812840), Redis (46386811180), ArangoDB (46386812368), Elasticsearch and OpenSearch (46386813087). None has a
+configured demo store, so no DNA change. Meilisearch native storage also passed on the save fix (46387637749).
+Still open: dev deployment check and the import form on the sandbox website.
+
+## 2026-11-30 - Meilisearch save results and stale storage workflows
+
+A failed Meilisearch holon save dropped the cause (including the task to reconcile), and a partly saved batch reported
+nothing saved. Both fixed; the 39 unit tests pass locally (11 failed before). Eight native-storage workflows only ran from
+an old work branch, four of them copying its files over Development; all now run on Development as it is, and the
+Meilisearch, OpenSearch, Solr and Weaviate ones also run their unit tests. A stale Weaviate unit test project that
+no longer compiled is repaired. Native Meilisearch run: to be confirmed.
+
 ## 2026-11-30 - Fail-over, replication and balancing pass on real MongoDB, SQLite and SQL Server
 
 The three-provider HyperDrive test passed on CI-owned containers (run 46369511709): MongoDB replica set, SQL Server 2022

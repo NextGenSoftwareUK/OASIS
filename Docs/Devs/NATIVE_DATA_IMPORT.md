@@ -82,6 +82,13 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
+| Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
+| Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
+| Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
+| PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
+| Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -162,6 +169,23 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - System databases (`_users` and so on), the OASIS databases and design documents are never read. `_id` and `_rev` are not fields.
 - Numbers keep integer or decimal precision; nested objects and arrays become JSON text.
 
+## Meilisearch (`MeilisearchOASIS.NativeDataImport.cs`)
+
+- Each index is a source; each document a record keyed by the index primary key. The OASIS indexes are never read.
+- Meilisearch pages by offset, so documents added or removed during an import can shift later pages.
+
+## Solr (`SolrOASIS.NativeDataImport.cs`)
+
+- Each collection (SolrCloud) or core (standalone) is a source; each document a record keyed by the schema unique key,
+  paged with `cursorMark`. Only stored fields are returned; `_version_` is dropped. Partial results fail the read.
+- The OASIS collections are never read.
+
+## Typesense (`TypesenseOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each document a record keyed by `id`, read with `q=*` search pages of at most 250.
+- Pages are numbered, so documents added or removed during an import can shift later pages. The continuation token keeps its page size.
+- A search cut off by the server time limit fails the read. The OASIS collections are never read.
+
 ## Saved connections
 
 A connection can be saved under a name so it need not be re-entered. **Where:** in the avatar's own record, `MetaData.preferences.nativeImportConnections`, the same place as saved mappings and per-avatar HyperDrive settings. It is
@@ -217,6 +241,45 @@ databases; on the sandbox (DNA `OASIS.Sandbox.Enabled`) any signed-in demo avata
 Every request above that takes `connection` also takes `connectionName` instead, to use a saved one. Sending both is refused (`NATIVE_IMPORT_CONNECTION_AMBIGUOUS`).
 
 MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.NativeImportDBName`.
+
+## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
+
+- Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
+  each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
+  are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
+- Booleans, integers, floating point, `numeric` that fits a decimal, `uuid` and timestamps keep their types; `bytea` is
+  base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
+- Every read runs in a read-only, repeatable-read transaction. Views are not read.
+- TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
+- `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
+
+## Redis (`RedisOASIS.NativeDataImport.cs`)
+
+- Each key pattern is a source and each matching key a record keyed by the key, paged in ordinal key order. OASIS's own
+  `oasis/` keys are never read.
+- A hash becomes its fields; a string holding a JSON object becomes its top-level fields, any other string a `value`
+  field; lists, sets and sorted sets become JSON in `value`. Streams cannot be read: narrow the pattern.
+- Only read commands are sent, to the one host that was checked (no cluster or sentinel discovery).
+- Each page scans the matching keys once, so very large keyspaces import slowly: use narrow patterns.
+- `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `RedisNativeDataImportTests` (workflow `native-import-redis.yml`).
+
+## ArangoDB (`ArangoDBOASIS.NativeDataImport.cs`)
+
+- Each non-system collection is a source and each document a record keyed by `_key`, paged in key order with one fixed
+  read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
+- OASIS's own collections in the `oasis` database are never read.
+- Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
+
+## Elasticsearch and OpenSearch (`Providers/Shared/NativeImport`)
+
+- Each index is a source and each document a record keyed by `_id`; nested values become JSON text. System and OASIS
+  indices are never read, and an index that does not store `_source` cannot be read.
+- Elasticsearch pages a point in time (needs the `read` privilege on the index; it expires after five minutes of
+  inactivity); OpenSearch pages by `_id`. A response with failed or timed-out shards fails the read.
+- Listing uses `_cat/indices`, which needs the `monitor` privilege.
+- Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
 
 ## Sandbox
 

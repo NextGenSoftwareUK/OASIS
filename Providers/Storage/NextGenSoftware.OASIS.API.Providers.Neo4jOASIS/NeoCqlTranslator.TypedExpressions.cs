@@ -43,7 +43,7 @@ internal sealed partial class NeoCqlTranslator
                 {
                     var cell=TranslateProjectionPath(path);
                     var optional=!path.ValueType.IsValueType||Nullable.GetUnderlyingType(path.ValueType)!=null;
-                    return "("+cell.State+")"+(optional?" IN [1,2]":"=2");
+                    return "("+cell.State+")"+(optional?" IN [0,1,2]":"=2");
                 }).ToArray();
                 var valid=guards.Length==0?"true":string.Join(" AND ",guards);
                 var predicate=Translate(expression.Condition);

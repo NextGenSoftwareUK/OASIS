@@ -15,5 +15,17 @@ REST operations without a hand-written rpc or GraphQL field get a generated one 
 
 ## Enabling
 
-Off by default. Set `OASIS_REST_TRANSPORT=true` on a host to expose the generated operations. A host that meters
-requests first needs to stop metering the outer gRPC/GraphQL request, or each call is counted twice.
+Off by default. Set `OASIS_REST_TRANSPORT=true` on a host to expose the generated operations.
+
+## Metering
+
+A generated operation is metered once, exactly as its REST route (`RestOperationMetering`):
+
+- A gRPC call to an `oasis.web<n>.rest.*` service, or a GraphQL JSON POST whose root fields are all generated ones, skips
+  the host's metering for the outer request. The REST route it runs is admitted and settled as usual, including its
+  free ordinary reads and its `Idempotency-Key` requirement.
+- A GraphQL request that mixes in a hand-written field, uses a root fragment, batching or persisted queries, or is over
+  1 MiB, is also metered as an ordinary `/graphql` request.
+- Send one billable operation per `Idempotency-Key`: two billable fields in one request share the key and the second is refused.
+
+Decision (2026-11-30, agent, under the standing "take the recommended option" rule): do not meter the outer request.

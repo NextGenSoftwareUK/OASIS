@@ -26,6 +26,34 @@ public sealed partial class CqlV1Web4NativeTests
     [TestMethod]
     public void MigrationBundleManifestProfilesAndExactDefaultsAreDeterministic()
     {
+        var previousBuilder = new CosmicModelBuilder();
+        previousBuilder.Entity<Holon>().HasIndex("original_name", row => row.Name);
+        previousBuilder.Entity<Holon>().HasIndex("old_version", row => row.Version);
+        var previous = previousBuilder.Build();
+        Assert.IsFalse(previous.IsError, previous.Message);
+
+        var currentBuilder = new CosmicModelBuilder();
+        currentBuilder.Entity<Holon>().HasIndex("renamed_name", row => row.Name);
+        currentBuilder.Entity<Holon>().HasIndex("public_version", row => row.IsPublic, row => row.Version);
+        var current = currentBuilder.Build();
+        Assert.IsFalse(current.IsError, current.Message);
+
+        foreach (var provider in new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.Neo4jOASIS })
+        {
+            var up = CosmicNativeIndexMigrationPlan.Compare(previous.Result, current.Result, provider);
+            var down = CosmicNativeIndexMigrationPlan.Compare(current.Result, previous.Result, provider);
+            Assert.AreEqual(provider, up.Provider);
+            Assert.AreEqual(1, up.Additions.Count);
+            Assert.AreEqual(1, up.RetirementCandidates.Count);
+            CollectionAssert.AreEqual(new[] { "IsPublic", "Version" },
+                up.Additions[0].Bindings.Select(binding => binding.PropertyName).ToArray());
+            Assert.AreEqual("Version", up.RetirementCandidates[0].Bindings.Single().PropertyName);
+            Assert.AreEqual(up.Additions[0].NativeName, down.RetirementCandidates.Single().NativeName);
+            Assert.AreEqual(up.RetirementCandidates[0].NativeName, down.Additions.Single().NativeName);
+        }
+        Assert.ThrowsException<ArgumentException>(() =>
+            CosmicNativeIndexMigrationPlan.Compare(previous.Result, current.Result, (ProviderType)int.MaxValue));
+
         var (plan,profiles)=BundleFixturePlan();var captured=plan.CaptureBundle("reviewed-v1","reviewed-v2");
         Assert.IsFalse(captured.IsError,captured.Message+captured.Exception);var bundle=captured.Result;
         Assert.AreEqual(bundle.ToJson(),plan.CaptureBundle("reviewed-v1","reviewed-v2").Result.ToJson());

@@ -14,6 +14,18 @@ Historical requested options (superseded; retained for context):
 
 The original request was to reply with1 or2 and held the claim pending that choice. This is superseded by the delivered named TPT implementation and David's continuing full-roadmap authorization. M21 remains a separate engineering-owned full physical TPC task; M19 is not substituted for it.
 
+## LOCAL-CONTAINER-RUNTIME-2026-11-30 - Install a local container runtime on the laptop (optional, speeds up verification)
+
+Status: open, 30 November 2026. This laptop has no Docker, no Podman, no WSL distribution and no local PostgreSQL, Redis or
+MongoDB server, so real-backend tests (HyperDrive, native storage, native import) can only run in GitHub Actions, where
+they are currently waiting hours in the queue. The existing `Scripts/TestHosts/Run-Reusable*` scripts expect a WSL
+Ubuntu with Podman that does not exist here.
+
+What only you can do (changes the system and needs admin rights and a restart):
+- Run `wsl --install -d Ubuntu`, restart, then in Ubuntu run `sudo apt-get install -y podman`.
+
+Not blocking: CI verifies the same things, later.
+
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
@@ -1548,7 +1560,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ## Hosted-only providers: accounts needed for native storage tests (cloud-hyperdrive-A, 2026-11-25)
 
-- Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile now passes52/52native checks on its official local engine through the verified builtin-type/fresh-session Npgsql profile (sourceb16869c2; rollout tracked separately). Netlify's explicit runtime path also passes52/52 on its unmodified official local server (CI46238679086); original API-prefix qualification and managed service gates remain distinct. Cloudflare D1 now has a scoped official local Miniflare/workerd52/52baseline (final coupled46241178097, SDK count0/cleanup true); managed API/authentication and populated legacy migration remain separate. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
+- Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile now passes52/52native checks on its official local engine through the verified builtin-type/fresh-session Npgsql profile (sourceb16869c2; rollout tracked separately). Netlify's explicit runtime path also passes52/52 on its unmodified official local server (CI46238679086); original API-prefix qualification and managed service gates remain distinct. Cloudflare D1 now has a scoped official local Miniflare/workerd52/52baseline (final coupled46241178097, SDK count0/cleanup true); managed API/authentication and populated legacy migration remain separate. Fastly KV now has a scoped 52/52 run on Fastly's official local runtime Viceroy 0.22.0 through the OASIS KV Compute service (Compute KV Store API; see FASTLY_KV_NATIVE_2026-11-30.md); the management-API path and the managed KV service remain separate. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
 - Steps, one account each (free tiers are enough):
   - Nile (thenile.dev): create a database `oasis-ci`, create a database user; secret `NILE_CI_CONNECTION_STRING`.
   - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`.
@@ -1922,18 +1934,6 @@ See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
   3. Neo4j targets with old receipts: migrating into a Neo4j that already holds write receipts in an older format is refused by design. Choose between auditing and upgrading those receipts, or requiring a clean Neo4j target.
   4. Checkpoint location: checkpoints are files on the host running the job. Decide whether that is acceptable, or whether they should move into the target store so a job can resume from another host.
 - Status: OPEN 2026-11-30.
-
-## API-SURFACE-TRANSPORT-2026-11-29 - Decide billing before switching on the generated gRPC/GraphQL operations
-
-Status: OPEN (2026-11-29). Details: `Docs/Devs/API Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md`.
-
-The generated operations are deployed switched off. Switched on, a call is metered once as the outer gRPC/GraphQL
-request and again as the REST route it runs.
-
-1. Recommended: do not meter the outer request for generated operations (the REST route's price applies). Say yes and an
-   agent makes that change in the WEB4, WEB5 and WEB6 usage policy selection, with tests.
-2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
-   before production.
 
 ## PROVIDER-API-KEYS-2026-11-30 (open, 2026-11-30)
 

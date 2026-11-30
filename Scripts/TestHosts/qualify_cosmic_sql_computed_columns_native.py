@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "TestResults" / "Neo4jCurrent"
 BOUNDS = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
 PROVIDERS = ["MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS"]
-EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused"}
+EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused", "computedCaseOrdinalIgnoreCaseLike", "computedCaseDistinguishesOrdinalAndIgnoreCase", "computedNotILikeExcludesNull", "computedNotILikeExcludesMissing"}
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
@@ -30,7 +30,11 @@ for provider in PROVIDERS:
 subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
 source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 assert source == os.environ["GITHUB_SHA"]
+core_path = "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+core = subprocess.check_output(["git", "-C", core_path, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+pinned_core = subprocess.check_output(["git", "rev-parse", f"{source}:{core_path}"], cwd=ROOT, text=True).strip()
+assert core == pinned_core
 (RESULTS / "source-sql-computed-columns.json").write_text(json.dumps({
-    "source": source, "nativeProviders": PROVIDERS, "nativePassed": 3, "actualWeb4Compiled": True,
+    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "actualWeb4Compiled": True,
     "ownedFixturesAbsent": True, "sharedDatabaseCalls": 0, "deployed": False,
 }) + chr(10), encoding="utf-8")

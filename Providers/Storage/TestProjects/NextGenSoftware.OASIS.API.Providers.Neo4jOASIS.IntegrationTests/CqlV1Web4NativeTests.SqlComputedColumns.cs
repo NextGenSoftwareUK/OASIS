@@ -31,24 +31,29 @@ public sealed partial class CqlV1Web4NativeTests
         {
             var id = Guid.NewGuid();
             owned.Add(id);
+            var metadata = new Dictionary<string, object> { ["rank"] = rank, ["stock"] = stock };
+            if (description != null) metadata["label"] = description;
             var result = await provider.SaveHolonAsync(new Holon
             {
                 Id = id, Name = name, Description = description, CreatedByAvatarId = owner,
-                IsActive = true, IsPublic = false, MetaData = new() { ["rank"] = rank, ["stock"] = stock }
+                IsActive = true, IsPublic = false, MetaData = metadata
             }, saveChildren: false);
             Assert.IsFalse(result.IsError, result.Message + result.Exception);
             Assert.AreEqual(id, result.Result.Id);
             return id;
         }
 
-        var explicitLabel = await Seed(actor, "primary", "explicit", 3, null);
+        var explicitLabel = await Seed(actor, "pri%ary", "explicit", 3, null);
         var fallbackLabel = await Seed(actor, "fallback", null, 2, 0);
         var legacyLabel = await Seed(actor, "legacy", null, 1, null);
         var foreign = await Seed(Guid.NewGuid(), "private", "hidden", 4, 1);
         var keys = string.Join(", ", new[] { explicitLabel, fallbackLabel, legacyLabel, foreign }.Select(id => $"'{id:D}'"));
         var sql = "SELECT Id, CASE WHEN CAST(metadata.rank AS INT32) >= 2 AND IsActive THEN COALESCE(Description, Name) "
             + "WHEN CAST(metadata.rank AS INT32) = 1 THEN 'legacy' ELSE 'unknown' END AS Label, "
-            + "COALESCE(CAST(metadata.stock AS INT32), CASE WHEN CAST(metadata.rank AS INT32) >= 2 THEN 7 ELSE 8 END) AS Quantity "
+            + "COALESCE(CAST(metadata.stock AS INT32), CASE WHEN CAST(metadata.rank AS INT32) >= 2 THEN 7 ELSE 8 END) AS Quantity, "
+            + "CASE WHEN Name ILIKE 'PRI!%_RY' ESCAPE '!' AND Name NOT LIKE 'PRI!%_RY' ESCAPE '!' THEN 'match' WHEN Name NOT ILIKE 'LEG_CY' THEN 'other' ELSE 'legacy' END AS MatchLabel, "
+            + "CASE WHEN Description NOT ILIKE 'other' THEN 'present' ELSE 'absent' END AS DescriptionMatch, "
+            + "CASE WHEN CAST(metadata.label AS STRING) NOT ILIKE 'other' THEN 'present' ELSE 'absent' END AS MetadataMatch "
             + $"FROM {adapter.QueryProviderType} WHERE Id IN ({keys}) ORDER BY Id LIMIT 4";
         var compiler = new SqlCompiler();
         var compiled = compiler.Compile(sql);
@@ -71,12 +76,22 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(7, rows[explicitLabel]["Quantity"]);
         Assert.AreEqual(0, rows[fallbackLabel]["Quantity"]);
         Assert.AreEqual(8, rows[legacyLabel]["Quantity"]);
+        Assert.AreEqual("match", rows[explicitLabel]["MatchLabel"]);
+        Assert.AreEqual("other", rows[fallbackLabel]["MatchLabel"]);
+        Assert.AreEqual("legacy", rows[legacyLabel]["MatchLabel"]);
+        Assert.AreEqual("present", rows[explicitLabel]["DescriptionMatch"]);
+        Assert.AreEqual("absent", rows[fallbackLabel]["DescriptionMatch"]);
+        Assert.AreEqual("absent", rows[legacyLabel]["DescriptionMatch"]);
+        Assert.AreEqual("present", rows[explicitLabel]["MetadataMatch"]);
+        Assert.AreEqual("absent", rows[fallbackLabel]["MetadataMatch"]);
+        Assert.AreEqual("absent", rows[legacyLabel]["MetadataMatch"]);
         Assert.ThrowsException<ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlTextException>(() =>
             compiler.Compile($"SELECT CASE WHEN IsActive THEN 1 ELSE 'wrong' END AS Value FROM {adapter.QueryProviderType} LIMIT 1"));
         return new NativeFixtureJourneyProof(4, 4, new Dictionary<string, bool>
         {
             ["multiBranchAndPathValuedCase"] = true, ["nestedTypedCoalesce"] = true,
-            ["callerVisibilityPreserved"] = true, ["mismatchedDomainsRefused"] = true
+            ["callerVisibilityPreserved"] = true, ["mismatchedDomainsRefused"] = true,
+            ["computedCaseOrdinalIgnoreCaseLike"] = true, ["computedCaseDistinguishesOrdinalAndIgnoreCase"] = true, ["computedNotILikeExcludesNull"] = true, ["computedNotILikeExcludesMissing"] = true
         });
     }
 }

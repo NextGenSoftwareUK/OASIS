@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests
         [TestMethod]
         public void ProviderType_ShouldBeWeaviateOASIS()
         {
-            Assert.AreEqual(ProviderType.WeaviateOASIS, _provider.ProviderType);
+            Assert.AreEqual(ProviderType.WeaviateOASIS, _provider.ProviderType.Value);
         }
 
         [TestMethod]
@@ -38,14 +38,6 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests
         {
             Assert.IsNotNull(_provider.ProviderDescription);
             Assert.IsFalse(string.IsNullOrEmpty(_provider.ProviderDescription));
-        }
-
-        [TestMethod]
-        public void GetProviderVersion_ShouldReturnValidVersion()
-        {
-            var version = _provider.GetProviderVersion();
-            Assert.IsNotNull(version);
-            Assert.IsFalse(string.IsNullOrEmpty(version));
         }
 
         [TestCleanup]

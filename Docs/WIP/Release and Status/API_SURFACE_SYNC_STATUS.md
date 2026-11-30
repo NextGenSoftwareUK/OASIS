@@ -24,8 +24,7 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
 
 ## Not done / not verified
 - **Generated gRPC and GraphQL operations are off by default.** The counts above include them; no deployed host exposes
-  them until `OASIS_REST_TRANSPORT=true` is set, and no live call has been made. A host that meters requests must first stop
-  metering the outer gRPC/GraphQL request (ACTIONS-FOR-DAVID, API-SURFACE-TRANSPORT-2026-11-29).
+  them until `OASIS_REST_TRANSPORT=true` is set, and no live call has been made.
 - Excluded from gRPC/GraphQL with reasons (`api_surface_allowlist.json`): webhooks, discovery and API description documents,
   OpenAI wire compatibility, A2A JSON-RPC, server-sent event streams, OpenID Connect endpoints and multipart file uploads.
 - The `Subscription usage protocol` workflow now builds (fix `4aa724d68cf`) but fails COSMIC string-length tests; handed to
@@ -41,3 +40,16 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
 - Verified locally: all three hosts build; `RestTransport.Tests` passes 4/4 for WEB4, WEB5 and WEB6. CI runs WEB4
   (WEB5/WEB6 sources are private). The gRPC/GraphQL backlog is empty.
 - Details: `Docs/Devs/API Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md`.
+
+## 2026-11-30: generated operations metered once
+- Decision: the outer gRPC/GraphQL request of a generated operation is not metered; its REST route is, as for REST.
+  Implemented in `RestOperationMetering` and wired into WEB4, WEB5 and WEB6. The ACTIONS-FOR-DAVID entry was removed.
+- Also fixed before first use: an operation no longer replays the caller's `X-Forwarded-For` header.
+- Verified locally: `RestTransport.Tests` 7/7 for WEB4, WEB5 and WEB6. No live call; the transport is still off.
+- `ci-cd.yml` now cancels superseded push runs (`f9d3affe426d`).
+
+## 2026-11-30: generated field on the shipping WEB4 startup
+- `RestTransportStartupTests` boots WEB4's own startup with the transport on (mocked subscription storage): the schema
+  builds with every generated field, a non-Wizard is refused, and a Wizard's `subscriptionGetPlans` returns the same
+  status and body as `GET /api/subscription/plans`. Passed locally.
+- Still not run on a real host: a generated gRPC call on WEB4, and anything on WEB5 or WEB6.
