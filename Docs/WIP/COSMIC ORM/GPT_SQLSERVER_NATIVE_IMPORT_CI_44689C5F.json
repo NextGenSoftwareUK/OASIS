@@ -1,0 +1,14 @@
+[
+  {
+    "provider": "SQL Server",
+    "source": "44689c5fa4f014f98a2aef02345860796b856895",
+    "run": 46481081291,
+    "job": 142068243592,
+    "suites": [
+      1
+    ],
+    "provenance": "GitHub run and test summary",
+    "artifactAvailable": false,
+    "logsRetained": false
+  }
+]
