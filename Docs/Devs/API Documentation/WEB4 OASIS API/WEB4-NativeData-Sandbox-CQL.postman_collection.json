@@ -166,6 +166,18 @@
       "value": ""
     },
     {
+      "key": "s3Endpoint",
+      "value": ""
+    },
+    {
+      "key": "s3AccessKeyId",
+      "value": ""
+    },
+    {
+      "key": "s3SecretAccessKey",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -671,6 +683,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{tursoUrl}}\",\n    \"authToken\": \"{{tursoAuthToken}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the buckets of your own S3-compatible store",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/MinIOOASIS/sources",
+                "description": "Optional settings: sessionToken, region, buckets, prefix.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"endpoint\": \"{{s3Endpoint}}\",\n    \"accessKeyId\": \"{{s3AccessKeyId}}\",\n    \"secretAccessKey\": \"{{s3SecretAccessKey}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
