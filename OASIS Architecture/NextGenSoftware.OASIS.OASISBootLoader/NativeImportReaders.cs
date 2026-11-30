@@ -25,6 +25,7 @@ using NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
+using NextGenSoftware.OASIS.API.Providers.TigrisOASIS;
 using NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 using NextGenSoftware.OASIS.API.Providers.ZillizOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
@@ -82,7 +83,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
-            ProviderType.UpstashOASIS
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -141,6 +142,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
             ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
             ProviderType.ArcadeDBOASIS => new ArcadeDBOASIS("http://reader.invalid:2480"),
+            ProviderType.TigrisOASIS => new TigrisOASIS("reader", "reader"),
             ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
             _ => null
         };
