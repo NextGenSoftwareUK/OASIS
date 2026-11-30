@@ -45,7 +45,8 @@ public static class CouchDbCqlCompiler
         if (query == null || catalogue == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query and catalogue are required.");
         var admitted = Capabilities.Admit(query);
         if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-        if (authority != ProviderType.CouchDBOASIS || query.ReadAccess?.Authority != authority)
+        // PouchDB servers speak the CouchDB protocol; PouchDB proves Mango semantics in its own native journey.
+        if (authority is not (ProviderType.CouchDBOASIS or ProviderType.PouchDBOASIS) || query.ReadAccess?.Authority != authority)
             return Error("CQL_ACCESS_INVALID", "An explicit CouchDB-authorized catalogue is required.");
         if (query.Orderings.Count != 0) return Error("CQL_CAPABILITY_UNSUPPORTED", "CouchDB CQL orders by record identity only.");
         try
