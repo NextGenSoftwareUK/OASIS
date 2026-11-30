@@ -5,3 +5,9 @@
 The isolated journey saved an owned OAPP and a canonical child via the actual WEB5 API. From the signed-in page, it opened the production map and verified the read returned the exact child. Both labels and a rendered graph edge appeared, and the popup closed. The first attempt, 46511237161, stopped during direct navigation and received no acceptance credit.
 
 Artifact 15424601746 confirms the actual WEB4/WEB5 browser journey and all five cleanup checks: owned containers and network absent, ephemeral volumes deleted, WEB5 process stopped, and temporary WEB5 configuration absent. The artifact was inspected in memory. Keyboard activation, renewal, and hosted acceptance remain open for this popup.
+
+## Later portal changes
+
+- OPORTAL dev 8ec56514 clears the filter, status and viewport when the signed-in account changes. The focused login check failed on the previous revision and passed on 8ec56514.
+- OPORTAL dev 4b6c2554 retains descendant relationships from separate entries for the same record ID. The focused traversal check verified three nodes with unique IDs and three preserved edges, including a back edge. The previous revision dropped the leaf.
+- Keyboard run 46515813149 was submitted against the earlier 9337c080 portal revision. It does not cover these later changes.
