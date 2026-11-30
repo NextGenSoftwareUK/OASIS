@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','chain-older-activity','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -18,7 +18,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='chain-older-activity'?[]:popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','sync-delivery-history','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -639,6 +639,57 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='chain-older-activity'){
+   stage='Write 51 owned activity records through WEB4';
+   const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const endpoint=proxyOrigin+'/api/karma/add-karma-to-avatar/'+account.avatar.id;
+   for(let index=0;index<51;index++){
+    const response=await context.request.post(endpoint,{
+     headers:{Authorization:'Bearer '+token,'Idempotency-Key':require('node:crypto').randomUUID()},
+     data:{karmaType:index===0?'HelpOtherPerson':'PickupLitter',karmaSourceType:'API',
+      karamSourceTitle:'Owned Chain Explorer activity '+index,karmaSourceDesc:'Isolated Chain Explorer pagination'}
+    });
+    const stored=await response.json();
+    assert.equal(response.status(),200);
+    assert.equal(stored.isError,false);
+    assert.equal(stored.result.avatarId,account.avatar.id);
+   }
+   stage='Open Chain Explorer and verify the first 50 entries';
+   const path='/api/karma/activity';
+   const activity=(response,offset)=>{
+    const url=new URL(response.url());
+    return url.pathname===path&&url.searchParams.get('limit')==='50'&&
+     Number(url.searchParams.get('offset')||0)===offset&&response.request().method()==='GET';
+   };
+   const modal=page.locator('#chain-explorer-modal-block');
+   await modal.waitFor({state:'attached'});
+   const [initial]=await Promise.all([page.waitForResponse(r=>activity(r,0)),page.evaluate(()=>window.openChainExplorerModal())]);
+   assert.equal(initial.status(),200);
+   const first=await initial.json();
+   assert.equal(first.isError,false);
+   assert.equal(first.result.length,50);
+   assert.ok(first.result.every(row=>row.sourceTitle!=='Owned Chain Explorer activity 0'));
+   await modal.getByText('50 recent records',{exact:true}).waitFor({state:'visible'});
+   stage='Load the real second WEB4 page and filter its older row';
+   const older=modal.locator('#chain-explorer-older-btn');
+   const [response]=await Promise.all([page.waitForResponse(r=>activity(r,50)),older.click()]);
+   assert.equal(response.status(),200);
+   const next=await response.json();
+   assert.equal(next.isError,false);
+   assert.deepEqual(next.result.map(row=>row.sourceTitle),['Owned Chain Explorer activity 0']);
+   await modal.getByText('51 records loaded',{exact:true}).waitFor({state:'visible'});
+   await older.waitFor({state:'visible'});
+   assert.equal(await older.isDisabled(),true);
+   const label=await page.evaluate(type=>window.humanLabel(type),next.result[0].activityType);
+   await modal.locator('#chain-explorer-filter').fill(label);
+   await modal.locator('#chain-explorer-tbody td').getByText(label,{exact:true}).waitFor({state:'visible'});
+   assert.equal(await modal.locator('#chain-explorer-tbody tr').count(),1);
+   await modal.locator('#chain-explorer-modal-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Chain Explorer loaded the older owned record from WEB4 offset 50.');
+   return;
+  }
   if(popupGroup==='sync-delivery-history'){
    stage='Open populated HyperDrive deliveries';
    const route='/api/hyperdrive/sync/deliveries';
