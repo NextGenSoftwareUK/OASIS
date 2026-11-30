@@ -345,3 +345,5 @@ OPORTAL positive sealing passed isolated run 46448456154 on candidate 85d41ba799
 Global Search keyboard journey passed on OPORTAL dev baf6d1daf442a317440bfbd73e98da28e0094840 against the qualified isolated WEB4 package. Run 46447003014 verified keyboard open, a real directory read and Escape close using the fixed shared handler (receipt 15391104991). The named conversation handoff has a separate browser run and remains open.
 
 Global Search messaging passed isolated browser run 46450880811 on portal 4245287c: real directory ID, exact displayed recipient name, blank composer, zero send requests, normal Close. The hosted WebSocket was explicitly excluded. Receipt 15395050068.
+
+OPORTAL Orders PDF passed isolated run 46455179188 on portal ac6475ea and verifier d290c864. Real WEB4 supplied the stored order. One click downloaded the expected filename and exact 327 bytes from owned HTTPS, and the modal closed. Receipt 15396396419. Checkout recovery fix 6b8ef925 and regression 9368bf35 passed focused checks, and preview 8170920130 served the exact script. Hosted Stripe PDF delivery and lifecycle remain open.

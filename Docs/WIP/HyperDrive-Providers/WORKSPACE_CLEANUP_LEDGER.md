@@ -162,3 +162,5 @@ Run 46448456154 verified browser runtime and cache removal, all owned containers
 Run 46447003014 passed its Remove owned browser outputs step after archiving compact receipt 15391104991. No local source or shared backend was used for this verification.
 
 Run 46450880811 artifact 15395050068 was inspected in memory. All five owned cleanup flags are true, and the runner removed its browser outputs.
+
+Run 46455179188 removed the downloaded PDF and its owned browser runtime. All five cleanup flags in receipt 15396396419 passed. Receipt inspected in memory.
