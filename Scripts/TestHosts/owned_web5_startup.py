@@ -20,7 +20,7 @@ class OwnedApiBridge:
         parsed = ipaddress.ip_address(private_ip)
         if parsed.version != 4 or not parsed.is_private:
             raise ValueError('An inspected owned internal IPv4 address is required.')
-        if port not in (8080, 8081):
+        if port not in (8080, 8081, 8082, 8083):
             raise ValueError('An owned API port is required.')
         self.destination = (private_ip, port)
         self.stopped = threading.Event()
