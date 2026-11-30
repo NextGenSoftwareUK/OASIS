@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for DynamoDB
+
+Reads a caller's tables with the keys the caller supplies, never the server's own; passed against DynamoDB Local in CI
+(run 46416141995). Not yet tried against real AWS. No DNA change.
+
 ## 2026-11-30 — Fastly KV native accepted (local Viceroy)
 
 FastlyOASIS passes the shared core-storage suite 26/26 in both sync and async on Fastly's official local runtime,
