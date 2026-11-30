@@ -11,9 +11,21 @@ REST operations without a hand-written rpc or GraphQL field get a generated one 
 - An operation runs through the host's own HTTP pipeline (`OASIS Architecture/RestTransport`), so the REST route's
   authorization, validation, rate limits and metering apply. On WEB4 the existing gRPC/GraphQL rule also applies:
   the caller must be a Wizard.
-- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`, and form or file uploads.
+- Excluded: operations listed with a reason in `Scripts/api_surface_allowlist.json`, and `Files.UploadFile` (its REST action binds a raw body
+  and form values at once).
 
 ## Enabling
+
+## File uploads
+
+Actions that take one file (WEB4 voice enrol/verify, WEB5 `PublishRelease`) are streamed into the REST route as
+multipart/form-data. The route authorizes the caller before the file is read, and its size limit applies.
+
+- gRPC: client streaming. The first `RestUploadChunk` carries `file_name`, `content_type` and the `path`, `query` and
+  `form` values; every message may carry `data` (keep each under the 4 MB message limit).
+- GraphQL: a multipart request with `file: Upload!` and optional `path`, `query`, `form` JSON strings, sent with the
+  `GraphQL-preflight: 1` header. The HTTP request limit of the host (30 MB by default) applies, so publish large
+  releases over gRPC or REST.
 
 Off by default. Set `OASIS_REST_TRANSPORT=true` on a host to expose the generated operations.
 

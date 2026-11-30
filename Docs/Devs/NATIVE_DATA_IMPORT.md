@@ -92,7 +92,10 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
+| Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
+| Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -304,7 +307,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only read commands are sent, to the one host that was checked (no cluster or sentinel discovery).
 - Each page scans the matching keys once, so very large keyspaces import slowly: use narrow patterns.
 - `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
-- Test: `RedisNativeDataImportTests` (workflow `native-import-redis.yml`).
+- `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS` and `GarnetOASIS` inherit this reader.
+- Test: `RedisNativeDataImportTests` on Redis, Valkey, KeyDB, Dragonfly and Garnet (workflow `native-import-redis.yml`).
 
 ## ArangoDB (`ArangoDBOASIS.NativeDataImport.cs`)
 
@@ -345,7 +349,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only `GET` requests are sent. Listing the root needs read access to it; otherwise name the `nodes`.
 - Cloud Firestore is not covered.
 - Test: `FirebaseNativeDataImportTests` (workflow `native-import-firebase.yml`).
+
 ## Supabase (`SupabaseOASIS.NativeDataImport.cs`)
+
 - Reads over the project's REST API with `GET` requests only. Each exposed table with a primary key is a source and each
   row a record, paged by primary key. OASIS's `oasis_` tables are never read.
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
@@ -375,7 +381,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   collections are never read. Apart from signing in, only `GET` requests are sent.
 - Listing collections needs a superuser, which can also write: prefer a short-lived password.
 - Test: `PocketBaseNativeDataImportTests` on PocketBase 0.40.6 (workflow `native-import-pocketbase.yml`).
+
 ## Turso (`TursoOASIS.NativeDataImport.cs`)
+
 - Each table with a primary key is a source and each row a record, paged by primary key over the libSQL HTTP protocol.
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
@@ -388,6 +396,21 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
 - Needs list and get permission only.
 - Test: `MinIONativeDataImportTests` on MinIO (workflow `native-import-s3.yml`); not yet tried against AWS S3.
+
+## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
+
+- Each container is a source and each blob a record keyed by its name. A `.json` blob up to 1 MB holding a JSON object
+  contributes its top-level properties; every blob has `name`, `size`, `contentType`, `etag` and `lastModified`.
+  `oasis-*` containers are never read. Use a read-and-list SAS token where possible.
+- Test: `AzureBlobNativeDataImportTests` on Azurite (workflow `native-import-azureblob.yml`); not yet tried against Azure.
+
+## Google Cloud Storage (`GoogleCloudOASIS.NativeDataImport.cs`)
+
+- Each bucket is a source and each object a record keyed by its name. A `.json` object up to 1 MB holding a JSON object
+  contributes its top-level properties. Buckets starting `oasis` are never read.
+- A service account key is accepted only with Google's own token address, and is used with the read-only storage scope.
+- `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (an emulator).
+- Test: `GoogleCloudNativeDataImportTests` on fake-gcs-server (workflow `native-import-gcs.yml`); not yet tried against Google.
 
 ## Sandbox
 

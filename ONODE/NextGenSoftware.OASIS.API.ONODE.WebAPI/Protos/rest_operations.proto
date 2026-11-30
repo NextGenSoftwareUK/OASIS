@@ -18,6 +18,16 @@ message RestResponse {
   string body = 3;
 }
 
+// The first message names the file and carries the route, query and form values; each may carry file bytes.
+message RestUploadChunk {
+  map<string, string> path = 1;
+  map<string, string> query = 2;
+  map<string, string> form = 3;
+  string file_name = 4;
+  string content_type = 5;
+  bytes data = 6;
+}
+
 service RestOLandUnitService {
   rpc Delete (RestRequest) returns (RestResponse);
   rpc GetAll (RestRequest) returns (RestResponse);
@@ -82,6 +92,9 @@ service RestAvatarProfileService {
 service RestBiometricService {
   rpc VoiceDelete (RestRequest) returns (RestResponse);
   rpc Status (RestRequest) returns (RestResponse);
+  rpc VoiceEnroll (stream RestUploadChunk) returns (RestResponse);
+  rpc VoiceVerify (stream RestUploadChunk) returns (RestResponse);
+  rpc VoiceVerifyByAvatarId (stream RestUploadChunk) returns (RestResponse);
 }
 
 service RestClanService {

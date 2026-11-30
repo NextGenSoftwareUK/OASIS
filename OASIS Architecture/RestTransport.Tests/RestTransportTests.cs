@@ -186,6 +186,67 @@ public class RestTransportTests
         Assert.DoesNotContain(metered, path => path.StartsWith("/oasis."));
     }
 
+#if !WEB6
+    // WEB4 and WEB5 have routes that take a file; WEB6 has none.
+    [Fact]
+    public async Task GrpcUploadStreamsTheFileToTheRouteAsMultipartAndOnlyAfterAuthorization()
+    {
+        await using var app = await Host();
+        using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = app.GetTestServer().CreateHandler() });
+        var (type, call) = typeof(RestGrpcEndpoints).Assembly.GetTypes().Where(t => t.IsClass && t.Name.EndsWith("ServiceClient"))
+            .SelectMany(t => t.GetMethods().Where(m => m.DeclaringType == t && m.ReturnType == typeof(AsyncClientStreamingCall<RestUploadChunk, RestResponse>)
+                && m.GetParameters().Length == 3).Select(m => (t, m))).First();
+        var client = Activator.CreateInstance(type, channel)!;
+
+        async Task<RestResponse> Upload(string token)
+        {
+            using var stream = (AsyncClientStreamingCall<RestUploadChunk, RestResponse>)call.Invoke(client,
+                new object?[] { new Metadata { { "authorization", "Bearer " + token } }, null, default(CancellationToken) })!;
+            var first = new RestUploadChunk { FileName = "a\"b.bin", Data = Google.Protobuf.ByteString.CopyFromUtf8("hello ") };
+            first.Form.Add("Name", "runtime");
+            first.Path.Add("avatarId", "11111111-1111-1111-1111-111111111111");
+            if (!call.DeclaringType!.Name.Contains("Biometric") || !call.Name.Contains("ByAvatarId")) first.Path.Clear();
+            await stream.RequestStream.WriteAsync(first);
+            await stream.RequestStream.WriteAsync(new RestUploadChunk { Data = Google.Protobuf.ByteString.CopyFromUtf8("world") });
+            await stream.RequestStream.CompleteAsync();
+            return await stream.ResponseAsync;
+        }
+
+        var accepted = await Upload("good");
+        Assert.Equal(200, accepted.Status);
+        var received = JsonDocument.Parse(accepted.Body).RootElement.GetProperty("body").GetString()!;
+        Assert.Contains("filename=\"ab.bin\"", received);
+        Assert.Contains("hello world", received);
+        Assert.Contains("name=\"Name\"", received);
+        Assert.Equal(401, (await Upload("bad")).Status);
+    }
+
+    [Fact]
+    public async Task GraphQlUploadSendsTheFileToTheRoute()
+    {
+        await using var app = await Host();
+        var method = typeof(RestGraphQLFields).Assembly.GetTypes().Where(t => t.Name.StartsWith("Rest") && t.Name.EndsWith("Mutation"))
+            .SelectMany(t => t.GetMethods().Where(m => m.DeclaringType == t && m.GetParameters().Any(p => p.Name == "file")))
+            .OrderBy(m => m.Name.Length).First();
+        var field = ((HotChocolate.GraphQLNameAttribute)method.GetCustomAttributes(typeof(HotChocolate.GraphQLNameAttribute), false)[0]).Name;
+
+        var content = new MultipartFormDataContent
+        {
+            { new StringContent(JsonSerializer.Serialize(new { query = "mutation($file: Upload!) { " + field + "(file: $file) { status body } }", variables = new { file = (object?)null } })), "operations" },
+            { new StringContent("{\"0\":[\"variables.file\"]}"), "map" },
+            { new ByteArrayContent("hello upload"u8.ToArray()), "0", "voice.wav" }
+        };
+        var request = new HttpRequestMessage(HttpMethod.Post, "/graphql") { Content = content };
+        request.Headers.Add("Authorization", "Bearer good");
+        request.Headers.Add("GraphQL-preflight", "1");
+        var text = await (await app.GetTestClient().SendAsync(request)).Content.ReadAsStringAsync();
+
+        var result = JsonDocument.Parse(text).RootElement.GetProperty("data").GetProperty(field);
+        Assert.Equal(200, result.GetProperty("status").GetInt32());
+        Assert.Contains("hello upload", result.GetProperty("body").GetString());
+    }
+#endif
+
     [Fact]
     public void RoutesResolveByTheSuppliedValuesAndRefuseTraversal()
     {

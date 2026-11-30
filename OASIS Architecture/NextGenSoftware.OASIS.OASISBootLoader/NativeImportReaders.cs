@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
 using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
@@ -16,6 +17,7 @@ using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.FirebaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
@@ -29,6 +31,10 @@ using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
 using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
+using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DragonflyOASIS;
+using NextGenSoftware.OASIS.API.Providers.GarnetOASIS;
 using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
@@ -61,7 +67,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
-            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS,
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
+            ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS
         };
 
@@ -102,6 +109,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
             ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
             ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
+            ProviderType.ValKeyOASIS => new ValKeyOASIS("reader.invalid:6379"),
+            ProviderType.KeyDBOASIS => new KeyDBOASIS("reader.invalid:6379"),
+            ProviderType.DragonflyOASIS => new DragonflyOASIS("reader.invalid:6379"),
+            ProviderType.GarnetOASIS => new GarnetOASIS("reader.invalid:6379"),
+            ProviderType.GoogleCloudOASIS => new GoogleCloudOASIS("reader", "reader", enableStorage: false, enableFirestore: false, enableBigQuery: false),
+            ProviderType.AzureStorageOASIS => new AzureStorageOASIS("UseDevelopmentStorage=true"),
             ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
             ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
             ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),

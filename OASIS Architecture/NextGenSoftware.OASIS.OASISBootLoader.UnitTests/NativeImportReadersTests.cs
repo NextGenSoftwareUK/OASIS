@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(37, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(43, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -68,6 +68,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.TursoOASIS, new NativeConnection { ["url"] = "libsql://localhost/" }),
                 (ProviderType.CockroachDBOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.MinIOOASIS, new NativeConnection { ["endpoint"] = "https://localhost/", ["accessKeyId"] = "k", ["secretAccessKey"] = "s" }),
+                (ProviderType.ValKeyOASIS, new NativeConnection { ["host"] = "localhost", ["password"] = "p", ["patterns"] = "a:*" }),
+                (ProviderType.KeyDBOASIS, new NativeConnection { ["host"] = "localhost", ["password"] = "p", ["patterns"] = "a:*" }),
+                (ProviderType.DragonflyOASIS, new NativeConnection { ["host"] = "localhost", ["password"] = "p", ["patterns"] = "a:*" }),
+                (ProviderType.GarnetOASIS, new NativeConnection { ["host"] = "localhost", ["password"] = "p", ["patterns"] = "a:*" }),
+                (ProviderType.GoogleCloudOASIS, new NativeConnection { ["endpoint"] = "https://localhost/", ["accessToken"] = "t" }),
+                (ProviderType.AzureStorageOASIS, new NativeConnection { ["url"] = "https://localhost/", ["accountName"] = "a", ["accountKey"] = "aw==" }),
                 (ProviderType.NeonOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.NileOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.FlyIOOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
@@ -82,7 +88,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
             {
                 var result = await NativeImportReaders.Create(type).ListNativeDataSourcesAsync(connection);
                 Assert.True(result.IsError, $"{type} accepted an internal address");
-                Assert.True(result.Message.Contains("internal name") || result.Message.Contains("not a public address") || result.Message.Contains("name a region"), $"{type}: {result.Message}");
+                Assert.True(result.Message.Contains("internal name") || result.Message.Contains("not a public address") || result.Message.Contains("name a region") || result.Message.Contains("is not accepted"), $"{type}: {result.Message}");
             }
         }
     }
