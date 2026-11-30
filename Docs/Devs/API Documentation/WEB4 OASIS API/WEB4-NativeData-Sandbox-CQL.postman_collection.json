@@ -246,6 +246,18 @@
       "value": ""
     },
     {
+      "key": "ravendbUrl",
+      "value": ""
+    },
+    {
+      "key": "ravendbDatabase",
+      "value": ""
+    },
+    {
+      "key": "ravendbCertificate",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -1075,6 +1087,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"indexHost\": \"{{pineconeIndexHost}}\",\n    \"apiKey\": \"{{pineconeApiKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the collections of your own RavenDB database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/RavenDBOASIS/sources",
+                "description": "Optional settings: collections, certificatePassword.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{ravendbUrl}}\",\n    \"database\": \"{{ravendbDatabase}}\",\n    \"certificate\": \"{{ravendbCertificate}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

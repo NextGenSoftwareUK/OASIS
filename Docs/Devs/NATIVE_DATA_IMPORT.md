@@ -107,6 +107,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
 | Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
+| RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -468,6 +469,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Listing ids needs a serverless index.
 - Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
   Pinecone itself.
+
+## RavenDB (`RavenDBOASIS.NativeDataImport.cs`)
+
+- Each collection is a source and each document a record keyed by its id. Documents are read in id order across the
+  database and kept when they belong to the collection, so no index is created; small collections in large databases
+  import slowly. The `oasis` database is never read.
+- Test: `RavenNativeDataImportTests` on an unsecured RavenDB (workflow `native-import-ravendb.yml`); client
+  certificates have not been exercised against a secured server.
 
 ## Sandbox
 
