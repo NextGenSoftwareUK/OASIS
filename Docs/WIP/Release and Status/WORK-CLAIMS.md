@@ -504,3 +504,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for GoogleCloudOASIS (Cloud Storage: a caller's buckets as sources, objects as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-gcs | 2026-11-30 | IN PROGRESS |
 
 | COSMIC phase 2b ArangoDB native AQL CQL breadth | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
+| Native data import for ValKeyOASIS, KeyDBOASIS, DragonflyOASIS and GarnetOASIS (shared Redis reader, verified against each real server) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-redis-family | 2026-11-30 | IN PROGRESS |
