@@ -47,3 +47,9 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
 - Also fixed before first use: an operation no longer replays the caller's `X-Forwarded-For` header.
 - Verified locally: `RestTransport.Tests` 7/7 for WEB4, WEB5 and WEB6. No live call; the transport is still off.
 - `ci-cd.yml` now cancels superseded push runs (`f9d3affe426d`).
+
+## 2026-11-30: generated field on the shipping WEB4 startup
+- `RestTransportStartupTests` boots WEB4's own startup with the transport on (mocked subscription storage): the schema
+  builds with every generated field, a non-Wizard is refused, and a Wizard's `subscriptionGetPlans` returns the same
+  status and body as `GET /api/subscription/plans`. Passed locally.
+- Still not run on a real host: a generated gRPC call on WEB4, and anything on WEB5 or WEB6.
