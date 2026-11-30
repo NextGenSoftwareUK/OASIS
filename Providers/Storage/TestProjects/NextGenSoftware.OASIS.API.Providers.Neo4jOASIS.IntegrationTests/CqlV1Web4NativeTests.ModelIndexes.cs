@@ -115,8 +115,13 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.AreEqual(0, admitted.Calls);
         try
         {
-            var absent=await Timed("index-catalog-before",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Inspect,indexProvider,admitted));
-            Assert.IsFalse(absent.IsError,absent.Message+absent.Exception);Assert.IsFalse(absent.Result.Exists);
+            var absent = await Timed("index-catalog-before", () => migration.InspectAsync(indexProvider, admitted));
+            Assert.IsFalse(absent.IsError, absent.Message + absent.Exception);
+            Assert.AreEqual(0, absent.Result.RetirementCandidates.Count);
+            var absentAddition = absent.Result.Additions.Single();
+            Assert.AreEqual(addition, absentAddition.Specification.NativeName);
+            Assert.IsFalse(absentAddition.Exists);
+            Assert.IsFalse(absentAddition.SchemaChanged);
             var denied=await Timed("index-operator-denied",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,new IndexHostAdmission(false)));
             Assert.IsTrue(denied.IsError);Assert.AreEqual("COSMIC_MODEL_INDEX_OPERATOR_REQUIRED",denied.ErrorCode);
             var create=await Timed("index-create",()=>migration.ExecuteAdditionAsync(addition,CosmicNativeIndexOperation.Create,indexProvider,admitted));
@@ -138,10 +143,13 @@ public sealed partial class CqlV1Web4NativeTests
                 new[] { model.Result }, indexProvider, admitted);
             Assert.AreEqual("COSMIC_MODEL_INDEX_MIGRATION_RETAINED", retained.ErrorCode);
             Assert.AreEqual(callsBeforeRetainedDrop, admitted.Calls);
-            var stillPresent = await retirement.ExecuteRetirementAsync(addition, CosmicNativeIndexOperation.Inspect,
-                new[] { model.Result }, indexProvider, admitted);
-            Assert.IsFalse(stillPresent.IsError, stillPresent.Message);
-            Assert.IsTrue(stillPresent.Result.Exists);
+            var stillPresent = await retirement.InspectAsync(indexProvider, admitted);
+            Assert.IsFalse(stillPresent.IsError, stillPresent.Message + stillPresent.Exception);
+            Assert.AreEqual(0, stillPresent.Result.Additions.Count);
+            var retirementCandidate = stillPresent.Result.RetirementCandidates.Single();
+            Assert.AreEqual(addition, retirementCandidate.Specification.NativeName);
+            Assert.IsTrue(retirementCandidate.Exists);
+            Assert.IsFalse(retirementCandidate.SchemaChanged);
             var drop = await Timed("index-drop", () => retirement.ExecuteRetirementAsync(addition,
                 CosmicNativeIndexOperation.Drop, Array.Empty<CosmicModel>(), indexProvider, admitted));
             Assert.IsFalse(drop.IsError,drop.Message+drop.Exception);Assert.IsFalse(drop.Result.Exists);Assert.IsTrue(drop.Result.SchemaChanged);
@@ -162,6 +170,6 @@ public sealed partial class CqlV1Web4NativeTests
         return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
-            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true});
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true});
     }
 }
