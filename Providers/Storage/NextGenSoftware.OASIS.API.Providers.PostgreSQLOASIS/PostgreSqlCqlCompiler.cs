@@ -36,17 +36,18 @@ public static class PostgreSqlCqlCompiler
 
     // PostgreSQL-compatible products retain their previously admitted identity-only
     // scope. New content semantics require independent provider proof.
-    // TimescaleDB (PostgreSQL extension) and Neon (managed PostgreSQL) prove content semantics in their own native journeys.
+    // TimescaleDB (PostgreSQL extension) Neon, Fly Managed Postgres, Nile and pgvector prove content semantics in their own native journeys.
     public static CosmicQueryCapabilities CapabilitiesFor(ProviderType authority)
-        => authority is ProviderType.PostgreSQLOASIS or ProviderType.TimescaleDBOASIS or ProviderType.NeonOASIS
+        => authority is ProviderType.PostgreSQLOASIS or ProviderType.TimescaleDBOASIS or ProviderType.NeonOASIS or ProviderType.FlyIOOASIS or ProviderType.NileOASIS or ProviderType.PgVectorOASIS
             ? Capabilities : BoundedIdentityCqlCompiler.Capabilities;
 
     public static OASISResult<IReadOnlyList<Guid>> Compile<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon
         => BoundedIdentityCqlCompiler.Compile(query, authority, ProviderType.PostgreSQLOASIS);
     /// <summary>Compile native predicates over an explicit authorized catalogue.
     /// Values and JSON path segments are parameters; no stored rows are filtered in managed code.</summary>
-    public static OASISResult<NpgsqlCommand> CompileNative<T>(CosmicQuery<T> query, ProviderType authority, ProviderType requiredAuthority = ProviderType.PostgreSQLOASIS) where T : IHolon
+    public static OASISResult<NpgsqlCommand> CompileNative<T>(CosmicQuery<T> query, ProviderType authority, ProviderType requiredAuthority = ProviderType.PostgreSQLOASIS, PostgreSqlCqlTable table = null) where T : IHolon
     {
+        table ??= PostgreSqlCqlTable.Standard;
         OASISResult<NpgsqlCommand> Error(string code, string message) => new() {
             IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
         if (query == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query is required.");
@@ -71,12 +72,12 @@ public static class PostgreSqlCqlCompiler
                 var segments = path.IsMetadata ? new[] { "MetaData" }.Concat(path.Segments).ToArray() : path.Segments.ToArray();
                 if (segments.Any(segment => segment.Contains('\0')))
                     throw new ArgumentException("PostgreSQL JSON paths cannot contain NUL.");
-                var value = "(data_json::jsonb #> " + Parameter(segments, NpgsqlDbType.Array | NpgsqlDbType.Text) + ")";
+                var value = "(" + table.Document + " #> " + Parameter(segments, NpgsqlDbType.Array | NpgsqlDbType.Text) + ")";
                 // A numeric dictionary key must never index a JSON array. Every
                 // parent is an object, matching COSMIC metadata path semantics.
-                var parents = new List<string> { "jsonb_typeof(data_json::jsonb)='object'" };
+                var parents = new List<string> { "jsonb_typeof(" + table.Document + ")='object'" };
                 for (var length = 1; length < segments.Length; length++)
-                    parents.Add("jsonb_typeof(data_json::jsonb #> " +
+                    parents.Add("jsonb_typeof(" + table.Document + " #> " +
                         Parameter(segments.Take(length).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text) + ")='object'");
                 return "(CASE WHEN " + string.Join(" AND ", parents) + " THEN " + value + " ELSE NULL END)";
             }
@@ -147,7 +148,7 @@ public static class PostgreSqlCqlCompiler
                 return key + (ordering.Descending ? " DESC NULLS LAST" : " ASC NULLS FIRST");
             }
             var conditions = query.BusinessPredicates.Select(Predicate).ToArray();
-            command.CommandText = "SELECT id,data_json,is_deleted FROM oasis_holons WHERE id=ANY(@ids) AND is_deleted=FALSE" +
+            command.CommandText = "SELECT id," + table.Payload + "," + table.Deleted + " FROM oasis_holons WHERE id=ANY(@ids) AND NOT " + table.Deleted +
                 (conditions.Length == 0 ? "" : " AND (" + string.Join(" AND ", conditions) + ")") +
                 " ORDER BY " + string.Concat(query.Orderings.Select(ordering => Order(ordering) + ",")) + "id::text COLLATE \"C\" LIMIT @take OFFSET @skip";
             command.Parameters.AddWithValue("ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid, keys.Result.ToArray());

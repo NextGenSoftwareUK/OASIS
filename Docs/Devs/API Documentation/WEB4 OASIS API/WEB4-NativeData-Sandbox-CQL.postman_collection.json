@@ -246,42 +246,24 @@
       "value": ""
     },
     {
+      "key": "questdbUrl",
+      "value": ""
+    },
+    {
+      "key": "questdbUsername",
+      "value": ""
+    },
+    {
+      "key": "questdbPassword",
       "key": "bigqueryProjectId",
-      "value": ""
-    },
-    {
       "key": "bigqueryDataset",
-      "value": ""
-    },
-    {
       "key": "bigqueryAccessToken",
-      "value": ""
-    },
-    {
       "key": "ravendbUrl",
-      "value": ""
-    },
-    {
       "key": "ravendbDatabase",
-      "value": ""
-    },
-    {
       "key": "ravendbCertificate",
-      "value": ""
-    },
-    {
       "key": "oracleHost",
-      "value": ""
-    },
-    {
       "key": "oracleService",
-      "value": ""
-    },
-    {
       "key": "oracleUsername",
-      "value": ""
-    },
-    {
       "key": "oraclePassword",
       "value": ""
     },
@@ -1178,6 +1160,7 @@
               }
             },
             {
+              "name": "List the tables of your own QuestDB",
               "name": "List the tables of your own BigQuery dataset",
               "request": {
                 "method": "POST",
@@ -1191,10 +1174,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/BigQueryOASIS/sources",
-                "description": "Or serviceAccountJson. Optional: tables, keyColumns.",
+                "url": "{{web4BaseUrl}}/api/native-data/QuestDBOASIS/sources",
+                "description": "Optional setting: tables.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{questdbUrl}}\",\n    \"username\": \"{{questdbUsername}}\",\n    \"password\": \"{{questdbPassword}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/BigQueryOASIS/sources",
+                "description": "Or serviceAccountJson. Optional: tables, keyColumns.",
                   "raw": "{\n  \"connection\": {\n    \"projectId\": \"{{bigqueryProjectId}}\",\n    \"dataset\": \"{{bigqueryDataset}}\",\n    \"accessToken\": \"{{bigqueryAccessToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
@@ -1220,8 +1206,6 @@
                 ],
                 "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
                 "description": "Optional settings: port, schema, tables.",
-                "body": {
-                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {

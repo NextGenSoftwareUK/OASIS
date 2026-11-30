@@ -1,0 +1,78 @@
+name: Qualify COSMIC Nile CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests/NileCqlBreadthNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-nile-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nile-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01
+        ports:
+          - 15437:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -d test"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify Nile CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        env:
+          OASIS_NILE_CQL_BREADTH_CONNECTION: Host=127.0.0.1;Port=15437;Database=test;Username=00000000-0000-0000-0000-000000000000;Password=password;SSL Mode=Disable
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/NileBreadth
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~NileCqlBreadthNativeTests' --results-directory TestResults/NileBreadth --logger 'trx;LogFileName=nile-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/NileBreadth/nile-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-nile-breadth-native
+          path: OASIS/TestResults/NileBreadth/nile-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2

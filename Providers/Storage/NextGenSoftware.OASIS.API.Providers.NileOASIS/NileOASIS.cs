@@ -11,6 +11,8 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
     /// <summary>Nile shared non-tenant storage through Npgsql's explicit builtin-type data-source profile.</summary>
     public class NileOASIS : PostgreSQLOASIS.PostgreSQLOASIS, IDisposable, IAsyncDisposable
     {
+        // Nile's engine proves the PostgreSQL CQL grant in its own native breadth journey.
+        protected override ProviderType NativeBoundedQueryAuthority => Core.Enums.ProviderType.NileOASIS;
         private readonly string _nileConnectionString;
         private readonly object _connectionGate = new();
         private NpgsqlDataSource? _dataSource;

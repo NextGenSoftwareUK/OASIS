@@ -11,6 +11,9 @@ namespace NextGenSoftware.OASIS.API.Providers.FlyIOOASIS
     /// </summary>
     public class FlyIOOASIS : PostgreSQLOASIS.PostgreSQLOASIS
     {
+        // Fly Managed Postgres is stock PostgreSQL; its CQL grant is proved by its own native breadth journey.
+        protected override ProviderType NativeBoundedQueryAuthority => Core.Enums.ProviderType.FlyIOOASIS;
+
         public FlyIOOASIS(string connectionString) : base(Require(connectionString))
         {
             ProviderName = "FlyIOOASIS";
