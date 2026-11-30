@@ -131,3 +131,14 @@ Five Core files now compile for both .NET10andnetstandard2.1: four internal set 
 ## 2026-11-29 — original missing native receipts70/70 recovered
 
 All70previously documented native successes missing from the registry are now hash-bound to original successful jobs, actual constructors, canonical26-per-mode assertions, source/workflow/log hashes and explicit original cleanup limits. This last group adds16retained receipts; combined pending batch adds19including Eclipse/Telos/SEEDS. No accepted backend rerun or new provider credit. With the newly accepted Unity compatibility row, registry129/129 matches native baseline129/163;34storage/specialized rows still lack native baseline. Tracked projects238(non-storage75) unchanged. Native project rows are historical scoped proofs, not129hosted/all-interface/unique-provider/current-graph certifications. OPORTAL23/23selected journeys and45/45source inventory remain separate from full-site acceptance. No new David action/shared Atlas/535/543/DNA/worker changes.
+
+## 2026-11-30: demo readiness check (item 5, first slice)
+- `python3 Scripts/demo_readiness_check.py` sends one anonymous GET to each dev service the demo uses; run it before a rehearsal.
+- 9/11 ready. `sandbox.web4.` and `sandbox.web6.oasisomniverse.one` do not resolve: two CNAME records are needed at
+  NameSilo (ACTIONS-FOR-DAVID, "WEB4 and WEB6 sandbox DNS"; targets confirmed against Vercel on 30 November).
+- It only shows that a service answers. No demo step has been rehearsed with it.
+
+### 2026-11-30: backends behind the demo pages
+- The check now also covers what the pages call. 10/13 ready. Besides the two sandbox DNS records, **demo step 7 is blocked**:
+  the HoloNET sandbox page loads but its service, `api.sandbox.holonet.oasisomniverse.one`, does not resolve. The decided
+  direction (ACTIONS-FOR-DAVID E3) is to move the page onto dev WEB4, which needs a Holochain conductor there (E5).

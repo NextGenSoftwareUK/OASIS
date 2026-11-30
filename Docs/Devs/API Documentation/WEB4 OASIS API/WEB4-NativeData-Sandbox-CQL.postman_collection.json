@@ -178,6 +178,22 @@
       "value": ""
     },
     {
+      "key": "gcsAccessToken",
+      "value": ""
+    },
+    {
+      "key": "gcsProjectId",
+      "value": ""
+    },
+    {
+      "key": "azureBlobUrl",
+      "value": ""
+    },
+    {
+      "key": "azureBlobSasToken",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -710,6 +726,87 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"endpoint\": \"{{s3Endpoint}}\",\n    \"accessKeyId\": \"{{s3AccessKeyId}}\",\n    \"secretAccessKey\": \"{{s3SecretAccessKey}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the key patterns of your own Valkey",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/ValKeyOASIS/sources",
+                "description": "KeyDBOASIS, DragonflyOASIS and GarnetOASIS take the same settings as Redis.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{redisHost}}\",\n    \"password\": \"{{redisPassword}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the buckets of your own Google Cloud Storage",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/GoogleCloudOASIS/sources",
+                "description": "Or serviceAccountJson. Optional: buckets, prefix.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"accessToken\": \"{{gcsAccessToken}}\",\n    \"projectId\": \"{{gcsProjectId}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the containers of your own Azure Blob account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AzureStorageOASIS/sources",
+                "description": "Or accountName and accountKey. Optional: containers, prefix.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{azureBlobUrl}}\",\n    \"sasToken\": \"{{azureBlobSasToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

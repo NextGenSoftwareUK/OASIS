@@ -1796,6 +1796,33 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/biometric/voice") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("biometricVoiceEnroll")]
+        public async Task<RestOperationResult> BiometricVoiceEnroll([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            IFile file, string? path = null, string? query = null, string? form = null)
+        {
+            await using var content = file.OpenReadStream();
+            var upload = RestUpload.FromStream("audio", file.Name, file.ContentType, RestOperationDispatcher.ReadValues(form), content);
+            return await dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/biometric/voice/enroll") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), null, cancellation, upload);
+        }
+        [GraphQLName("biometricVoiceVerify")]
+        public async Task<RestOperationResult> BiometricVoiceVerify([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            IFile file, string? path = null, string? query = null, string? form = null)
+        {
+            await using var content = file.OpenReadStream();
+            var upload = RestUpload.FromStream("audio", file.Name, file.ContentType, RestOperationDispatcher.ReadValues(form), content);
+            return await dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/biometric/voice/verify") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), null, cancellation, upload);
+        }
+        [GraphQLName("biometricVoiceVerifyByAvatarId")]
+        public async Task<RestOperationResult> BiometricVoiceVerifyByAvatarId([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            IFile file, string? path = null, string? query = null, string? form = null)
+        {
+            await using var content = file.OpenReadStream();
+            var upload = RestUpload.FromStream("audio", file.Name, file.ContentType, RestOperationDispatcher.ReadValues(form), content);
+            return await dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/biometric/voice/verify/{avatarId:guid}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), null, cancellation, upload);
+        }
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
@@ -3644,6 +3671,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestWalletMutation>()
                 .AddTypeExtension<RestWalletTokenMutation>()
                 .AddTypeExtension<RestClanMutation>()
-                .AddTypeExtension<RestFilesMutation>();
+                .AddTypeExtension<RestFilesMutation>()
+                .AddUploadType();
     }
 }

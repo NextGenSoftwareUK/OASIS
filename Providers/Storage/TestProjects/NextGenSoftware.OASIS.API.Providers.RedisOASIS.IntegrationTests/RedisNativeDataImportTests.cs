@@ -6,13 +6,26 @@ namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests;
 
 /// <summary>
 /// Native data import against a disposable local Redis (OASIS_REDIS_NATIVE_IMPORT_PASSWORD, 127.0.0.1:16390). The server
-/// must be empty; the test removes the keys it writes.
+/// must be empty; the test removes the keys it writes. OASIS_REDIS_NATIVE_IMPORT_PRODUCT selects the reader for a
+/// Redis-protocol server (ValKey, KeyDB, Dragonfly or Garnet); the default is Redis.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class RedisNativeDataImportTests
 {
     private static readonly string? Password = Environment.GetEnvironmentVariable("OASIS_REDIS_NATIVE_IMPORT_PASSWORD");
+
+    private static readonly string Product = Environment.GetEnvironmentVariable("OASIS_REDIS_NATIVE_IMPORT_PRODUCT") ?? "Redis";
+
+    private static RedisOASIS Reader() => Product switch
+    {
+        "ValKey" => new global::NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.ValKeyOASIS("reader.invalid:6379"),
+        "KeyDB" => new global::NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.KeyDBOASIS("reader.invalid:6379"),
+        "Dragonfly" => new global::NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.DragonflyOASIS("reader.invalid:6379"),
+        "Garnet" => new global::NextGenSoftware.OASIS.API.Providers.GarnetOASIS.GarnetOASIS("reader.invalid:6379"),
+        "Redis" => new RedisOASIS("reader.invalid:6379"),
+        _ => throw new InvalidOperationException("Unknown product " + Product)
+    };
 
     private static NativeConnection Connection(string? password = null) => new()
     {
@@ -47,7 +60,8 @@ public class RedisNativeDataImportTests
                 .Select(stat => stat.Key + "=" + stat.Value.Split(',')[0]).OrderBy(text => text, StringComparer.Ordinal));
             var writesBeforeReading = await Writes();
 
-            var reader = new RedisOASIS("reader.invalid:6379");
+            var reader = Reader();
+            Assert.AreEqual(Product + "OASIS", reader.NativeDataProviderType.ToString());
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             CollectionAssert.AreEqual(new[] { "user:*", "queue:*" }, sources.Result.Select(source => source.Name).ToArray());

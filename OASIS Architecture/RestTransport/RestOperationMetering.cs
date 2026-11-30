@@ -58,8 +58,13 @@ namespace NextGenSoftware.OASIS.API.RestTransport
                 return true;
 
             if (!HttpMethods.IsPost(request.Method) || context.WebSockets.IsWebSocketRequest || request.QueryString.HasValue ||
-                !string.Equals(request.Path.Value?.TrimEnd('/'), "/graphql", StringComparison.OrdinalIgnoreCase) ||
-                request.ContentLength is not (> 0 and <= InspectionLimit) || request.Headers.ContainsKey("Content-Encoding") ||
+                !string.Equals(request.Path.Value?.TrimEnd('/'), "/graphql", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (request.HasFormContentType)
+                return await IsUploadCarrierAsync(context);
+
+            if (request.ContentLength is not (> 0 and <= InspectionLimit) || request.Headers.ContainsKey("Content-Encoding") ||
                 request.ContentType?.Split(';')[0].Trim().Equals("application/json", StringComparison.OrdinalIgnoreCase) != true)
                 return false;
 
@@ -67,14 +72,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport
             try
             {
                 using var body = await JsonDocument.ParseAsync(request.Body, cancellationToken: context.RequestAborted);
-                if (body.RootElement.ValueKind != JsonValueKind.Object)
-                    return false;
-                var names = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var property in body.RootElement.EnumerateObject())
-                    if (property.Name is not ("query" or "operationName" or "variables") || !names.Add(property.Name))
-                        return false;
-                return body.RootElement.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.String &&
-                       SelectsOnlyGeneratedFields(query.GetString()!);
+                return IsGeneratedEnvelope(body.RootElement);
             }
             catch (JsonException)
             {
@@ -83,6 +81,38 @@ namespace NextGenSoftware.OASIS.API.RestTransport
             finally
             {
                 request.Body.Position = 0;
+            }
+        }
+
+        private static bool IsGeneratedEnvelope(JsonElement envelope)
+        {
+            if (envelope.ValueKind != JsonValueKind.Object)
+                return false;
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in envelope.EnumerateObject())
+                if (property.Name is not ("query" or "operationName" or "variables") || !names.Add(property.Name))
+                    return false;
+            return envelope.TryGetProperty("query", out var query) && query.ValueKind == JsonValueKind.String &&
+                   SelectsOnlyGeneratedFields(query.GetString()!);
+        }
+
+        // A GraphQL multipart upload carries the same envelope in its "operations" form value. The form is read only
+        // for a signed-in caller; the parsed form is cached on the request, so GraphQL reads the same one.
+        private static async Task<bool> IsUploadCarrierAsync(HttpContext context)
+        {
+            if (context.User.Identity?.IsAuthenticated != true)
+                return false;
+            try
+            {
+                var form = await context.Request.ReadFormAsync(context.RequestAborted);
+                if (form["operations"] is not { Count: 1 } operations)
+                    return false;
+                using var envelope = JsonDocument.Parse(operations[0]!);
+                return IsGeneratedEnvelope(envelope.RootElement);
+            }
+            catch (Exception error) when (error is JsonException or System.IO.InvalidDataException or BadHttpRequestException)
+            {
+                return false;
             }
         }
 

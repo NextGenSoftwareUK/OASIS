@@ -137,6 +137,12 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/biometric/voice") }, request, context);
         public override Task<RestResponse> Status(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/biometric/status") }, request, context);
+        public override Task<RestResponse> VoiceEnroll(IAsyncStreamReader<RestUploadChunk> requests, ServerCallContext context)
+            => RestGrpc.Upload(_dispatcher, new RestRoute[] { new("POST", "/api/biometric/voice/enroll") }, "audio", requests, context);
+        public override Task<RestResponse> VoiceVerify(IAsyncStreamReader<RestUploadChunk> requests, ServerCallContext context)
+            => RestGrpc.Upload(_dispatcher, new RestRoute[] { new("POST", "/api/biometric/voice/verify") }, "audio", requests, context);
+        public override Task<RestResponse> VoiceVerifyByAvatarId(IAsyncStreamReader<RestUploadChunk> requests, ServerCallContext context)
+            => RestGrpc.Upload(_dispatcher, new RestRoute[] { new("POST", "/api/biometric/voice/verify/{avatarId:guid}") }, "audio", requests, context);
     }
 
     public sealed class RestClanGrpcService : RestClanService.RestClanServiceBase
@@ -1512,6 +1518,25 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         internal static async Task<RestResponse> Invoke(RestOperationDispatcher dispatcher, RestRoute[] routes, RestRequest request, ServerCallContext context)
         {
             var result = await dispatcher.InvokeAsync(routes, request.Path, request.Query, request.BodyJson, context.CancellationToken);
+            return new RestResponse { Status = result.Status, ContentType = result.ContentType, Body = result.Body };
+        }
+
+        internal static async Task<RestResponse> Upload(RestOperationDispatcher dispatcher, RestRoute[] routes, string fileField,
+            IAsyncStreamReader<RestUploadChunk> requests, ServerCallContext context)
+        {
+            if (!await requests.MoveNext(context.CancellationToken))
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "An upload needs at least one message."));
+            var first = requests.Current;
+            var pending = first.Data;
+            var upload = new RestUpload(fileField, first.FileName, first.ContentType, first.Form, async cancellation =>
+            {
+                while (pending.IsEmpty && await requests.MoveNext(cancellation))
+                    pending = requests.Current.Data;
+                var piece = pending.Memory;
+                pending = Google.Protobuf.ByteString.Empty;
+                return piece;
+            });
+            var result = await dispatcher.InvokeAsync(routes, first.Path, first.Query, null, context.CancellationToken, upload);
             return new RestResponse { Status = result.Status, ContentType = result.ContentType, Body = result.Body };
         }
     }

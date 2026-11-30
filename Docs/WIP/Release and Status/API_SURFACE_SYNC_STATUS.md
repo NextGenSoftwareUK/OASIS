@@ -53,3 +53,10 @@ discovery documents are intentionally excluded (`api_surface_allowlist.json`). T
   builds with every generated field, a non-Wizard is refused, and a Wizard's `subscriptionGetPlans` returns the same
   status and body as `GET /api/subscription/plans`. Passed locally.
 - Still not run on a real host: a generated gRPC call on WEB4, and anything on WEB5 or WEB6.
+
+## 2026-11-30: file uploads over gRPC and GraphQL; WEB6-WEB10 registration check
+- Uploads (WEB4 voice enrol/verify, WEB5 `PublishRelease`) are gRPC client-streaming and GraphQL multipart. Per operation:
+  WEB4 738/738, WEB5 633/633, WEB6 109/109, WEB7-10 complete. Only WEB4 `Files.UploadFile` and the webhook, OpenID
+  Connect, stream, discovery and wire-compatibility exclusions remain.
+- `RestTransport.Tests`: WEB4 9/9, WEB5 9/9, WEB6 7/7 locally.
+- WEB6-WEB10: every service in `Protos` is mapped in its host and each host registers its GraphQL roots.
