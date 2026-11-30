@@ -102,38 +102,43 @@ public static class CouchDbCqlCompiler
         _ => throw new ArgumentException("Unknown CQL comparison operator.")
     };
 
-    private static JsonNode Predicate(CosmicQueryPredicate predicate)
+    // CouchDB Mango's "$not" around a field selector never matches documents where that field is null,
+    // absent or of another type, so NOT is pushed to the leaves (De Morgan) with explicit complements.
+    private static JsonNode Predicate(CosmicQueryPredicate predicate, bool negate = false)
     {
         switch (predicate)
         {
             case CosmicQueryBoolean boolean:
-                return boolean.Value ? new JsonObject { ["_id"] = new JsonObject { ["$gt"] = null } }
+                return boolean.Value != negate ? new JsonObject { ["_id"] = new JsonObject { ["$gt"] = null } }
                     : new JsonObject { ["_id"] = new JsonObject { ["$exists"] = false } };
             case CosmicQueryLogical logical:
-                return new JsonObject { [logical.IsAnd ? "$and" : "$or"] = new JsonArray(Predicate(logical.Left), Predicate(logical.Right)) };
+                return new JsonObject { [logical.IsAnd != negate ? "$and" : "$or"] = new JsonArray(Predicate(logical.Left, negate), Predicate(logical.Right, negate)) };
             case CosmicQueryNot not:
-                return new JsonObject { ["$not"] = Predicate(not.Operand) };
+                return Predicate(not.Operand, !negate);
             case CosmicQueryComparison comparison when comparison.Literal.Kind == CosmicQueryScalarKind.Null:
                 throw new ArgumentException("CouchDB CQL null literals are not admitted.");
             case CosmicQueryComparison comparison when !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id":
-                return new JsonObject { ["_id"] = new JsonObject { [comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "$ne" : "$eq"] =
-                    ((Guid)comparison.Literal.Value).ToString("D") } };
+                var unequalId = (comparison.Operator == CosmicQueryComparisonOperator.NotEqual) != negate;
+                return new JsonObject { ["_id"] = new JsonObject { [unequalId ? "$ne" : "$eq"] = ((Guid)comparison.Literal.Value).ToString("D") } };
             case CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(string):
                 var value = (string)comparison.Literal.Value;
                 if (value.Contains('\0')) throw new ArgumentException("CouchDB strings cannot contain NUL.");
-                if (comparison.Operator == CosmicQueryComparisonOperator.Equal)
-                    return On(comparison.Path, new JsonObject { ["$type"] = "string", ["$eq"] = value });
-                // CLR string inequality is the complement of typed equality: present with any other value
-                // (null, another type or another string), or absent.
-                return new JsonObject { ["$or"] = new JsonArray(
-                    On(comparison.Path, new JsonObject { ["$ne"] = value }),
-                    On(comparison.Path, new JsonObject { ["$exists"] = false })) };
+                // CLR string inequality is the complement of typed equality: present with any other value, or absent.
+                return (comparison.Operator == CosmicQueryComparisonOperator.NotEqual) == negate
+                    ? On(comparison.Path, new JsonObject { ["$type"] = "string", ["$eq"] = value })
+                    : new JsonObject { ["$or"] = new JsonArray(On(comparison.Path, new JsonObject { ["$ne"] = value }),
+                        On(comparison.Path, new JsonObject { ["$exists"] = false })) };
             case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(long):
                 // An integral JSON number ($mod applies to integers only); doubles never match a long path.
-                return On(comparison.Path, new JsonObject { ["$type"] = "number", ["$mod"] = new JsonArray(1, 0),
-                    [Operator(comparison.Operator)] = (long)comparison.Literal.Value });
+                var operation = comparison.Operator;
+                var integral = On(comparison.Path, new JsonObject { ["$type"] = "number", ["$mod"] = new JsonArray(1, 0),
+                    [Operator(negate ? Inverse(operation) : operation)] = (long)comparison.Literal.Value });
+                return negate ? new JsonObject { ["$or"] = new JsonArray(integral, NotOfType(comparison.Path, "number"),
+                    On(comparison.Path, new JsonObject { ["$type"] = "number", ["$not"] = new JsonObject { ["$mod"] = new JsonArray(1, 0) } })) } : integral;
             case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(bool):
-                return On(comparison.Path, new JsonObject { ["$type"] = "boolean", [Operator(comparison.Operator)] = (bool)comparison.Literal.Value });
+                var unequal = (comparison.Operator == CosmicQueryComparisonOperator.NotEqual) != negate;
+                var typed = On(comparison.Path, new JsonObject { ["$type"] = "boolean", [unequal ? "$ne" : "$eq"] = (bool)comparison.Literal.Value });
+                return negate ? new JsonObject { ["$or"] = new JsonArray(typed, NotOfType(comparison.Path, "boolean")) } : typed;
             case CosmicQueryStringMatch match:
                 var escaped = Literal(match.Value);
                 var pattern = match.Operator switch
@@ -143,11 +148,35 @@ public static class CouchDbCqlCompiler
                     CosmicQueryStringOperator.EndsWith => escaped + "\\z",
                     _ => throw new ArgumentException("Unknown CQL string operator.")
                 };
-                return On(match.Path, new JsonObject { ["$type"] = "string", ["$regex"] = pattern });
+                if (!negate) return On(match.Path, new JsonObject { ["$type"] = "string", ["$regex"] = pattern });
+                // Field-level "$not" over the regex on a typed string, or any non-string/absent value.
+                return new JsonObject { ["$or"] = new JsonArray(
+                    On(match.Path, new JsonObject { ["$type"] = "string", ["$not"] = new JsonObject { ["$regex"] = pattern } }),
+                    NotOfType(match.Path, "string")) };
             case CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id":
-                return new JsonObject { ["_id"] = new JsonObject { ["$in"] = new JsonArray(membership.Values.Select(v => (JsonNode)JsonValue.Create(((Guid)v.Value).ToString("D"))).ToArray()) } };
+                return new JsonObject { ["_id"] = new JsonObject { [negate ? "$nin" : "$in"] = new JsonArray(membership.Values.Select(v => (JsonNode)JsonValue.Create(((Guid)v.Value).ToString("D"))).ToArray()) } };
             default:
                 throw new ArgumentException("Only admitted CouchDB native predicates are supported.");
         }
+    }
+
+    private static CosmicQueryComparisonOperator Inverse(CosmicQueryComparisonOperator operation) => operation switch
+    {
+        CosmicQueryComparisonOperator.Equal => CosmicQueryComparisonOperator.NotEqual,
+        CosmicQueryComparisonOperator.NotEqual => CosmicQueryComparisonOperator.Equal,
+        CosmicQueryComparisonOperator.GreaterThan => CosmicQueryComparisonOperator.LessThanOrEqual,
+        CosmicQueryComparisonOperator.GreaterThanOrEqual => CosmicQueryComparisonOperator.LessThan,
+        CosmicQueryComparisonOperator.LessThan => CosmicQueryComparisonOperator.GreaterThanOrEqual,
+        CosmicQueryComparisonOperator.LessThanOrEqual => CosmicQueryComparisonOperator.GreaterThan,
+        _ => throw new ArgumentException("Unknown CQL comparison operator.")
+    };
+
+    // Absent, or present with any JSON type other than the expected one.
+    private static JsonObject NotOfType(CosmicQueryPath path, string type)
+    {
+        var alternatives = new JsonArray(On(path, new JsonObject { ["$exists"] = false }));
+        foreach (var other in new[] { "null", "boolean", "number", "string", "array", "object" })
+            if (other != type) alternatives.Add(On(path, new JsonObject { ["$type"] = other }));
+        return new JsonObject { ["$or"] = alternatives };
     }
 }
