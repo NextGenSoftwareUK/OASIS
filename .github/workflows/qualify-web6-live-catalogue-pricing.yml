@@ -4,6 +4,8 @@ on:
     branches: [work/gpt-oportal-web6-live-catalogue-pricing]
     paths:
       - .github/workflows/qualify-web6-live-catalogue-pricing.yml
+      - WEB6
+      - Docker/oasis-dependency-versions.env
 permissions:
   contents: read
   actions: read
