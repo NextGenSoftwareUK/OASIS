@@ -94,6 +94,7 @@ class OwnedWeb5Process:
         self.process = None
         self.reader = None
         self.graceful_exit = None
+        self.startup_exception_type = None
         self.dna_path = self.directory / 'OASIS_DNA.json'
         if self.dna_path.is_symlink():
             raise ValueError('Owned DNA output must not be a symlink.')
@@ -109,6 +110,9 @@ class OwnedWeb5Process:
             def read_port():
                 # Drain logs without printing or retaining DNA, credentials or response contents.
                 for line in self.process.stdout:
+                    error = re.match(r'^Unhandled exception\. ((?:[A-Za-z][A-Za-z0-9_]*\.)*[A-Za-z][A-Za-z0-9_]*Exception):', line)
+                    if error:
+                        self.startup_exception_type = error.group(1)
                     match = re.search(r'Now listening on: http://[^\s]+:([0-9]+)', line)
                     if match:
                         self.port = int(match.group(1))
@@ -117,8 +121,11 @@ class OwnedWeb5Process:
             self.reader.start()
             deadline = time.monotonic() + 120
             while time.monotonic() < deadline:
-                if self.process.poll() is not None:
-                    raise RuntimeError('Owned WEB5 exited before HTTP readiness.')
+                status = self.process.poll()
+                if status is not None:
+                    self.reader.join(timeout=5)
+                    kind = self.startup_exception_type or 'unreported'
+                    raise RuntimeError(f'Owned WEB5 exited before HTTP readiness (exit={status}, exception={kind}).')
                 if self.port:
                     self.url = 'http://127.0.0.1:' + str(self.port)
                     request = urllib.request.Request(self.url + '/api/health',
