@@ -26,7 +26,7 @@ evidence={'frozenCanonicalIndexModel','realNativeCreateAndCatalog','fullSpecific
  'unchangedPersistentValuesAndRevision','actorVisibilityUnchanged','operatorAdmissionRequired','optimizerUsageNotClaimed','physicalMigrationAdditionAdmission','physicalMigrationRetirementGuard','physicalMigrationInspection','physicalMigrationPlanFingerprint','physicalMigrationApplyAdditions','physicalMigrationApplyRetirements','physicalIndexDeploymentHistory'}
 for provider in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  report=json.loads((RESULTS/(provider+'-model-index-native.json')).read_text(encoding='utf-8-sig'))
- assert report['provider']==provider and report['checks']==7 and report['successfulHolonWrites']==4 and report['ownedCleanupIds']==2
+ assert report['provider']==provider and report['checks']==7 and report['successfulHolonWrites']==7 and report['ownedCleanupIds']==3
  assert report['nativeProviderVerified'] and report['exactCleanupVerified'] and len(report['queryElapsedMilliseconds'])==12
  assert set(report['evidence'])==evidence and all(report['evidence'].values())
 def git(*args):

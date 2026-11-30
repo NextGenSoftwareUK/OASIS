@@ -193,7 +193,7 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.IsFalse(cleanup.IsError,cleanup.Message+cleanup.Exception);Assert.IsFalse(cleanup.Result.Exists);
             }
         }
-        return new NativeFixtureJourneyProof(7,4,new Dictionary<string,bool>{
+        return new NativeFixtureJourneyProof(7,7,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
             ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true,["physicalMigrationRetirementGuard"]=true,["physicalMigrationInspection"]=true,["physicalMigrationPlanFingerprint"]=true,["physicalMigrationApplyAdditions"]=true,["physicalMigrationApplyRetirements"]=true,["physicalIndexDeploymentHistory"]=true});
@@ -229,10 +229,26 @@ public sealed partial class CqlV1Web4NativeTests
         }
     }
 
+    private sealed class PhysicalIndexRecoveryAdmission : ICosmicNativeIndexOperatorAdmission
+    {
+        public int Inspections { get; private set; }
+
+        public Task<OASISResult<bool>> AuthorizeSchemaAsync(ProviderType provider,
+            CosmicNativeIndexOperation operation, System.Threading.CancellationToken token)
+        {
+            Assert.AreEqual(CosmicNativeIndexOperation.Inspect, operation);
+            Inspections++;
+            return Task.FromResult(new OASISResult<bool>(true));
+        }
+    }
+
     private static async Task VerifyPhysicalIndexDeploymentHistory(HolonManager manager,
         ICosmicQueryStorageProvider adapter, CosmicQueryReadAccess access, CosmicNativeIndexMigrationPlan plan,
         string indexName, List<Guid> owned)
     {
+        // Enroll only this disposable fixture store before checking its held transaction identity.
+        var enrolled = await ((ICosmicStorageIdentityProvider)adapter).CaptureStorageIdentityAsync();
+        Assert.IsFalse(enrolled.IsError, enrolled.Message + enrolled.Exception);
         var opened = await CosmicNativeTransaction.BeginAsync(manager, adapter, access);
         Assert.IsFalse(opened.IsError, opened.Message + opened.Exception);
         string storageFingerprint;
@@ -241,6 +257,7 @@ public sealed partial class CqlV1Web4NativeTests
             var identity = await native.ReadStorageIdentityAsync(default);
             Assert.IsFalse(identity.IsError, identity.Message + identity.Exception);
             storageFingerprint = native.StorageIdentity.BindingFingerprint;
+            Assert.AreEqual(enrolled.Result.BindingFingerprint, storageFingerprint);
         }
 
         var binding = Guid.NewGuid();
@@ -277,5 +294,30 @@ public sealed partial class CqlV1Web4NativeTests
         var hidden = await foreignStore.LoadAsync(deployment, default);
         Assert.IsTrue(hidden.IsError || !hidden.IsLoaded);
         Assert.IsNull(hidden.Result);
+
+        // Reconstruct the provider catalog change that survived a lost acknowledgment.
+        // Record an intent for a second deployment while the exact desired index is already present.
+        var recovery = Guid.NewGuid();
+        owned.Add(recovery);
+        var recoveryStore = new CosmicPhysicalIndexDeploymentStore(manager, adapter, access, plan, binding, storageFingerprint);
+        var recoveryStart = await recoveryStore.CreateAsync(recovery, CosmicNativeIndexOperation.Create, new[] { indexName },
+            Guid.NewGuid(), default);
+        Assert.IsFalse(recoveryStart.IsError, recoveryStart.Message + recoveryStart.Exception);
+        Assert.IsTrue(recoveryStart.IsSaved);
+        var pendingId = Guid.NewGuid();
+        var pending = await recoveryStore.AdvanceAsync(recovery, recoveryStart.Result.NativeRevision, pendingId,
+            checkpoint => checkpoint.RecordIntent(pendingId), default);
+        Assert.IsFalse(pending.IsError, pending.Message + pending.Exception);
+        Assert.IsTrue(pending.IsSaved);
+
+        var recoveryAdmission = new PhysicalIndexRecoveryAdmission();
+        var resumed = new CosmicPhysicalIndexDeploymentRunner(manager, adapter, access, plan, binding,
+            storageFingerprint, recoveryAdmission, lease);
+        var reconciled = await resumed.AdvanceAsync(recovery, pending.Result.NativeRevision, Array.Empty<CosmicModel>(), default);
+        Assert.IsFalse(reconciled.IsError, reconciled.Message + reconciled.Exception);
+        Assert.IsTrue(reconciled.IsSaved);
+        Assert.IsTrue(reconciled.Result.Checkpoint.Complete);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.CatalogObservation, reconciled.Result.Checkpoint.Evidence.Single());
+        Assert.AreEqual(1, recoveryAdmission.Inspections);
     }
 }
