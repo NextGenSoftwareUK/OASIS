@@ -6,6 +6,7 @@ on:
       - .github/workflows/qualify-oportal-subscription-statement-links.yml
       - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
       - Scripts/TestHosts/qualify_web4_combined_startup.py
+      - Scripts/TestHosts/owned_web5_startup.py
 permissions:
   contents: read
   actions: read
