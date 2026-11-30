@@ -1970,7 +1970,9 @@ async function main(){
     const form=panel.locator('#hd-storage-form');
     await form.waitFor({state:'visible'});
     const setting=form.locator('[name="mode"]');
+    await page.waitForFunction(()=>document.getElementById('hd-storage-save').disabled===false);
     await setting.selectOption('Virtual');
+    assert.equal(await setting.inputValue(),'Virtual');
     let observed,release;
     const saved=new Promise(resolve=>{observed=resolve;});
     const hold=new Promise(resolve=>{release=resolve;});
@@ -1984,6 +1986,11 @@ async function main(){
       const token=window.oasisClient.http.tokenStore.getToken();
       return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
      }),true);
+     stage='Return to the storage tab while the mutation is pending';
+     await panel.locator('[data-tab="settings"]').click();
+     await panel.locator('[data-tab="storage"]').click();
+     assert.equal(await form.locator('#hd-storage-fields').isDisabled(),true);
+     assert.equal(await setting.inputValue(),'Virtual');
      stage='Read back the saved storage policy from WEB4';
      const read=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/settings/holon-storage-policy');
      release();
