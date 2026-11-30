@@ -40,7 +40,7 @@ public partial class OracleDBOASIS:ICosmicQueryStorageProvider
             var rows=new List<IHolon>();var seen=new HashSet<Guid>();var characters=0;
             while(await reader.ReadAsync(cancellationToken))
             {
-                if(seen.Count>=128)return CqlError("CQL_QUERY_LIMIT","The native authorized record set exceeds128 rows.");
+                if(seen.Count>=maximumResults)return CqlError("CQL_QUERY_LIMIT","The complete source page exceeds the result budget.");
                 var id=new Guid((byte[])reader.GetValue(0));
                 if(!seen.Add(id))return CqlError("CQL_PROVIDER_RESULT_INVALID","Native source returned duplicate identities.");
                 using var text=reader.GetTextReader(1);var body=new StringBuilder();var buffer=new char[8192];int count;
@@ -59,10 +59,8 @@ public partial class OracleDBOASIS:ICosmicQueryStorageProvider
                 row.ProviderUniqueStorageKey??=new Dictionary<ProviderType,string>();
                 row.ProviderUniqueStorageKey[QueryProviderType]=id.ToString("D");rows.Add(row);
             }
-            // Native ID selection and authorization precede this bounded page. Validate
-            // every selected canonical envelope before publishing even an empty window.
-            var page=rows.Skip(plan.Query.Offset).Take(plan.Query.Limit??rows.Count).ToArray();
-            if(page.Length>maximumResults)return CqlError("CQL_QUERY_LIMIT","The complete source page exceeds the result budget.");
+            // Selection, ordering and paging ran natively over the authorized catalogue.
+            var page=rows.ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             return new(Array.AsReadOnly(page)){IsLoaded=true,LoadedCount=page.Length};
         }
