@@ -57,7 +57,7 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
         }
     }
 
-    private sealed class SqliteHeldTransactionCommands:ICosmicConcreteTypeTransactionCommands,ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider
+    private sealed class SqliteHeldTransactionCommands:ICosmicConcreteTypeTransactionCommands,ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider,ICosmicNativeRoutineStorageProvider
     {
         private readonly SQLLiteDBOASIS provider;
         private readonly object sourceRepository;
@@ -132,6 +132,16 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
                 return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held SQLite read changed its actor policy or bounds."};
             using var cancellation=Bounded(cancellationToken);
             return await repository.ExecuteCosmicQueryAsync(plan,maximumResults,cancellation.Token).ConfigureAwait(false);
+        }
+        /// <summary>Q59: the routine runs on this held SQLite transaction, under its captured actor policy.</summary>
+        public async Task<OASISResult<CosmicNativeRoutinePacket>> ExecuteCosmicNativeRoutineAsync(CosmicNativeRoutineInvocation invocation,
+            CancellationToken cancellationToken=default)
+        {
+            if(invocation==null||invocation.MaximumRows>options.MaximumRows
+                ||invocation.Visible!=null&&(invocation.Visible.Query.ReadAccess==null||!invocation.Visible.Query.ReadAccess.SamePolicy(Access)))
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_TRANSACTION_SCOPE_INVALID",Message="The held SQLite routine changed its actor policy or bounds."};
+            using var cancellation=Bounded(cancellationToken);
+            return await repository.ExecuteNativeRoutineAsync(invocation,cancellation.Token).ConfigureAwait(false);
         }
         CosmicProjectionCapabilities ICosmicQueryProjectionCompositionStorageProvider.ProjectionCapabilities=>CqlProjectionCapabilities;
         CosmicProjectionCompositionCapabilities ICosmicQueryProjectionCompositionStorageProvider.CompositionCapabilities=>CqlCompositionCapabilities;

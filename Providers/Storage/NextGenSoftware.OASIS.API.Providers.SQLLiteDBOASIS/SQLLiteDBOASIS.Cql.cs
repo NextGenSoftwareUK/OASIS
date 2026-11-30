@@ -8,8 +8,15 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
-public partial class SQLLiteDBOASIS : ICosmicQueryStorageProvider, ICosmicQueryExplainProvider, ICosmicJoinFetchStorageProvider
+public partial class SQLLiteDBOASIS : ICosmicQueryStorageProvider, ICosmicQueryExplainProvider, ICosmicJoinFetchStorageProvider, ICosmicNativeRoutineStorageProvider
 {
+    /// <summary>Q59: a reviewed SQLite SELECT routine confined by an authorizer to the caller's visible rows.</summary>
+    public Task<OASISResult<CosmicNativeRoutinePacket>> ExecuteCosmicNativeRoutineAsync(CosmicNativeRoutineInvocation invocation,
+        CancellationToken cancellationToken = default)
+        => IsProviderActivated && _holonRepository is HolonRepository repository
+            ? repository.ExecuteNativeRoutineAsync(invocation, cancellationToken)
+            : Task.FromResult(new OASISResult<CosmicNativeRoutinePacket> { IsError = true, ErrorCount = 1, ErrorCode = "CQL_PROVIDER_NOT_READY", Message = "Activate SQLite before a native routine." });
+
     Core.Enums.ProviderType ICosmicQueryStorageProvider.QueryProviderType => Core.Enums.ProviderType.SQLLiteDBOASIS;
     CosmicQueryCapabilities ICosmicQueryStorageProvider.QueryCapabilities => CqlCapabilities;
 
