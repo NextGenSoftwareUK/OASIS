@@ -49,7 +49,19 @@ public partial class CouchDBOASIS : ICosmicQueryStorageProvider
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/{DbHolons}/_find")
             { Content = new StringContent(find.Result.ToJsonString(), System.Text.Encoding.UTF8, "application/json") };
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                // CouchDB error/reason describe the rejected request shape; they carry no record data.
+                string reason = null;
+                try
+                {
+                    using var failure = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+                    reason = (failure.RootElement.TryGetProperty("error", out var e) ? e.GetString() : null) + ": " +
+                        (failure.RootElement.TryGetProperty("reason", out var r) ? r.GetString() : null);
+                }
+                catch (JsonException) { reason = "unreadable error body"; }
+                throw new HttpRequestException("CouchDB _find returned " + (int)response.StatusCode + " (" + reason + ").");
+            }
             var budget = new CqlPayloadBudget();
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var payload = new MemoryStream();
