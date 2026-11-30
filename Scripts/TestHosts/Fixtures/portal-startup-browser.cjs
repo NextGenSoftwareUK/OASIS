@@ -423,9 +423,17 @@ async function main(){
    assert.equal(response.status(),200);
    const raw=await response.json();
    const body=typeof raw.isError==='boolean'?raw:raw.result;
-   assert.equal(body.isError,false);
-   assert.equal(body.result.holonId,storedId);
-   assert.ok([2,'Unsealed'].includes(body.result.status),'Expected unsealed history from WEB4');
+   const seal=body?.result;
+   const candidate=seal?.status;
+   const known=[0,1,2,3,4,5,'Verified','Broken','Unsealed','Partial','Unavailable','Purged'].includes(candidate);
+   const matches=typeof seal?.holonId==='string'&&seal.holonId.toLowerCase()===storedId.toLowerCase();
+   httpFacts.push({path:'/api/data/holon-seal/verify/{owned}',status:response.status(),isError:body?.isError!==false,
+    routingMessage:'Status='+String(known?candidate:'Unknown')+'; idMatches='+matches+'; envelope='+(typeof raw.isError==='boolean'?'direct':'wrapped')});
+   stage='Verify the WEB4 seal result identity and status';
+   assert.equal(body?.isError,false);
+   assert.equal(matches,true);
+   assert.ok([2,'Unsealed'].includes(candidate),'Expected unsealed history from WEB4');
+   stage='Verify the visible Holon Diff seal label';
    await modal.locator('#holon-diff-seal').getByText(/Version 1\.0\.0: History is not sealed/).waitFor({state:'visible'});
    await modal.locator('#holon-diff-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
