@@ -17,11 +17,7 @@
    "WEB6 A2A.JsonRpc": "A2A JSON-RPC is itself a transport over HTTP",
    "WEB6 *.*Stream*": "server-sent events; streaming is exposed over HTTP",
    "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification",
-   "WEB4 Biometric.VoiceEnroll": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Biometric.VoiceVerify": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Biometric.VoiceVerifyByAvatarId": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Files.UploadFile": "multipart file upload: the bytes are sent over REST",
-   "WEB5 RuntimeReleases.PublishRelease": "multipart file upload: the bytes are sent over REST"
+   "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
   },
   "graphql": {
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
@@ -32,11 +28,7 @@
    "WEB6 A2A.JsonRpc": "A2A JSON-RPC is itself a transport over HTTP",
    "WEB6 *.*Stream*": "server-sent events; streaming is exposed over HTTP",
    "* Oidc.*": "OpenID Connect redirects and token endpoints are HTTP by specification",
-   "WEB4 Biometric.VoiceEnroll": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Biometric.VoiceVerify": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Biometric.VoiceVerifyByAvatarId": "multipart file upload: the bytes are sent over REST",
-   "WEB4 Files.UploadFile": "multipart file upload: the bytes are sent over REST",
-   "WEB5 RuntimeReleases.PublishRelease": "multipart file upload: the bytes are sent over REST"
+   "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
   }
  },
  "mcpToolMap": {

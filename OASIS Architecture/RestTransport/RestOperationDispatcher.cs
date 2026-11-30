@@ -68,7 +68,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport
         }
 
         public Task<RestOperationResult> InvokeAsync(IReadOnlyList<RestRoute> routes, IReadOnlyDictionary<string, string> path,
-            IReadOnlyDictionary<string, string> query, string? bodyJson, CancellationToken cancellation = default)
+            IReadOnlyDictionary<string, string> query, string? bodyJson, CancellationToken cancellation = default, RestUpload? upload = null)
         {
             var outer = _accessor.HttpContext ?? throw new InvalidOperationException("No caller request is active.");
             if (_pipeline == null)
@@ -101,12 +101,18 @@ namespace NextGenSoftware.OASIS.API.RestTransport
                 request.Headers.ContentType = "application/json";
                 request.Headers.ContentLength = body.Length;
             }
+            if (upload != null)
+            {
+                var multipart = new RestMultipartStream(upload);
+                request.Body = multipart;
+                request.Headers.ContentType = multipart.ContentType;
+            }
 
             var remote = outer.Connection.RemoteIpAddress;
             var local = outer.Connection.LocalIpAddress;
             // The inner request must not see the outer request's ambient state (scoped services, usage execution).
             using (ExecutionContext.SuppressFlow())
-                return Task.Run(() => RunAsync(request, body.Length > 0, remote, local, cancellation), CancellationToken.None);
+                return Task.Run(() => RunAsync(request, body.Length > 0 || upload != null, remote, local, cancellation), CancellationToken.None);
         }
 
         private async Task<RestOperationResult> RunAsync(HttpRequestFeature request, bool hasBody,
@@ -119,6 +125,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport
             features.Set<IHttpResponseFeature>(new HttpResponseFeature());
             features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(response));
             features.Set<IHttpRequestBodyDetectionFeature>(new BodyDetection(hasBody));
+            if (request.Body is RestMultipartStream limited)
+                features.Set<IHttpMaxRequestBodySizeFeature>(limited);
             var context = new DefaultHttpContext(features) { RequestServices = scope.ServiceProvider };
             context.Connection.RemoteIpAddress = remote;
             context.Connection.LocalIpAddress = local;
