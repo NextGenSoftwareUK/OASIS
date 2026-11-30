@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for CockroachDB and S3-compatible storage
+
+CockroachDB reads through the PostgreSQL reader after three catalog differences were handled (run 46465576733).
+S3-compatible stores are read with the caller's own keys, passed against MinIO (run 46466323070), not yet AWS S3.
+No DNA change.
+
 ## 2026-11-30 - Native data import for Turso
 
 Reads a caller's database over the libSQL HTTP protocol with SELECT only; passed against libSQL server in CI
