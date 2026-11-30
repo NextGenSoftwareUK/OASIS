@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Local free space measured at 15.48 GiB. No owned temporary OPORTAL preview profiles remained. The worktree registry now lists six existing directories, none marked prunable. Their current ownership was not established, so no worktree or shared output was removed. The two assigned source trees have no new local build or test outputs from the remote browser runs.
+
 - 2026-11-30: [Holon Diff run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) passed all five cleanup checks, including isolated WEB5 exit and removal of its DNA and the owned Mongo volumes. Archive `15389064763` was inspected in memory.
 
 - 2026-11-30: [Holon Designer run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) deleted its download and verified all five isolated cleanup flags. Archive `15390625125` was inspected in memory.
