@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch
+
+Each reads a caller-supplied connection, read-only, and passed against a real server in CI: PostgreSQL and TimescaleDB
+(run 46386812840), Redis (46386811180), ArangoDB (46386812368), Elasticsearch and OpenSearch (46386813087). None has a
+configured demo store, so no DNA change. Meilisearch native storage also passed on the save fix (46387637749).
+Still open: dev deployment check and the import form on the sandbox website.
+
 ## 2026-11-30 - Meilisearch save results and stale storage workflows
 
 A failed Meilisearch holon save dropped the cause (including the task to reconcile), and a partly saved batch reported
