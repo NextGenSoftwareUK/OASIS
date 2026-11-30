@@ -467,6 +467,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
         public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest transation)
         {
+            if (_transferRepository == null)
+            {
+                var notActivated = new OASISResult<IWeb3NFTTransactionResponse>();
+                OASISErrorHandling.HandleError(ref notActivated, "EOSIOOASIS is not activated; ActivateProvider must succeed before sending NFTs.");
+                return notActivated;
+            }
+
             OASISResult<IWeb3NFTTransactionResponse> result = new OASISResult<IWeb3NFTTransactionResponse>();
 
             OASISResult<ITransactionResponse> transferResult = await _transferRepository.TransferEosNft(

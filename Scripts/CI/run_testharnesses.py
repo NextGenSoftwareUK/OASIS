@@ -8,6 +8,7 @@ so a pass needs exit code 0, no unhandled exception and no error text in the out
 import csv
 import glob
 import os
+import pty
 import re
 import subprocess
 import sys
@@ -28,12 +29,18 @@ def harnesses():
 
 
 def run(dll):
+    # Many harnesses end with Console.ReadKey, which needs a terminal; give them one with Enter already typed.
+    terminal, stdin = pty.openpty()
+    os.write(terminal, b'\r' * 64)
     try:
-        done = subprocess.run(['dotnet', os.path.basename(dll)], cwd=os.path.dirname(dll), stdin=subprocess.DEVNULL,
+        done = subprocess.run(['dotnet', os.path.basename(dll)], cwd=os.path.dirname(dll), stdin=stdin,
                               capture_output=True, timeout=TIMEOUT)
         return done.returncode, (done.stdout + done.stderr).decode('utf-8', 'replace')
     except subprocess.TimeoutExpired as expired:
         return 'timeout', ((expired.stdout or b'') + (expired.stderr or b'')).decode('utf-8', 'replace')
+    finally:
+        os.close(stdin)
+        os.close(terminal)
 
 
 def classify(code, output):

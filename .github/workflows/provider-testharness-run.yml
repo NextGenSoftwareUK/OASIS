@@ -64,14 +64,14 @@ jobs:
           run typesense -p 127.0.0.1:8108:8108 typesense/typesense:27.1 --data-dir=/tmp --api-key=xyz
           run couchdb -p 127.0.0.1:5984:5984 -e COUCHDB_USER=admin -e COUCHDB_PASSWORD=password couchdb:3.4
           run arangodb -p 127.0.0.1:8529:8529 -e ARANGO_NO_AUTH=1 arangodb:3.12
-          run clickhouse -p 127.0.0.1:8123:8123 -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:24.8
+          run clickhouse -p 127.0.0.1:8123:8123 -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 -e CLICKHOUSE_DB=oasis clickhouse/clickhouse-server:24.8
           run elasticsearch -p 127.0.0.1:9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS="-Xms512m -Xmx512m" docker.elastic.co/elasticsearch/elasticsearch:8.15.3
-          run influxdb -p 127.0.0.1:8086:8086 influxdb:1.11
+          run influxdb -p 127.0.0.1:8086:8086 -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=oasis -e DOCKER_INFLUXDB_INIT_PASSWORD=oasis-harness -e DOCKER_INFLUXDB_INIT_ORG=oasis-org -e DOCKER_INFLUXDB_INIT_BUCKET=oasis-bucket -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=test-token influxdb:2.7
           run solr -p 127.0.0.1:8983:8983 solr:9.7 solr-precreate oasis
           run arcadedb -p 127.0.0.1:2480:2480 -e JAVA_OPTS="-Darcadedb.server.rootPassword=playwithdata" arcadedata/arcadedb:24.10.1
           run redis -p 127.0.0.1:6379:6379 redis:7.4
           run mongo -p 127.0.0.1:27017:27017 mongo:8.0
-          run postgres -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:pg17
+          run postgres -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=oasis pgvector/pgvector:pg17
           run cassandra -p 127.0.0.1:9042:9042 -e MAX_HEAP_SIZE=512M -e HEAP_NEWSIZE=100M cassandra:5.0
           for port in 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
@@ -90,7 +90,7 @@ jobs:
           sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
           restricted=(sudo setpriv --reuid="$(id -u)" --regid="$(getent group noegress | cut -d: -f3)" --clear-groups)
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
-          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" python3 Scripts/CI/run_testharnesses.py "$out"
+          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
