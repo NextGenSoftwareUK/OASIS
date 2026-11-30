@@ -73,7 +73,7 @@ Verified here: backend against a real SQLite store (idempotency, receipts, sync 
 ## Portal integrations
 
 - **OPORTAL** (`OPORTAL-JS`, branch `dev`): the Messages popup mounts `createMessagingView`; `openMessagingModal(recipientId)` opens a direct thread.
-- **STARNET** (`STARNET`, branch `work/starnet-messaging`, not yet on `main`): `/messaging` mounts the same view.
+- **STARNET** (`STARNET`, branch `main`): `/messaging` mounts the same view.
 - Both install `@oasisomniverse/web4-api` from a pinned git commit until 2.1.0 is on npm.
 
 View options added for portals: `resolveRecipient(input)` turns a typed username or email into an avatar id (throw to
