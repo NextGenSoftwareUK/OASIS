@@ -725,9 +725,19 @@ async function main(){
    await unreadRow.waitFor({state:'visible',timeout:10000});
    assert.equal(await readButton.getAttribute('data-notification-id'),id);
    const title=await unreadRow.locator('.notif-title').textContent();
-   stage='Acknowledge one notification from the bell';
-   await readButton.click();
-   await panel.getByText('Notifications marked as read.',{exact:true}).waitFor({state:'visible'});
+   stage='Send the single bell acknowledgement to WEB4';
+   const [marked]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/messaging/mark-notifications-read'&&r.request().method()==='POST',{timeout:15000}),
+    readButton.click({timeout:10000})
+   ]);
+   stage='Check the single bell acknowledgement response';
+   const acknowledgement=await marked.json();
+   httpFacts.push({path:'/api/messaging/mark-notifications-read',status:marked.status(),isError:acknowledgement.isError!==false||acknowledgement.result!==true});
+   assert.equal(marked.status(),200);
+   assert.equal(acknowledgement.isError,false);
+   assert.equal(acknowledgement.result,true);
+   stage='Wait for the bell to apply the confirmed read state';
+   await panel.getByText('Notifications marked as read.',{exact:true}).waitFor({state:'visible',timeout:10000});
    await panel.getByText('No unread items in the loaded list.',{exact:true}).waitFor({state:'visible'});
    await panel.locator('#notif-tab-all').click();
    await panel.locator('.notif-row--read').getByText(title,{exact:true}).waitFor({state:'visible'});
