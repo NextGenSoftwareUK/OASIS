@@ -30,7 +30,7 @@ public sealed partial class CqlV1Web4NativeTests
             (model, expectedLocators, textId, flagId) => VerifySqlitePhysicalPartitions(provider, model, expectedLocators, textId, flagId));
     }
 
-    private static async Task<bool> VerifySqliteConcreteSqlProjection(
+    private static async Task<bool> VerifyConcreteSqlProjection(
         ICosmicQueryProjectionStorageProvider provider, Guid owner, Guid publicId, Guid privateId)
     {
         var compiled = new SqlCompiler().Compile(
@@ -92,9 +92,8 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
         }
         await Timed("tpc-native-physical-seed",()=>physicalCheckpoint(model, 2,text.Id,flag.Id));
-        if (adapter.QueryProviderType == ProviderType.SQLLiteDBOASIS)
-            await Timed("tpc-sql-projection-visibility",
-                () => VerifySqliteConcreteSqlProjection((ICosmicQueryProjectionStorageProvider)provider, actor, text.Id, flag.Id));
+        await Timed("tpc-sql-projection-visibility",
+            () => VerifyConcreteSqlProjection((ICosmicQueryProjectionStorageProvider)provider, actor, text.Id, flag.Id));
         var oldRevision=CosmicConcurrency.GetProviderRevisionId(text,adapter.QueryProviderType);var oldVersion=text.Version;
         using var reader=CosmicSession.Create(manager,adapter,access,model).Result;
         var rows=await Timed("tpc-abstract-base",()=>reader.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).OrderBy(row=>row.Score).ToCosmicListAsync());
