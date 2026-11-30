@@ -410,7 +410,7 @@ console.log(JSON.stringify(b));
                     SUBSCRIPTION_OUTBOX_DATABASE=marker+'_web5_outbox')
                 web5_admission=json.loads(web5_environment['PREPARED_STORAGE_ADMISSION_JSON'])
                 web5_admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('web5-celestial','web5-diff','web5-records','web5-games','map-geo'):
+                if popup_group in ('web5-celestial','web5-diff','web5-records','map-geo'):
                     catalogue=web5_admission['routes'][0]['policy']['pricingCatalogueVersion']
                     web5_admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('LoadHolonsByMetaData','LoadHolonsByMetaDataPairs')]
