@@ -342,7 +342,7 @@ public sealed partial class CqlV1Web4NativeTests
                 Assert.AreEqual(before.Length, afterGrouping.Length);
                 for (var index = 0; index < before.Length; index++)
                     CollectionAssert.AreEqual(before[index], afterGrouping[index]);
-                return new NativeFixtureJourneyProof(5, groupByCase ? 2 : 3, new Dictionary<string, bool>
+                return new NativeFixtureJourneyProof(5, 2, new Dictionary<string, bool>
                 {
                     ["computedGroupsVerified"] = true, ["staleSnapshotExcluded"] = true,
                     ["foreignActorRefused"] = true, ["rawSourcesPreserved"] = true,
