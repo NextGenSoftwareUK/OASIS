@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Firebase and Supabase; chain provider unit tests repaired
+
+Both read a caller's project with GET only and passed in CI: Firebase Realtime Database against its emulator (run
+46429455522, Cloud Firestore not covered) and Supabase against PostgREST over PostgreSQL (run 46430838090, not a hosted
+project). The Optimism, Scroll, Base, Avalanche, Linea and Fantom unit test projects no longer compiled against their
+providers; each now checks identity and honest activation failure offline (2/2 each, local).
+
 ## 2026-11-30 - Native data import for Cassandra and ScyllaDB
 
 One shared reader over a supplied connection; both passed against real servers in CI (run 46424024178). Node addresses the
