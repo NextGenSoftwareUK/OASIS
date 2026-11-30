@@ -320,7 +320,7 @@ async function main(){
       assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
      }
      if(url.pathname.toLowerCase()==='/api/avatar/version-purge'){
-      assert.deepEqual(request.postDataJSON(),{enabled:false,days:null});ownedOperation=true;
+      assert.deepEqual(request.postDataJSON(),{enabled:popupGroup==='retention-worker',days:null});ownedOperation=true;
      }
     }
     if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
