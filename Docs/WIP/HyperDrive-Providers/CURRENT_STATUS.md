@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Cassandra and ScyllaDB
+
+One shared reader over a supplied connection; both passed against real servers in CI (run 46424024178). Node addresses the
+cluster reports are translated back to the checked host. No DNA change.
+
 ## 2026-11-30 - Native data import for DynamoDB
 
 Reads a caller's tables with the keys the caller supplies, never the server's own; passed against DynamoDB Local in CI
