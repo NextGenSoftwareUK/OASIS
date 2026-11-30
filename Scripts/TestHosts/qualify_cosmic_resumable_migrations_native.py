@@ -15,7 +15,7 @@ assert c is not None and c.attrib['total']=='3' and c.attrib['passed']=='3' and 
 evidence={'thirtyThreeRecordsAcrossTwoBatches','persistedJobResumeUpAndDown','atomicJobSourceHistoryCommit',
  'sourceOnlyRevisionReceipts','staleJobRevisionRefusesWithoutHistory','operationIdentityNeverReplays',
  'exactDecimalAndUnmappedValuesPreserved','publicReadDoesNotGrantMigration','privateActorOwnedProgressAndHistory',
- 'emptyDrainIsSnapshotObservationOnly','actualNativeTypedReloads','cleanupIdentitiesRegisteredBeforeDispatch'}
+ 'emptyDrainIsSnapshotObservationOnly','actualNativeTypedReloads','cleanupIdentitiesRegisteredBeforeDispatch','heldBatchStateReconciliation'}
 for store in ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']:
  r=json.loads((RESULTS/(store+'-resumable-migrations-native.json')).read_text(encoding='utf-8-sig'))
  assert r['provider']==store and r['checks']==12 and r['ownedCleanupIds']==44 and r['successfulHolonWrites']==11
@@ -30,7 +30,7 @@ source=git('rev-parse','HEAD');assert source==os.environ['GITHUB_SHA']
  'nativeProviders':['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'],'managedPassed':0,'nativePassed':3,
  'resumableMigrationProviderDone':3,'resumableMigrationProviderTotal':3,'recordsPerNativeFixture':33,
  'nonemptyBatchesPerDirection':2,'emptyDrainStepsPerDirection':1,'successfulAcknowledgedBatchesPerProvider':11,
- 'jobProgressSourceAndHistoryAtomic':True,'drainedAtSnapshotIsPermanentCompletion':False,
+ 'jobProgressSourceAndHistoryAtomic':True,'heldBatchStateReconciliation':True,'drainedAtSnapshotIsPermanentCompletion':False,
  'explicitConfiguredStorageIdentitySetupPerProvider':1,'ordinaryBeginAddsIdentityReads':False,
  'fullM26Complete':False,'physicalDdlVerified':False,'actualWeb4Compiled':compiled,
  'ownedFixturesAbsent':True,'sharedDatabaseCalls':0,'deployed':False},indent=2)+'\n',encoding='utf-8')
