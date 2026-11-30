@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Turso
+
+Reads a caller's database over the libSQL HTTP protocol with SELECT only; passed against libSQL server in CI
+(run 46452542413). Not yet tried against hosted Turso. No DNA change.
+
 ## 2026-11-30 - Native data import for PocketBase
 
 Reads a caller's collections with a superuser sign-in and GET requests only; passed against PocketBase 0.40.6 in CI

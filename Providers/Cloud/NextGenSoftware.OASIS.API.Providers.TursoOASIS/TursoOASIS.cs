@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
     ///
     /// Tables are auto-created on first ActivateProvider call.
     /// </summary>
-    public class TursoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class TursoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly HttpClient _http;
         private readonly string _pipelineUrl;
