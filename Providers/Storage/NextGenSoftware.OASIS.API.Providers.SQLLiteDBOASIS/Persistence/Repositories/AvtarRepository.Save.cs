@@ -598,7 +598,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 ParentHolonId = avatar.ParentHolonId,
                 ProviderWallets = NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.DeserializeStored<Dictionary<ProviderType,List<IProviderWallet>>>(avatar.ProviderWalletsJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar wallets must be a JSON object."),
-                MetaData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,object>>(avatar.MetaDataJson)
+                MetaData = NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStoredMetadata(avatar.MetaDataJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar metadata must be a JSON object."),
                 ProviderUniqueStorageKey = System.Text.Json.JsonSerializer.Deserialize<Dictionary<ProviderType,string>>(avatar.ProviderKeysJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar provider keys must be a JSON object."),

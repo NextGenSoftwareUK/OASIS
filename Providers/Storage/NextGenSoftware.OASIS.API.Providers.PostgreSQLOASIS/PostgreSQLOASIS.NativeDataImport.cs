@@ -92,7 +92,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
                         if (records.Count == pageSize) { more = true; break; }
-                        lastKey = JsonSerializer.Serialize(Enumerable.Range(0, keys.Count).Select(reader.GetString).ToArray());
+                        lastKey = ReadNativeKey(reader, keys.Count);
                         var fields = new Dictionary<string, object>(StringComparer.Ordinal);
                         for (var index = 0; index < columns.Count; index++)
                         {
@@ -110,6 +110,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             }
             return result;
         }
+
+        private static string ReadNativeKey(NpgsqlDataReader reader, int keyCount) =>
+            JsonSerializer.Serialize(Enumerable.Range(0, keyCount).Select(reader.GetString).ToArray());
 
         private static bool IsNativeFailure(Exception cause) =>
             cause is NpgsqlException or InvalidOperationException or ArgumentException or FormatException or JsonException or TimeoutException;
