@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for InfluxDB 2
+
+Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
+InfluxDB 2.7 in CI (run 46444515941). No DNA change.
+
 ## 2026-11-30 — Holon Diff unsealed status
 
 - [Browser run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) published one owned WEB5 version, matched the stored ID in the actual WEB4 seal result and displayed Unsealed in Holon Diff. Diagnostic run `46440043328` established that the node with default settings returned Unavailable for the same ID. An ephemeral key enabled verification only in the isolated fixture, with no owner or app switch enabled. Actual sealing and hosted acceptance remain open.

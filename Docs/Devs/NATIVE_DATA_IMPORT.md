@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
 | MySQL, MariaDB, PlanetScale (`PlanetScaleOASIS`) | `host`, `database`, `username`, `password`, optional `port` (3306), `tables` (comma-separated), `sslMode` (`verify-full`, the default). A connection is required |
 | Firebase | `url` (the https origin of a Realtime Database), optional `accessToken` or `authToken`, `nodes` (comma-separated paths). A connection is required |
 | Supabase | `url` (the https origin of the project), `apiKey`, optional `schema` (`public`), `tables` (comma-separated). A connection is required |
@@ -336,6 +337,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `PlanetScaleNativeDataImportTests` on MySQL 8.4 and MariaDB 11.4 (workflow `native-import-mysql.yml`); not yet
   tried against hosted PlanetScale.
+
+## InfluxDB 2 (`InfluxDBOASIS.NativeDataImport.cs`)
+
+- Each measurement of the bucket is a source and each point (one time and tag set, with its fields pivoted) a record,
+  identified by its time and tags and paged in time order. `oasis_` measurements and system buckets are never read.
+- Only read queries are sent; use a read token for the bucket.
+- A field that has different types in different series of one measurement cannot be read.
+- Test: `InfluxDBNativeDataImportTests` (workflow `native-import-influxdb.yml`).
 
 ## Sandbox
 

@@ -130,6 +130,22 @@
       "value": ""
     },
     {
+      "key": "influxUrl",
+      "value": ""
+    },
+    {
+      "key": "influxToken",
+      "value": ""
+    },
+    {
+      "key": "influxOrg",
+      "value": ""
+    },
+    {
+      "key": "influxBucket",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -554,6 +570,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{mysqlHost}}\",\n    \"database\": \"{{mysqlDatabase}}\",\n    \"username\": \"{{mysqlUsername}}\",\n    \"password\": \"{{mysqlPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the measurements of your own InfluxDB bucket",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/InfluxDBOASIS/sources",
+                "description": "Optional setting: measurements.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{influxUrl}}\",\n    \"token\": \"{{influxToken}}\",\n    \"org\": \"{{influxOrg}}\",\n    \"bucket\": \"{{influxBucket}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
