@@ -32,7 +32,9 @@ public partial class HolonRepository
         BsonValue Bound(BsonValue node) => node switch
         {
             BsonString text when text.Value.Length > 2 && text.Value[0] == '{' && text.Value[^1] == '}' && read.Parameters.TryGetValue(text.Value.Substring(1, text.Value.Length - 2), out var value)
-                => new BsonDocument("$literal", BsonValue.Create(value is Guid id ? id.ToString("D") : value)),
+                => value is string parameterText && parameterText.StartsWith("$", StringComparison.Ordinal)
+                    ? throw new MongoNativeReadRefusedException("MongoDB native read string parameters may not start with '$' (they would read as field paths).")
+                    : BsonValue.Create(value is Guid id ? id.ToString("D") : value),
             BsonDocument document => new BsonDocument(document.Elements.Select(element =>
             {
                 if (RefusedNativeOperators.Contains(element.Name))
