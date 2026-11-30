@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Binary Files run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) removed its browser download and verified the owned containers, network and ephemeral Mongo volumes were gone. All five cleanup flags passed in archive `15387496684`, inspected in memory.
+
 - 2026-11-30: [Chain Explorer run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) removed the owned containers, network and ephemeral database volumes. All five cleanup flags passed, verified in evidence archive `15386497743`.
 
 - 2026-11-30: [Expired reset browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed all five cleanup checks. Readback of archive `15386285677` in memory confirmed the owned containers and network were absent and ephemeral database volumes removed.

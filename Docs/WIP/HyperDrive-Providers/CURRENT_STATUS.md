@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Binary Files browser acceptance
+
+- [Isolated browser run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) verified the empty-file guard before dispatch, an owned octet-stream upload and download with exact filename and bytes, delete, an empty list and normal close. WEB4 and MongoDB were real isolated fixtures. All five cleanup checks passed. Large-file behavior and hosted acceptance remain open.
+
 ## 2026-11-30 — Older Chain Explorer activity
 
 - [Isolated browser run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) wrote 51 owned records through WEB4 and verified that OPORTAL loaded the first 50, requested offset 50 on demand, filtered the oldest record into view and closed. Portal `90bc0842f7be6cc5893e6f71c896593937e89ace`, verifier `7201235aab9e8bcf606e7cac854347317a198118`. All five cleanup checks passed. Hosted acceptance remains open.
