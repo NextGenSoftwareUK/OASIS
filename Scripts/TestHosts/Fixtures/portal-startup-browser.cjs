@@ -276,6 +276,12 @@ async function main(){
   let ownerSettingsWrites=0;
   let graphGate,graphReads=0;
   const conversationAcknowledgements=new Set();
+  let openedOwnedConversation=false, conversationTickets=0;
+  if(popupGroup==='social-activity'){
+   // This check covers the directory and REST conversation read, not hosted realtime delivery.
+   await context.routeWebSocket(url=>url.hostname==='api.web4.oasisomniverse.one'&&url.pathname==='/ws/messaging',
+    socket=>socket.close({code:1000,reason:'Isolated REST conversation check'}));
+  }
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -342,6 +348,11 @@ async function main(){
      }else if(chatId&&url.pathname==='/api/chat/send-message/'+chatId){
       assert.equal(++chatSends,1);assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }else if(chatId&&url.pathname==='/api/chat/end-chat-session/'+chatId){assert.equal(++chatEnds,1);ownedOperation=true;}
+    }
+    if(popupGroup==='social-activity'&&openedOwnedConversation&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+     assert.ok(++conversationTickets<=2);
+     assert.equal(request.postData(),null);
+     ownedOperation=true;
     }
     if(popupGroup==='social-activity'&&incomingMessageId&&request.method()==='POST'&&
        ['/api/messaging/mark-messages-delivered','/api/messaging/mark-messages-read'].includes(url.pathname)){
@@ -676,6 +687,7 @@ async function main(){
     stage='Open the owned result in Messaging after a second renewal';
     assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
     assert.equal(graphReads,2);
+    openedOwnedConversation=true;
     await message.click();
     const messaging=page.locator('#messaging-modal-block.is-selected');
     await messaging.getByText(messageText,{exact:true}).waitFor({state:'visible'});
