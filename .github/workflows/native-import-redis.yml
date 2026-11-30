@@ -87,7 +87,7 @@ jobs:
           container="$(docker run -d --ulimit memlock=-1 -p 127.0.0.1:16390:6379 "$IMAGE" "${arguments[@]}")"
           trap 'docker logs --tail 20 "$container"; docker rm -fv "$container" >/dev/null' EXIT
           for attempt in $(seq 1 60); do
-            if printf 'AUTH %s\r\nPING\r\n' "$password" | timeout 2 nc 127.0.0.1 16390 | grep -q PONG; then break; fi
+            if printf '*2\r\n$4\r\nAUTH\r\n$%d\r\n%s\r\n*1\r\n$4\r\nPING\r\n' "${#password}" "$password" | timeout 2 nc 127.0.0.1 16390 | grep -q PONG; then break; fi
             [[ "$attempt" != 60 ]]
             sleep 1
           done
