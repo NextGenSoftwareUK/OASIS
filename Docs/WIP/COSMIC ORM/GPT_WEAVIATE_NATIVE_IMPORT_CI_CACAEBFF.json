@@ -1,0 +1,14 @@
+[
+  {
+    "provider": "Weaviate",
+    "source": "cacaebffe18280ba10bcaa02d2f24001358a0845",
+    "run": 46477511441,
+    "job": 142055551063,
+    "suites": [
+      1
+    ],
+    "provenance": "GitHub run and test summary",
+    "artifactAvailable": false,
+    "logsRetained": false
+  }
+]

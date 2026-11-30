@@ -54,6 +54,8 @@ The provider harness workflow classified 41 of 172 harnesses as passing. MongoDB
 
 The provider harness workflow classified 42 of 172 harnesses as passing. MongoDB and Neo4j passed and SQLite reported errors. The priority providers' isolated CQL and ORM qualification receipts remain in the parity checklist. [Harness evidence](GPT_PROVIDER_HARNESS_CLASSIFICATION_46467332750.json).
 
+Weaviate passed one native import test on Development `cacaebff` against a disposable Weaviate instance. The retained evidence identifies the exact workflow source and test summary. [Exact CI evidence](GPT_WEAVIATE_NATIVE_IMPORT_CI_CACAEBFF.json).
+
 SQL Server import and virtual query qualification passed on `44689c5f` against a disposable SQL Server. Development `39b1af92` retains that provider, integration test and workflow source. [Exact CI evidence](GPT_SQLSERVER_NATIVE_IMPORT_CI_44689C5F.json).
 
 PostgreSQL, TimescaleDB, Neon, Nile and Fly.io each passed one import test and four WEB4 reader registry checks on `39b1af92`. The matrix used disposable PostgreSQL 17 containers and a separate TimescaleDB container. [Exact CI evidence](GPT_POSTGRES_NATIVE_IMPORT_CI_39B1AF92.json).
