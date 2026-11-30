@@ -84,6 +84,53 @@ public sealed class ConditionalSettingsNativeTests
         }
     }
 
+    [Fact]
+    public async Task HistoricalCatalogueVersionRemainsReadableFromTheNativeAuthority()
+    {
+        var directory = Directory.CreateTempSubdirectory("oasis-catalogue-history-");
+        try
+        {
+            var connection = $"Data Source={Path.Combine(directory.FullName, "history.db")};Pooling=False";
+            using var writerStorage = new SQLLiteDBOASIS(connection);
+            using var readerStorage = new SQLLiteDBOASIS(connection);
+            var writer = await OpenAsync(writerStorage);
+            var reader = await OpenAsync(readerStorage);
+            var avatarId = Guid.NewGuid();
+            var account = await writerStorage.SaveAvatarAsync(new Avatar
+            {
+                Id = avatarId, Username = "catalogue-history-owner",
+                Email = "catalogue-history-owner@example.invalid", IsActive = true
+            });
+            Assert.True(account.IsSaved && !account.IsError, account.Message);
+            const string category = "web6-model-catalogue";
+
+            var absent = await reader.ReadAllSettingsFromWriteAuthorityAsync(avatarId, category);
+            Assert.False(absent.IsError || absent.IsWarning, absent.Message);
+            Assert.Empty(absent.Result);
+
+            foreach (var version in new[] { "recorded", "successor" })
+            {
+                var saved = await writer.SaveSettingsConditionallyAsync(avatarId, category, existing =>
+                    new OASISResult<Dictionary<string, object>>
+                    {
+                        Result = new() { ["activeVersion"] = version, ["version:" + version] = "payload:" + version }
+                    });
+                Assert.True(saved.IsSaved && !saved.IsError, saved.Exception?.ToString() ?? saved.Message);
+            }
+
+            var durable = await reader.ReadAllSettingsFromWriteAuthorityAsync(avatarId, category);
+            Assert.False(durable.IsError || durable.IsWarning, durable.Message);
+            Assert.Equal("successor", durable.Result["activeVersion"].ToString());
+            Assert.Equal("payload:recorded", durable.Result["version:recorded"].ToString());
+            Assert.Equal("payload:successor", durable.Result["version:successor"].ToString());
+            Assert.DoesNotContain("version:missing", durable.Result.Keys);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static async Task<HolonManager> OpenAsync(SQLLiteDBOASIS provider)
     {
         var activation = await provider.ActivateProviderAsync();
