@@ -50,6 +50,8 @@ public class CouchDbCqlBreadthNativeTests
         async Task Set(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEquivalent(expected, actual, "Actual: " + string.Join(",", actual)); }
         async Task Ordered(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEqual(expected, actual, "Actual: " + string.Join(",", actual)); }
 
+        await Set(Query().Where(h => true), "Apple", "Banana", "Cherry", "apple", "Damson");
+        await Set(Query().Where(h => h.Name == "Cherry"), "Cherry");
         await Set(Query().Where(h => h.Name != "Apple"), "Banana", "Cherry", "apple", "Damson");
         await Set(Query().Where(h => h.Name.StartsWith("Ap", StringComparison.Ordinal)), "Apple");
         await Set(Query().Where(h => h.Name.EndsWith("an", StringComparison.Ordinal)), Array.Empty<string>());
