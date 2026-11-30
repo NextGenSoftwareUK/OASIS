@@ -88,4 +88,8 @@ Total: 157/220 features native and verified (20 providers).
   `string` field, but has no `description` or `isDeleted` field and no docValues on `name`. Without `isDeleted`, deleted rows
   cannot be excluded natively, so native paging would be wrong. Widening needs those schema fields added to the provisioned
   cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
+- **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
+  (expected 8/11; metadata refused because its JSON type cannot be checked). Queued.
+- **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
+  `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
