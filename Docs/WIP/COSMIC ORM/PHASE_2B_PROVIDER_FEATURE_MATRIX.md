@@ -43,9 +43,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | RavenDB | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 6/11 | CI [46504662196](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46504662196) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 155/209 features native and verified (19 providers).
+Total: 157/220 features native and verified (20 providers).
 
 ## Why each refusal is by design
 
@@ -80,7 +81,8 @@ Total: 155/209 features native and verified (19 providers).
   metadata stays refused because it exists only inside `DataJson`.
 - **RavenDB:** typed `Cql*` fields beside `DataJson`, `exact()` equality and prefix/suffix, non-stale waits and a readiness gate.
   Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.
-- **Typesense and Solr:** both index holons with automatic, analyzer-driven schemas (Typesense `.*`/`auto`). Before any
-  compiler work, a native probe must establish whether their exact-match filters are byte-exact and how they type metadata;
-  substring and suffix matching are not available in Typesense `filter_by`.
+- **Typesense:** a native probe (CI 46512903549) showed `name:=Apple` also matches `apple` (case-insensitive exact filter)
+  and the auto schema coerced the string `"20"` into an int64 field, so `rank:=20` matches both. CQL's ordinal, typed semantics
+  cannot be met; identity reads only.
+- **Solr:** schemaless mode maps text to analyzed fields; needs the same native probe before any widening.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
