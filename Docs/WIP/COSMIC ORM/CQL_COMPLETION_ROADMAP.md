@@ -62,6 +62,10 @@ Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI
 
 Read-only snapshot candidates passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413912179](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413912179) at `87c06d99`. The named connection reads original fields and canonical primary keys in one read-only transaction. Both providers verified empty filters, the 200-row bound, and refusal for an unlisted table. Development integration remains pending.
 
+#### PostgreSQL typed virtual projection
+
+Typed source projection passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46414692578](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414692578) at `12ce9c55`. Both fixtures verified exact catalog domains, repeated source columns under independent aliases, null cells, and bounded identity-only reads. A mismatched declared output type was refused even when the filter selected no rows. Development integration remains pending.
+
 #### Azure Cosmos DB virtual projection acceptance
 
 Typed virtual-source projection passed the Azure Cosmos DB emulator fixture and actual WEB4 compilation in [CI 46410742119](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410742119) at `69eecc1d`. The fixture covers bounded unfiltered and conjunctive reads, identity-only projection, exact String and Boolean cells, explicit null versus missing, and refusal for a container partitioned by another key. Development integration remains pending.
