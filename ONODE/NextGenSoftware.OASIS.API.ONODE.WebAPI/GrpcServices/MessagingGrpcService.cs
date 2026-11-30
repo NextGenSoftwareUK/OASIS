@@ -41,6 +41,35 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
+        public override async Task<JsonResponse> PublishDeviceKey(PublishDeviceKeyGrpcRequest request, ServerCallContext context)
+        {
+            if (!Guid.TryParse(request.AvatarId, out var avatarId) || !Guid.TryParse(request.DeviceId, out var deviceId))
+                return new JsonResponse { IsError = true, Message = "Invalid avatar or device ID." };
+            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(avatarId,
+                new PublishDeviceKeyRequest { DeviceId = deviceId, PublicKey = request.PublicKey });
+            return result.IsError
+                ? new JsonResponse { IsError = true, Message = result.Message }
+                : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+        }
+
+        public override async Task<JsonResponse> GetDeviceKeys(GetDeviceKeysRequest request, ServerCallContext context)
+        {
+            if (!Guid.TryParse(request.AvatarId, out var avatarId))
+                return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+            var result = await MessagingManager.Instance.GetDeviceKeysAsync(avatarId);
+            return result.IsError
+                ? new JsonResponse { IsError = true, Message = result.Message }
+                : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+        }
+
+        public override async Task<OASISGrpcResponse> RevokeDeviceKey(RevokeDeviceKeyRequest request, ServerCallContext context)
+        {
+            if (!Guid.TryParse(request.AvatarId, out var avatarId) || !Guid.TryParse(request.DeviceId, out var deviceId))
+                return new OASISGrpcResponse { IsError = true, Message = "Invalid avatar or device ID." };
+            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(avatarId, deviceId);
+            return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
+        }
+
         public override async Task<JsonResponse> GetNotifications(GetNotificationsRequest request, ServerCallContext context)
         {
             try

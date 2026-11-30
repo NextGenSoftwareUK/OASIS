@@ -48,6 +48,40 @@ public sealed class MessagingSqliteTests : IClassFixture<MessagingStoreFixture>
 
     public MessagingSqliteTests(MessagingStoreFixture fixture) => _messaging = fixture.Messaging;
 
+    private static string NewPublicKey()
+    {
+        using var ecdh = System.Security.Cryptography.ECDiffieHellman.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        return Convert.ToBase64String(ecdh.ExportSubjectPublicKeyInfo());
+    }
+
+    [Fact]
+    public async Task DeviceKeys_ArePublishedIdempotently_BoundToOneAvatarAndKey_AndRevocable()
+    {
+        var request = new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = NewPublicKey() };
+
+        var first = await _messaging.PublishDeviceKeyAsync(_alice, request);
+        var replay = await _messaging.PublishDeviceKeyAsync(_alice, request);
+        var stolen = await _messaging.PublishDeviceKeyAsync(_bob, request);
+        var swapped = await _messaging.PublishDeviceKeyAsync(_alice,
+            new PublishDeviceKeyRequest { DeviceId = request.DeviceId, PublicKey = NewPublicKey() });
+        var invalid = await _messaging.PublishDeviceKeyAsync(_alice,
+            new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = "not-a-key" });
+
+        Assert.False(first.IsError, first.Message);
+        Assert.False(replay.IsError, replay.Message);
+        Assert.True(stolen.IsError);
+        Assert.True(swapped.IsError);
+        Assert.True(invalid.IsError);
+        var listed = await _messaging.GetDeviceKeysAsync(_alice);
+        Assert.Equal(request.PublicKey, Assert.Single(listed.Result).PublicKey);
+
+        Assert.True((await _messaging.RevokeDeviceKeyAsync(_bob, request.DeviceId)).IsError);
+        var revoked = await _messaging.RevokeDeviceKeyAsync(_alice, request.DeviceId);
+        Assert.False(revoked.IsError, revoked.Message);
+        Assert.Empty((await _messaging.GetDeviceKeysAsync(_alice)).Result);
+        Assert.True((await _messaging.PublishDeviceKeyAsync(_alice, request)).IsError);
+    }
+
     [Fact]
     public async Task Send_IsIdempotentByClientId_AndRejectsAnotherSendersId()
     {
