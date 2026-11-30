@@ -246,6 +246,7 @@
       "value": ""
     },
     {
+      "key": "sqliteFileBase64",
       "key": "questdbUrl",
       "value": ""
     },
@@ -1160,6 +1161,7 @@
               }
             },
             {
+              "name": "List the tables of a restored Litestream database",
               "name": "List the tables of your own QuestDB",
               "name": "List the tables of your own BigQuery dataset",
               "request": {
@@ -1174,10 +1176,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/QuestDBOASIS/sources",
-                "description": "Optional setting: tables.",
+                "url": "{{web4BaseUrl}}/api/native-data/LitestreamOASIS/sources",
+                "description": "Upload the SQLite file restored by Litestream.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"fileName\": \"app.db\",\n    \"fileBase64\": \"{{sqliteFileBase64}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/QuestDBOASIS/sources",
+                "description": "Optional setting: tables.",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{questdbUrl}}\",\n    \"username\": \"{{questdbUsername}}\",\n    \"password\": \"{{questdbPassword}}\"\n  }\n}",
                 "url": "{{web4BaseUrl}}/api/native-data/BigQueryOASIS/sources",
                 "description": "Or serviceAccountJson. Optional: tables, keyColumns.",

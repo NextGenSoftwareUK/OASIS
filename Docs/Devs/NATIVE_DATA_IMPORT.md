@@ -110,6 +110,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
+| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | BigQuery | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
