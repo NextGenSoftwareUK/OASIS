@@ -37,11 +37,12 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Neon | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | local Neon stack CI [46462538649](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46462538649) |
 | PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
 | ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
+| Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 122/165 features native and verified (15 providers).
+Total: 133/176 features native and verified (16 providers).
 
 ## Why each refusal is by design
 
