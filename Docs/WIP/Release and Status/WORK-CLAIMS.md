@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| My Subscriptions token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:21:02 UTC | ACTIVE pending read recovery. |
 | Restore Usage controls after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:08:51 UTC | DONE focused Usage renewal regression and exact preview asset. OPORTAL dev ec4eb292229431c55ad3e1489b766112d7ace24b, preview 8172864022. Real browser token renewal remains open. |
 | Recover pending Orders read after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:01:36 UTC | DONE focused regression and byte-verified OPORTAL dev preview. Portal 18b81e979da5599396940373380d1756373d2f5f, Vercel deployment 8172671855. Real browser renewal acceptance remains open. |
 | Verify owned child Holon detail read | OPORTAL Data | local: gpt-hyperdrive | work/gpt-oportal-data-child-read | 2026-11-30 16:55:41 UTC | DONE isolated. Saved child visible by ID and name. Back and Close passed. Run 46471609283, artifact 15404465981, all five cleanup checks passed. Hosted acceptance open. |
