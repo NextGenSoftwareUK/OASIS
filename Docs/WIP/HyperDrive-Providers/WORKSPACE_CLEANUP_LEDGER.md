@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Chain Explorer run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) removed the owned containers, network and ephemeral database volumes. All five cleanup flags passed, verified in evidence archive `15386497743`.
+
 - 2026-11-30: [Expired reset browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed all five cleanup checks. Readback of archive `15386285677` in memory confirmed the owned containers and network were absent and ephemeral database volumes removed.
 
 - 2026-11-30: [Subscription Admin retry run 46429424803](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed all five owned cleanup assertions. Artifact `15385216244` was read in memory and confirmed that the isolated containers, network and database volumes were absent. No local runtime or database was created.

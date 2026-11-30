@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Older Chain Explorer activity
+
+- [Isolated browser run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) wrote 51 owned records through WEB4 and verified that OPORTAL loaded the first 50, requested offset 50 on demand, filtered the oldest record into view and closed. Portal `90bc0842f7be6cc5893e6f71c896593937e89ace`, verifier `7201235aab9e8bcf606e7cac854347317a198118`. All five cleanup checks passed. Hosted acceptance remains open.
+
 ## 2026-11-30 — Standalone password reset recovery link
 
 - OPORTAL dev `5a839c385ca13bedc8b9b4c38b291390044f0a02` keeps submission disabled when the token is missing and links directly to Forgot Password. [Vercel Preview](https://oportal-p92wo5szn-oasis-team.vercel.app/reset-password.html) deployment `8167632091` served the exact changed page and the existing `/forgot` rewrite and form. [Expired-link browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed on real isolated WEB4. It rejected the expired link, confirmed the original password still worked and opened Forgot Password. Hosted email and remaining invalid-link cases stay open.
