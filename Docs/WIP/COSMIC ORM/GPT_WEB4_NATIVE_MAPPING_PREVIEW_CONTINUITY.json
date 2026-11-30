@@ -1,0 +1,12 @@
+{
+  "source": "04c14ff7fe24e115aa8af9203ff542fd065dc8fa",
+  "qualifiedAncestor": "bd21793e8069cc246d5450bcc6a1380a3c7bd59f",
+  "branch": "refs/heads/work/cosmic-cql",
+  "nodeTestsPassed": 12,
+  "previewDeployment": 8168925021,
+  "previewEnvironment": "Preview",
+  "previewBuildSucceeded": true,
+  "authenticatedQueryExecuted": false,
+  "publicPromotion": false,
+  "temporaryFilesRemoved": true
+}

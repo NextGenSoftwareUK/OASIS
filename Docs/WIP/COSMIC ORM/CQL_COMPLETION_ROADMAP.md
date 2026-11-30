@@ -63,6 +63,8 @@ Development `215f415e` includes the PostgreSQL and TimescaleDB declared schema, 
 
 Railway reported success for Development WEB4 `b5f4feeb`. The deployed Core pin and seven scoped runtime files matched the published reader and SQL release, and the public health endpoint returned HTTP 200. Authenticated feature queries and WEB6 inference remain pending. [Live verification](GPT_CLOUD_READER_REFRESH_LIVE_CONTINUITY.json).
 
+The Playground preview keeps saved-source mapping controls for PostgreSQL, TimescaleDB and DuckDB. The exact Web4Site feature revision `04c14ff7` passed all 12 focused controls and its preview build succeeded. These controls require an existing saved connection and preserve preparation and save acknowledgement. Public publication and authenticated hosted execution remain pending. [Preview evidence](GPT_WEB4_NATIVE_MAPPING_PREVIEW_CONTINUITY.json).
+
 #### PostgreSQL declared source schema
 
 Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413204588](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413204588) at `9d8de7db`. The read-only named connection describes scalar types, column nullability and composite primary-key roles without sampling rows. Unlisted tables and unsupported source types are refused. Published to Development in `215f415e`.
