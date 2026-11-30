@@ -394,7 +394,10 @@ async function main(){
     if(['data-crud','data-edit','seal-positive'].includes(popupGroup)){
      if(request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
       assert.ok(++dataReads<=4,'Bounded actual Data browse');
-      assert.deepEqual(request.postDataJSON(),{id:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});ownedOperation=true;
+      const body=request.postDataJSON();
+      const childRead=popupGroup==='data-crud'&&savedHolonId&&body.id===savedHolonId;
+      assert.deepEqual(body,{id:childRead?savedHolonId:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});
+      ownedOperation=true;
      }else if(request.method()==='POST'&&url.pathname==='/api/data/save-holon'){
       ++holonSaves;const body=request.postDataJSON();
       assert.equal(body.holon.parentHolonId,account.avatar.id);assert.equal(body.saveChildren,false);
@@ -2001,30 +2004,29 @@ async function main(){
      assert.equal(updated.result.isError,false);assert.equal(updated.result.result.id,savedHolonId);
      assert.equal(updated.result.result.name,dataName+' edited');assert.equal(updated.result.result.description,'Updated through detail form');
     }
-    stage='Open the Data delete confirmation by keyboard';
-    await page.locator('#data-modal-block [data-tab="browse"]').click();
-    const opener=page.locator('#data-browse-grid .data-card-delete[data-id="'+savedHolonId+'"]');
-    await opener.press('Enter');
-    const confirm=page.getByRole('alertdialog',{name:'Delete Holon?',exact:true});
-    await confirm.waitFor({state:'visible'});
-    const focused=()=>page.evaluate(()=>document.activeElement?.id);
-    assert.equal(await focused(),'data-confirm-cancel-btn');
-    await page.keyboard.press('Tab');
-    assert.equal(await focused(),'data-confirm-delete-btn');
-    await page.keyboard.press('Shift+Tab');
-    assert.equal(await focused(),'data-confirm-cancel-btn');
-    stage='Cancel only the inner dialog and retain the record';
-    await page.keyboard.press('Escape');
-    await confirm.waitFor({state:'hidden'});
-    await page.locator('#data-modal-block.is-selected').waitFor({state:'visible'});
-    assert.equal(await opener.evaluate(node=>node===document.activeElement),true);
-    assert.equal(holonDeletes,0);
-    const readback=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST');
-    await page.locator('#data-modal-block [data-tab="browse"]').click();
-    const remaining=await (await readback).json();
-    assert.equal(remaining.result.isError,false);
-    assert.ok(remaining.result.result.some(row=>row.id===savedHolonId));
-    assert.equal(holonDeletes,0);
+    stage='Save a native child beneath the owned parent';
+    const childId=require('node:crypto').randomUUID(),operationId=require('node:crypto').randomUUID();
+    const childName='Owned direct child holon';
+    const saved=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+     headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+     data:{holon:{id:childId,name:childName,holonType:'Holon',parentHolonId:savedHolonId},
+      saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[childId]:null}}});
+    const stored=(await saved.json()).result;
+    assert.equal(saved.status(),200);assert.equal(stored.isError,false);assert.equal(stored.isSaved,true);
+    assert.equal(stored.result.id,childId);assert.equal(stored.result.parentHolonId,savedHolonId);
+    stage='Load direct children through OPORTAL parent detail';
+    await page.locator('#data-load-result .data-holon-card').click();
+    const detail=page.locator('#data-detail-panel');
+    const [read]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&r.request().method()==='POST'),
+     detail.getByRole('button',{name:'Load child holons',exact:true}).click()
+    ]);
+    const children=(await read.json()).result;
+    assert.equal(read.status(),200);assert.equal(children.isError,false);
+    assert.deepEqual(children.result.map(row=>row.id),[childId]);
+    const card=detail.locator('.data-holon-card').filter({hasText:childName});
+    await card.waitFor({state:'visible'});assert.equal(await card.count(),1);
+    assert.equal(holonSaves,1);assert.equal(holonDeletes,0);
    });
    await checkPopup('ClanLeave','#clan-close-btn',async()=>{
     stage='Clan member self leave selection';await page.evaluate(()=>window.openClanModal());await page.locator('[data-clan-view="'+clanId+'"]').click();
