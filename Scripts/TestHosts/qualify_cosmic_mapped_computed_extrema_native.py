@@ -26,15 +26,18 @@ def qualify(project, method, report_name, expected):
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
 os.environ["OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT"] = str(ROOT)
-assert sys.argv[1:] in ([], ["numeric"], ["grouping"], ["case-grouping"])
+assert sys.argv[1:] in ([], ["numeric"], ["grouping"], ["case-grouping"], ["grouped-reduction"])
 numeric = sys.argv[1:] == ["numeric"]
 case_grouping = sys.argv[1:] == ["case-grouping"]
-grouping = case_grouping or sys.argv[1:] == ["grouping"]
+grouped_reduction = sys.argv[1:] == ["grouped-reduction"]
+grouping = case_grouping or grouped_reduction or sys.argv[1:] == ["grouping"]
 suite = sys.argv[1] if sys.argv[1:] else "extrema"
 native_test = ("NativeMappedComputedNumericPreservesExactSumAndMean" if numeric
                else "NativeMappedComputedExtremaExcludeStaleSnapshots")
 if grouping:
     native_test = ("NativeMappedCaseGroupingUsesLiveKeys" if case_grouping else "NativeMappedComputedGroupingUsesLiveKeys")
+if grouped_reduction:
+    native_test = "NativeMixedGroupedReductionUsesExactComputedInputs"
 report_stem = f"mapped-computed-{suite}"
 evidence = (EVIDENCE - {"computedMinimumVerified", "computedMaximumVerified"}
             | {"computedSumVerified", "computedAverageVerified"}) if numeric else EVIDENCE
@@ -48,7 +51,10 @@ for provider in PROVIDERS:
     assert report["ownedCleanupIds"] == report["successfulHolonWrites"] == 2
     assert report["nativeProviderVerified"] and report["exactCleanupVerified"]
     assert set(report["evidence"]) == evidence and all(report["evidence"].values())
-if grouping:
+if grouped_reduction:
+    qualify("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests",
+            "MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases", f"{report_stem}-wire.trx", 1)
+elif grouping:
     qualify("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests",
             ("MixedCaseGroupingBindsBothArmsOfEachProjectedKey" if case_grouping else
              "MixedComputedGroupingBindsExactReplacementAndAcceptsDistinctInputs"), f"{report_stem}-wire.trx", 1)

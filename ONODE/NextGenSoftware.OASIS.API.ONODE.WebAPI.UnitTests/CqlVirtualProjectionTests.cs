@@ -229,6 +229,34 @@ public sealed class CqlVirtualProjectionTests
         Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
     }
 
+    [Fact]
+    public void MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases()
+    {
+        var actor = Guid.NewGuid();
+        var mapping = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            "SELECT CAST(metadata.team AS STRING) AS Team, "
+            + "SUM(COALESCE(CAST(metadata.amount AS INT32), 0)) AS Total, "
+            + "COUNT(DISTINCT COALESCE(CAST(metadata.amount AS INT32), 1)) AS UniqueAmounts "
+            + $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Team");
+        var decoded = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var request = CqlRequestCapture.Capture(decoded);
+        Assert.Equal(decoded.Grouping.Columns[1].ProjectedInputAlias, request.Grouping.Columns[1].ProjectedInputAlias);
+        decoded.Grouping.Columns[1].ProjectedInputAlias = "discarded-caller-mutation";
+        Assert.Equal(3, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var projection = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        var prepared = CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping);
+        Assert.Equal(typeof(int), prepared.Selection.Columns[1].ValueType);
+        Assert.Equal(typeof(long), prepared.Selection.Columns[2].ValueType);
+        Assert.NotEqual(request.Grouping.Columns[1].ProjectedInputAlias, request.Grouping.Columns[2].ProjectedInputAlias);
+
+        request.Grouping.Columns[1].ProjectedInputAlias = "missing";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping));
+        request.Grouping.Columns[1].ProjectedInputAlias = request.Columns[1].Alias;
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping));
+    }
+
     private static CqlProjectionV1Request Request() => new()
     {
         VirtualMappingId = Guid.NewGuid(),

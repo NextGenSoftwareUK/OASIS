@@ -79,10 +79,21 @@ public sealed partial class CqlV1Web4NativeTests
                     computedCount: false, computedGrouping: true, groupByCase: true),
             nativeJourneySuffix: "-mapped-computed-case-grouping-native.json");
 
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeMixedGroupedReductionUsesExactComputedInputs(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeSourceJourney: (provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created,
+                    computedCount: false, computedNumeric: true, groupedNumeric: true),
+            nativeJourneySuffix: "-mapped-computed-grouped-reduction-native.json");
+
     private static async Task<NativeFixtureJourneyProof> VerifyVirtualProjectionJourney(
         IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
         Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false, bool computedNumeric = false,
-        bool computedGrouping = false, bool groupByCase = false)
+        bool computedGrouping = false, bool groupByCase = false, bool groupedNumeric = false)
     {
         var reader = (INativeDataProjectionQueryProvider)provider;
         var mp = provider as MongoProvider;
@@ -104,7 +115,7 @@ public sealed partial class CqlV1Web4NativeTests
         var afterDate=new DateTime(2025,1,1,0,0,0,DateTimeKind.Utc);
         var rows=new[]{
             new Dictionary<string,object?>{["key"]="before",["observed"]=groupByCase ? (object)true : computedNumeric ? (object)2 : beforeDate.ToString("O")},
-            new Dictionary<string,object?>{["key"]="after",["observed"]=groupByCase ? (object)false : computedNumeric ? (object)5 : afterDate.ToString("O")},
+            new Dictionary<string,object?>{["key"]="after",["observed"]=groupByCase ? (object)false : computedNumeric ? (object)(groupedNumeric ? 2 : 5) : afterDate.ToString("O")},
             new Dictionary<string,object?>{["key"]="missing",["observed"]=groupByCase ? (object)false : null},
             new Dictionary<string,object?>{["key"]="bad",["observed"]="not-a-date"}
         };
@@ -242,6 +253,28 @@ public sealed partial class CqlV1Web4NativeTests
                     }
                 };
             }
+            if (groupedNumeric)
+            {
+                request.ResultOperation = CqlProjectionV1ResultOperation.Group;
+                var reduction = new CqlProjectionV1Column
+                {
+                    Alias = "ReductionInput", ValueType = "Int32", MetadataPath = new[] { "observedAlias" },
+                    Nullable = true, Function = CqlV1Function.Int32Coalesce, Int32Replacement = 4
+                };
+                request.Columns = request.Columns.Append(reduction).ToArray();
+                request.Grouping = new CqlMixedGroupingV1Request
+                {
+                    Keys = new[] { request.Columns[1] },
+                    Columns = new[]
+                    {
+                        new CqlGroupedV1Column { Alias = "Observed", KeyAlias = "Observed" },
+                        new CqlGroupedV1Column { Alias = "Total", Operation = "Sum", ProjectedInputAlias = reduction.Alias },
+                        new CqlGroupedV1Column { Alias = "Mean", Operation = "Average", ProjectedInputAlias = reduction.Alias },
+                        new CqlGroupedV1Column { Alias = "DistinctCount", Operation = "LongCount", Distinct = true,
+                            ProjectedInputAlias = reduction.Alias }
+                    }
+                };
+            }
             var compiled=CqlV1Compiler.CompileVirtualProjection(request);
             var filters=new[]{new NativeRecordFilter("keyAlias",CosmicQueryComparisonOperator.NotEqual,"bad")};
             var projected=await Timed("virtual-components",()=>mapping.QueryProjectionAsync(
@@ -250,7 +283,7 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.AreEqual(3,projected.Result.Count);
             var values=projected.Result.Select(row=>compiled.Select(row)).ToArray();
             if (computedNumeric)
-                CollectionAssert.AreEquivalent(new[] { 0, 2, 5 }, values.Select(row => (int)row[1]).ToArray());
+                CollectionAssert.AreEquivalent(new[] { 0, 2, groupedNumeric ? 2 : 5 }, values.Select(row => (int)row[1]).ToArray());
             else if (groupByCase)
                 CollectionAssert.AreEquivalent(new[] { "yes", "no", "no" }, values.Select(row => (string)row[1]).ToArray());
             else if (computedText)
@@ -313,26 +346,40 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(snapshotProof.IsError,snapshotProof.Message+snapshotProof.Exception);
             var snapshotIds=snapshotProof.Result.Providers.Single().Rows.Select(row=>(Guid)row.Values[0]).ToHashSet();
             Assert.AreEqual(1,snapshotIds.Count);Assert.IsTrue(snapshotIds.Contains(snapshot.Id));
-            if (computedGrouping)
+            if (computedGrouping || groupedNumeric)
             {
                 var plan = CqlV1Compiler.CompileMixedGrouping(query, request.Grouping);
                 var grouped = await Timed("mapped-computed-grouping", () => Task.FromResult(
                     CosmicMixedProjectionResults.Group(plan, actor, mapping.Id, materialized, projected.Result)));
                 Assert.IsFalse(grouped.IsError, grouped.Message + grouped.Exception);
-                var counts = grouped.Result.ToDictionary(row => (string)row["Observed"], row => (long)row["Rows"]);
-                if (groupByCase)
+                if (groupedNumeric)
                 {
-                    Assert.AreEqual(2, counts.Count);
-                    Assert.AreEqual(2L, counts["yes"]);
-                    Assert.AreEqual(2L, counts["no"]);
+                    var groups = grouped.Result.ToDictionary(row => (int)row["Observed"]);
+                    CollectionAssert.AreEquivalent(new[] { 0, 2, 10 }, groups.Keys.ToArray());
+                    Assert.AreEqual(4, groups[0]["Total"]);
+                    Assert.AreEqual(4m, groups[0]["Mean"]);
+                    Assert.AreEqual(4, groups[2]["Total"]);
+                    Assert.AreEqual(2m, groups[2]["Mean"]);
+                    Assert.AreEqual(1L, groups[2]["DistinctCount"]);
+                    Assert.AreEqual(10, groups[10]["Total"]);
                 }
                 else
                 {
-                    Assert.AreEqual(3, counts.Count);
-                    Assert.AreEqual(2L, counts[beforeDate.ToString("O")]);
-                    Assert.AreEqual(1L, counts[afterDate.ToString("O")]);
-                    Assert.AreEqual(1L, counts["unknown"]);
-                    Assert.IsFalse(counts.ContainsKey("stale"));
+                    var counts = grouped.Result.ToDictionary(row => (string)row["Observed"], row => (long)row["Rows"]);
+                    if (groupByCase)
+                    {
+                        Assert.AreEqual(2, counts.Count);
+                        Assert.AreEqual(2L, counts["yes"]);
+                        Assert.AreEqual(2L, counts["no"]);
+                    }
+                    else
+                    {
+                        Assert.AreEqual(3, counts.Count);
+                        Assert.AreEqual(2L, counts[beforeDate.ToString("O")]);
+                        Assert.AreEqual(1L, counts[afterDate.ToString("O")]);
+                        Assert.AreEqual(1L, counts["unknown"]);
+                        Assert.IsFalse(counts.ContainsKey("stale"));
+                    }
                 }
                 var deniedGrouping = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
                 Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedGrouping.ErrorCode);

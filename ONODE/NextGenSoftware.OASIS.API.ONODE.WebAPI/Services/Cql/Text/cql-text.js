@@ -1615,8 +1615,12 @@
       expect('(');
       const distinct = operation === 'LongCount' && accept('DISTINCT');
       const selection = operation === 'LongCount'
-        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection())
-        : readAggregateSelection();
+        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection(true))
+        : readAggregateSelection(true);
+      if (selection?.expression) throw new Error('Grouped reductions require a supported projected input.');
+      if (selection?.function && (!['TextCoalesce', 'BooleanTextCase', 'Int32Coalesce'].includes(selection.function) ||
+          !['LongCount', 'Min', 'Max'].includes(operation) && selection.function !== 'Int32Coalesce'))
+        throw new Error('The grouped reduction and computed input domain are unsupported.');
       expect(')');
       if (distinct) {
         const type = selection.field === 'Version' ? 'Int32'
@@ -1942,7 +1946,8 @@
           const alias = (aggregate ?? key).alias;
           let type = key?.valueType ?? (key && projectionFields[key.field.toLowerCase()][1]);
           if (aggregate) {
-            const inputType = aggregate.selection?.valueType ?? 'Int32';
+            const inputType = ['TextCoalesce', 'BooleanTextCase'].includes(aggregate.selection?.function)
+              ? 'String' : aggregate.selection?.valueType ?? 'Int32';
             if (aggregate.operation === 'LongCount') type = 'Count';
             else if (aggregate.operation === 'Average' && !['Single', 'Double'].includes(inputType)) type = 'Decimal';
             else type = inputType;
@@ -2004,26 +2009,27 @@
         throw new Error('Grouped queries support up to twelve filters on the source records.');
       if (body.virtualMappingId) {
         const inputColumns = [{ field: 'Id', alias: 'Id' }];
-        const inputKeys = new Set();
+        const inputKeys = new Map();
         function addMappedInput(selection, groupingKey = false) {
-          if (!mappedValue(selection, groupingKey, groupingKey && isMixedComputedKey(selection)))
+          if (!mappedValue(selection, groupingKey, isMixedComputedKey(selection)))
             throw new Error('Mapped grouping requires direct STRING, BOOLEAN, GUID, INT32, INT64 or DOUBLE metadata fields; DATETIME is also admitted for grouping keys.');
           const key = selectionKey(selection);
           if (!inputKeys.has(key)) {
-            inputKeys.add(key);
-            inputColumns.push({ ...selection, alias: 'MixedInput' + inputKeys.size });
+            const alias = 'MixedInput' + (inputKeys.size + 1);
+            inputKeys.set(key, alias);
+            inputColumns.push({ ...selection, alias });
           }
+          return inputKeys.get(key);
         }
         keys.forEach(key => addMappedInput(key, true));
-        resultColumns.forEach(column => {
-          if (column.selection) {
-            if (column.selection.function)
-              throw new Error('Computed grouped selections require native function enrollment.');
-            addMappedInput(column.selection);
-          }
+        const bindings = resultColumns.map(column => {
+          const { selection, ...binding } = column;
+          if (!selection) return column;
+          const alias = addMappedInput(selection);
+          return selection.function ? { ...binding, projectedInputAlias: alias } : column;
         });
         if (inputColumns.length > 32) throw new Error('Use at most 31 different mapped grouping inputs.');
-        const grouping = { keys, columns: resultColumns, maximumGroups: grouped.maximumGroups };
+        const grouping = { keys, columns: bindings, maximumGroups: grouped.maximumGroups };
         for (const name of ['resultFilters', 'resultOrder', 'resultSkip', 'resultTake'])
           if (Object.hasOwn(grouped, name)) grouping[name] = grouped[name];
         return { path: 'data/query-cql/projection/mixed', body: {
@@ -2031,6 +2037,8 @@
           columns: inputColumns, grouping
         } };
       }
+      if (resultColumns.some(column => column.selection?.function))
+        throw new Error('Computed grouped reductions require a Virtual Holon mapping.');
       return { path: 'data/query-cql/grouped', body: grouped };
     }
     const bindRowOrder = order => {
