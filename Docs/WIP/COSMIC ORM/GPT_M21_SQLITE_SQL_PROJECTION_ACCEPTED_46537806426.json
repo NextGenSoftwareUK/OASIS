@@ -1,0 +1,14 @@
+{
+  "run": 46537806426,
+  "source": "6f56b9e24c2359ad79392ec4231e2d22bce59b03",
+  "conclusion": "success",
+  "artifact": 15436570634,
+  "sha256": "8a9f071c0d32b14ce3f792a91e3e764570c48bfcf0347fa56ec34ff59ec63969",
+  "nativeOutcomes": [
+    "Passed"
+  ],
+  "nativeCleanup": true,
+  "nativeProvider": true,
+  "sqlVisibilityCheckpoint": true,
+  "checkpoints": 20
+}
