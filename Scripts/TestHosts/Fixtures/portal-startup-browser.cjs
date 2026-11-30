@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','overage-no-charges','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','overage-no-charges','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -142,8 +142,8 @@ async function main(){
   let ownedInvoiceId, foreignOrdersToken;
   const invoiceDescription='Isolated November subscription invoice';
   let orderLabelInvoices;
-  let optOutWrites=0, optOutFailedPricing=0;
-  if(popupGroup==='subscription-usage-opt-out'){
+  let optOutWrites=0, optOutFailedPricing=0, ownedEmptyInvoiceRequests=0;
+  if(['subscription-usage-opt-out','overage-no-charges'].includes(popupGroup)){
    stage='Seed owned usage preference';
    ownedToken=await admitFree(account);
    const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
@@ -268,6 +268,14 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(popupGroup==='overage-no-charges'&&request.method()==='POST'&&url.pathname.toLowerCase()==='/api/subscription/overages/pay-now'){
+     assert.equal(++ownedEmptyInvoiceRequests,1);
+     const body=request.postDataJSON();
+     assert.deepEqual(Object.keys(body).sort(),['billingRequestId','month']);
+     assert.match(body.billingRequestId,/^[0-9a-f-]{36}$/i);
+     assert.match(body.month,/^\d{4}-(0[1-9]|1[0-2])$/);
+     ownedOperation=true;
+    }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
      if(request.method()==='GET'&&path==='/api/subscription/overages/prices'){
@@ -761,10 +769,35 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+  if(!['subscription-order-labels','subscription-usage-opt-out','overage-no-charges'].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
+  if(popupGroup==='overage-no-charges'){
+   stage='Open Usage with no incurred overages';
+   await page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'});
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const pay=settings.getByRole('button',{name:'Pay incurred overages now',exact:true});
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/overages/pay-now'&&r.request().method()==='POST'),
+    pay.click()
+   ]);
+   assert.equal(reply.status(),200);
+   const saved=await reply.json();
+   assert.equal(saved.isError,false);
+   assert.equal(saved.noCharges,true);
+   assert.ok(saved.statement==null);
+   const month=reply.request().postDataJSON().month;
+   await settings.getByText('There are no uninvoiced paid overages for '+month+'.',{exact:true}).waitFor({state:'visible'});
+   const readback=await context.request.get(proxyOrigin+'/api/subscription/overages/statements',{headers:{Authorization:'Bearer '+ownedToken}});
+   assert.equal(readback.status(),200);
+   assert.deepEqual(await readback.json(),[]);
+   assert.equal(ownedEmptyInvoiceRequests,1);
+   assert.equal(new URL(page.url()).pathname,'/subscription');
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: WEB4 returned no incurred overages and no statement was created.');
+   return;
   }
   if(popupGroup==='subscription-usage-opt-out'){
    stage='Disable saved overages while pricing is unavailable';
