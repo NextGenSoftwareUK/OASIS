@@ -1,0 +1,56 @@
+# Phase 2b: provider × CQL feature matrix
+
+Started 30 November 2026. Goal: every CQL query feature on every priority provider, translated natively by the
+provider, or refused with an explicit `OASISResult` error. There is no client-side (in-memory) evaluation: the repo's
+root-cause policy forbids fallback paths, so a feature a provider cannot express natively is refused, not emulated.
+
+The 3 reference stores (MongoDB, SQLite, Neo4j) are tracked in `CQL_PARITY_CHECKLIST.md`. The generated
+interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
+
+## Feature columns
+
+1. Id equality / membership
+2. Name/Description `==`
+3. Name/Description `!=` (CLR complement: null and absent are unequal)
+4. NOT, AND, OR
+5. Contains
+6. StartsWith / EndsWith (ordinal)
+7. Text metadata `==`/`!=` and string operators
+8. Whole-number metadata, all 6 comparisons (integral JSON numbers only)
+9. True/false metadata `==`/`!=`
+10. Ordering by Name/Description/Id (null first ascending, Id tie-break)
+11. Paging in the store
+
+✅ native and verified · 🚫 refused by design (reason below) · — not started
+
+| Provider | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Done | Evidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PostgreSQL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46391346074](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46391346074) |
+| SQL Server | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46391346056](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46391346056) |
+| CouchDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46412464888](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412464888) |
+| Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | 534 unit tests; native CI needs a Cosmos emulator or account |
+| Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| Elasticsearch | ✅ | — | — | — | — | — | — | — | — | — | ✅ | 2/11 | needs storage migration |
+| Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+
+Priority-provider total: 47/77 features native and verified.
+
+## Why each refusal is by design
+
+- **CouchDB ordering:** Mango sorts only through an index and silently drops documents that lack the sort field,
+  so ordering by Name or Description would lose records. CouchDB pages natively in Id order.
+- **CouchDB NOT:** Mango's `$not` around a field never matches documents where the field is null, absent or another
+  type. NOT is therefore pushed down to the leaves with explicit complements (see `CouchDbCqlCompiler`).
+- **Cosmos DB whole-number metadata:** exact numbers are stored in a framed string form (`_oasis_exact_numbers`), so a
+  plain numeric comparison would be wrong.
+- **Cosmos DB field ordering:** multi-field `ORDER BY` needs composite indexes that are not provisioned.
+- **Redis:** a plain key-value store here, with no server-side query language (no RediSearch module).
+- **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
+  there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
+
+## Open
+
+- **Elasticsearch:** holon content is stored as one unindexed `dataJson` string (`index: false`). Native content
+  queries need indexed `name`, `description` and metadata fields plus a reindex of existing documents. That is a
+  storage migration, to be done with a verified reindex, not a compiler change.
+- **Cosmos DB native CI:** the string operators are unit-verified only; a native run needs the Cosmos emulator.
