@@ -176,6 +176,43 @@ public sealed partial class CqlV1Web4NativeTests
         CollectionAssert.AreEqual(planned, attempted.ToArray());
     }
 
+    [TestMethod]
+    public async Task NativeIndexPlanRefusesEveryDropWhenOneReviewedIndexIsRetained()
+    {
+        var before = new CosmicModelBuilder();
+        before.Entity<Holon>().HasIndex("name_index", row => row.Name);
+        before.Entity<Holon>().HasIndex("description_index", row => row.Description);
+        var after = new CosmicModelBuilder();
+        after.Entity<Holon>();
+        var retained = new CosmicModelBuilder();
+        retained.Entity<Holon>().HasIndex("retained_name_index", row => row.Name);
+        var retainedModel = retained.Build().Result;
+        var providerType = ProviderType.SQLLiteDBOASIS;
+        var plan = CosmicNativeIndexMigrationPlan.Compare(before.Build().Result, after.Build().Result, providerType);
+        var names = plan.RetirementCandidates.Select(index => index.NativeName).ToArray();
+        var admitted = new IndexHostAdmission(true);
+        var probe = new MetadataIndexSpecificationProbe(providerType);
+        var refused = await plan.ApplyRetirementsAsync(plan.PlanFingerprint, names, new[] { retainedModel }, probe, admitted);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_MIGRATION_RETAINED", refused.ErrorCode);
+        Assert.AreEqual(0, admitted.Calls);
+        Assert.IsNull(probe.Captured);
+
+        var duplicate = await plan.ApplyRetirementsAsync(plan.PlanFingerprint, new[] { names[0], names[0] },
+            Array.Empty<CosmicModel>(), probe, admitted);
+        Assert.AreEqual("COSMIC_MODEL_INDEX_MIGRATION_INVALID", duplicate.ErrorCode);
+        Assert.AreEqual(0, admitted.Calls);
+        Assert.IsNull(probe.Captured);
+
+        var reviewed = names[1];
+        probe.Respond = spec => new OASISResult<CosmicNativeIndexReceipt>(new(spec, false, "Absent", true));
+        var completed = await plan.ApplyRetirementsAsync(plan.PlanFingerprint, new[] { reviewed },
+            Array.Empty<CosmicModel>(), probe, admitted);
+        Assert.IsFalse(completed.IsError, completed.Message);
+        Assert.AreEqual(1, admitted.Calls);
+        Assert.AreEqual(reviewed, completed.Result.Confirmed.Single().Specification.NativeName);
+        Assert.IsNull(completed.Result.UnconfirmedNativeName);
+    }
+
     [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
     public Task NativeMappedMetadataIndexesPreserveTypedRowsAndLegacyEncoding(string providerName)
         =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyMetadataModelIndexes,
