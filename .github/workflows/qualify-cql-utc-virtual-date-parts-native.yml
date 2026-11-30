@@ -16,7 +16,7 @@ on:
         description: Mapped projection scenario
         type: choice
         default: utc-date-parts
-        options: [utc-date-parts, mapped-computed-count, mapped-computed-extrema, computed-sql, explicit-collation]
+        options: [utc-date-parts, mapped-computed-count, mapped-computed-extrema, mapped-computed-numeric, computed-sql, explicit-collation]
 
 permissions:
   contents: read
@@ -96,6 +96,13 @@ jobs:
         run: |
           python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
           python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-mapped-extrema -- python3 -B Scripts/TestHosts/qualify_cosmic_mapped_computed_extrema_native.py
+      - name: Verify mapped computed numeric reductions on three native providers
+        if: inputs.suite == 'mapped-computed-numeric'
+        working-directory: OASIS
+        shell: bash
+        run: |
+          python3 -B Scripts/TestHosts/test_provider_build_lease_python.py
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner gpt-cosmic-mapped-numeric -- python3 -B Scripts/TestHosts/qualify_cosmic_mapped_computed_extrema_native.py numeric
       - name: Verify stored and mixed computed SQL on three native providers
         if: inputs.suite == 'computed-sql'
         working-directory: OASIS
@@ -169,6 +176,9 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/mapped-computed-extrema-wire.trx
             OASIS/TestResults/Neo4jCurrent/*-mapped-computed-extrema-native.json
             OASIS/TestResults/Neo4jCurrent/source-mapped-computed-extrema.json
+            OASIS/TestResults/Neo4jCurrent/mapped-computed-numeric-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-mapped-computed-numeric-native.json
+            OASIS/TestResults/Neo4jCurrent/source-mapped-computed-numeric.json
             OASIS/TestResults/Neo4jCurrent/explicit-collation-wire.trx
             OASIS/TestResults/Neo4jCurrent/sql-computed-columns-native.trx
             OASIS/TestResults/Neo4jCurrent/*-sql-computed-columns-native.json

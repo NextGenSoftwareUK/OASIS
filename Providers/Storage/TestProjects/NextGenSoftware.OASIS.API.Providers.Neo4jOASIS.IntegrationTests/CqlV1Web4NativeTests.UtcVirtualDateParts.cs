@@ -46,9 +46,20 @@ public sealed partial class CqlV1Web4NativeTests
                     computedCount: false, computedExtrema: true),
             nativeJourneySuffix: "-mapped-computed-extrema-native.json");
 
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeMappedComputedNumericPreservesExactSumAndMean(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeSourceJourney: (provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created,
+                    computedCount: false, computedNumeric: true),
+            nativeJourneySuffix: "-mapped-computed-numeric-native.json");
+
     private static async Task<NativeFixtureJourneyProof> VerifyVirtualProjectionJourney(
         IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
-        Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false)
+        Dictionary<string,long> timings,List<Guid> created, bool computedCount, bool computedExtrema = false, bool computedNumeric = false)
     {
         var reader = (INativeDataProjectionQueryProvider)provider;
         var mp = provider as MongoProvider;
@@ -69,8 +80,8 @@ public sealed partial class CqlV1Web4NativeTests
         var beforeDate=new DateTime(2024,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999);
         var afterDate=new DateTime(2025,1,1,0,0,0,DateTimeKind.Utc);
         var rows=new[]{
-            new Dictionary<string,object?>{["key"]="before",["observed"]=beforeDate.ToString("O")},
-            new Dictionary<string,object?>{["key"]="after",["observed"]=afterDate.ToString("O")},
+            new Dictionary<string,object?>{["key"]="before",["observed"]=computedNumeric ? (object)2 : beforeDate.ToString("O")},
+            new Dictionary<string,object?>{["key"]="after",["observed"]=computedNumeric ? (object)5 : afterDate.ToString("O")},
             new Dictionary<string,object?>{["key"]="missing",["observed"]=null},
             new Dictionary<string,object?>{["key"]="bad",["observed"]="not-a-date"}
         };
@@ -179,6 +190,16 @@ public sealed partial class CqlV1Web4NativeTests
                     Function = CqlV1Function.TextCoalesce, NullReplacement = "unknown"
                 } };
             }
+            if (computedNumeric)
+            {
+                request.ResultOperation = CqlProjectionV1ResultOperation.Sum;
+                request.Take = 1;
+                request.Columns = new[] { columns[0], new CqlProjectionV1Column
+                {
+                    Alias = "Observed", ValueType = "Int32", MetadataPath = new[] { "observedAlias" },
+                    Nullable = true, Function = CqlV1Function.Int32Coalesce, Int32Replacement = 0
+                } };
+            }
             var compiled=CqlV1Compiler.CompileVirtualProjection(request);
             var filters=new[]{new NativeRecordFilter("keyAlias",CosmicQueryComparisonOperator.NotEqual,"bad")};
             var projected=await Timed("virtual-components",()=>mapping.QueryProjectionAsync(
@@ -186,7 +207,9 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(projected.IsError,projected.Message+projected.Exception);
             Assert.AreEqual(3,projected.Result.Count);
             var values=projected.Result.Select(row=>compiled.Select(row)).ToArray();
-            if (computedText)
+            if (computedNumeric)
+                CollectionAssert.AreEquivalent(new[] { 0, 2, 5 }, values.Select(row => (int)row[1]).ToArray());
+            else if (computedText)
                 CollectionAssert.AreEquivalent(new[] { beforeDate.ToString("O"), afterDate.ToString("O"), "unknown" },
                     values.Select(row => (string)row[1]).ToArray());
             else
@@ -206,11 +229,11 @@ public sealed partial class CqlV1Web4NativeTests
                 new[]{"keyAlias","observedAlias"},1));
             Assert.IsFalse(original.IsError,original.Message+original.Exception);
             var snapshot=original.Result.Single().PrepareSnapshot(actor);
-            snapshot.MetaData["observedAlias"]=computedText ? (object)"stale" : new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
+            snapshot.MetaData["observedAlias"]=computedNumeric ? (object)999 : computedText ? (object)"stale" : new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
             snapshot.IsNewHolon=true;
             var important=new Holon{Id=Guid.NewGuid(),Name="owned important date",CreatedByAvatarId=actor,
                 IsPublic=false,IsActive=true,IsNewHolon=true,MetaData=new(){
-                    ["keyAlias"]="owned",["observedAlias"]=computedText ? (object)(computedExtrema ? "zzz" : beforeDate.ToString("O")) : new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
+                    ["keyAlias"]="owned",["observedAlias"]=computedNumeric ? (object)10 : computedText ? (object)(computedExtrema ? "zzz" : beforeDate.ToString("O")) : new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
             var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{
                 HyperDriveMode=HyperDriveModes.V2,StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
             var registry=new ProviderManager(null,dna){
@@ -246,6 +269,35 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(snapshotProof.IsError,snapshotProof.Message+snapshotProof.Exception);
             var snapshotIds=snapshotProof.Result.Providers.Single().Rows.Select(row=>(Guid)row.Values[0]).ToHashSet();
             Assert.AreEqual(1,snapshotIds.Count);Assert.IsTrue(snapshotIds.Contains(snapshot.Id));
+            if (computedNumeric)
+            {
+                var sum = await Timed("mapped-computed-sum", () => Task.FromResult(
+                    CosmicMixedProjectionResults.Aggregate(query, actor, mapping.Id, materialized,
+                        projected.Result, CosmicScalarOperation.Sum, 1024 * 1024, CancellationToken.None)));
+                var average = await Timed("mapped-computed-average", () => Task.FromResult(
+                    CosmicMixedProjectionResults.Aggregate(query, actor, mapping.Id, materialized,
+                        projected.Result, CosmicScalarOperation.Average, 1024 * 1024, CancellationToken.None)));
+                Assert.IsFalse(sum.IsError, sum.Message + sum.Exception);
+                Assert.IsFalse(average.IsError, average.Message + average.Exception);
+                Assert.AreEqual(typeof(int), sum.Result.ValueType);
+                Assert.AreEqual(typeof(decimal), average.Result.ValueType);
+                Assert.AreEqual(17, sum.Result.Value);
+                Assert.AreEqual(4.25m, average.Result.Value);
+                var deniedNumeric = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
+                Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedNumeric.ErrorCode);
+                foreach (var row in projected.Result.Where(row => row.Id != snapshot.Id))
+                    Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result);
+                var afterNumeric = await fingerprint();
+                Assert.AreEqual(before.Length, afterNumeric.Length);
+                for (var index = 0; index < before.Length; index++)
+                    CollectionAssert.AreEqual(before[index], afterNumeric[index]);
+                return new NativeFixtureJourneyProof(5, 2, new Dictionary<string, bool>
+                {
+                    ["computedSumVerified"] = true, ["computedAverageVerified"] = true,
+                    ["staleSnapshotExcluded"] = true, ["foreignActorRefused"] = true,
+                    ["rawSourcesPreserved"] = true, ["virtualOnlyNotImported"] = true
+                });
+            }
             if (computedExtrema)
             {
                 var minimum = await Timed("mapped-computed-min", () => Task.FromResult(
