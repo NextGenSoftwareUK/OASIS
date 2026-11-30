@@ -16,7 +16,16 @@ public class NeonCqlBreadthNativeTests
     {
         var connection = Environment.GetEnvironmentVariable("OASIS_NEON_LOCAL_CONNECTION_STRING");
         if (string.IsNullOrEmpty(connection)) Assert.Inconclusive("Disposable CI Neon connection required.");
-        var provider = new NeonOASIS(connection, usePooler: false);
+        // Own schema: the shared conformance suite in the same run requires an empty public oasis_holons.
+        var schema = "cosmic_cql_breadth_" + Guid.NewGuid().ToString("N");
+        await using (var admin = new Npgsql.NpgsqlConnection(connection))
+        {
+            await admin.OpenAsync();
+            await using var create = new Npgsql.NpgsqlCommand("CREATE SCHEMA " + schema, admin);
+            await create.ExecuteNonQueryAsync();
+        }
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connection) { SearchPath = schema + ",pg_catalog" };
+        var provider = new NeonOASIS(builder.ConnectionString, usePooler: false);
         var activated = await provider.ActivateProviderAsync();
         Assert.IsFalse(activated.IsError, activated.Message);
 
@@ -65,5 +74,12 @@ public class NeonCqlBreadthNativeTests
         await Ordered(Query().OrderByDescending(h => h.Name), "apple", "Damson", "Cherry", "Banana", "Apple");
         await Ordered(Query().OrderBy(h => h.Description).Result.ThenBy(h => h.Name), "Cherry", "Apple", "Banana", "apple", "Damson");
         await Ordered(Query().OrderBy(h => h.Name).Result.Skip(1).Result.Take(2), "Banana", "Cherry");
+        await provider.DeActivateProviderAsync();
+        await using (var admin = new Npgsql.NpgsqlConnection(connection))
+        {
+            await admin.OpenAsync();
+            await using var drop = new Npgsql.NpgsqlCommand("DROP SCHEMA " + schema + " CASCADE", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
     }
 }
