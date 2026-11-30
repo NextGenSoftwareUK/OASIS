@@ -234,3 +234,7 @@ Run 46534011123 artifact 15433153867 inspected in memory. All five owned Startup
 ### HyperDrive Storage renewal, 2026-11-30
 
 Run 46534474934 artifact 15433067943 inspected in memory. All five owned Startup cleanup checks passed.
+
+### Files and app storage policy, 2026-11-30
+
+Artifacts 15435315367 and 15433628191 inspected in memory. Both Startup receipts show five successful owned resource cleanup checks. Files also deleted the test record and browser download.

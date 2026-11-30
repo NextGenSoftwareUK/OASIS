@@ -28,13 +28,17 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-11-30 - Files renewal and app storage overrides
+
+Isolated browser tests passed for one binary Files upload across renewal and exact download/delete (46536536006) and one app-scoped storage override and reset with independent WEB4 readback (46536358464). [Evidence](OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). Hosted verification remains open.
+
 ## 2026-11-30 - Provider Migration renewal
 
 Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
 
 ## 2026-11-30 - HyperDrive Storage renewal
 
-Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. App-specific and hosted policy verification remain open.
+Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. Hosted policy verification remains open.
 
 ## 2026-11-30 - HyperDrive settings renewal
 
