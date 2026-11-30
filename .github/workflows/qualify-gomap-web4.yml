@@ -62,7 +62,7 @@ jobs:
           OASIS_NATIVE_MAP_VISITS: owned-ci
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner shared-place-visits-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SharedPlaceVisitsPersistAppRewardsAndReplayAcrossSQLiteReopen' --results-directory TestResults/SharedPlaceVisits --logger 'trx;LogFileName=visits.trx'
+            dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SharedPlaceVisitsPersistAppRewardsAndReplayAcrossSQLiteReopen' --results-directory TestResults/SharedPlaceVisits --logger 'trx;LogFileName=visits.trx'
             if ($LASTEXITCODE) { throw 'Shared place visit SQLite qualification failed' }
             [xml]$report = Get-Content TestResults/SharedPlaceVisits/visits.trx
             $counts = $report.TestRun.ResultSummary.Counters
