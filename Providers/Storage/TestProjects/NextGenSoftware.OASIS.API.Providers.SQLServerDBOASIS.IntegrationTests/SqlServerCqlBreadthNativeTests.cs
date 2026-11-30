@@ -45,8 +45,8 @@ public class SqlServerCqlBreadthNativeTests
             Assert.IsFalse(loaded.IsError, loaded.Message + loaded.Exception);
             return loaded.Result.Select(holon => holon.Name).ToArray();
         }
-        async Task Set(OASISResult<CosmicQuery<Holon>> query, params string[] expected) => CollectionAssert.AreEquivalent(expected, await Run(query));
-        async Task Ordered(OASISResult<CosmicQuery<Holon>> query, params string[] expected) => CollectionAssert.AreEqual(expected, await Run(query));
+        async Task Set(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEquivalent(expected, actual, "Actual: " + string.Join(",", actual)); }
+        async Task Ordered(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEqual(expected, actual, "Actual: " + string.Join(",", actual)); }
 
         await Set(Query().Where(h => h.Name != "Apple"), "Banana", "Cherry", "apple", "Damson");
         await Set(Query().Where(h => h.Name.StartsWith("Ap", StringComparison.Ordinal)), "Apple");
