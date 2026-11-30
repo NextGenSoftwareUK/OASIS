@@ -843,6 +843,7 @@ async function main(){
    return;
   }
   if(popupGroup==='checkout-unavailable'){
+   page.setDefaultTimeout(8000);
    stage='Hold the first checkout confirmation read';
    const statusPath='/api/subscription/checkout/session/cs_owned_return_renewal';
    let count=0,seeFirst,releaseFirst,renewedHeader;
@@ -852,9 +853,9 @@ async function main(){
     if(++count===1){seeFirst();await held;}
     else if(count===2)renewedHeader=await request.headerValue('authorization');
    };
-   const replyForStatus=()=>page.waitForResponse(r=>new URL(r.url()).pathname===statusPath&&r.request().method()==='GET');
+   const replyForStatus=()=>page.waitForResponse(r=>new URL(r.url()).pathname===statusPath&&r.request().method()==='GET',{timeout:8000});
    try{
-    await page.goto(origin+'/subscription?subscribed=1&session_id=cs_owned_return_renewal',{waitUntil:'domcontentloaded'});
+    await page.goto(origin+'/subscription?subscribed=1&session_id=cs_owned_return_renewal',{waitUntil:'domcontentloaded',timeout:8000});
     await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Checkout status read did not start'))]);
     const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     stage='Renew the WEB4 session during checkout confirmation';
@@ -882,6 +883,7 @@ async function main(){
    }finally{
     releaseFirst();holdCheckoutReturn=null;
    }
+   stage='Close Subscription settings after the unavailable response';
    const settings=page.locator('#settings-modal-block.is-selected');
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
