@@ -84,5 +84,8 @@ Total: 157/220 features native and verified (20 providers).
 - **Typesense:** a native probe (CI 46512903549) showed `name:=Apple` also matches `apple` (case-insensitive exact filter)
   and the auto schema coerced the string `"20"` into an int64 field, so `rank:=20` matches both. CQL's ordinal, typed semantics
   cannot be met; identity reads only.
-- **Solr:** schemaless mode maps text to analyzed fields; needs the same native probe before any widening.
+- **Solr:** the provisioned canonical schema (`Scripts/TestHosts/Create-CosmicSolrEnvironment.py`) indexes `name` as an exact
+  `string` field, but has no `description` or `isDeleted` field and no docValues on `name`. Without `isDeleted`, deleted rows
+  cannot be excluded natively, so native paging would be wrong. Widening needs those schema fields added to the provisioned
+  cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
