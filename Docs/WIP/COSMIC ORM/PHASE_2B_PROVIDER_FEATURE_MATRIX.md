@@ -45,9 +45,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
 | QuestDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46525941406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525941406) |
+| Fly Managed Postgres | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46531041559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46531041559) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 165/231 features native and verified (21 providers).
+Total: 176/242 features native and verified (22 providers).
 
 ## Why each refusal is by design
 
