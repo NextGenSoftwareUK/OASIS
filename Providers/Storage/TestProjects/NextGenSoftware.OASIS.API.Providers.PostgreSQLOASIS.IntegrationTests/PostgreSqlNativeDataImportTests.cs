@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using Npgsql;
 
 namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests;
@@ -99,6 +100,33 @@ public class PostgreSqlNativeDataImportTests
                     first.Result.Records.Concat(rest.Result.Records).Select(record => record.Fields["value"]).ToArray());
                 Assert.IsNull(rest.Result.ContinuationToken);
             }
+
+            var virtualReader = (INativeDataQueryProvider)reader;
+            var query = await virtualReader.QueryNativeRecordsAsync("Order Lines",
+                new[] { new KeyValuePair<string, object>("order", 2), new KeyValuePair<string, object>("line", "a") },
+                new[] { "qty" }, 1, Connection());
+            var imported = await reader.ReadNativeRecordsAsync("Order Lines", null!, 3, Connection());
+            Assert.IsFalse(query.IsError, query.Message);
+            Assert.IsFalse(imported.IsError, imported.Message);
+            var virtualRow = query.Result.Single();
+            Assert.AreEqual(imported.Result.Records[2].NativeKey, virtualRow.NativeKey);
+            Assert.AreEqual(3L, virtualRow.Fields["qty"]);
+            Assert.AreEqual(1, virtualRow.Fields.Count);
+
+            var casing = await virtualReader.QueryNativePredicateRecordsAsync("customers",
+                new[] { new NativeRecordFilter("name", CosmicQueryComparisonOperator.NotEqual, "Ada") },
+                new[] { "name" }, 1, Connection());
+            Assert.IsFalse(casing.IsError, casing.Message);
+            Assert.AreEqual("Bo", casing.Result.Single().Fields["name"]);
+
+            var limited = Connection();
+            limited["tables"] = "customers";
+            var foreignTable = await virtualReader.QueryNativeRecordsAsync("Order Lines", "line", "a",
+                new[] { "qty" }, 1, limited);
+            Assert.AreEqual("NATIVE_QUERY_INVALID", foreignTable.ErrorCode);
+            var mismatched = await virtualReader.QueryNativeRecordsAsync("customers", "id", "1",
+                new[] { "name" }, 1, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", mismatched.ErrorCode);
 
             foreach (var refusedTable in new[] { "loose", "oasis_holons", "missing" })
                 Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync(refusedTable, null!, 5, Connection())).ErrorCode);
