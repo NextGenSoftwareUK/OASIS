@@ -41,6 +41,12 @@ public class RedisNativeDataImportTests
             await database.SortedSetAddAsync("queue:rank", "ada", 1.5);
             await database.StringSetAsync("oasis/redis/x", "internal");
 
+            // Count writes on the server itself: a key that expires at once would not show in the keyspace.
+            async Task<string> Writes() => string.Join(";", (await server.InfoAsync("commandstats")).SelectMany(group => group)
+                .Where(stat => stat.Key is "cmdstat_set" or "cmdstat_setex" or "cmdstat_psetex" or "cmdstat_del")
+                .Select(stat => stat.Key + "=" + stat.Value.Split(',')[0]).OrderBy(text => text, StringComparer.Ordinal));
+            var writesBeforeReading = await Writes();
+
             var reader = new RedisOASIS("reader.invalid:6379");
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
@@ -70,6 +76,7 @@ public class RedisNativeDataImportTests
             Assert.AreEqual("[{\"member\":\"ada\",\"score\":\"1.5\"}]", byKey["queue:rank"]);
             Assert.AreEqual(keys.Count, await server.DatabaseSizeAsync(), "Reading changed the keyspace.");
 
+            Assert.AreEqual(writesBeforeReading, await Writes(), "The reader sent a write command.");
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("other:*", null!, 5, Connection())).ErrorCode);
             var wrong = await reader.ListNativeDataSourcesAsync(Connection("not-the-password-123"));
             Assert.IsTrue(wrong.IsError);

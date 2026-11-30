@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Redis import no longer writes to the source; partial batch results for Typesense, Solr and Qdrant
+
+With INFO and CONFIG disabled, the Redis client library wrote a short-lived key on connect to test whether the server
+accepts writes, so Redis native import was not read-only. SET and DEL are now unavailable to it. The write-counting test
+failed without the fix (run 46395268250) and passed with it (46395435112). Typesense, Solr and Qdrant reported nothing
+saved after a partly saved batch and dropped the cause of a failed save; fixed, unit tests pass locally.
+
 ## 2026-11-30 - Native data import for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch
 
 Each reads a caller-supplied connection, read-only, and passed against a real server in CI: PostgreSQL and TimescaleDB

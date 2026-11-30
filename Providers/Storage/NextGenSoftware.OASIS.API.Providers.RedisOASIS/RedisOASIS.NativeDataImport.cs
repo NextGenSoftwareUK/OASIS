@@ -198,8 +198,10 @@ public partial class RedisOASIS : INativeDataImportProvider
             SyncTimeout = (int)NativeImportOptions.ReadTimeout.TotalMilliseconds,
             DefaultVersion = new Version(6, 0),
             TieBreaker = "",
-            // Without these the client cannot discover other nodes, so it only ever contacts the host that was checked.
-            CommandMap = CommandMap.Create(new HashSet<string> { "CLUSTER", "SENTINEL", "CONFIG", "INFO" }, available: false)
+            // Without CLUSTER, SENTINEL, CONFIG and INFO the client cannot discover other nodes, so it only contacts the checked
+            // host. SET must be off too: without INFO the client would otherwise write a short-lived key to see whether the
+            // server accepts writes.
+            CommandMap = CommandMap.Create(new HashSet<string> { "CLUSTER", "SENTINEL", "CONFIG", "INFO", "SET", "SETEX", "PSETEX", "DEL" }, available: false)
         };
         options.EndPoints.Add(target.Host, target.Port);
         return await ConnectionMultiplexer.ConnectAsync(options).ConfigureAwait(false);
