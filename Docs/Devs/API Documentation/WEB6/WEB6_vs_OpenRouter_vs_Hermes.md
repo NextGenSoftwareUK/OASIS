@@ -39,7 +39,7 @@
 | Long-term memory | No | Local notes for one agent | **Holonic Memory per user, which the agent curates automatically, without duplicates. Adapters for Mem0, Zep, Letta, LangMem, Graphiti, Qdrant and Weaviate** |
 | Document knowledge base | No | No | **Holonic Memory ingests, chunks, de-duplicates and searches a whole document set** |
 | Code execution | No | Shell on the host machine | **Isolated sandboxes (E2B, Daytona, Judge0), billed per millisecond** |
-| Tools | No | MCP client | **Any remote MCP server as agent tools, plus 531 MCP tools served by WEB6 itself** |
+| Tools | No | MCP client | **Any remote MCP server as agent tools, plus 508 MCP tools served by WEB6 itself** |
 | Agent protocols | No | No | **A2A, ACP, ANP, LangGraph, OpenAI Agents, gRPC, GraphQL, webhooks** |
 
 ### Reaching users
