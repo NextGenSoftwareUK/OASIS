@@ -98,7 +98,7 @@ Design (PROPOSED, not built): `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTIN
 | (a) On-demand sidecars (`OASIS.Sandbox.Sidecars`) | Built on Development; rollout in progress |
 | (b) `ONODE.HostProfile` and per-provider `ConnectionMode` in the DNA, typed C# defaults, every DNA copy synced | Open |
 | (c) Move stateful services off Railway to free tiers, so Railway runs only the thin APIs | Open |
-| (d) Node-profile setup guide with sample DNA for Railway, Holo, ThreeFold, Akash and Raspberry Pi | Open |
+| (d) Node-profile setup guide with sample DNA for Railway, Holo, ThreeFold, Akash and Raspberry Pi | Five source-checked [configuration examples](../../Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md#setup-examples) and node verification steps. Hosted qualification remains open. |
 
 ### Design recommendations (26 Nov 2026)
 
