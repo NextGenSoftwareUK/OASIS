@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -43,6 +43,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
 | `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
 | `PostgreSQLOASIS`, `TimescaleDBOASIS`, `CockroachDBOASIS` | `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables`, `sslMode` |
+| `NeonOASIS`, `NileOASIS`, `FlyIOOASIS` | `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables`, `sslMode` |
 
 Only public internet addresses are reachable unless DNA `OASIS.NativeImport.AllowPrivateAddresses` is true. Secrets are used
 for the one call and removed from error messages.

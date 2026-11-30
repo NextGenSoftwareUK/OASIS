@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Neon, Nile and Fly.io Postgres
+
+NeonOASIS, NileOASIS and FlyIOOASIS inherit the PostgreSQL reader (run 46482559562, against stock PostgreSQL 17; the
+hosted services themselves have not been exercised). No DNA change.
+
 ## 2026-11-30 - Native data import for Azure Blob, Cloud Storage and the Redis family
 
 Azure Blob Storage (run 46470400029, Azurite only; the older integration test project no longer repeats items, so it
