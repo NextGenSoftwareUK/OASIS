@@ -39,10 +39,15 @@ public partial class SQLLiteDBOASIS:ICosmicNativeTransactionIsolationStorageProv
                     Message="A held SQLite owner requires the configured file or an explicitly named shared-memory store; private temporary databases cannot be cloned."};
             settings.DefaultTimeout=Math.Max(1,(int)Math.Ceiling(options.Duration.TotalSeconds));
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);deadline.CancelAfter(options.Duration);
-            context=new DataContext(settings.ConnectionString);
-            await context.Database.OpenConnectionAsync(deadline.Token).ConfigureAwait(false);
-            native=((SqliteConnection)context.Database.GetDbConnection()).BeginTransaction(IsolationLevel.Serializable,deferred:false);
-            enlisted=context.Database.UseTransaction(native);
+            context=DataContext.ForHeldNativeTransaction(settings.ConnectionString);
+            // A held owner is an explicit SQLite transaction and never joins System.Transactions
+            // itself; an ambient scope is bridged only by the COSMIC session enlistment (O06).
+            using(new System.Transactions.TransactionScope(System.Transactions.TransactionScopeOption.Suppress,System.Transactions.TransactionScopeAsyncFlowOption.Enabled))
+            {
+                await context.Database.OpenConnectionAsync(deadline.Token).ConfigureAwait(false);
+                native=((SqliteConnection)context.Database.GetDbConnection()).BeginTransaction(IsolationLevel.Serializable,deferred:false);
+                enlisted=context.Database.UseTransaction(native);
+            }
             var versioning=IsVersionControlEnabled;
             return new(new SqliteHeldTransactionCommands(this,_holonRepository,context,new HolonRepository(context,()=>versioning),
                 native,enlisted,access,options));

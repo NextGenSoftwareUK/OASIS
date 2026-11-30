@@ -23,6 +23,16 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
 
         private string DbPath = "";
         private string _connectionString = "";
+        private readonly bool _heldNativeTransactionOwner;
+
+        /// <summary>A context dedicated to one explicitly held COSMIC native transaction. Its
+        /// connection is bound to that SQLite transaction; an ambient System.Transactions scope is
+        /// bridged only by the COSMIC session enlistment (O06), never by this connection.</summary>
+        internal static DataContext ForHeldNativeTransaction(string connectionString)
+            => new DataContext(connectionString, true);
+
+        private DataContext(string connectionString, bool heldNativeTransactionOwner) : this(connectionString)
+            => _heldNativeTransactionOwner = heldNativeTransactionOwner;
 
         public DataContext(string connectionString)
         {
@@ -41,6 +51,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
                 options.UseSqlite($"Data Source={DbPath}");
             else
                 options.UseSqlite(_connectionString);
+            if (_heldNativeTransactionOwner)
+                options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning));
         }
 
         //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
