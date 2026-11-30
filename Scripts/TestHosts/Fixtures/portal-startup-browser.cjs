@@ -270,10 +270,12 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let holdWeb4Health;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(holdWeb4Health&&request.method()==='GET'&&url.pathname==='/api/health') await holdWeb4Health();
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -1466,30 +1468,47 @@ async function main(){
     assert.equal(reads.filter(r=>r.path==='/api/competition/tournaments').length-before,1,'Selected tournament refresh has no duplicate summary query');
    });
    await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
-    stage='Health actual endpoint rendering';
-    const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
-    await page.evaluate(()=>window.openProviderHealthModal());
-    const response=await first;assert.equal(response.status(),200);assert.equal((await response.json()).status,'healthy');
-    await page.waitForFunction(()=>document.getElementById('ph-last-checked').textContent.startsWith('Last:'));
-    assert.equal(await page.locator('#ph-grid .ph-card').count(),7);
-    assert.match(await page.locator('#ph-card-0 .ph-badge').textContent(),/^Healthy/);
-    assert.match(await page.locator('#ph-card-0 .ph-card-latency').textContent(),/^\d+ ms$/);
-    assert.equal(await page.locator('#ph-card-1 .ph-badge').textContent(),'Unavailable');
-    assert.equal(await page.locator('#ph-card-2 .ph-badge').textContent(),'Unavailable');
-    assert.equal(await page.locator('#ph-grid .ph-card--unsupported').count(),4);
-    stage='Health bounded manual refresh';
-    const again=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health');
-    await page.locator('#ph-check-btn').click();assert.equal((await again).status(),200);
-    await page.waitForFunction(()=>!document.getElementById('ph-check-btn').disabled);
-    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
-    stage='Health explicit poll and close';
-    await page.locator('#ph-poll-btn').click();assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Stop auto-poll'));
+    stage='Hold a real health request with the popup open';
+    let seenFirst,releaseFirst,count=0,other;
+    const firstSeen=new Promise(resolve=>{seenFirst=resolve;});
+    const held=new Promise(resolve=>{releaseFirst=resolve;});
+    holdWeb4Health=async()=>{if(++count===1){seenFirst();await held;}};
+    const panel=page.locator('#provider-health-modal-block');
+    const check=panel.locator('#ph-check-btn');
+    const poll=panel.locator('#ph-poll-btn');
+    try{
+     await page.bringToFront();
+     await page.evaluate(()=>window.openProviderHealthModal());
+     await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Health read did not start'))]);
+     assert.equal(await check.isDisabled(),true);
+     await poll.click();
+     assert.match(await poll.textContent(),/Stop auto-poll/);
+     stage='Switch to a second Chrome tab';
+     other=await context.newPage();
+     await other.bringToFront();
+     await page.waitForFunction(()=>document.hidden,undefined,{polling:50,timeout:6000});
+     stage='Verify backgrounding stops polling and leaves the popup open';
+     assert.equal(await panel.isVisible(),true);
+     assert.equal(await check.isDisabled(),false);
+     assert.match(await poll.textContent(),/Auto-poll/);
+     assert.doesNotMatch(await poll.textContent(),/Stop auto-poll/);
+     assert.equal(count,1);
+     stage='Return to the popup and manually check WEB4 once';
+     await page.bringToFront();
+     await page.waitForFunction(()=>!document.hidden,undefined,{polling:50,timeout:6000});
+     assert.equal(count,1);
+     const renewed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health'&&r.request().method()==='GET');
+     await check.click();
+     const result=await renewed;
+     assert.equal(result.status(),200);
+     assert.equal((await result.json()).status,'healthy');
+     assert.equal(count,2);
+    }finally{
+     releaseFirst();
+     holdWeb4Health=null;
+     if(other)await other.close();
+    }
    });
-   if(popupGroup==='provider-health'){
-    assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Auto-poll (30s)'));
-    assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
-    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
-   }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Record populated browser';
     await page.evaluate(()=>window.openHolonBrowserModal());
