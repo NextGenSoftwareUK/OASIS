@@ -237,7 +237,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 await using var command = Command(
                     "SELECT c.relname::text, EXISTS(SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary), c.reltuples::double precision " +
                     "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
-                    "WHERE n.nspname = @schema AND c.relkind IN ('r','p') AND NOT c.relispartition " +
+                    "WHERE n.nspname = @schema AND c.relkind IN ('r','p') AND c.relispartition IS NOT TRUE " +
                     "AND c.relname NOT LIKE 'oasis\\_%' AND has_table_privilege(c.oid, 'SELECT') ORDER BY c.relname");
                 command.Parameters.AddWithValue("schema", Target.Schema);
                 var tables = new List<NativeTable>();
@@ -246,8 +246,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 {
                     var name = reader.GetString(0);
                     if (Target.Tables != null && !Target.Tables.Contains(name, StringComparer.Ordinal)) continue;
-                    var estimate = reader.GetDouble(2);
-                    // reltuples is -1 until the table has been analysed.
+                    var estimate = reader.IsDBNull(2) ? -1 : reader.GetDouble(2);
+                    // reltuples is -1 until the table has been analysed, and CockroachDB leaves it empty.
                     tables.Add(new NativeTable(name, reader.GetBoolean(1), estimate < 0 ? null : (long)estimate));
                 }
                 return tables;
@@ -256,7 +256,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             public async Task<IReadOnlyList<NativeColumn>> ColumnsAsync(NativeTable table, CancellationToken cancellationToken)
             {
                 await using var command = Command(
-                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(array_position((i.indkey::int2[])[0:i.indnkeyatts - 1], a.attnum), 0), a.attnotnull " +
+                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(CASE WHEN (array_position(i.indkey::int2[], a.attnum) - array_lower(i.indkey::int2[], 1) + 1) <= i.indnkeyatts THEN (array_position(i.indkey::int2[], a.attnum) - array_lower(i.indkey::int2[], 1) + 1) END, 0), a.attnotnull " +
                     "FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace " +
                     "LEFT JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary " +
                     "WHERE n.nspname = @schema AND c.relname = @table AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum");

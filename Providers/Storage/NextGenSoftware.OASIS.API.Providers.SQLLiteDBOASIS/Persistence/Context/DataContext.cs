@@ -38,7 +38,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
         {
             _connectionString = connectionString;
             var folder = Environment.SpecialFolder.LocalApplicationData;
-            var path = Environment.GetFolderPath(folder);
+            // Create: on Linux the folder may not exist yet, and without it GetFolderPath returns an empty string.
+            var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create);
 
             //Default DB Path if no connectionstring is passed in.
             DbPath = $"{path}{System.IO.Path.DirectorySeparatorChar}Database{System.IO.Path.DirectorySeparatorChar}OASISSqlLiteDb.sqlite";
@@ -48,7 +49,11 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
         {
             // connect to sqlite database
             if (string.IsNullOrEmpty(_connectionString))
+            {
+                // SQLite creates the database file but not its directory.
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(DbPath)!);
                 options.UseSqlite($"Data Source={DbPath}");
+            }
             else
                 options.UseSqlite(_connectionString);
             if (_heldNativeTransactionOwner)

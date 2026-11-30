@@ -168,14 +168,25 @@ public class PostgreSqlCqlTests
     [TestMethod]
     public void CompatibleProductsDoNotInheritNewContentCapabilities()
     {
-        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.TimescaleDBOASIS).Result)
-            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.TimescaleDBOASIS,
+        // CockroachDB has no native content proof yet, so it stays identity-only.
+        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.CockroachDBOASIS).Result)
+            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.CockroachDBOASIS,
                 new[] { Guid.NewGuid() }).Result).Result;
-        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.TimescaleDBOASIS, ProviderType.TimescaleDBOASIS);
+        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.CockroachDBOASIS, ProviderType.CockroachDBOASIS);
         Assert.IsFalse(compiled.IsError, compiled.Message);
         compiled.Result.Dispose();
         Assert.IsTrue(PostgreSqlCqlCompiler.CompileNative(query.Where(h => h.Name == "coffee").Result,
-            ProviderType.TimescaleDBOASIS, ProviderType.TimescaleDBOASIS).IsError);
+            ProviderType.CockroachDBOASIS, ProviderType.CockroachDBOASIS).IsError);
+        // TimescaleDB and Neon earn content capabilities through their own native journeys.
+        foreach (var proven in new[] { ProviderType.TimescaleDBOASIS, ProviderType.NeonOASIS })
+        {
+            var content = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(proven).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), proven, new[] { Guid.NewGuid() }).Result).Result
+                .Where(h => h.Name == "coffee").Result;
+            var native = PostgreSqlCqlCompiler.CompileNative(content, proven, proven);
+            Assert.IsFalse(native.IsError, proven + ": " + native.Message);
+            native.Result.Dispose();
+        }
     }
 
 }

@@ -8,6 +8,7 @@ using NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
+using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
@@ -18,6 +19,7 @@ using NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
@@ -32,7 +34,9 @@ using NextGenSoftware.OASIS.API.Providers.TursoOASIS;
 using NextGenSoftware.OASIS.API.Providers.SolrOASIS;
 using NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
 using NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
+using NextGenSoftware.OASIS.API.Providers.WeaviateOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
@@ -54,8 +58,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
-            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS,
-            ProviderType.AzureStorageOASIS
+            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.AzureStorageOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -76,6 +80,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SolrOASIS => new SolrOASIS(),
             ProviderType.TypesenseOASIS => new TypesenseOASIS("http://reader.invalid", "unused"),
             ProviderType.QdrantOASIS => new QdrantOASIS("http://reader.invalid"),
+            ProviderType.WeaviateOASIS => new WeaviateOASIS("http://reader.invalid"),
+            ProviderType.SQLServerDBOASIS => new SQLServerDBOASIS("Server=reader.invalid"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
@@ -91,6 +97,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.InfluxDBOASIS => new InfluxDBOASIS("http://reader.invalid", "unused", "unused", "unused"),
             ProviderType.PocketBaseOASIS => new PocketBaseOASIS("http://reader.invalid", "unused", "unused"),
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
+            ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
+            ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
             ProviderType.AzureStorageOASIS => new AzureStorageOASIS("UseDevelopmentStorage=true"),
             _ => null
         };

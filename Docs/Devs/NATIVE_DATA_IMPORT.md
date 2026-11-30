@@ -86,8 +86,12 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
+| PostgreSQL, TimescaleDB, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Weaviate | `url` (https origin), `apiKey` (optional), `classes` (optional, comma separated). A connection is required |
+| SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
@@ -203,6 +207,19 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 - Each collection is a source; each point a record keyed by its id, paged with the scroll offset Qdrant returns.
 - Records hold the payload, not the vectors. The OASIS collections are never read.
 
+## Weaviate (`WeaviateOASIS.NativeDataImport.cs`)
+
+- Each class is a source; each object a record keyed by its id, paged with the `after` cursor. Properties only, not vectors.
+- The OASIS classes are never read.
+
+## SQL Server (`SQLServerDBOASIS.NativeData.cs`)
+
+- Each table with a primary key is a source; the key is the record identity. Only SELECT is sent; use a read-only login.
+- The connection is always encrypted and the certificate must be valid (`trustServerCertificate` only with `AllowPrivateAddresses`),
+  which also stops a server redirect reaching an internal host. System databases and schemas and the OASIS tables are refused.
+- Also supports virtual holon mappings with a saved connection: typed predicates run in SQL Server before the ordered limit;
+  text is compared ordinally including trailing spaces; text matches take at most 4000 characters. Projection and snapshot reads are not offered.
+
 ## Saved connections
 
 A connection can be saved under a name so it need not be re-entered. **Where:** in the avatar's own record, `MetaData.preferences.nativeImportConnections`, the same place as saved mappings and per-avatar HyperDrive settings. It is
@@ -271,6 +288,7 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Booleans, integers, floating point, `numeric` that fits a decimal, `uuid` and timestamps keep their types; `bytea` is
   base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
 - Every read runs in a read-only, repeatable-read transaction. Views are not read.
+- CockroachDB uses the same reader (workflow `native-import-cockroach.yml`; its `int` is 64-bit).
 - TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
@@ -361,8 +379,14 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
 
-## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
+## S3-compatible object storage (`MinIOOASIS.NativeDataImport.cs`)
 
+- Each bucket is a source and each object a record keyed by its object key, paged in key order. A `.json` object up to
+  1 MB holding a JSON object contributes its top-level properties; every object has `key`, `size`, `etag` and
+  `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
+- Needs list and get permission only.
+- Test: `MinIONativeDataImportTests` on MinIO (workflow `native-import-s3.yml`); not yet tried against AWS S3.
+## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
 - Each container is a source and each blob a record keyed by its name. A `.json` blob up to 1 MB holding a JSON object
   contributes its top-level properties; every blob has `name`, `size`, `contentType`, `etag` and `lastModified`.
   `oasis-*` containers are never read. Use a read-and-list SAS token where possible.
