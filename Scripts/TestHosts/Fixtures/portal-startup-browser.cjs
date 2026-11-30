@@ -253,9 +253,6 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(popupGroup==='social-activity'){
-   assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
-  }
   if(popupGroup==='messaging-read'){
    assert.equal(await recipient.call('owned incoming message','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
    const messages=await account.call('owned incoming read','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
@@ -275,7 +272,7 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/messaging/messages'&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='0'){
+    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/karma/activity'&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='50'){
      graphReads++;
      if(graphReads===1){
       const real=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
@@ -643,31 +640,42 @@ async function main(){
    const held=new Promise(resolve=>{releaseFirst=resolve;});
    graphGate=async status=>{firstSeen(status);await held;};
    try{
-    stage='Wait for the Social Graph popup entry point on the signed-in page';
-    await page.waitForFunction(()=>typeof window.openSocialGraphModal==='function'&&document.getElementById('social-graph-modal-block'),null,{timeout:8000});
-    stage='Open Social Graph from the signed-in portal';
-    await page.evaluate(()=>window.openSocialGraphModal());
-    stage='Verify Social Graph opens for the owned avatar';
-    const graph=page.locator('#social-graph-modal-block.is-selected');
-    await graph.waitFor({state:'visible'});
-    stage='Hold the first real contacts response with matching request count '+graphReads;
-    const firstStatus=await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts response'))]);
-    stage='Check the held contacts response HTTP '+firstStatus;
-    assert.equal(firstStatus,200);
-    stage='Renew the same signed-in avatar while its graph page is pending';
+    stage='Seed 51 owned ledger records through isolated WEB4';
+    for(let index=1;index<=51;index++){
+     const response=await context.request.post(proxyOrigin+'/api/karma/add-karma-to-avatar/'+account.avatar.id,{
+      headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':require('node:crypto').randomUUID()},
+      data:{karmaType:'PickupLitter',karmaSourceType:'API',karamSourceTitle:'Owned ledger record '+index,karmaSourceDesc:'Isolated ledger renewal check'}
+     });
+     assert.equal(response.status(),200);
+     const saved=await response.json();
+     assert.equal(saved.isError,false);
+     assert.equal(saved.result.avatarId,account.avatar.id);
+    }
+    stage='Open the first Karma Ledger page';
+    await page.waitForFunction(()=>typeof window.openKarmaLedgerModal==='function'&&document.getElementById('karma-ledger-modal-block'),null,{timeout:8000});
+    await page.evaluate(()=>window.openKarmaLedgerModal());
+    const ledger=page.locator('#karma-ledger-modal-block.is-selected');
+    const more=ledger.locator('#karma-ledger-more-btn');
+    await more.waitFor({state:'visible'});
+    assert.equal(await ledger.locator('.karma-ledger-event-row').count(),50);
+    stage='Hold the real second page while renewing the same avatar';
+    await more.click();
+    assert.equal(await Promise.race([first,page.waitForTimeout(8000).then(()=>assert.fail('No owned second-page response'))]),200);
     assert.equal(await page.evaluate(async()=>{
      const token=window.oasisClient.http.tokenStore.getToken();
      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
     }),true);
-    stage='Render the owned contact from the resumed read';
-    await graph.locator('circle[data-contact-id="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
+    stage='Verify the renewed page appends the one remaining owned record';
+    await page.waitForFunction(()=>document.querySelectorAll('#karma-ledger-list .karma-ledger-event-row').length===51,null,{timeout:8000});
     assert.equal(graphReads,2);
+    assert.equal(await more.isVisible(),false);
+    const names=await ledger.locator('.karma-ledger-event-action').allTextContents();
+    assert.deepEqual([...names].sort(),Array.from({length:51},(_,i)=>'Owned ledger record '+(i+1)).sort());
     releaseFirst();
-    stage='Close the Social Graph popup';
-    await graph.locator('#social-graph-modal-close-btn').click();
-    await graph.waitFor({state:'hidden'});
+    await ledger.locator('#karma-ledger-modal-close-btn').click();
+    await ledger.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: Social Graph resumed its pending real WEB4 page after session renewal.');
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Karma Ledger resumed its second native WEB4 page after avatar renewal.');
    }finally{releaseFirst();graphGate=null;}
    return;
   }
