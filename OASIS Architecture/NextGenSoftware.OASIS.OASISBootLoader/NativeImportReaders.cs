@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AWSOASIS;
 using NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
@@ -80,7 +81,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
-            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS,
+            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
             ProviderType.UpstashOASIS
         };
 
@@ -139,6 +140,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                 new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "reader", () => new byte[32]),
             ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
             ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
+            ProviderType.ArcadeDBOASIS => new ArcadeDBOASIS("http://reader.invalid:2480"),
             ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
             _ => null
         };
