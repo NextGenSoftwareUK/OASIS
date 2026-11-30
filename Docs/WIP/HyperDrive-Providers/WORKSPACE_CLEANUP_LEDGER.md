@@ -160,3 +160,5 @@ Selected representative cohort25/25 across45source surfaces; provider baseline13
 Run 46448456154 verified browser runtime and cache removal, all owned containers and network absent, ephemeral database volumes removed, and no WEB5 process or DNA left. Compact receipt 15392571735 was inspected in memory. No worktree outputs or shared Atlas activity.
 
 Run 46447003014 passed its Remove owned browser outputs step after archiving compact receipt 15391104991. No local source or shared backend was used for this verification.
+
+Run 46450880811 artifact 15395050068 was inspected in memory. All five owned cleanup flags are true, and the runner removed its browser outputs.
