@@ -420,3 +420,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for ElasticsearchOASIS and OpenSearchOASIS (indices as sources, documents as records; one shared reader) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-search | 2026-11-30 | IN PROGRESS |
 
 | COSMIC phase 2b SQL Server CQL breadth (NOT, !=, prefix/suffix, typed metadata, ordering) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
+
+| COSMIC phase 2b CouchDB native Mango CQL (equality, NOT, prefix/suffix/contains, typed metadata, identity paging) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
