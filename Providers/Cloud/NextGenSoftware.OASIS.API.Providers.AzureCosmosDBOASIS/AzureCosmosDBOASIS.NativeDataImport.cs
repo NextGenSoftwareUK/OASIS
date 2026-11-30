@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
     /// order. Reads use <see cref="NativeImportDatabaseName"/>, and when that is the OASIS database the OASIS containers are
     /// refused, so native import can never read or re-import OASIS's own records.
     /// </summary>
-    public partial class AzureCosmosDBOASIS : INativeDataQueryProvider
+    public partial class AzureCosmosDBOASIS : INativeDataProjectionQueryProvider
     {
         private readonly object _nativeClientGate = new object();
         private CosmosClient _nativeClient;
@@ -148,45 +148,133 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
                 return RefuseVirtual("NATIVE_QUERY_INVALID", "Use bounded String or Boolean equality/inequality with this Cosmos reader.");
             }
 
+            return await ReadVirtualQueryAsync<JObject, NativeRecord>(sourceName, query, limit, value => value, document =>
+            {
+                var record = ToNativeRecord(sourceName, document);
+                return new NativeRecord(sourceName, record.NativeKey, record.Fields
+                    .Where(field => fields.Contains(field.Key, StringComparer.Ordinal))
+                    .ToDictionary(field => field.Key, field => field.Value, StringComparer.Ordinal));
+            }, connection, cancellationToken);
+        }
+
+        public async Task<OASISResult<IReadOnlyList<NativeProjectionRow>>> QueryNativeProjectionRecordsAsync(
+            string sourceName, IReadOnlyList<NativeRecordFilter> filters,
+            IReadOnlyList<NativeProjectionColumn> columns, int limit, NativeConnection connection = null,
+            CancellationToken cancellationToken = default)
+        {
+            QueryDefinition query;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(sourceName) || sourceName.Length > 128)
+                    throw new ArgumentException("Select a bounded Cosmos container name.");
+                columns = NativeProjectionColumn.Capture(columns);
+                query = NativeProjectionQuery(NativeRecordFilter.Capture(filters), columns, limit);
+            }
+            catch (ArgumentException)
+            {
+                return RefuseVirtual<NativeProjectionRow>("NATIVE_PROJECTION_QUERY_INVALID",
+                    "Use bounded String or Boolean predicates and select direct String or Boolean columns.");
+            }
+
+            var rows = await ReadVirtualQueryAsync<VirtualProjectionDocument, NativeProjectionRow>(sourceName, query, limit,
+                document => document.Value, document => ToNativeProjectionRow(sourceName, document, columns),
+                connection, cancellationToken);
+            return rows.IsError ? rows : NativeProjectionResults.Capture(sourceName, columns, rows.Result, limit,
+                cancellationToken: cancellationToken);
+        }
+
+        internal static QueryDefinition NativeProjectionQuery(IReadOnlyList<NativeRecordFilter> filters,
+            IReadOnlyList<NativeProjectionColumn> columns, int limit)
+        {
+            if (columns.Any(column => column.Function != NativeRecordFunction.None ||
+                column.InputType != typeof(string) && column.InputType != typeof(bool)))
+                throw new ArgumentException("This Cosmos reader admits direct String and Boolean columns.");
+            var fields = columns.Select(column => column.Field).Prepend("id").Distinct(StringComparer.Ordinal).ToArray();
+            return BuildVirtualQuery(filters, fields, limit, columns.Count);
+        }
+
+        internal static NativeProjectionRow ToNativeProjectionRow(string sourceName, JObject document,
+            IReadOnlyList<NativeProjectionColumn> columns)
+        {
+            var id = ReadNativeId(sourceName, document);
+            return new NativeProjectionRow(sourceName, id, columns.Select(column => document[column.Field] switch
+            {
+                null or { Type: JTokenType.Undefined } => new NativeProjectionCell(NativeProjectionValueState.Missing),
+                { Type: JTokenType.Null } => new NativeProjectionCell(NativeProjectionValueState.Null),
+                { Type: JTokenType.String } value => new NativeProjectionCell(NativeProjectionValueState.Present, value.Value<string>()),
+                { Type: JTokenType.Boolean } value => new NativeProjectionCell(NativeProjectionValueState.Present, value.Value<bool>()),
+                _ => throw new ArgumentException("A Cosmos result field is outside the admitted scalar domains.")
+            }).ToArray());
+        }
+
+        [JsonConverter(typeof(VirtualProjectionDocumentConverter))]
+        internal sealed class VirtualProjectionDocument
+        {
+            public VirtualProjectionDocument(JObject value) => Value = value;
+            public JObject Value { get; }
+        }
+
+        private sealed class VirtualProjectionDocumentConverter : JsonConverter<VirtualProjectionDocument>
+        {
+            public VirtualProjectionDocumentConverter() { }
+
+            public override VirtualProjectionDocument ReadJson(JsonReader reader, Type objectType,
+                VirtualProjectionDocument existingValue, bool hasExistingValue, JsonSerializer serializer)
+            {
+                // Cosmos JSON has no date type. Preserve date-looking strings before Newtonsoft reads them.
+                var previous = reader.DateParseHandling;
+                reader.DateParseHandling = DateParseHandling.None;
+                try { return new VirtualProjectionDocument(JObject.Load(reader)); }
+                finally { reader.DateParseHandling = previous; }
+            }
+
+            public override bool CanWrite => false;
+            public override void WriteJson(JsonWriter writer, VirtualProjectionDocument value, JsonSerializer serializer)
+                => throw new NotSupportedException();
+        }
+
+        private async Task<OASISResult<IReadOnlyList<T>>> ReadVirtualQueryAsync<TDocument, T>(string sourceName,
+            QueryDefinition query, int limit, Func<TDocument, JObject> readDocument, Func<JObject, T> map,
+            NativeConnection connection, CancellationToken cancellationToken)
+            where TDocument : class
+        {
             try
             {
                 using var native = await OpenNativeAsync(connection, cancellationToken);
                 if (!native.Containers.Contains(sourceName, StringComparer.Ordinal))
-                    return RefuseVirtual("NATIVE_QUERY_INVALID", "The connection does not admit that container.");
+                    return RefuseVirtual<T>("NATIVE_QUERY_INVALID", "The connection does not admit that container.");
 
                 var container = native.Client.GetContainer(native.Database, sourceName);
                 var properties = (await container.ReadContainerAsync(cancellationToken: cancellationToken)).Resource;
                 if (!HasStableVirtualIdentity(properties.PartitionKeyPaths))
-                    return RefuseVirtual("NATIVE_QUERY_INVALID", "Virtual Cosmos queries require /id as the partition key to preserve import identity.");
+                    return RefuseVirtual<T>("NATIVE_QUERY_INVALID", "Virtual Cosmos queries require /id as the partition key to preserve import identity.");
 
-                using var iterator = container.GetItemQueryIterator<JObject>(query,
+                using var iterator = container.GetItemQueryIterator<TDocument>(query,
                     requestOptions: new QueryRequestOptions { MaxItemCount = limit });
-                var records = new List<NativeRecord>(limit);
+                var records = new List<T>(limit);
                 long remainingBytes = 1024 * 1024;
                 while (iterator.HasMoreResults)
                 {
-                    foreach (var document in await iterator.ReadNextAsync(cancellationToken))
+                    foreach (var item in await iterator.ReadNextAsync(cancellationToken))
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        var document = readDocument(item);
                         remainingBytes -= System.Text.Encoding.UTF8.GetByteCount(document.ToString(Formatting.None));
                         if (remainingBytes < 0 || records.Count == limit)
-                            return RefuseVirtual("NATIVE_QUERY_PAYLOAD_LIMIT", "The native Cosmos result exceeds its projection budget.");
+                            return RefuseVirtual<T>("NATIVE_QUERY_PAYLOAD_LIMIT", "The native Cosmos result exceeds its projection budget.");
 
-                        var record = ToNativeRecord(sourceName, document);
-                        records.Add(new NativeRecord(sourceName, record.NativeKey, record.Fields
-                            .Where(field => fields.Contains(field.Key, StringComparer.Ordinal))
-                            .ToDictionary(field => field.Key, field => field.Value, StringComparer.Ordinal)));
+                        records.Add(map(document));
                     }
                 }
-                return new OASISResult<IReadOnlyList<NativeRecord>>(records.AsReadOnly()) { IsLoaded = true };
+                return new OASISResult<IReadOnlyList<T>>(records.AsReadOnly()) { IsLoaded = true };
             }
             catch (NativeConnectionRefusedException)
             {
-                return RefuseVirtual("NATIVE_IMPORT_CONNECTION_REFUSED", "The named Cosmos connection cannot be used.");
+                return RefuseVirtual<T>("NATIVE_IMPORT_CONNECTION_REFUSED", "The named Cosmos connection cannot be used.");
             }
-            catch (Exception cause) when (cause is CosmosException or InvalidOperationException or ArgumentException or FormatException)
+            catch (Exception cause) when (cause is CosmosException or InvalidOperationException or ArgumentException or FormatException or JsonException)
             {
-                return RefuseVirtual("NATIVE_QUERY_FAILED", "The native Cosmos query failed.");
+                return RefuseVirtual<T>("NATIVE_QUERY_FAILED", "The native Cosmos query failed.");
             }
         }
 
@@ -201,14 +289,18 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
             NativeVirtualQuery(NativeRecordFilter.CaptureEqualities(matches), fields, limit);
 
         internal static QueryDefinition NativeVirtualQuery(IReadOnlyList<NativeRecordFilter> matches,
-            IReadOnlyList<string> fields, int limit)
+            IReadOnlyList<string> fields, int limit) =>
+            BuildVirtualQuery(matches, fields, limit, fields?.Count ?? 0);
+
+        private static QueryDefinition BuildVirtualQuery(IReadOnlyList<NativeRecordFilter> matches,
+            IReadOnlyList<string> fields, int limit, int requestedColumns)
         {
             if (matches == null || matches.Count is < 1 or > 8 ||
                 matches.Any(match => match == null || !IsVirtualField(match.Field) ||
                     match.Function != NativeRecordFunction.None ||
                     match.Operator is not (CosmicQueryComparisonOperator.Equal or CosmicQueryComparisonOperator.NotEqual) ||
                     match.Value is not (string { Length: <= 4096 } or bool)) ||
-                fields == null || fields.Count is < 1 or > 32 || fields.Any(field => !IsVirtualField(field)) ||
+                fields == null || fields.Count == 0 || requestedColumns > 32 || fields.Any(field => !IsVirtualField(field)) ||
                 fields.Distinct(StringComparer.Ordinal).Count() != fields.Count || limit is < 1 or > 100)
                 throw new ArgumentException("This Cosmos reader admits bounded String or Boolean equality/inequality.");
             static string Property(string field) => "c[" + JsonConvert.ToString(field) + "]";
@@ -231,7 +323,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
         }
 
         private static OASISResult<IReadOnlyList<NativeRecord>> RefuseVirtual(string code, string message) =>
-            new OASISResult<IReadOnlyList<NativeRecord>> { IsError = true, ErrorCode = code, Message = message };
+            RefuseVirtual<NativeRecord>(code, message);
+
+        private static OASISResult<IReadOnlyList<T>> RefuseVirtual<T>(string code, string message) =>
+            new OASISResult<IReadOnlyList<T>> { IsError = true, ErrorCode = code, Message = message };
 
         internal static QueryDefinition NativePageQuery(string after, int pageSize)
         {
@@ -245,10 +340,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
         /// <summary>Top-level scalar properties become fields; nested values become JSON text; Cosmos system properties are dropped.</summary>
         internal static NativeRecord ToNativeRecord(string sourceName, JObject document)
         {
-            var id = document["id"]?.Type == JTokenType.String ? document.Value<string>("id") : null;
-            if (string.IsNullOrEmpty(id))
-                throw new InvalidOperationException($"A document in '{sourceName}' has no string id, so it has no stable native key.");
-
+            var id = ReadNativeId(sourceName, document);
             var fields = new Dictionary<string, object>(StringComparer.Ordinal);
             foreach (var property in document.Properties())
             {
@@ -256,6 +348,14 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS
                 fields[property.Name] = ToScalar(property.Value);
             }
             return new NativeRecord(sourceName, id, fields);
+        }
+
+        private static string ReadNativeId(string sourceName, JObject document)
+        {
+            var id = document["id"]?.Type == JTokenType.String ? document.Value<string>("id") : null;
+            if (string.IsNullOrEmpty(id))
+                throw new InvalidOperationException($"A document in '{sourceName}' has no string id, so it has no stable native key.");
+            return id;
         }
 
         private static object ToScalar(JToken value) => value.Type switch
