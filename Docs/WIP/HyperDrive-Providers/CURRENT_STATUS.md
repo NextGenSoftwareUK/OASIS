@@ -13,6 +13,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-11-30 - Provider Migration renewal
+
+Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
+
 ## 2026-11-30 - HyperDrive settings renewal
 
 Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
