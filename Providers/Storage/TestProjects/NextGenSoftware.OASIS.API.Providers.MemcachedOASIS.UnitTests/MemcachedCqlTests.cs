@@ -110,7 +110,7 @@ public class MemcachedCqlTests
         var provider = new MemcachedOASIS("127.0.0.1", 1);
         try
         {
-            Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+            Assert.IsTrue((await provider.ActivateProviderAsync()).IsError, "Activation probes the server, so an unreachable one is refused.");
             var query = Query(new[] { Guid.NewGuid() });
             var plan = CosmicQueryPlanner.Plan(query, ProviderType.MemcachedOASIS,
                 new[] { new CosmicQueryTarget(ProviderType.MemcachedOASIS, provider.QueryCapabilities) });

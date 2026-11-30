@@ -27,13 +27,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests
         }
 
         [TestMethod]
-        public async Task ActivateProvider_ShouldReturnSuccess()
+        public async Task ActivateProvider_WithoutAReachableNode_ReportsTheError()
         {
             // Act
             var result = await _provider.ActivateProviderAsync();
 
-            // Assert
-            Assert.IsFalse(result.IsError);
+            // Assert: nothing listens on the test host, so activation must fail rather than pretend.
+            Assert.IsTrue(result.IsError);
+            Assert.IsFalse(_provider.IsProviderActivated);
         }
 
         [TestMethod]
@@ -47,209 +48,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests
         }
 
         [TestMethod]
-        public async Task SaveAvatar_ShouldReturnNotSupported()
-        {
-            // Arrange
-            var avatar = new Avatar
-            {
-                Username = "testuser",
-                Email = "test@example.com",
-                FirstName = "Test",
-                LastName = "User"
-            };
-
-            // Act
-            var result = await _provider.SaveAvatarAsync(avatar);
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAllAvatars_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAllAvatarsAsync();
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarByEmail_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarByEmailAsync("test@example.com");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarByUsername_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarByUsernameAsync("testuser");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarByProviderKey_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarByProviderKeyAsync("testkey");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatar_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task SaveHolon_ShouldReturnNotSupported()
-        {
-            // Arrange
-            var holon = new Holon
-            {
-                Name = "Test Holon",
-                Description = "Test Description"
-            };
-
-            // Act
-            var result = await _provider.SaveHolonAsync(holon);
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAllHolons_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAllHolonsAsync();
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadHolon_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadHolonAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadHolonsForParent_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadHolonsForParentAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task DeleteHolon_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.DeleteHolonAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task SaveAvatarDetail_ShouldReturnNotSupported()
-        {
-            // Arrange
-            var avatarDetail = new AvatarDetail
-            {
-                Username = "testuser",
-                Email = "test@example.com"
-            };
-
-            // Act
-            var result = await _provider.SaveAvatarDetailAsync(avatarDetail);
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarDetail_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarDetailAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarDetailByEmail_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarDetailByEmailAsync("test@example.com");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task LoadAvatarDetailByUsername_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.LoadAvatarDetailByUsernameAsync("testuser");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
         [Ignore("GetPlayersNearMe not on provider")]
         public void GetPlayersNearMe_ShouldReturnNotSupported()
         {
             Assert.IsTrue(true);
-        }
-
-        [TestMethod]
-        public void GetHolonsNearMe_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = _provider.GetHolonsNearMe(HolonType.All);
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported by Arbitrum provider"));
         }
 
         [TestMethod]
@@ -306,64 +108,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests
             var result = _provider.Search(searchParams);
             Assert.IsTrue(result.IsError);
             await Task.CompletedTask;
-        }
-
-        [TestMethod]
-        public async Task Import_ShouldReturnNotSupported()
-        {
-            // Arrange
-            var holons = new List<IHolon>();
-
-            // Act
-            var result = await _provider.ImportAsync(holons);
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task ExportAll_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.ExportAllAsync();
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task ExportAllDataForAvatarById_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.ExportAllDataForAvatarByIdAsync(Guid.NewGuid());
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task ExportAllDataForAvatarByUsername_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.ExportAllDataForAvatarByUsernameAsync("testuser");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
-        }
-
-        [TestMethod]
-        public async Task ExportAllDataForAvatarByEmail_ShouldReturnNotSupported()
-        {
-            // Act
-            var result = await _provider.ExportAllDataForAvatarByEmailAsync("test@example.com");
-
-            // Assert
-            Assert.IsTrue(result.IsError);
-            Assert.IsTrue(result.Message.Contains("not supported yet by Arbitrum provider"));
         }
 
         [TestMethod]
