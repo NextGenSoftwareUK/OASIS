@@ -6,8 +6,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport
     public static class RestOperationRegistration
     {
         /// <summary>
-        /// Generated operations are exposed only where OASIS_REST_TRANSPORT=true, because a host that meters
-        /// requests must first decide not to meter the outer gRPC/GraphQL request as well as the REST route.
+        /// Generated operations are exposed only where OASIS_REST_TRANSPORT=true. A host that meters requests wraps
+        /// its metering in RestOperationMetering so that a generated operation is charged once, as its REST route.
         /// </summary>
         public static bool Enabled => string.Equals(System.Environment.GetEnvironmentVariable("OASIS_REST_TRANSPORT"), "true", System.StringComparison.OrdinalIgnoreCase);
 

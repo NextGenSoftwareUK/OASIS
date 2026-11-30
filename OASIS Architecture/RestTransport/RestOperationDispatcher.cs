@@ -27,9 +27,10 @@ namespace NextGenSoftware.OASIS.API.RestTransport
     {
         private static readonly Regex Parameter = new(@"\{\*{0,2}(\w+)[^{}]*\}", RegexOptions.Compiled);
 
-        // Caller identity and request semantics travel with the operation; transport headers do not.
+        // Caller identity and request semantics travel with the operation; transport headers do not. The client address is
+        // copied from the connection: replaying X-Forwarded-For after the outer request consumed it would let a caller choose it.
         private static readonly string[] ForwardedHeaders =
-            { "Authorization", "Cookie", "Origin", "User-Agent", "Idempotency-Key", "X-Forwarded-For", "Accept-Language", "X-Api-Key" };
+            { "Authorization", "Cookie", "Origin", "User-Agent", "Idempotency-Key", "Accept-Language", "X-Api-Key" };
 
         private RequestDelegate? _pipeline;
         private readonly IServiceScopeFactory _scopes;

@@ -1087,10 +1087,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
             {
-                app.UseMiddleware<GraphQL.GraphQlPlacesUsageAdmission>();
-                app.UseMiddleware<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.Web4UsageLedgerMiddleware>();
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(app,
-                    GraphQL.GraphQlPlacesUsageAdmission.RequiresPreparedStorage);
+                // Generated gRPC/GraphQL operations are metered once, as the REST route they run.
+                NextGenSoftware.OASIS.API.RestTransport.RestOperationMetering.UseMeteringExceptGeneratedCarriers(app, metered =>
+                {
+                    metered.UseMiddleware<GraphQL.GraphQlPlacesUsageAdmission>();
+                    metered.UseMiddleware<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.Web4UsageLedgerMiddleware>();
+                    NextGenSoftware.OASIS.API.Core.Services.Subscriptions.ConfiguredStorageAdmission.UseConfiguredStorageAdmission(metered,
+                        GraphQL.GraphQlPlacesUsageAdmission.RequiresPreparedStorage);
+                });
             }
 
             app.UseEndpoints(endpoints =>

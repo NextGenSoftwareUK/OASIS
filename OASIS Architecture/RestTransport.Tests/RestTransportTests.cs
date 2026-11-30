@@ -25,7 +25,7 @@ public sealed class Mutation { public string Noop() => "ok"; }
 public class RestTransportTests
 {
     // A stand-in REST pipeline: authorizes the caller and echoes what the route received.
-    private static async Task<WebApplication> Host()
+    private static async Task<WebApplication> Host(List<string>? metered = null)
     {
         Environment.SetEnvironmentVariable("OASIS_REST_TRANSPORT", "true");
         var builder = WebApplication.CreateBuilder();
@@ -35,6 +35,11 @@ public class RestTransportTests
         builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType<Mutation>().AddRestOperationFields();
         var app = builder.Build();
         app.UseRestOperationDispatcher();
+        app.UseMeteringExceptGeneratedCarriers(branch => branch.Use(async (context, next) =>
+        {
+            metered?.Add(context.Request.Path.Value!);
+            await next();
+        }));
         app.Use(async (context, next) =>
         {
             if (context.Request.Path.StartsWithSegments("/graphql") || context.Request.ContentType == "application/grpc")
@@ -116,6 +121,69 @@ public class RestTransportTests
             }
         }
         Assert.Fail("No generated rpc without path values.");
+    }
+
+    private static string FirstGeneratedField(string root) => typeof(RestGraphQLFields).Assembly.GetTypes()
+        .Where(t => t.Name.StartsWith("Rest") && t.Name.EndsWith(root) && t.IsSealed && !t.IsAbstract)
+        .SelectMany(t => t.GetMethods().Where(m => m.DeclaringType == t))
+        .Select(m => ((HotChocolate.GraphQLNameAttribute)m.GetCustomAttributes(typeof(HotChocolate.GraphQLNameAttribute), false)[0]).Name)
+        .First();
+
+    [Fact]
+    public async Task GeneratedOperationsAreMeteredOnceAsTheirRestRoute()
+    {
+        var metered = new List<string>();
+        await using var app = await Host(metered);
+        var field = FirstGeneratedField("Mutation");
+
+        async Task<List<string>> Send(string query)
+        {
+            metered.Clear();
+            var request = new HttpRequestMessage(HttpMethod.Post, "/graphql") { Content = JsonContent.Create(new { query }) };
+            request.Content.Headers.ContentLength = (await request.Content.ReadAsByteArrayAsync()).Length;
+            request.Headers.Add("Authorization", "Bearer good");
+            await app.GetTestClient().SendAsync(request);
+            return metered.ToList();
+        }
+
+        var generated = await Send("mutation { " + field + "(body: \"{}\") { status } }");
+        Assert.DoesNotContain("/graphql", generated);
+        // A hand-written field, alone or mixed with a generated one, keeps the outer request metered.
+        Assert.Contains("/graphql", await Send("mutation { noop }"));
+        Assert.Contains("/graphql", await Send("mutation { noop " + field + "(body: \"{}\") { status } }"));
+        Assert.Contains("/graphql", await Send("query { ping }"));
+    }
+
+    [Fact]
+    public async Task OnlyGeneratedCarriersAreExempt()
+    {
+        var mutation = FirstGeneratedField("Mutation");
+        Assert.True(RestOperationMetering.SelectsOnlyGeneratedFields("mutation { a: " + mutation + " { status } }"));
+        // The same name under the other root type is not that field.
+        Assert.False(RestOperationMetering.SelectsOnlyGeneratedFields("query { " + mutation + " { status } }"));
+        Assert.False(RestOperationMetering.SelectsOnlyGeneratedFields("mutation { " + mutation + " { status } } query { ping }"));
+        Assert.False(RestOperationMetering.SelectsOnlyGeneratedFields("query { __schema { types { name } } }"));
+        Assert.False(RestOperationMetering.SelectsOnlyGeneratedFields("not graphql"));
+
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/oasis.web4.rest.RestKeysService/Get";
+        Assert.True(await RestOperationMetering.IsCarrierAsync(context));
+        context.Request.Path = "/oasis.web4.KeysService/Get";
+        Assert.False(await RestOperationMetering.IsCarrierAsync(context));
+    }
+
+    [Fact]
+    public async Task GrpcCarrierIsNotMeteredButItsRouteIs()
+    {
+        var metered = new List<string>();
+        await using var app = await Host(metered);
+        using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = app.GetTestServer().CreateHandler() });
+        var type = typeof(RestGrpcEndpoints).Assembly.GetTypes().First(t => t.IsClass && t.Name.StartsWith("Rest") && t.Name.EndsWith("ServiceClient"));
+        var client = Activator.CreateInstance(type, channel)!;
+        var call = type.GetMethods().First(m => m.DeclaringType == type && m.ReturnType == typeof(AsyncUnaryCall<RestResponse>) && m.GetParameters().Length == 4);
+        var request = new RestRequest();
+        await ((AsyncUnaryCall<RestResponse>)call.Invoke(client, new object?[] { request, new Metadata { { "authorization", "Bearer good" } }, null, default(CancellationToken) })!).ResponseAsync;
+        Assert.DoesNotContain(metered, path => path.StartsWith("/oasis."));
     }
 
     [Fact]
