@@ -86,6 +86,7 @@ def main():
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
+    web6_catalogue_image = os.environ.get('OASIS_STARTUP_WEB6_CATALOGUE_IMAGE', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
@@ -347,6 +348,28 @@ console.log(JSON.stringify(b));
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
+        if web6_catalogue_image:
+            if portal_root or auth_checked or popup_group != 'none':
+                raise ValueError('Select only the new catalogue publication scenario.')
+            from qualify_web6_catalogue_startup import run_catalogue_publication
+            from subprocess import PIPE
+            api_state, = json.loads(docker('inspect', api).stdout)
+            if api_state['Config']['Labels']['oasis.startup.owner'] != marker:
+                raise RuntimeError('The WEB4 authentication listener is not owned.')
+            private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
+            with OwnedApiBridge(private_ip) as bridge:
+                auth = subprocess.run(
+                    ['node', str(root / 'Scripts/TestHosts/Fixtures/web6-catalogue-startup-auth.cjs'), bridge.url],
+                    stdout=PIPE, stderr=PIPE, text=True, timeout=90, check=False)
+            if auth.returncode != 0:
+                raise RuntimeError('Owned WEB4 catalogue account or bound session could not be created.')
+            identity = json.loads(auth.stdout)
+            run_catalogue_publication(docker, absent, created, marker, api, network,
+                                      web6_catalogue_image, fixture_env, identity['avatarId'], identity['token'])
+            (out/'web6-catalogue-publication.json').write_text(json.dumps({
+                'imageId': web6_catalogue_image, 'oneAcknowledgedPublication': True,
+                'authoritativePredecessorAudit': True, 'freshHostReadback': True,
+            }))
         if portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
             api_state = json.loads(docker('inspect', api).stdout)[0]

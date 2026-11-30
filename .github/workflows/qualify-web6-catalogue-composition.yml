@@ -2,6 +2,11 @@ name: Qualify WEB6 catalogue composition
 on:
   push:
     branches: [work/gpt-oportal-web6-catalogue-publication]
+    paths:
+      - WEB6
+      - OASIS Architecture/NextGenSoftware.OASIS.API.Core
+      - Docker/oasis-dependency-versions.env
+      - OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/ConditionalSettingsNativeTests.cs
 permissions:
   contents: read
 jobs:
