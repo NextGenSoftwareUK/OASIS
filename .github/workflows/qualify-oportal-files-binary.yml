@@ -1,7 +1,7 @@
 name: Qualify binary Files upload and download
 on:
   push:
-    branches: [work/gpt-oportal-files-binary]
+    branches: [work/gpt-oportal-files-renewal]
     paths:
       - .github/workflows/qualify-oportal-files-binary.yml
       - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     env:
       DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
-      PORTAL_COMMIT: 614fedd792bd68715f99e284a3ae5ebe74fdd430
+      PORTAL_COMMIT: e602146e5d279cc19be5c7bb7e13844699747cdc
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,7 +68,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Verify empty-file guard and binary Files roundtrip
+      - name: Verify binary Files roundtrip after avatar renewal
         working-directory: OASIS
         env:
           OASIS_STARTUP_POPUP_GROUP: files-binary
