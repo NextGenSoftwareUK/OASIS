@@ -246,6 +246,10 @@
       "value": ""
     },
     {
+      "key": "sqliteFileBase64",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -1102,6 +1106,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of a restored Litestream database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/LitestreamOASIS/sources",
+                "description": "Upload the SQLite file restored by Litestream.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"fileName\": \"app.db\",\n    \"fileBase64\": \"{{sqliteFileBase64}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
