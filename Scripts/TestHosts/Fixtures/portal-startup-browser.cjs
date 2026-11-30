@@ -9,12 +9,12 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','web5-launch','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let visitWrites=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
  let walletCreates=0;
- const selectedPopups=popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='web5-launch'?[]:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   popupGroup==='none'?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -114,7 +114,7 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(selectedPopups.length&&popupGroup!=='account-recovery'){
-   stage='explicit backend selection';assert.equal(!!api5,['web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
+   stage='explicit backend selection';assert.equal(!!api5,['web5-launch','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
@@ -393,6 +393,54 @@ async function main(){
    const wrapped=await created.json(),saved=wrapped.result;
    httpFacts.push({path:'/api/data/save-holon',status:created.status(),isError:saved?.isError===true,...(typeof saved?.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(saved.errorCode)?{errorCode:saved.errorCode}:{})});
    assert.equal(created.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);assert.equal(saved.result.id,migrationRootId);assert.ok(saved.result.children.some(row=>row.id===migrationChildId));
+  }
+  if(popupGroup==='web5-launch'){
+   const token=await page.evaluate(()=>window.starClient.http.tokenStore.getToken());
+   const identity=require('node:crypto').randomUUID();
+   const target=origin+'/assets/components/modals/holon-designer.html';
+   const headers=()=>{const op=require('node:crypto').randomUUID();return {Authorization:'Bearer '+token,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};};
+   const path='/api/oapps/'+identity;
+   stage='Create one owned STARNET OAPP through WEB5';
+   const created=await context.request.post(proxy5Origin+'/api/oapps',{headers:headers(),data:{id:identity,name:'Owned launcher OAPP',description:'Isolated launch handoff',holonType:'OAPP',oappType:'GeneratedCodeOnly'}});
+   const app=await created.json();
+   assert.equal(created.status(),200);
+   assert.equal(app.isError,false);
+   assert.equal(app.result.starnetdna.id,identity);
+   stage='Persist the launch target in the WEB5 publication';
+   const published=await context.request.post(proxy5Origin+path+'/publish',{headers:headers(),data:{sourcePath:'',launchTarget:target,edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+   const publication=await published.json();
+   assert.equal(published.status(),200);
+   assert.equal(publication.isError,false);
+   assert.equal(publication.isSaved,true);
+   stage='Read the published target through OPORTAL';
+   const modal=page.locator('#oapp-launcher-modal-block');
+   await modal.waitFor({state:'attached'});
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET'),
+    page.evaluate(id=>window.openOappLauncherModal(id),identity)
+   ]);
+   assert.equal(response.status(),200);
+   const stored=await response.json();
+   assert.equal(stored.isError,false);
+   assert.equal(stored.result.starnetdna.id,identity);
+   assert.equal(stored.result.starnetdna.launchTarget,target);
+   const launch=modal.getByRole('link',{name:'Open application'});
+   assert.equal(await launch.getAttribute('href'),target);
+   assert.equal(await launch.getAttribute('target'),'_blank');
+   assert.equal(await launch.getAttribute('rel'),'noopener noreferrer');
+   stage='Open the published HTTP target in a new browser tab';
+   const [popup]=await Promise.all([page.waitForEvent('popup'),launch.click()]);
+   try{
+    await popup.waitForURL(target);
+    await popup.locator('#holon-designer-modal-block').waitFor({state:'attached'});
+    assert.equal(await popup.evaluate(()=>window.opener===null),true);
+   } finally { await popup.close(); }
+   await modal.locator('#oapp-launcher-modal-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Launcher',passed:true,stage:'Published target opens in a separate tab',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: published OAPP target loaded through real WEB5 and opened in a separate tab.');
+   return;
   }
   if(popupGroup==='web5-records'){
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());

@@ -1,0 +1,20 @@
+name: Qualify published OAPP launch handoff
+on:
+  push:
+    branches: [work/gpt-oportal-starnet-launch]
+    paths:
+      - .github/workflows/qualify-oportal-starnet-launch.yml
+      - .github/workflows/oportal-web5-startup-qualification.yml
+      - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  launch:
+    uses: ./.github/workflows/oportal-web5-startup-qualification.yml
+    with:
+      portal: 42b2799484035f788525575e3440fb727de2082f
+      popup_group: web5-launch
+    secrets: inherit
