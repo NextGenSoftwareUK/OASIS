@@ -53,17 +53,19 @@ public static partial class CqlV1Compiler
             MaximumGroups = description.MaximumGroups
         };
         ValidateGroupedDescription(request);
-        var selected = CompileGroupedSelection(request, projection.Source);
+        var selected = CompileGroupedSelection(request, projection.Source, mixedKeys: true);
         var prepared = CosmicMixedProjectionResults.PrepareGrouping(projection, selected);
         if (prepared.IsError) throw new ArgumentException(prepared.Message);
         return prepared.Result;
     }
 
     private static CosmicGroupedSelection<Holon, CosmicProjectionRecord, CosmicProjectionRecord> CompileGroupedSelection(
-        CqlGroupedV1Request request, CosmicQuery<Holon> source)
+        CqlGroupedV1Request request, CosmicQuery<Holon> source, bool mixedKeys = false)
     {
         var options = CosmicGroupingOptions.Create(request.MaximumGroups, 1024 * 1024).Result;
-        var groupingResult = source.GroupByColumns(request.Keys.Select(ProjectionColumn).ToArray(), options);
+        var keys = request.Keys.Select(ProjectionColumn).ToArray();
+        var groupingResult = mixedKeys ? source.GroupByMixedProjectionColumns(keys, options)
+            : source.GroupByColumns(keys, options);
         if (groupingResult.IsError) throw new ArgumentException(groupingResult.Message);
         var grouping = groupingResult.Result;
         var bindings = request.Columns.Select(column =>

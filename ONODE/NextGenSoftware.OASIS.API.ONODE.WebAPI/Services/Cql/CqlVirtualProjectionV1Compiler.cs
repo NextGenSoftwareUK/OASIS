@@ -28,10 +28,6 @@ public static partial class CqlV1Compiler
             column?.Function is CqlV1Function.UtcYear or CqlV1Function.UtcMonth or CqlV1Function.UtcDay
                 or CqlV1Function.UtcDayOfYear or CqlV1Function.UtcHour or CqlV1Function.UtcMinute or CqlV1Function.UtcSecond))
             throw new ArgumentException("UTC date parts are unavailable for the selected aggregate.");
-        if (request.ResultOperation == CqlProjectionV1ResultOperation.Group && request.Columns.Any(column =>
-            column?.Function is CqlV1Function.TextCoalesce or CqlV1Function.BooleanTextCase or CqlV1Function.Int32Coalesce))
-            throw new ArgumentException("Grouped aggregates require direct mapped values.");
-
         if ((request.ResultOperation == CqlProjectionV1ResultOperation.Group) != (request.Grouping != null))
             throw new ArgumentException("Only mixed grouping accepts a grouping description.");
         if (!Enum.IsDefined(typeof(CqlProjectionV1ResultOperation), request.ResultOperation) ||

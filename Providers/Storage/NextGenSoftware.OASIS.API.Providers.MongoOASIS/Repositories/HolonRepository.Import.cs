@@ -232,9 +232,15 @@ public partial class HolonRepository
                 }
                 // Native frontier preparation remains inside the snapshot, before the first write.
                 prepareBodies?.Invoke(bodies,observations);
-                foreach(var pair in bodies)
-                    if(observations.TryGetValue(pair.Key,out var original) && original!=null)
-                        MongoNativeHolonHistory.Stage(pair.Value,original);
+                foreach (var holon in entries)
+                {
+                    var body = bodies[holon.HolonId];
+                    observations.TryGetValue(holon.HolonId, out var original);
+                    if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
+                        MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
+                    if (original != null)
+                        MongoNativeHolonHistory.Stage(body, original);
+                }
                 // Validate the actual BSON representation before any native mutation or receipt.
                 if(replica!=null)
                     foreach(var body in bodies.Values)
