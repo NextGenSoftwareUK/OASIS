@@ -1,6 +1,6 @@
 ## Progress
 
-Counting rule: parity done/total = rows with ✅ in all three store columns across the five parity sections; COSMIC extensions are counted separately; not-applicable rows are excluded from both numbers. **Parity 158/168; extensions 7/13** (2026-11-30).
+Counting rule: parity done/total = rows with ✅ in all three store columns across the five parity sections; COSMIC extensions are counted separately; not-applicable rows are excluded from both numbers. **Parity 158/168; extensions 9/13** (2026-11-30).
 
 2026-11-30 UTC — X06 repeatable distributed snapshots ✅ on MongoDB, SQLite and Neo4j: declared as-of cut over native version archives under a declared settle bound (not a causal cut); journey 3/3 and regression 9/9 locally, CI [46370098664](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46370098664) green (`qualify-cosmic-distributed-snapshots-native.yml`).
 
