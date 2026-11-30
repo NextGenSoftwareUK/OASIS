@@ -855,6 +855,10 @@ async function main(){
    page.setDefaultTimeout(8000);
    const settings=page.locator('#settings-modal-block.is-selected');
    const activate=settings.getByRole('button',{name:'Activate Free plan',exact:true});
+   await page.addInitScript(()=>{
+    window.ownedSettingsDismissals=0;
+    window.addEventListener('portal-settings-dismissed',()=>window.ownedSettingsDismissals++);
+   });
    stage='Open empty My Subscriptions for the owned avatar';
    await page.goto(origin+'/subscription?tab=mysubs',{waitUntil:'domcontentloaded',timeout:8000});
    await activate.waitFor({state:'visible'});
@@ -906,7 +910,15 @@ async function main(){
    await close.click({timeout:5000});
    stage='Verify Settings stopped being visible after Close';
    await settings.waitFor({state:'hidden',timeout:5000});
-   stage='Verify closure restored the portal home route';
+   const closeState=await page.evaluate(()=>{
+    const path=window.location.pathname;
+    const kind=['/portal.html','/','/subscription','/settings','/beamin'].includes(path)?path:'other';
+    const route=history.state?.route;
+    return [kind,['','subscription','settings','beamin'].includes(route)?route||'home':'other',
+     window.ownedSettingsDismissals,document.querySelector('.js-modal')?.classList.contains('is-visible')===true];
+   });
+   stage='Verify closure restored Home observed route '+closeState[0]+' history '+closeState[1]+
+    ' dismissals '+closeState[2]+' modal visible '+closeState[3];
    await page.waitForFunction(()=>window.location.pathname==='/portal.html'||window.location.pathname==='/',null,{timeout:5000});
    assert.equal(freeActivationWrites,1);
    assert.deepEqual(errors,[]);
