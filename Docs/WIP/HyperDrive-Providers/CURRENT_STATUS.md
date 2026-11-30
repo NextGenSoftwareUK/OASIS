@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Subscription usage summary account isolation
+
+- OPORTAL dev `ab53fe641c7533d9a535dc3313c5467f700ebb85` invalidates the summary on account transitions and checks the current client and token before displaying usage. The session-privacy regression verified that a late response cannot restore prior usage after sign-out, an account switch during readiness cannot dispatch the old summary read, and a fresh account shows its own totals. Vercel Preview `8166899807` served matching JavaScript bytes, SHA-256 `c15b3ed86e7bd932d430fb285fa2dcb44956695c4c7f0ab6544e3d1d4e64350e`. Authenticated hosted verification remains open.
+
 ## 2026-11-30 — Populated Sync Delivery History
 
 - [Isolated OPORTAL browser run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified completed Upsert and Delete entries in order, with their state and attempts, through real WEB4 and owned MongoDB. It excluded a completed entry for a different avatar and verified the dedicated Refresh and Close controls. The fixture paused its worker. Artifact `15381082533` recorded all five cleanup checks passing. Hosted acceptance remains open.
