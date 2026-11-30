@@ -74,14 +74,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                     if (last == null || last.Length != keys.Count || last.Any(value => value == null))
                         throw new ArgumentException("The continuation token does not belong to this table.");
                     // Row comparison in primary-key order; each text value is cast back to its column type by the server.
-                    after = $" WHERE ({string.Join(", ", keys.Select(key => Quote(key.Name)))}) > (" +
+                    after = $" WHERE ({string.Join(", ", keys.Select(key => "t." + Quote(key.Name)))}) > (" +
                         string.Join(", ", keys.Select((key, index) => $"CAST(@k{index} AS {key.Type})")) + ")";
                     for (var index = 0; index < keys.Count; index++) command.Parameters.AddWithValue("k" + index, last[index]);
                 }
                 command.CommandText =
-                    $"SELECT {string.Join(", ", keys.Select(key => Quote(key.Name) + "::text"))}, {string.Join(", ", columns.Select(Projection))} " +
-                    $"FROM {Quote(lease.Target.Schema)}.{Quote(table.Name)}{after} " +
-                    $"ORDER BY {string.Join(", ", keys.Select(key => Quote(key.Name)))} LIMIT @take";
+                    $"SELECT {string.Join(", ", keys.Select(key => "t." + Quote(key.Name) + "::text"))}, {string.Join(", ", columns.Select(Projection))} " +
+                    $"FROM {Quote(lease.Target.Schema)}.{Quote(table.Name)} AS t{after} " +
+                    $"ORDER BY {string.Join(", ", keys.Select(key => "t." + Quote(key.Name)))} LIMIT @take";
                 command.Parameters.AddWithValue("take", (long)pageSize + 1);
 
                 var records = new List<NativeRecord>();
