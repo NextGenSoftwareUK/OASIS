@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Restore Usage controls after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:08:51 UTC | ACTIVE focused Usage read and control renewal. |
 | Recover pending Orders read after token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 17:01:36 UTC | DONE focused regression and byte-verified OPORTAL dev preview. Portal 18b81e979da5599396940373380d1756373d2f5f, Vercel deployment 8172671855. Real browser renewal acceptance remains open. |
 | Verify owned child Holon detail read | OPORTAL Data | local: gpt-hyperdrive | work/gpt-oportal-data-child-read | 2026-11-30 16:55:41 UTC | ACTIVE isolated browser with a native saved parent and child. |
 | Verify populated HyperDrive Sync deliveries in OPORTAL | OPORTAL HyperDrive UI | local: gpt-hyperdrive | work/gpt-oportal-sync-delivery-history | 2026-11-30 13:02:25 UTC | DONE isolated. [Browser run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557), verifier 5e53be51270148841eba4ad55903db26c0fc7cdd, artifact 15381082533. Completed Upsert and Delete history showed only the owned avatar. Dedicated refresh and close passed. Isolated workers stayed paused and all five cleanup flags passed. Hosted acceptance remains open. |
