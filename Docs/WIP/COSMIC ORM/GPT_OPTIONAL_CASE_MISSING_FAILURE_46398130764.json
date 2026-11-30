@@ -1,0 +1,11 @@
+{
+  "run": 46398130764,
+  "job": 141777298593,
+  "source": "f74c47639cbbe0f37409768a8f4e68619504afae",
+  "artifact": 15368463608,
+  "sha256": "5bbecff8ad14799ba13bbbcc2e06f690fa97ae6eb5666fa6388254410da26778",
+  "nativePassed": 0,
+  "nativeFailed": 3,
+  "rootCause": "Computed CASE capture refused native metadata presence predicates added by NOT ILIKE.",
+  "archiveSaved": false
+}
