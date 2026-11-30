@@ -556,10 +556,10 @@ public sealed partial class CqlV1Web4NativeTests
                 foreach(var row in new[]{q58Mine,q58AlsoMine})Assert.IsFalse(q58Writer.Add(row).IsError);
                 Assert.IsFalse((await q58Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
             }
-            using(var q58Foreign=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(q58ForeignActor).Result).Result)
+            using(var q58ForeignSession=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(q58ForeignActor).Result).Result)
             {
-                Assert.IsFalse(q58Foreign.Add(q58Foreign).IsError);
-                Assert.IsFalse((await q58Foreign.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+                Assert.IsFalse(q58ForeignSession.Add(q58Foreign).IsError);
+                Assert.IsFalse((await q58ForeignSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
             }
             var q58Store=adapter.QueryProviderType;
             var q58Named=new Dictionary<string,object>{{"name","q58-q58Mine"}};
