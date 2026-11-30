@@ -31,9 +31,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | 534 unit tests; native CI needs a Cosmos emulator or account |
 | Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
+| DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Priority-provider total: 53/77 features native and verified.
+Total: 64/88 features native and verified (7 priority providers plus DuckDB from the next tier).
 
 ## Why each refusal is by design
 
