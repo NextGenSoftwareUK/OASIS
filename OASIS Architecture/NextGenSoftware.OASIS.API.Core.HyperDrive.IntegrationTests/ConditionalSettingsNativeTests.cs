@@ -93,7 +93,7 @@ public sealed class ConditionalSettingsNativeTests
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() }
         };
-        var providers = new ProviderManager(provider, dna)
+        var providers = new ProviderManager(null, dna)
         {
             IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false
         };
