@@ -38,7 +38,11 @@ qualify("ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests", "MixedComputed
 subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
 source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 assert source == os.environ["GITHUB_SHA"]
+core_path = "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+core = subprocess.check_output(["git", "-C", core_path, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+pinned_core = subprocess.check_output(["git", "rev-parse", f"{source}:{core_path}"], cwd=ROOT, text=True).strip()
+assert core == pinned_core
 (RESULTS / "source-mapped-computed-count.json").write_text(json.dumps({
-    "source": source, "nativeProviders": PROVIDERS, "nativePassed": 3, "wirePassed": 2,
+    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "wirePassed": 2,
     "actualWeb4Compiled": True, "ownedFixturesAbsent": True, "sharedDatabaseCalls": 0,
 }) + "\n", encoding="utf-8")
