@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Mission creation and signed-out checkout return
+
+Isolated OPORTAL Missions passed create without optional options, exact detail, Back and Close (46497644307). A protected checkout return resumed with its original identity after Beam In (46498672831). Hosted acceptance remains open.
+
 ## 2026-11-30 - Native data import for PouchDB Server
 
 PouchDBOASIS shares the CouchDB reader (run 46495502898, pouchdb-server 4.2.0). The CouchDB reader now accepts http only
