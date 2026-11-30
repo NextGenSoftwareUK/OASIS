@@ -265,7 +265,7 @@ async function main(){
    incomingNotificationIds=notifications.filter(row=>row.avatarId===account.avatar.id&&row.isRead===false).map(row=>row.id);
    assert.ok(incomingNotificationIds.length>0);
   }
-  browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+  browser=await chromium.launch({channel:'chrome',headless:popupGroup!=='provider-health',...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];

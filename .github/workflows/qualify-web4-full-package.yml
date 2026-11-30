@@ -331,7 +331,13 @@ jobs:
           OASIS_STARTUP_PORTAL_ROOT: ${{ inputs.startup_portal != '' && format('{0}/oportal-startup-source', github.workspace) || '' }}
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ github.workspace }}/portal-startup-owned/runtime
           OASIS_STARTUP_MAP_GRPC_PROBE: ${{ (inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql') && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}
-        run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile "$PACKAGE_PROFILE"
+        run: |
+          if [[ "$OASIS_STARTUP_POPUP_GROUP" == "provider-health" ]]; then
+            command -v xvfb-run >/dev/null
+            xvfb-run -a python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile "$PACKAGE_PROFILE"
+          else
+            python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile "$PACKAGE_PROFILE"
+          fi
       - name: Retrieve the qualified Waku archive
         if: inputs.retained_waku
         uses: actions/download-artifact@v7
