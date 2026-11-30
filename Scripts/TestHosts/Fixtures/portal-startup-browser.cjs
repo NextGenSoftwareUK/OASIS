@@ -265,7 +265,7 @@ async function main(){
    incomingNotificationIds=notifications.filter(row=>row.avatarId===account.avatar.id&&row.isRead===false).map(row=>row.id);
    assert.ok(incomingNotificationIds.length>0);
   }
-  browser=await chromium.launch({channel:'chrome',headless:popupGroup!=='provider-health',...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+  browser=await chromium.launch({channel:'chrome',headless:popupGroup!=='provider-health',...(popupGroup==='provider-health'?{ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']}:{}),...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
@@ -1484,8 +1484,11 @@ async function main(){
      await poll.click();
      assert.match(await poll.textContent(),/Stop auto-poll/);
      stage='Switch to a second Chrome tab';
-     other=await context.newPage();
+     const opened=context.waitForEvent('page',{timeout:6000});
+     await page.evaluate(()=>{window.open('about:blank','_blank');});
+     other=await opened;
      await other.bringToFront();
+     stage='Wait for Chrome to hide the original tab';
      await page.waitForFunction(()=>document.hidden,undefined,{polling:50,timeout:6000});
      stage='Verify backgrounding stops polling and leaves the popup open';
      assert.equal(await panel.isVisible(),true);
