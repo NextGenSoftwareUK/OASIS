@@ -28,12 +28,16 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | PostgreSQL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46391346074](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46391346074) |
 | SQL Server | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46391346056](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46391346056) |
 | CouchDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46412464888](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412464888) |
-| Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | 534 unit tests; native CI needs a Cosmos emulator or account |
+| Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | CI emulator [46444034730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46444034730) |
 | Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
+| DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
+| ClickHouse | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46447974003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447974003) |
+| Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Priority-provider total: 53/77 features native and verified.
+Total: 79/121 features native and verified (7 priority providers plus DuckDB, ClickHouse, Cassandra and ScyllaDB from the next tier).
 
 ## Why each refusal is by design
 
@@ -49,9 +53,12 @@ Priority-provider total: 53/77 features native and verified.
   Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 1); documents saved
   before them, or with text over 8191 characters, make content queries refuse (`CQL_CONTENT_INDEX_INCOMPLETE`)
   until re-saved, while identity reads still serve them.
+- **Cassandra and ScyllaDB:** holon content is one `data_json` TEXT column, and their query language has no JSON
+  functions or substring search in WHERE (`ALLOW FILTERING` only filters typed columns), so content cannot be native.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
   there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
 
 ## Open
 
-- **Cosmos DB native CI:** the string operators are unit-verified only; a native run needs the Cosmos emulator.
+- **TimescaleDB:** shares the PostgreSQL compiler; content granted to its authority, native journey `qualify-cosmic-timescale-breadth-native.yml` pending.
+- **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
