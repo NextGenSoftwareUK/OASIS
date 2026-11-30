@@ -4,6 +4,9 @@ on:
     branches: [work/gpt-oportal-web6-catalogue-publication]
     paths:
       - .github/workflows/qualify-web6-catalogue-startup.yml
+      - Scripts/TestHosts/qualify_web6_catalogue_*.py
+      - Scripts/TestHosts/Fixtures/web6-catalogue-startup-auth.cjs
+      - Scripts/TestHosts/owned_web5_startup.py
 permissions:
   contents: read
   actions: read
