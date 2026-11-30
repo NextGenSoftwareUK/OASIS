@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
 | ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
 | Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
 
@@ -250,6 +251,8 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 
 ## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
 
+Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB tables in place. The native reader applies typed equality or inequality before limiting, selects source fields, and preserves the composite primary-key identity used by import. A named connection is required.
+
 - Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
   each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
   are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
@@ -287,6 +290,14 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 - Listing uses `_cat/indices`, which needs the `monitor` privilege.
 - Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
 
+## DynamoDB (`DynamoDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source and each item a record keyed by its primary key, read with strongly consistent `Scan` pages.
+- Needs `dynamodb:ListTables`, `DescribeTable` and `Scan`. A table whose ARN is in another account than `accountId` is refused.
+- Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
+- `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
+- Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
+
 ## Sandbox
 
 `POST api/sandbox/native-demo` (sandbox nodes only) writes a fixed demo shop: MongoDB `SANDBOX_NATIVE_APPS` gets
@@ -296,6 +307,8 @@ sandbox page's Import tab seeds it, previews native records beside their holons,
 holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
+
+Saved virtual mappings support typed String and Boolean projections on containers partitioned by `/id`. A projection can select identity only or use a bounded empty filter. Missing columns and explicit nulls stay distinct. The reader uses native filters and projections against the admitted container.
 
 - Reads the database named by DNA `AzureCosmosDBOASIS.NativeImportDatabaseName` and only the containers listed in
   `NativeImportContainers` (comma-separated). When that database is the OASIS database, OASIS's own containers are refused.

@@ -8,9 +8,9 @@
     "trackedProjects": 238,
     "nonStorageFamilyRows": 75,
     "storageSpecializedFamilyRows": 163,
-    "nativeAcceptedProjectRows": 133,
-    "nativeRegistryRows": 133,
-    "remainingFamilyRows": 30
+    "nativeAcceptedProjectRows": 134,
+    "nativeRegistryRows": 134,
+    "remainingFamilyRows": 29
   },
   "countPolicy": "Preserves historical family denominator. Nonstore/obsolete/covered rows below are not unimplemented storage backends and are not native passes. Compatibility rows do not create new canonical provider identities.",
   "rows": [
@@ -86,11 +86,6 @@
     },
     {
       "provider": "DatabricksOASIS",
-      "classification": "native-backend-and-record-contract-unverified",
-      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
-    },
-    {
-      "provider": "FastlyOASIS",
       "classification": "native-backend-and-record-contract-unverified",
       "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
     },
@@ -234,6 +229,17 @@
       "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nileoasis-native-2026-11-29.json",
       "run": 46234560520,
       "scope": "Official testingcontainer native52+2Nile-key modes/independent raw tables0/cleanup; managed gates separate."
+    },
+    {
+      "provider": "FastlyOASIS",
+      "previousClassification": {
+        "provider": "FastlyOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fastlyoasis-viceroy-native-2026-11-30.json",
+      "run": 46383230051,
+      "scope": "Official Viceroy Compute KV local-runtime only. Managed acceptance remains open."
     }
   ]
 }

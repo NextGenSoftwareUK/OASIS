@@ -66,6 +66,22 @@
       "value": ""
     },
     {
+      "key": "awsRegion",
+      "value": "eu-west-2"
+    },
+    {
+      "key": "awsAccountId",
+      "value": ""
+    },
+    {
+      "key": "awsAccessKeyId",
+      "value": ""
+    },
+    {
+      "key": "awsSecretAccessKey",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -355,6 +371,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{pgHost}}\",\n    \"database\": \"{{pgDatabase}}\",\n    \"username\": \"{{pgUsername}}\",\n    \"password\": \"{{pgPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own DynamoDB",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/DynamoDBOASIS/sources",
+                "description": "Optional settings: sessionToken, tables.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"region\": \"{{awsRegion}}\",\n    \"accountId\": \"{{awsAccountId}}\",\n    \"accessKeyId\": \"{{awsAccessKeyId}}\",\n    \"secretAccessKey\": \"{{awsSecretAccessKey}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
