@@ -133,7 +133,8 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
         private static object NativeValue(DbDataReader reader, int column)
         {
             if (reader.IsDBNull(column)) return null!;
-            if (reader.GetDataTypeName(column) is "Decimal" or "Int16" or "Int32" or "Int64")
+            // Every NUMBER is read through OracleDecimal: the default CLR mapping can be a double and lose precision.
+            if (((OracleDataReader)reader).GetProviderSpecificFieldType(column) == typeof(Oracle.ManagedDataAccess.Types.OracleDecimal))
             {
                 var number = ((OracleDataReader)reader).GetOracleDecimal(column);
                 var text = number.ToString();
