@@ -176,3 +176,5 @@ Retention acceptance run 46475555413 passed all five cleanup checks (artifact 15
 Orders native renewal run 46476603864 passed all five isolated cleanup checks. Artifact 15406101726 was inspected in memory.
 
 My Subscriptions native renewal run 46478322683 passed all five isolated cleanup checks. Receipt 15406513981 was inspected in memory.
+
+Chain Explorer reopen run 46478811728 passed all five isolated cleanup checks. Artifact 15405983345 read in memory.
