@@ -221,10 +221,17 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  const historyReads=new Map();
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+     if(popupGroup==='security-history'&&['/api/avatar/holon-seal','/api/avatar/version-purge'].includes(url.pathname)){
+      assert.equal(request.method(),'GET');
+      const count=(historyReads.get(url.pathname)||0)+1;
+      historyReads.set(url.pathname,count);
+      if(count===1)return route.abort();
+     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -541,51 +548,39 @@ async function main(){
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
   if(popupGroup==='security-history'){
-   stage='Open Security history preferences';
+   stage='Open Security and interrupt initial history reads';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
-   const security=settings.getByRole('button',{name:'Security',exact:true});
-   const seal=settings.locator('#settings-seal-toggle');
-   const purge=settings.locator('#settings-purge-select');
-   const historyPaths=['/api/avatar/holon-seal','/api/avatar/version-purge'];
-   const responseFor=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()===method);
-   const read=async()=>{
-    const replies=await Promise.all([...historyPaths.map(path=>responseFor(path,'GET')),security.click()]);
-    for(const reply of replies.slice(0,2))assert.equal(reply.status(),200);
-    return Promise.all(replies.slice(0,2).map(async reply=>{
-     const {result}=await reply.json();
-     assert.equal(result.isError,false);
-     return result.result;
-    }));
-   };
-   const [initialSeal,initialPurge]=await read();
-   assert.equal(initialSeal.nodeAvailable,false);
-   assert.equal(initialPurge.nodeAvailable,false);
-   assert.equal(initialPurge.globalDays,47);
-   assert.equal(initialPurge.enabled,null,'Inheritance must be an explicit null on the wire');
-   assert.equal(initialPurge.days,null,'Inherited retention must be an explicit null on the wire');
-   stage='Persist only the avatar preferences';
-   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
-   const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
-   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),sealTrack.click()]);
-   assert.equal(await seal.isChecked(),true);
-   assert.equal(sealed.status(),200);
-   const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
-   assert.equal(purged.status(),200);
-   await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
-    document.getElementById('settings-purge-badge')?.textContent==='Never');
-   await settings.getByRole('button',{name:'Close',exact:true}).click();
-   await settings.waitFor({state:'hidden'});
-   stage='Fresh Security read confirms stored preferences';
-   await page.locator('#dash-card-plan').click();
-   const [storedSeal,storedPurge]=await read();
-   assert.equal(storedSeal.enabled,true);
-   assert.equal(storedPurge.enabled,false);
-   assert.equal(storedPurge.days,null);
+   await settings.getByRole('button',{name:'Security',exact:true}).click();
+   for(const [kind,path,control] of [
+    ['seal','/api/avatar/holon-seal','#settings-seal-toggle'],
+    ['purge','/api/avatar/version-purge','#settings-purge-select']
+   ]){
+    stage='Read saved '+kind+' setting through WEB4';
+    const retry=settings.locator('#settings-'+kind+'-retry');
+    await retry.waitFor({state:'visible'});
+    assert.equal(await settings.locator(control).isDisabled(),true);
+    assert.equal(historyReads.get(path),1);
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET'),
+     retry.click()
+    ]);
+    assert.equal(response.status(),200);
+    const {result}=await response.json();
+    assert.equal(result.isError,false);
+    if(kind==='seal')assert.equal(result.result.enabled,false);
+    else{
+     assert.equal(result.result.enabled,null);
+     assert.equal(result.result.days,null);
+    }
+    await retry.waitFor({state:'hidden'});
+    assert.equal(await settings.locator(control).isEnabled(),true);
+    assert.equal(historyReads.get(path),2);
+   }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Reload recovered both Security history settings by GET only.');
    return;
   }
   if(popupGroup==='startup-timing'){
@@ -740,51 +735,39 @@ async function main(){
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
   if(popupGroup==='security-history'){
-   stage='Open Security history preferences';
+   stage='Open Security and interrupt initial history reads';
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
-   const security=settings.getByRole('button',{name:'Security',exact:true});
-   const seal=settings.locator('#settings-seal-toggle');
-   const purge=settings.locator('#settings-purge-select');
-   const historyPaths=['/api/avatar/holon-seal','/api/avatar/version-purge'];
-   const responseFor=(path,method)=>page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()===method);
-   const read=async()=>{
-    const replies=await Promise.all([...historyPaths.map(path=>responseFor(path,'GET')),security.click()]);
-    for(const reply of replies.slice(0,2))assert.equal(reply.status(),200);
-    return Promise.all(replies.slice(0,2).map(async reply=>{
-     const {result}=await reply.json();
-     assert.equal(result.isError,false);
-     return result.result;
-    }));
-   };
-   const [initialSeal,initialPurge]=await read();
-   assert.equal(initialSeal.nodeAvailable,false);
-   assert.equal(initialPurge.nodeAvailable,false);
-   assert.equal(initialPurge.globalDays,47);
-   assert.equal(initialPurge.enabled,null,'Inheritance must be an explicit null on the wire');
-   assert.equal(initialPurge.days,null,'Inherited retention must be an explicit null on the wire');
-   stage='Persist only the avatar preferences';
-   await page.waitForFunction(()=>document.getElementById('settings-seal-toggle')?.disabled===false);
-   const sealTrack=settings.locator('label.settings-toggle:has(#settings-seal-toggle) .settings-toggle-track');
-   const [sealed]=await Promise.all([responseFor(historyPaths[0],'POST'),sealTrack.click()]);
-   assert.equal(await seal.isChecked(),true);
-   assert.equal(sealed.status(),200);
-   const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
-   assert.equal(purged.status(),200);
-   await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
-    document.getElementById('settings-purge-badge')?.textContent==='Never');
-   await settings.getByRole('button',{name:'Close',exact:true}).click();
-   await settings.waitFor({state:'hidden'});
-   stage='Fresh Security read confirms stored preferences';
-   await page.locator('#dash-card-plan').click();
-   const [storedSeal,storedPurge]=await read();
-   assert.equal(storedSeal.enabled,true);
-   assert.equal(storedPurge.enabled,false);
-   assert.equal(storedPurge.days,null);
+   await settings.getByRole('button',{name:'Security',exact:true}).click();
+   for(const [kind,path,control] of [
+    ['seal','/api/avatar/holon-seal','#settings-seal-toggle'],
+    ['purge','/api/avatar/version-purge','#settings-purge-select']
+   ]){
+    stage='Read saved '+kind+' setting through WEB4';
+    const retry=settings.locator('#settings-'+kind+'-retry');
+    await retry.waitFor({state:'visible'});
+    assert.equal(await settings.locator(control).isDisabled(),true);
+    assert.equal(historyReads.get(path),1);
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET'),
+     retry.click()
+    ]);
+    assert.equal(response.status(),200);
+    const {result}=await response.json();
+    assert.equal(result.isError,false);
+    if(kind==='seal')assert.equal(result.result.enabled,false);
+    else{
+     assert.equal(result.result.enabled,null);
+     assert.equal(result.result.days,null);
+    }
+    await retry.waitFor({state:'hidden'});
+    assert.equal(await settings.locator(control).isEnabled(),true);
+    assert.equal(historyReads.get(path),2);
+   }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Reload recovered both Security history settings by GET only.');
    return;
   }
   if(popupGroup==='startup-timing'){
