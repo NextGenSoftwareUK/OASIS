@@ -180,3 +180,5 @@ My Subscriptions native renewal run 46478322683 passed all five isolated cleanup
 Chain Explorer reopen run 46478811728 passed all five isolated cleanup checks. Artifact 15405983345 read in memory.
 
 Usage renewal run 46479067917 passed all five isolated cleanup checks. Receipt 15406742878 was inspected in memory.
+
+Developer Portal runs 46482697004 and 46481378360 passed all five cleanup checks (15408303408 and 15408840850). Provider Health run 46482958090 could not background the original tab, but passed all five cleanup checks (15409261124). The earlier headed and headless attempts likewise cleaned all five (15406974873 and 15409015301). All receipts inspected in memory.
