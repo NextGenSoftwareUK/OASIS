@@ -270,10 +270,12 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let holdFirstOrderRead;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(holdFirstOrderRead&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/subscription/orders/me') await holdFirstOrderRead(request);
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -821,22 +823,19 @@ async function main(){
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const path='/api/subscription/orders/me';
-   const exactRoute='https://api.web4.oasisomniverse.one'+path;
    let count=0,firstAuthorization,seenFirst,releaseFirst;
    const firstSeen=new Promise(resolve=>{seenFirst=resolve;});
    const held=new Promise(resolve=>{releaseFirst=resolve;});
-   await page.route(exactRoute,async route=>{
-    const request=route.request();
-    if(request.method()!=='GET')return route.fallback();
-    const authorization=await request.headerValue('authorization');
+   holdFirstOrderRead=async request=>{
     if(++count===1){
-     firstAuthorization=authorization;seenFirst();
+     firstAuthorization=await request.headerValue('authorization');seenFirst();
      await held;
     }
-    return route.fallback();
-   });
+   };
    try{
+    stage='Select the Orders tab';
     await modal.getByRole('button',{name:'Orders',exact:true}).click();
+    stage='Hold the real Orders request';
     await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Orders did not start'))]);
     stage='Renew the real WEB4 session mid-read';
     const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
@@ -855,7 +854,7 @@ async function main(){
     assert.equal(await modal.getByText(invoiceDescription,{exact:true}).count(),1);
    }finally{
     releaseFirst();
-    await page.unroute(exactRoute);
+    holdFirstOrderRead=null;
    }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
