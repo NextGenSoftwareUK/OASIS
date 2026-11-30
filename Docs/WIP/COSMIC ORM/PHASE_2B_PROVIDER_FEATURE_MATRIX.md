@@ -48,9 +48,11 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Fly Managed Postgres | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46531041559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46531041559) |
 | Nile (local Nile engine) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536103387](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536103387) |
 | pgvector | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536102835](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536102835) |
+| Oracle Database (Free 23ai) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46539526709](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46539526709) |
+| ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 198/264 features native and verified (24 providers).
+Total: 217/286 features native and verified (26 providers).
 
 PostgreSQL-family CQL now opens connections through each provider's own `CreateConnection` profile (found by Nile); PostgreSQL 46536203266, TimescaleDB 46536210531, Fly 46536217181 and Neon 46536243911 re-verified on that fix.
 
@@ -96,6 +98,8 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
   cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
 - **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
   (8/11; metadata refused because its JSON type cannot be checked). Verified in CI 46525941406 (tables provisioned WAL/DEDUP by the workflow).
+- **ArcadeDB:** holons are one opaque `doc` string. Each save also writes typed `cqlName`/`cqlDescription`, null-first order keys and `cqlDeleted`/`cqlVersion`; records saved before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until re-saved. Metadata stays refused (it exists only inside `doc`).
+- **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
