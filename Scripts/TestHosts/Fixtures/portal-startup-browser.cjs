@@ -271,11 +271,13 @@ async function main(){
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
   let holdFirstOrderRead;
+  let holdFirstUsageRead;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
     if(holdFirstOrderRead&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/subscription/orders/me') await holdFirstOrderRead(request);
+    if(holdFirstUsageRead&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/subscription/usage') await holdFirstUsageRead(request);
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -659,33 +661,49 @@ async function main(){
    return;
   }
   if(popupGroup==='subscription-usage-opt-out'){
-   stage='Disable saved overages while pricing is unavailable';
+   stage='Open owned Subscription Usage';
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   const usage=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/usage'&&r.request().method()==='GET');
-   await page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'});
-   const initial=await usage;
-   assert.equal(initial.status(),200);
-   assert.equal((await initial.json()).payAsYouGoEnabled,true);
-   await modal.getByText('Could not load overage pricing.',{exact:true}).waitFor({state:'visible'});
-   const disable=modal.getByRole('button',{name:'Disable future overages',exact:true});
-   const saved=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/toggle-pay-as-you-go'&&r.request().method()==='POST');
-   await disable.click();
-   const reply=await saved;
-   assert.equal(reply.status(),200);
-   const acknowledgement=await reply.json();
-   assert.equal(acknowledgement.success,true);
-   assert.equal(acknowledgement.payAsYouGoEnabled,false);
-   const persisted=await context.request.get(proxyOrigin+'/api/subscription/usage',{headers:{Authorization:'Bearer '+ownedToken}});
-   assert.equal(persisted.status(),200);
-   assert.equal((await persisted.json()).payAsYouGoEnabled,false);
-   await disable.waitFor({state:'hidden'});
-   assert.equal(optOutWrites,1);
-   assert.ok(optOutFailedPricing>=1);
+   const path='/api/subscription/usage';
+   let count=0,firstAuthorization,seenFirst,releaseFirst;
+   const firstSeen=new Promise(resolve=>{seenFirst=resolve;});
+   const held=new Promise(resolve=>{releaseFirst=resolve;});
+   holdFirstUsageRead=async request=>{
+    if(++count===1){
+     firstAuthorization=await request.headerValue('authorization');seenFirst();
+     await held;
+    }
+   };
+   try{
+    stage='Open Usage through the real deep link';
+    await page.goto(origin+'/subscription?tab=usage',{waitUntil:'domcontentloaded'});
+    stage='Hold the real Usage request';
+    await Promise.race([firstSeen,page.waitForTimeout(6000).then(()=>assert.fail('Usage did not start'))]);
+    stage='Renew the real WEB4 session mid-read';
+    const firstToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(firstToken&&firstAuthorization==='Bearer '+firstToken);
+    const refreshed=await page.evaluate(()=>window.refreshPortalSession());
+    assert.equal(refreshed,true);
+    const renewed=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(renewed&&renewed!==firstToken);
+    stage='Render the owned usage before releasing the first read';
+    await modal.getByText('Requests this UTC month',{exact:true}).waitFor({state:'visible',timeout:12000});
+    const preference=modal.locator('.modal-kv').filter({hasText:'Paid overage preference'});
+    assert.equal(await preference.locator('.modal-kv-value').textContent(),'Enabled');
+    assert.equal(count,2);
+    const oldRead=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET');
+    releaseFirst();
+    await oldRead;
+    assert.equal(await modal.getByText('Requests this UTC month',{exact:true}).count(),1);
+    assert.equal(optOutWrites,0);
+   }finally{
+    releaseFirst();
+    holdFirstUsageRead=null;
+   }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: saved overage opt-out persisted on isolated WEB4 while the pricing request failed.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Usage rendered the saved billing preference with a renewed WEB4 token while the first read was held.');
    return;
   }
   if(popupGroup==='subscription-statement-links'){
