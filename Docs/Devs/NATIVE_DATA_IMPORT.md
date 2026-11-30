@@ -84,6 +84,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
 | Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
+| Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
@@ -178,6 +179,12 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - Each collection (SolrCloud) or core (standalone) is a source; each document a record keyed by the schema unique key,
   paged with `cursorMark`. Only stored fields are returned; `_version_` is dropped. Partial results fail the read.
 - The OASIS collections are never read.
+
+## Typesense (`TypesenseOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each document a record keyed by `id`, read with `q=*` search pages of at most 250.
+- Pages are numbered, so documents added or removed during an import can shift later pages. The continuation token keeps its page size.
+- A search cut off by the server time limit fails the read. The OASIS collections are never read.
 
 ## Saved connections
 
