@@ -1912,3 +1912,13 @@ See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
   3. Old keys: historical values encrypted under rotated keys decrypt only through the local key ring (`IHolonMetadataKeyResolver`). There is no KMS or escrow for retired keys. Decide whether one is needed for production.
   4. Diagnostics report the canonical record size, not the store's native on-disk size. Confirm that is enough.
 - Status: OPEN 2026-11-30. The code runs with the choices above until you answer.
+
+## COSMIC X09 verified migration - decisions - 2026-11-30 (cloud-cosmic-B)
+
+- Context: X09 (migration between MongoDB, SQLite and Neo4j, with crash-safe resume, a per-record equivalence proof and a reconciliation report) is implemented on branch `work/cloud-cosmic-x09` (CI pending). The source is never modified.
+- Decisions needed:
+  1. Cutover: add an explicit step that retires or tombstones the source after a verified migration? If so, choose the semantics (fence writes, then retire or tombstone).
+  2. Delegated actors: only the record owner can migrate today. Decide which other actors, if any, may.
+  3. Neo4j targets with old receipts: migrating into a Neo4j that already holds write receipts in an older format is refused by design. Choose between auditing and upgrading those receipts, or requiring a clean Neo4j target.
+  4. Checkpoint location: checkpoints are files on the host running the job. Decide whether that is acceptable, or whether they should move into the target store so a job can resume from another host.
+- Status: OPEN 2026-11-30.
