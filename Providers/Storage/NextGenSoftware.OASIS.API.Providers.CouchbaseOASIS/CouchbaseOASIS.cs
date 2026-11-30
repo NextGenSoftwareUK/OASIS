@@ -90,6 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS
             if (_bucket == null)
             {
                 // The SDK bootstraps in the background: nothing may use the bucket until its services answer.
+                await _cluster.WaitUntilReadyAsync(TimeSpan.FromSeconds(20));
                 var bucket = await _cluster.BucketAsync(_bucketName);
                 await bucket.WaitUntilReadyAsync(TimeSpan.FromSeconds(20),
                     new WaitUntilReadyOptions().ServiceTypes(ServiceType.KeyValue, ServiceType.Query));

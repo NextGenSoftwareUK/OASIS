@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           find Providers/*/TestProjects/*TestHarness/bin -name package-lock.json -not -path '*/node_modules/*' -print0 |
-            while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && npm ci --no-audit --no-fund) || echo "::warning::npm ci failed for $lock"; done
+            while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && if [ -f install-sdk.sh ]; then bash install-sdk.sh; else npm ci --no-audit --no-fund; fi) || echo "::warning::npm ci failed for $lock"; done
       - name: Start local backends on localhost
         run: |
           set -u
@@ -100,8 +100,8 @@ jobs:
           done
           # SolrOASIS and ChromaOASIS require explicitly provisioned stores and never create them themselves.
           python3 Scripts/CI/provision_harness_backends.py
-          docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password \n            --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
-          docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis \n            --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
+          docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
+          docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
           curl -fsS -X PUT http://127.0.0.1:8090/admin/databases -H "Content-Type: application/json" -d '{"DatabaseName":"oasis"}' >/dev/null || echo "::warning::ravendb database not created"
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Run every harness with outbound traffic blocked
