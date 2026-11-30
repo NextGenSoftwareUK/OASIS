@@ -23,6 +23,15 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         }
 
         [Fact]
+        public void RegisteredVirtualSourcesExposeTheirQualifiedNativeReaderContracts()
+        {
+            Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
+                NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
+            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.PostgreSQLOASIS));
+            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.TimescaleDBOASIS));
+        }
+
+        [Fact]
         public void UnsupportedTypesGetNoReader()
         {
             Assert.Null(NativeImportReaders.Create(ProviderType.EthereumOASIS));
