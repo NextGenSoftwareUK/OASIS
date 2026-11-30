@@ -59,6 +59,24 @@ if sys.argv[1:] == ['ordinal-like']:
         'ownedFixturesAbsent': True, 'sharedDatabaseCalls': 0, 'deployed': False,
     }) + '\n', encoding='utf-8')
     sys.exit(0)
+if sys.argv[1:] == ['required-reference']:
+    assert os.environ.get('GITHUB_ACTIONS') == 'true'
+    trx = 'xml-required-reference-native.trx'
+    subprocess.run(['dotnet', 'test',
+        'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests', *BOUNDS,
+        '--filter', 'FullyQualifiedName~NativeXmlRequiredReferencePersistsAndRejectsClear',
+        '--results-directory', str(RESULTS), '--logger', f'trx;LogFileName={trx}'], cwd=ROOT, check=True)
+    counters = ET.parse(RESULTS / trx).find('.//{*}Counters')
+    assert counters is not None and counters.attrib['total'] == counters.attrib['passed'] == '3'
+    assert counters.attrib['failed'] == '0'
+    for provider in ('MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'):
+        report = json.loads((RESULTS / f'{provider}-xml-required-reference-native.json').read_text(encoding='utf-8-sig'))
+        assert report['provider'] == provider and report['checks'] == 3
+        assert report['ownedCleanupIds'] == 2 and report['successfulHolonWrites'] == 1
+        assert report['nativeProviderVerified'] and report['exactCleanupVerified']
+        assert all(report['evidence'].values()) and len(report['evidence']) == 3
+    subprocess.run(['dotnet', 'build', 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI', *BOUNDS], cwd=ROOT, check=True)
+    sys.exit(0)
 assert not sys.argv[1:], 'Unknown XML qualification suite'
 
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',*BOUNDS,

@@ -155,4 +155,77 @@ public sealed partial class CqlV1Web4NativeTests
             ["targetRowsNeverCascade"]=true,["directClearRefusedBeforeWrite"]=true,
             ["explicitXmlAllowlistMapping"]=true,["modelCopyRetainsAssociation"]=true,["reloadInvalidatesIgnoredNavigation"]=true,["navigationBaselinesFollowSessionLifetime"]=true});
     }
+
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")]
+    [DataRow("SQLLiteDBOASIS")]
+    [DataRow("Neo4jOASIS")]
+    public Task NativeXmlRequiredReferencePersistsAndRejectsClear(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeJourney: VerifyRequiredXmlReference,
+            nativeJourneySuffix: "-xml-required-reference-native.json");
+
+    private static async Task<NativeFixtureJourneyProof> VerifyRequiredXmlReference(
+        IOASISStorageProvider provider, List<Guid> owned, Dictionary<string, long> timings)
+    {
+        var adapter = (ICosmicQueryStorageProvider)provider;
+        var access = CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
+        var dna = new OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                HyperDriveMode = HyperDriveModes.V2,
+                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+            }
+        };
+        var registry = new ProviderManager(null, dna)
+        {
+            IsAutoFailOverEnabled = false,
+            IsAutoReplicationEnabled = false,
+            IsAutoLoadBalanceEnabled = false
+        };
+        var manager = new HolonManager(provider, dna, registry);
+        var builder = new CosmicModelBuilder();
+        var imported = builder.ImportNHibernateXml(
+            FixedReferenceXml.Replace("cascade='none'", "cascade='none' not-null='true'"),
+            FixedReferenceContracts());
+        Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
+        var built = builder.Build();
+        Assert.IsFalse(built.IsError, built.Message + built.Exception);
+        var target = new FixedReferenceTarget { Id = Guid.NewGuid(), Name = "required-xml-target", IsActive = true };
+        var owner = new FixedReferenceOwner { Id = Guid.NewGuid(), Name = "required-xml-owner", IsActive = true };
+        owned.Add(target.Id);
+        owned.Add(owner.Id);
+        using (var writer = CosmicSession.Create(manager, adapter, access, built.Result).Result)
+        {
+            Assert.IsFalse(writer.Add(target).IsError);
+            Assert.IsFalse(writer.Add(owner).IsError);
+            var refused = await writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            Assert.IsTrue(refused.IsError, "An added owner must supply the required foreign key.");
+            Assert.IsFalse(refused.IsSaved);
+            Assert.IsFalse(writer.SetReference(owner, row => row.Target, target).IsError);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var saved = await writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));
+            timings.Add("required-xml-save", timer.ElapsedMilliseconds);
+            Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
+            Assert.IsTrue(saved.IsSaved);
+        }
+
+        using var reader = CosmicSession.Create(manager, adapter, access, built.Result).Result;
+        var loaded = await reader.Linq<FixedReferenceOwner>().Result.Where(row => row.Id == owner.Id).ToCosmicSingleAsync();
+        Assert.IsFalse(loaded.IsError, loaded.Message + loaded.Exception);
+        var linked = await reader.LoadReferenceAsync(loaded.Result, row => row.Target);
+        Assert.IsFalse(linked.IsError, linked.Message + linked.Exception);
+        Assert.AreEqual(target.Id, linked.Result.Id);
+        var clear = reader.SetReference<FixedReferenceOwner, FixedReferenceTarget>(loaded.Result, row => row.Target, null!);
+        Assert.IsTrue(clear.IsError);
+        Assert.AreEqual(target.Id, loaded.Result.Target!.Id);
+
+        return new NativeFixtureJourneyProof(3, 1, new Dictionary<string, bool>
+        {
+            ["missingRequiredForeignKeyRefused"] = true,
+            ["configuredNativeReferenceRoundTrip"] = true,
+            ["requiredClearRefused"] = true
+        });
+    }
 }
