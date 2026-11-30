@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for DynamoDB
+
+Reads a caller's tables with the keys the caller supplies, never the server's own; passed against DynamoDB Local in CI
+(run 46416141995). Not yet tried against real AWS. No DNA change.
+
 ## 2026-11-30 - Redis import no longer writes to the source; partial batch results for Typesense, Solr and Qdrant
 
 With INFO and CONFIG disabled, the Redis client library wrote a short-lived key on connect to test whether the server
