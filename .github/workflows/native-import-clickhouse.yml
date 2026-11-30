@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/native-import-clickhouse.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS/ClickHouseOASIS.NativeDataImport.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS/ClickHouseOASIS.NativeDataQuery.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.IntegrationTests/ClickHouseNativeImportAcceptanceTests.cs'
 
 permissions:
