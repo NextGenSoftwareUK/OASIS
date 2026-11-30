@@ -423,3 +423,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC phase 2b CouchDB native Mango CQL (equality, NOT, prefix/suffix/contains, typed metadata, identity paging) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | Boot the real WEB4/WEB5/WEB6 hosts with OASIS_REST_TRANSPORT=true and run a generated gRPC call and GraphQL field end to end | Generated gRPC/GraphQL transport | local: api-surface-sync (Claude) | work/rest-transport-real-hosts | 2026-11-30T09:32+00:00 | IN PROGRESS |
+| Native data import for TypesenseOASIS (a caller's Typesense: collections as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/typesense-native-import | 2026-11-30 | IN PROGRESS |
