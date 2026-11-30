@@ -137,3 +137,8 @@ All70previously documented native successes missing from the registry are now ha
 - 9/11 ready. `sandbox.web4.` and `sandbox.web6.oasisomniverse.one` do not resolve: two CNAME records are needed at
   NameSilo (ACTIONS-FOR-DAVID, "WEB4 and WEB6 sandbox DNS"; targets confirmed against Vercel on 30 November).
 - It only shows that a service answers. No demo step has been rehearsed with it.
+
+### 2026-11-30: backends behind the demo pages
+- The check now also covers what the pages call. 10/13 ready. Besides the two sandbox DNS records, **demo step 7 is blocked**:
+  the HoloNET sandbox page loads but its service, `api.sandbox.holonet.oasisomniverse.one`, does not resolve. The decided
+  direction (ACTIONS-FOR-DAVID E3) is to move the page onto dev WEB4, which needs a Holochain conductor there (E5).
