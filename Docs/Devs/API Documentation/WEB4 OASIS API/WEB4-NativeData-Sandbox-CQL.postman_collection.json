@@ -255,12 +255,33 @@
     },
     {
       "key": "bigqueryAccessToken",
+      "value": ""
+    },
+    {
       "key": "ravendbUrl",
+      "value": ""
+    },
+    {
       "key": "ravendbDatabase",
+      "value": ""
+    },
+    {
       "key": "ravendbCertificate",
+      "value": ""
+    },
+    {
       "key": "oracleHost",
+      "value": ""
+    },
+    {
       "key": "oracleService",
+      "value": ""
+    },
+    {
       "key": "oracleUsername",
+      "value": ""
+    },
+    {
       "key": "oraclePassword",
       "value": ""
     },
@@ -1158,7 +1179,6 @@
             },
             {
               "name": "List the tables of your own BigQuery dataset",
-              "name": "List the tables of your own Oracle schema",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1176,8 +1196,32 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"projectId\": \"{{bigqueryProjectId}}\",\n    \"dataset\": \"{{bigqueryDataset}}\",\n    \"accessToken\": \"{{bigqueryAccessToken}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own Oracle schema",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
                 "description": "Optional settings: port, schema, tables.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
