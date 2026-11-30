@@ -652,7 +652,18 @@ var cleared = await reader.SaveChangesAsync(
 
 Use `SetReference` for mutations. Direct changes inconsistent with the FK, including directly clearing a loaded navigation, are refused before writes. Successful `ReloadAsync` invalidates an old ignored navigation after refreshing its FK; use `LoadReferenceAsync` to load the current target. Detach, Clear and Dispose release the session's navigation baseline state.
 
-This profile is optional, nonunique, fixed-declared-target and explicit-load only. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
+This profile uses a fixed declared target, a nonunique foreign key and explicit loads. Omit `not-null` or set `not-null="false"` for an optional reference as in the example. Set `not-null="true"` on the `many-to-one` element to require the relationship. Assign the target with `SetReference` before saving a new owner. A required reference can be rebound to another target, and clearing it is refused. Loading the target still requires caller read permission. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
+
+NHibernate mappings can also declare the foreign key using one nested column. This required reference is equivalent to the attribute form above with `not-null="true"`.
+
+```xml
+<many-to-one name="Target" class="Target" cascade="none">
+  <column name="association.targetId" not-null="true" />
+</many-to-one>
+```
+
+Use one column declaration. Explicit reference and column nullability must agree, and this fixed-reference profile refuses unique columns.
+
 
 ## Bounded logical scalar model migrations
 
