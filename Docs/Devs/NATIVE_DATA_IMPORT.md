@@ -109,6 +109,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
+| BigQuery | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns`. A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -470,6 +471,15 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Listing ids needs a serverless index.
 - Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
   Pinecone itself.
+
+## BigQuery (`BigQueryOASIS.NativeDataImport.cs`)
+
+- Each table of the dataset is a source and each row a record, listed through the table-data API (no query job runs).
+- BigQuery has no primary keys: name `keyColumns` for a stable identity; without them a row is identified by a hash of
+  its values, so identical rows are one record and a changed row is a new one.
+- A service account key is accepted only with Google's own token address and is used with the read-only scope.
+- Test: `BigQueryNativeDataImportTests` on bigquery-emulator (workflow `native-import-bigquery.yml`); not yet tried
+  against Google.
 
 ## Sandbox
 
