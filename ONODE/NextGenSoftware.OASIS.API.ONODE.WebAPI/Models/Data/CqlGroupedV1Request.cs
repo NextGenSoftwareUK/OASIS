@@ -40,6 +40,9 @@ public sealed class CqlGroupedV1Column
 {
     public string? Alias { get; set; }
     public string? KeyAlias { get; set; }
+    /// <summary>The exact captured input column for a mixed computed reduction.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProjectedInputAlias { get; set; }
     /// <summary>Count unique non-null selected values; valid only for selected LongCount.</summary>
     public bool Distinct { get; set; }
     public string? Operation { get; set; }
