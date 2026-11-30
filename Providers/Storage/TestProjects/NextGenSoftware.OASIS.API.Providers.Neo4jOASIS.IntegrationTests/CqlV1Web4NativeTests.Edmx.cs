@@ -246,7 +246,21 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
         Assert.IsFalse(built.IsError, built.Message + built.Exception);
-        await using var session = CosmicPocoContext<EdmxComponentOrderLine>.Create(manager, adapter, access, built.Result).Result;
+        var exported = built.Result.ExportEdmx("Lines", "OrderLines");
+        Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
+        StringAssert.Contains(exported.Result, "ComplexProperty Name=\"Details\"");
+        StringAssert.Contains(exported.Result, "ColumnName=\"line_amount\"");
+        StringAssert.Contains(exported.Result, "Precision=\"6\" Scale=\"2\"");
+
+        var roundTripBuilder = new CosmicPocoModelBuilder<EdmxComponentOrderLine>(built.Result.Contract);
+        var reimported = roundTripBuilder.ImportEdmx(exported.Result, "Lines");
+        Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
+        var roundTrip = roundTripBuilder.Build();
+        Assert.IsFalse(roundTrip.IsError, roundTrip.Message + roundTrip.Exception);
+        var reexported = roundTrip.Result.ExportEdmx("Lines", "OrderLines");
+        Assert.IsFalse(reexported.IsError, reexported.Message + reexported.Exception);
+        Assert.AreEqual(exported.Result, reexported.Result);
+        await using var session = CosmicPocoContext<EdmxComponentOrderLine>.Create(manager, adapter, access, roundTrip.Result).Result;
         var item = new EdmxComponentOrderLine { OrderNumber = "edmx-first", LineNumber = 3, Details = new EdmxLineDetails { Label = "native-value", Price = new EdmxLinePrice { Amount = 1234.56m } } };
         var added = session.Add(item);
         Assert.IsFalse(added.IsError, added.Message + added.Exception);
