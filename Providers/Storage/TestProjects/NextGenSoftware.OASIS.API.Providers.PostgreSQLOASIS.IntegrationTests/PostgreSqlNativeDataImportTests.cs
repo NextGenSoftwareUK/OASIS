@@ -1,5 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using TimescaleReader = NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.TimescaleDBOASIS;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using Npgsql;
 
@@ -57,7 +60,9 @@ public class PostgreSqlNativeDataImportTests
                 await Execute(_database, "INSERT INTO readings VALUES ('2026-01-01T00:00:00Z',1,1.5),('2026-01-03T00:00:00Z',1,2.5),('2026-01-05T00:00:00Z',2,3.5)");
             }
 
-            var reader = new PostgreSQLOASIS("Host=reader.invalid");
+            PostgreSQLOASIS reader = timescale ? new TimescaleReader("Host=reader.invalid") : new PostgreSQLOASIS("Host=reader.invalid");
+            Assert.AreEqual(timescale ? ProviderType.TimescaleDBOASIS : ProviderType.PostgreSQLOASIS,
+                reader.NativeDataProviderType);
             var sources = await reader.ListNativeDataSourcesAsync(Connection());
             Assert.IsFalse(sources.IsError, sources.Message);
             CollectionAssert.AreEquivalent(timescale ? new[] { "customers", "Order Lines", "readings" } : new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
@@ -119,11 +124,60 @@ public class PostgreSqlNativeDataImportTests
             Assert.IsFalse(casing.IsError, casing.Message);
             Assert.AreEqual("Bo", casing.Result.Single().Fields["name"]);
 
+            var snapshotReader = (INativeDataSnapshotQueryProvider)reader;
+            var snapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "line", "qty" }, 2, Connection());
+            Assert.IsFalse(snapshot.IsError, snapshot.Message);
+            Assert.IsTrue(snapshot.IsLoaded);
+            Assert.IsFalse(snapshot.IsSaved);
+            CollectionAssert.AreEqual(imported.Result.Records.Take(2).Select(record => record.NativeKey).ToArray(),
+                snapshot.Result.Select(record => record.NativeKey).ToArray());
+            CollectionAssert.AreEqual(new[] { 1L, 2L }, snapshot.Result.Select(record => (long)record.Fields["qty"]).ToArray());
+            Assert.IsTrue(snapshot.Result.All(record => record.Fields.Count == 2));
+
+            var selectedSnapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                new[] { new NativeRecordFilter("order", CosmicQueryComparisonOperator.Equal, 2) },
+                new[] { "qty" }, 200, Connection());
+            Assert.IsFalse(selectedSnapshot.IsError, selectedSnapshot.Message);
+            Assert.AreEqual(virtualRow.NativeKey, selectedSnapshot.Result.Single().NativeKey);
+            var overLimit = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 201, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", overLimit.ErrorCode);
+            var ordinaryUnfiltered = await snapshotReader.QueryNativePredicateRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 2, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", ordinaryUnfiltered.ErrorCode);
+
+            var projector = (INativeDataProjectionQueryProvider)reader;
+            var projected = await projector.QueryNativeProjectionRecordsAsync("customers",
+                new[] { new NativeRecordFilter("id", CosmicQueryComparisonOperator.Equal, 2) },
+                new[] { new NativeProjectionColumn("name", "customer", typeof(string)),
+                        new NativeProjectionColumn("name", "label", typeof(string)),
+                        new NativeProjectionColumn("rank", "optionalRank", typeof(int), nullable: true) }, 1, Connection());
+            Assert.IsFalse(projected.IsError, projected.Message);
+            var row = projected.Result.Single();
+            Assert.AreEqual("[\"2\"]", row.NativeKey);
+            Assert.AreEqual("Bo", row.Cells[0].Value);
+            Assert.AreEqual("Bo", row.Cells[1].Value);
+            Assert.AreEqual(NativeProjectionValueState.Null, row.Cells[2].State);
+            var identities = await projector.QueryNativeProjectionRecordsAsync("Order Lines", Array.Empty<NativeRecordFilter>(),
+                Array.Empty<NativeProjectionColumn>(), 1, Connection());
+            Assert.IsFalse(identities.IsError, identities.Message);
+            Assert.AreEqual(imported.Result.Records[0].NativeKey, identities.Result.Single().NativeKey);
+            Assert.AreEqual(0, identities.Result.Single().Cells.Count);
+            var wrongDomain = await projector.QueryNativeProjectionRecordsAsync("customers",
+                new[] { new NativeRecordFilter("id", CosmicQueryComparisonOperator.Equal, 999) },
+                new[] { new NativeProjectionColumn("name", "invalid", typeof(bool)) }, 1, Connection());
+            Assert.AreEqual("NATIVE_PROJECTION_QUERY_INVALID", wrongDomain.ErrorCode);
+            Assert.IsNull(wrongDomain.Result);
+
             var limited = Connection();
             limited["tables"] = "customers";
             var foreignTable = await virtualReader.QueryNativeRecordsAsync("Order Lines", "line", "a",
                 new[] { "qty" }, 1, limited);
             Assert.AreEqual("NATIVE_QUERY_INVALID", foreignTable.ErrorCode);
+            var foreignSnapshot = await snapshotReader.QueryNativeSnapshotRecordsAsync("Order Lines",
+                Array.Empty<NativeRecordFilter>(), new[] { "qty" }, 2, limited);
+            Assert.AreEqual("NATIVE_QUERY_INVALID", foreignSnapshot.ErrorCode);
             var mismatched = await virtualReader.QueryNativeRecordsAsync("customers", "id", "1",
                 new[] { "name" }, 1, Connection());
             Assert.AreEqual("NATIVE_QUERY_INVALID", mismatched.ErrorCode);
@@ -143,6 +197,39 @@ public class PostgreSqlNativeDataImportTests
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync(socket)).ErrorCode);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
             Assert.AreEqual($"postgresql://127.0.0.1:15432/{_database}/public", reader.DescribeNativeConnection(Connection()));
+
+            await Execute(_database,
+                "CREATE TABLE scalar_shape (tenant text, id uuid, label varchar(40), enabled boolean NOT NULL, " +
+                "rank smallint, received_seq bigint, PRIMARY KEY (tenant,id));");
+            var schemaProvider = (INativeDataSchemaProvider)reader;
+            var discovered = await schemaProvider.DiscoverNativeSchemaAsync("scalar_shape", Connection());
+            Assert.IsFalse(discovered.IsError, discovered.Message);
+            var shape = discovered.Result;
+            Assert.AreEqual(reader.NativeDataProviderType, shape.Provider);
+            Assert.AreEqual(NativeDataSchemaEvidence.Declared, shape.Evidence);
+            Assert.AreEqual(0, shape.SampledRecords);
+            Assert.AreEqual($"postgresql://127.0.0.1:15432/{_database}/public", shape.ConnectionIdentity);
+            Assert.AreEqual(6, shape.Fields.Count);
+            var byName = shape.Fields.ToDictionary(field => field.Name);
+            Assert.AreEqual(typeof(Guid), byName["id"].ValueType);
+            Assert.IsTrue(byName["id"].IsPrimaryKey);
+            Assert.IsTrue(byName["tenant"].IsPrimaryKey);
+            Assert.IsFalse(byName["tenant"].Nullable);
+            Assert.AreEqual(typeof(string), byName["label"].ValueType);
+            Assert.IsTrue(byName["label"].Nullable);
+            Assert.AreEqual(typeof(bool), byName["enabled"].ValueType);
+            Assert.IsFalse(byName["enabled"].Nullable);
+            Assert.AreEqual(typeof(int), byName["rank"].ValueType);
+            Assert.AreEqual(typeof(long), byName["received_seq"].ValueType);
+
+            var unsupported = await schemaProvider.DiscoverNativeSchemaAsync("customers", Connection());
+            Assert.AreEqual("NATIVE_SCHEMA_UNSUPPORTED", unsupported.ErrorCode);
+            Assert.IsNull(unsupported.Result);
+            var restricted = Connection();
+            restricted["tables"] = "customers";
+            var omitted = await schemaProvider.DiscoverNativeSchemaAsync("scalar_shape", restricted);
+            Assert.AreEqual("NATIVE_SCHEMA_INVALID", omitted.ErrorCode);
+            Assert.IsNull(omitted.Result);
 
             NativeConnectionGuard.AllowPrivateOverride = false;
             var secured = Connection();
