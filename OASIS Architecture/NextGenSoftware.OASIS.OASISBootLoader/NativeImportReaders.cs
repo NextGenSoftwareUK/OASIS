@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
@@ -41,7 +42,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS,
             ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS, ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS,
-            ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS
+            ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
+            ProviderType.DynamoDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -67,6 +69,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ArangoDBOASIS => new ArangoDBOASIS(),
             ProviderType.ElasticsearchOASIS => new ElasticsearchOASIS("https://reader.invalid"),
             ProviderType.OpenSearchOASIS => new OpenSearchOASIS("https://reader.invalid"),
+            ProviderType.DynamoDBOASIS => new DynamoDBOASIS("reader", "reader", "us-east-1"),
             _ => null
         };
 

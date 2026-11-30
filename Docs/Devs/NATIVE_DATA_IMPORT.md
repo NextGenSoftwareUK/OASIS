@@ -87,6 +87,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
 | ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
 | Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
 
@@ -280,6 +281,14 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
   inactivity); OpenSearch pages by `_id`. A response with failed or timed-out shards fails the read.
 - Listing uses `_cat/indices`, which needs the `monitor` privilege.
 - Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
+
+## DynamoDB (`DynamoDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source and each item a record keyed by its primary key, read with strongly consistent `Scan` pages.
+- Needs `dynamodb:ListTables`, `DescribeTable` and `Scan`. A table whose ARN is in another account than `accountId` is refused.
+- Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
+- `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
+- Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
 
 ## Sandbox
 

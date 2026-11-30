@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(20, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(21, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -42,6 +42,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.ArangoDBOASIS, new NativeConnection { ["url"] = "https://localhost/", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.ElasticsearchOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
                 (ProviderType.OpenSearchOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
+                (ProviderType.DynamoDBOASIS, new NativeConnection { ["region"] = "us-east-1", ["accountId"] = "000000000000", ["accessKeyId"] = "k", ["secretAccessKey"] = "s", ["endpoint"] = "https://localhost/" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),
@@ -53,7 +54,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
             {
                 var result = await NativeImportReaders.Create(type).ListNativeDataSourcesAsync(connection);
                 Assert.True(result.IsError, $"{type} accepted an internal address");
-                Assert.True(result.Message.Contains("internal name") || result.Message.Contains("not a public address"), $"{type}: {result.Message}");
+                Assert.True(result.Message.Contains("internal name") || result.Message.Contains("not a public address") || result.Message.Contains("name a region"), $"{type}: {result.Message}");
             }
         }
     }
