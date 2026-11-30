@@ -3,7 +3,7 @@
 ## 2026-11-30 — Subscription catalogue retry and OAPP Launcher reads
 
 - OPORTAL dev `0282e6304b38485842620916ed3523043fcf0c51` uses the existing Plans retry control for an empty catalogue. The targeted regression loaded an empty result, clicked Retry and rendered an available plan. [Vercel Preview](https://oportal-7w46jn3ou-oasis-team.vercel.app) deployment `8168249680` served the matching script. The isolated WEB4 image has no Stripe catalogue and already has a real 503 error-path receipt. Recovery from an empty hosted catalogue and the paid lifecycle remain open.
-- OPORTAL dev `42b2799484035f788525575e3440fb727de2082f` coalesces repeated Launcher reads for the same selection. Focused checks confirmed one pending request for repeated Refresh clicks, a new details request for a new selection and explicit retry on failure. [Published target browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) is pending.
+- OPORTAL dev `42b2799484035f788525575e3440fb727de2082f` coalesces repeated Launcher reads for the same selection. Focused checks confirmed one pending request for repeated Refresh clicks, a new details request for a new selection and explicit retry on failure. [Published target browser run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) passed against real WEB5. It published one owned OAPP, read the persisted HTTP target by STARNET ID, loaded that controlled target in a separate browser tab without an opener and closed both views. WEB5 exited normally and all owned cleanup checks passed. Hosted execution and device verification remain open.
 
 ## 2026-11-30 — Binary Files browser acceptance
 

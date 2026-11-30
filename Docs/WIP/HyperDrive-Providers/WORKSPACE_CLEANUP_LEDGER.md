@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [OAPP Launcher run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) closed both browser views, shut down the owned WEB5 process normally, and removed the owned containers, network, ephemeral Mongo volumes and WEB5 DNA. All five cleanup flags and the exact browser outcome were inspected in memory from artifact `15388651009`.
+
 - 2026-11-30: [Binary Files run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) removed its browser download and verified the owned containers, network and ephemeral Mongo volumes were gone. All five cleanup flags passed in archive `15387496684`, inspected in memory.
 
 - 2026-11-30: [Chain Explorer run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) removed the owned containers, network and ephemeral database volumes. All five cleanup flags passed, verified in evidence archive `15386497743`.
