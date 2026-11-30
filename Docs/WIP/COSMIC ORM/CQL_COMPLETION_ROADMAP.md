@@ -37,7 +37,10 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 43 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 46 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB | every provider that can expose its own data |
+
+Development `94c27acb` has matching declarations and factories for all 46 registered import providers. Chroma and SurrealDB each passed one native import test in CI. The ClickHouse entry is covered by the registry audit. [Registry and provider evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_94C27ACB.json).
+
 
 Development `39b1af92` has matching declarations and factories for all 43 registered provider types. This audit covers registration. [Registry evidence](GPT_NATIVE_IMPORT_REGISTRY_AUDIT_39B1AF92.json).
 

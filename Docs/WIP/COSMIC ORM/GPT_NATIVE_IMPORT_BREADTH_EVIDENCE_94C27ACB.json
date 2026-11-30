@@ -1,0 +1,82 @@
+{
+  "registry": {
+    "development": "94c27acb427bf62102f42153647915f7e2098a2c",
+    "registeredNativeImportProviders": [
+      "ActivityPubOASIS",
+      "ArangoDBOASIS",
+      "ArweaveOASIS",
+      "AzureCosmosDBOASIS",
+      "AzureStorageOASIS",
+      "CassandraOASIS",
+      "ChromaOASIS",
+      "ClickHouseOASIS",
+      "CockroachDBOASIS",
+      "CouchDBOASIS",
+      "DragonflyOASIS",
+      "DuckDBOASIS",
+      "DynamoDBOASIS",
+      "ElasticsearchOASIS",
+      "FirebaseOASIS",
+      "FlyIOOASIS",
+      "GarnetOASIS",
+      "GoogleCloudOASIS",
+      "IPFSOASIS",
+      "InfluxDBOASIS",
+      "KeyDBOASIS",
+      "MeilisearchOASIS",
+      "MinIOOASIS",
+      "MongoDBOASIS",
+      "Neo4jOASIS",
+      "NeonOASIS",
+      "NileOASIS",
+      "OpenSearchOASIS",
+      "PlanetScaleOASIS",
+      "PocketBaseOASIS",
+      "PostgreSQLOASIS",
+      "QdrantOASIS",
+      "RedisOASIS",
+      "SOLIDOASIS",
+      "SQLLiteDBOASIS",
+      "SQLServerDBOASIS",
+      "ScyllaDBOASIS",
+      "SolanaOASIS",
+      "SolrOASIS",
+      "SupabaseOASIS",
+      "SurrealDBOASIS",
+      "TimescaleDBOASIS",
+      "TursoOASIS",
+      "TypesenseOASIS",
+      "ValKeyOASIS",
+      "WeaviateOASIS"
+    ],
+    "registryAndFactoriesAgree": true,
+    "arweaveHostedEvidenceRecorded": true,
+    "couchDbQualificationRun": 46371917545
+  },
+  "isolatedImportResults": [
+    {
+      "provider": "Chroma",
+      "source": "94c27acb427bf62102f42153647915f7e2098a2c",
+      "run": 46492470772,
+      "job": 142108415983,
+      "suites": [
+        1
+      ],
+      "provenance": "GitHub run and test summary",
+      "artifactAvailable": false,
+      "logsRetained": false
+    },
+    {
+      "provider": "SurrealDB",
+      "source": "94c27acb427bf62102f42153647915f7e2098a2c",
+      "run": 46492470634,
+      "job": 142108416058,
+      "suites": [
+        1
+      ],
+      "provenance": "GitHub run and test summary",
+      "artifactAvailable": false,
+      "logsRetained": false
+    }
+  ]
+}
