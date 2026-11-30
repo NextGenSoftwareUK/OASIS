@@ -14,6 +14,10 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloOasisOnDemandTests.cs'
   workflow_dispatch:
     inputs:
+      couchdb_catalogue_source:
+        description: Exact candidate SHA for restricted CouchDB catalogue tests
+        type: string
+        default: ''
       architecture:
         description: Linux runner architecture for the WEB4 hosting qualification
         type: choice
@@ -30,10 +34,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.couchdb_catalogue_source || github.sha }}
           path: OASIS
           submodules: true
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
+      - name: Verify the restricted CouchDB candidate revision
+        if: inputs.couchdb_catalogue_source != ''
+        working-directory: OASIS
+        env:
+          CANDIDATE_SHA: ${{ inputs.couchdb_catalogue_source }}
+        run: |
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
       - name: Validate exact dependency pins
         id: dependency
         working-directory: OASIS
@@ -56,9 +69,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Sidecar supervisor tests
+        if: inputs.couchdb_catalogue_source == ''
         working-directory: OASIS
         run: node --test Scripts/Sandbox/test_on_demand_sidecars.cjs
       - name: Qualify owned native PouchDB on-demand sidecar
+        if: inputs.couchdb_catalogue_source == ''
         working-directory: OASIS
         env:
           CQL_NATIVE_SIDECAR_CI: 'true'
@@ -66,5 +81,10 @@ jobs:
           npm ci --prefix Docker/PouchDbRuntime --no-audit --no-fund
           node --test Scripts/Sandbox/test_hosted_pouchdb_runtime.cjs
       - name: WEB4 build and on-demand tests
+        if: inputs.couchdb_catalogue_source == ''
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
+      - name: Restricted CouchDB catalogue tests
+        if: inputs.couchdb_catalogue_source != ''
+        working-directory: OASIS
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~CqlCouchDbReadOnlyAdmissionTests --logger "console;verbosity=normal"
