@@ -534,3 +534,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Manage billing response during same-avatar renewal: keep the acknowledged result and avoid repeating the POST | OPORTAL subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 | IN PROGRESS |
 | Checkout creation response during same-avatar renewal: keep the existing session and prevent duplicate checkout | OPORTAL subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 | IN PROGRESS |
 | Checkout recovery actions after same-avatar renewal: use the current bearer and retain accepted responses | OPORTAL subscriptions | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 | IN PROGRESS |
+| HyperDrive preference save after same-avatar renewal: preserve draft, verify the saved settings and close on account replacement | OPORTAL HyperDrive UI | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-11-30 | IN PROGRESS |
