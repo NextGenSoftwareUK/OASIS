@@ -211,9 +211,21 @@
     },
     {
       "key": "pouchdbPassword",
+      "value": ""
+    },
+    {
       "key": "arcadedbUrl",
+      "value": ""
+    },
+    {
       "key": "arcadedbUsername",
+      "value": ""
+    },
+    {
       "key": "arcadedbPassword",
+      "value": ""
+    },
+    {
       "key": "arcadedbDatabase",
       "value": ""
     },
@@ -922,7 +934,6 @@
             },
             {
               "name": "List the databases of your own PouchDB Server",
-              "name": "List the types of your own ArcadeDB database",
               "request": {
                 "method": "POST",
                 "header": [
@@ -940,8 +951,32 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{pouchdbUrl}}\",\n    \"username\": \"{{pouchdbUsername}}\",\n    \"password\": \"{{pouchdbPassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the types of your own ArcadeDB database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/ArcadeDBOASIS/sources",
                 "description": "Optional setting: types.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{arcadedbUrl}}\",\n    \"username\": \"{{arcadedbUsername}}\",\n    \"password\": \"{{arcadedbPassword}}\",\n    \"database\": \"{{arcadedbDatabase}}\"\n  }\n}",
                   "options": {
                     "raw": {
