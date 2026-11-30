@@ -1,0 +1,125 @@
+name: Qualify multi-host WEB6 catalogue Startup
+on:
+  push:
+    branches: [work/gpt-oportal-web6-catalogue-publication]
+    paths:
+      - .github/workflows/qualify-web6-catalogue-startup.yml
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Verify reviewed source pins
+        id: pins
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: 15254635013
+          run-id: 46122388004
+          github-token: ${{ github.token }}
+          path: accepted-web4-package
+      - name: Verify the accepted WEB4 package receipt
+        working-directory: OASIS
+        env:
+          WEB4_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
+        run: |
+          python3 -B - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          receipt, = Path('../accepted-web4-package').rglob('acknowledged.json')
+          accepted = json.loads(receipt.read_text())
+          assert accepted['image'] == 'ghcr.io/nextgensoftwareuk/oasis-web4@' + os.environ['WEB4_DIGEST']
+          assert accepted['profile'] == 'cql-api'
+          assert accepted['checks']['packagedSourceHashes'] is True
+          target = Path('TestResults/Web4FullPackage/acknowledged.json')
+          target.parent.mkdir(parents=True, exist_ok=False)
+          shutil.copyfile(receipt, target)
+          PY
+      - name: Publish the paired WEB6 entry point
+        shell: pwsh
+        working-directory: OASIS
+        env:
+          CATALOGUE_BUILD_ROOT: ${{ runner.temp }}/owned-web6-catalogue
+          DOTNET_CLI_HOME: ${{ runner.temp }}/owned-web6-catalogue/dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/owned-web6-catalogue/nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/owned-web6-catalogue/http-cache
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner web6-catalogue-startup -Operation {
+            dotnet publish WEB6/NextGenSoftware.OASIS.Web6.WebAPI/NextGenSoftware.OASIS.Web6.WebAPI.csproj -c Release -m:2 -nr:false -p:UseSharedCompilation=false -p:UseAppHost=false --artifacts-path "$env:CATALOGUE_BUILD_ROOT/artifacts" -o "$env:CATALOGUE_BUILD_ROOT/image/app"
+            if ($LASTEXITCODE) { throw 'WEB6 publish failed.' }
+          }
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Run only the isolated WEB6 publication scenario
+        working-directory: OASIS
+        env:
+          WEB4_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          context="$RUNNER_TEMP/owned-web6-catalogue/image"
+          cp Docker/entrypoint.web6.sh "$context/entrypoint.sh"
+          chmod 755 "$context/entrypoint.sh"
+          docker build --iidfile "$RUNNER_TEMP/owned-web6-catalogue/image-id" --label "oasis.catalogue.source=$GITHUB_SHA" -f - "$context" <<'DOCKER'
+          FROM mcr.microsoft.com/dotnet/aspnet:10.0
+          WORKDIR /app
+          COPY app/ ./
+          COPY entrypoint.sh /entrypoint.sh
+          ENTRYPOINT ["/entrypoint.sh"]
+          DOCKER
+          docker pull "ghcr.io/nextgensoftwareuk/oasis-web4@$WEB4_DIGEST"
+          export OASIS_STARTUP_WEB6_CATALOGUE_IMAGE="$(cat "$RUNNER_TEMP/owned-web6-catalogue/image-id")"
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile cql-api
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web6-catalogue-startup-receipt
+          path: |
+            OASIS/TestResults/Web4CombinedStartup/web6-catalogue-publication.json
+            OASIS/TestResults/Web4CombinedStartup/cleanup.json
+          if-no-files-found: ignore
+      - name: Remove owned WEB6 image and build outputs
+        if: always()
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/owned-web6-catalogue"
+          test ! -L "$owned"
+          if test -f "$owned/image-id"; then
+            id="$(cat "$owned/image-id")"
+            [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]]
+            test "$(docker image inspect --format '{{ index .Config.Labels "oasis.catalogue.source" }}' "$id")" = "$GITHUB_SHA"
+            docker image rm "$id"
+          fi
+          if test -d "$owned"; then rm -rf -- "$owned"; fi
+          test ! -e "$owned"
