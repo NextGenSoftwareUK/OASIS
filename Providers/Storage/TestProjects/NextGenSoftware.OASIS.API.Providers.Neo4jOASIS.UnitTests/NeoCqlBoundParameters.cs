@@ -23,6 +23,9 @@ internal static class NeoCqlBoundParameters
         return command.Parameters[name];
     }
 
+    internal static object Value(NeoCqlCompositionCommand command, string pattern)
+        => Value((command.Text, (IReadOnlyDictionary<string, object>)command.Parameters), pattern);
+
     internal static bool Has((string Text, IReadOnlyDictionary<string, object> Parameters) command, string pattern)
         => Regex.IsMatch(command.Text, pattern);
 }

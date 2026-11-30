@@ -21,6 +21,9 @@ public class Neo4jLifecycleTests
         public Exception? SchemaFailure;
         public long ConstraintKinds = RequiredConstraintKinds;
         public long MigrationConstraintKinds = 2;
+        // Avatar Id/Username/Email and AvatarDetail Id uniqueness (Neo4jOASIS.ProfileSchema.cs).
+        public long ProfileConstraintKinds = 4;
+        public int ProfileConstraintCreates;
         public bool InstallMigrationConstraints = true;
         public bool MigrationMarkerExists = true;
         public long MigrationHistoryCount;
@@ -89,6 +92,14 @@ public class Neo4jLifecycleTests
                 if(args![0] is string query && query.StartsWith("CREATE CONSTRAINT",StringComparison.Ordinal))
                 {
                     if(Owner.SchemaWriteFailure!=null)return Task.FromException<IResultCursor>(Owner.SchemaWriteFailure);
+                    if (query.Contains("oasis_profile_", StringComparison.Ordinal))
+                    {
+                        // Profile uniqueness is its own verified group, not an identity constraint kind.
+                        Owner.ProfileConstraintCreates++;
+                        if (Owner.InstallAfterCreates && Owner.ProfileConstraintCreates == 4) Owner.ProfileConstraintKinds = 4;
+                        var created=DispatchProxy.Create<IResultCursor,SchemaCursorProbe>();((SchemaCursorProbe)created).Empty=true;
+                        return Task.FromResult(created);
+                    }
                     Owner.SchemaCreates++;
                     if (query.Contains("oasis_cosmic_migration_", StringComparison.Ordinal))
                     {
@@ -118,6 +129,8 @@ public class Neo4jLifecycleTests
                 {
                     if (migrationQuery.StartsWith("SHOW CONSTRAINTS", StringComparison.Ordinal) && migrationQuery.Contains("CosmicMigrationRecordGate", StringComparison.Ordinal))
                         probe.Count = Owner.MigrationConstraintKinds;
+                    if (migrationQuery.StartsWith("SHOW CONSTRAINTS", StringComparison.Ordinal) && migrationQuery.Contains("AvatarDetail", StringComparison.Ordinal))
+                        probe.Count = Owner.ProfileConstraintKinds;
                     if (migrationQuery.Contains("CosmicMigrationRecordGate {HolonId:$schema}", StringComparison.Ordinal))
                     {
                         if (migrationQuery.StartsWith("MERGE", StringComparison.Ordinal))
@@ -286,7 +299,7 @@ public class Neo4jLifecycleTests
     [DataRow(false)] [DataRow(true)]
     public async Task SchemaBootstrapIsVerifiedAndExistingSchemaNeedsNoDdlPrivilege(bool synchronous)
     {
-        var owned=NewDriver();owned.Probe.ConstraintKinds=0;owned.Probe.InstallAfterCreates=true;
+        var owned=NewDriver();owned.Probe.ConstraintKinds=0;owned.Probe.ProfileConstraintKinds=0;owned.Probe.InstallAfterCreates=true;
         var provider=new Provider("bolt://127.0.0.1:17687","owned","owned",()=>owned.Driver);
         var initial=synchronous ? provider.ActivateProvider() : await provider.ActivateProviderAsync();
         Assert.IsFalse(initial.IsError,initial.Message);Assert.AreEqual(RequiredConstraintKinds,owned.Probe.SchemaCreates);
