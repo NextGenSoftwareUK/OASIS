@@ -691,6 +691,37 @@ async function main(){
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
+  if(popupGroup==='notification-bell'){
+   assert.equal(incomingNotificationIds.length,1);
+   const id=incomingNotificationIds[0];
+   const panel=page.locator('#notif-panel');
+   const readButton=panel.getByRole('button',{name:'Mark notification read',exact:true});
+   const unreadRow=panel.locator('.notif-row').filter({has:readButton});
+   stage='Open and read the standalone notification bell';
+   await page.locator('#notif-bell-btn').click();
+   await panel.waitFor({state:'visible'});
+   await unreadRow.waitFor({state:'visible'});
+   assert.equal(await readButton.getAttribute('data-notification-id'),id);
+   const title=await unreadRow.locator('.notif-title').textContent();
+   stage='Acknowledge one notification from the bell';
+   await readButton.click();
+   await panel.getByText('Notifications marked as read.',{exact:true}).waitFor({state:'visible'});
+   await panel.getByText('No unread items in the loaded list.',{exact:true}).waitFor({state:'visible'});
+   await panel.locator('#notif-tab-all').click();
+   await panel.locator('.notif-row--read').getByText(title,{exact:true}).waitFor({state:'visible'});
+   stage='Verify the independent notification state';
+   const notifications=await account.call('notification readback','GET','/api/messaging/notifications?limit=20&offset=0',undefined,ownedToken);
+   assert.equal(notifications.find(row=>row.id===id)?.isRead,true);
+   const messages=await account.call('message readback','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
+   assert.equal(messages.find(row=>row.id===incomingMessageId)?.isRead,false);
+   assert.equal(markedNotifications,1);
+   assert.equal(markedMessages,0);
+   await panel.getByRole('button',{name:'Close',exact:true}).click();
+   await panel.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone bell acknowledged the owned notification, retained the message as unread and exposed the read item in All.');
+   return;
+  }
   if(popupGroup==='security-history'){
    stage='Open Security history preferences';
    await page.locator('#dash-card-plan').click();
