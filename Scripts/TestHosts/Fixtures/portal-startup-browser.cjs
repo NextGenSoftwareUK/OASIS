@@ -220,7 +220,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  let ownerSettingsWrites=0;
+  let ownerSettingsWrites=0, mfaConfirmations=0, expectedMfaChallenge, expectedMfaCode;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -414,6 +414,12 @@ async function main(){
       assert.equal(++sentMessage,1,'One explicit owned message send');
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }
+    }
+    if(popupGroup==='mfa-login'&&request.method()==='POST'&&url.pathname==='/api/avatar/authenticate-mfa'){
+     const body=request.postDataJSON();
+     assert.equal(++mfaConfirmations,1);
+     assert.ok(expectedMfaChallenge&&body.challengeToken===expectedMfaChallenge&&expectedMfaCode&&body.code===expectedMfaCode,'Expected the owned challenge and authenticator code');
+     ownedOperation=true;
     }
     if(!url.pathname.startsWith('/api/')||(mutation&&!ownedOperation&&!['/api/avatar/authenticate','/api/avatar/refresh-token'].includes(url.pathname)))
      throw new Error('Unadmitted browser API operation.');
@@ -727,7 +733,9 @@ async function main(){
    assert.equal(await page.locator('#login-password').inputValue(),'');
    assert.equal(await page.evaluate(()=>localStorage.getItem('loggedIn')==='true'),false);
    stage='Complete authenticator challenge in the portal';
-   await page.locator('#login-mfa-code').fill(await authenticatorCode());
+   expectedMfaChallenge=pending.metaData.mfaChallengeToken;
+   expectedMfaCode=await authenticatorCode();
+   await page.locator('#login-mfa-code').fill(expectedMfaCode);
    const [reply]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST'),
     page.locator('#login-submit').click()
@@ -735,6 +743,8 @@ async function main(){
    assert.equal(reply.status(),200);
    const signed=(await reply.json()).result?.result;
    assert.ok(signed?.id===account.avatar.id&&signed.jwtToken,'Confirmation must sign in the owned avatar');
+   assert.equal(mfaConfirmations,1);
+   expectedMfaChallenge=expectedMfaCode=undefined;
   }
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
