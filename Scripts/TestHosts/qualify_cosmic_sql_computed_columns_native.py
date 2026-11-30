@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "TestResults" / "Neo4jCurrent"
 BOUNDS = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
 PROVIDERS = ["MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS"]
-EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused", "computedCaseOrdinalIgnoreCaseLike", "computedCaseDistinguishesOrdinalAndIgnoreCase", "computedNotILikeExcludesNull", "computedNotILikeExcludesMissing"}
+EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused", "computedCaseExplicitCollation", "computedCaseOrdinalIgnoreCaseLike", "computedCaseDistinguishesOrdinalAndIgnoreCase", "computedNotILikeExcludesNull", "computedNotILikeExcludesMissing"}
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
@@ -28,13 +28,19 @@ for provider in PROVIDERS:
     assert report["nativeProviderVerified"] and report["exactCleanupVerified"]
     assert set(report["evidence"]) == EVIDENCE and all(report["evidence"].values())
 subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
+subprocess.run(["dotnet", "test",
+    "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests", *BOUNDS,
+    "--filter", "FullyQualifiedName~NamedLikeCollationsMatchNativeWireOperations",
+    "--results-directory", str(RESULTS), "--logger", "trx;LogFileName=explicit-collation-wire.trx"], cwd=ROOT, check=True)
+wire = ET.parse(RESULTS / "explicit-collation-wire.trx").find(".//{*}Counters").attrib
+assert wire["total"] == wire["passed"] == "1"
 source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-assert source == os.environ["GITHUB_SHA"]
+assert source == (os.environ.get("OASIS_QUALIFICATION_SOURCE") or os.environ["GITHUB_SHA"])
 core_path = "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
 core = subprocess.check_output(["git", "-C", core_path, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 pinned_core = subprocess.check_output(["git", "rev-parse", f"{source}:{core_path}"], cwd=ROOT, text=True).strip()
 assert core == pinned_core
 (RESULTS / "source-sql-computed-columns.json").write_text(json.dumps({
-    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "actualWeb4Compiled": True,
+    "source": source, "core": core, "nativeProviders": PROVIDERS, "nativePassed": 3, "actualWeb4Compiled": True, "wirePassed": 1,
     "ownedFixturesAbsent": True, "sharedDatabaseCalls": 0, "deployed": False,
 }) + chr(10), encoding="utf-8")

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.OASISBootLoader;
 using Xunit;
@@ -27,8 +28,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
-            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.PostgreSQLOASIS));
-            Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(ProviderType.TimescaleDBOASIS));
+            foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
+            {
+                var reader = NativeImportReaders.Create(type);
+                Assert.IsAssignableFrom<INativeDataSchemaProvider>(reader);
+                Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(reader);
+                Assert.IsAssignableFrom<INativeDataSnapshotQueryProvider>(reader);
+            }
         }
 
         [Fact]
