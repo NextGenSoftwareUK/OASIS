@@ -28,6 +28,10 @@ using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
+using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DragonflyOASIS;
+using NextGenSoftware.OASIS.API.Providers.GarnetOASIS;
 using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
@@ -60,6 +64,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
+            ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS, ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS,
             ProviderType.GoogleCloudOASIS, ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.AzureStorageOASIS
         };
 
@@ -100,6 +105,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
             ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
             ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
+            ProviderType.ValKeyOASIS => new ValKeyOASIS("reader.invalid:6379"),
+            ProviderType.KeyDBOASIS => new KeyDBOASIS("reader.invalid:6379"),
+            ProviderType.DragonflyOASIS => new DragonflyOASIS("reader.invalid:6379"),
+            ProviderType.GarnetOASIS => new GarnetOASIS("reader.invalid:6379"),
             ProviderType.GoogleCloudOASIS => new GoogleCloudOASIS("reader", "reader", enableStorage: false, enableFirestore: false, enableBigQuery: false),
             ProviderType.AzureStorageOASIS => new AzureStorageOASIS("UseDevelopmentStorage=true"),
             _ => null
