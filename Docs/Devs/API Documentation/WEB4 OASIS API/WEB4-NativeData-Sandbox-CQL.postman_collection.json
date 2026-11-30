@@ -103,7 +103,13 @@
     },
     {
       "key": "firebaseAccessToken",
+      "value": ""
+    },
+    {
       "key": "supabaseUrl",
+      "value": ""
+    },
+    {
       "key": "supabaseApiKey",
       "value": ""
     },
@@ -461,7 +467,6 @@
             },
             {
               "name": "List the nodes of your own Firebase Realtime Database",
-              "name": "List the tables of your own Supabase project",
               "request": {
                 "method": "POST",
                 "header": [
@@ -479,8 +484,32 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{firebaseUrl}}\",\n    \"accessToken\": \"{{firebaseAccessToken}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own Supabase project",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/SupabaseOASIS/sources",
                 "description": "Optional settings: schema, tables.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{supabaseUrl}}\",\n    \"apiKey\": \"{{supabaseApiKey}}\"\n  }\n}",
                   "options": {
                     "raw": {
