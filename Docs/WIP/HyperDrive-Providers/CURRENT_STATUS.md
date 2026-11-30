@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for PouchDB Server
+
+PouchDBOASIS shares the CouchDB reader (run 46495502898, pouchdb-server 4.2.0). The CouchDB reader now accepts http only
+where private addresses are allowed. No DNA change.
+
 ## 2026-11-30 - Native data import for AWS S3, AWSOASIS, Milvus and Zilliz Cloud
 
 The S3 reader moved to the shared S3 base, so AWSS3OASIS has it (run 46488312838, MinIO); AWSOASIS reports itself through
