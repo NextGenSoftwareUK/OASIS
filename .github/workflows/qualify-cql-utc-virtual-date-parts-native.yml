@@ -187,6 +187,7 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/*-mapped-computed-numeric-native.json
             OASIS/TestResults/Neo4jCurrent/source-mapped-computed-numeric.json
             OASIS/TestResults/Neo4jCurrent/mapped-computed-grouping-native.trx
+            OASIS/TestResults/Neo4jCurrent/mapped-computed-grouping-wire.trx
             OASIS/TestResults/Neo4jCurrent/*-mapped-computed-grouping-native.json
             OASIS/TestResults/Neo4jCurrent/source-mapped-computed-grouping.json
             OASIS/TestResults/Neo4jCurrent/explicit-collation-wire.trx
