@@ -1,0 +1,54 @@
+name: Qualify OPORTAL shell service worker
+on:
+  push:
+    branches: [work/gpt-oportal-shell-cache]
+    paths:
+      - .github/workflows/qualify-oportal-shell-cache.yml
+      - Scripts/TestHosts/Fixtures/portal-shell-worker-browser.cjs
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PORTAL_COMMIT: a9a1bd6d75a6c2748976dcef66f9b6cc9e70f8a7
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OPORTAL-JS
+          ref: ${{ env.PORTAL_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: oportal-source
+          persist-credentials: false
+      - name: Run isolated Chrome service-worker verification
+        env:
+          OASIS_STARTUP_PORTAL_ROOT: ${{ github.workspace }}/oportal-source
+          OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oportal-shell-worker/browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C oportal-source rev-parse HEAD)" = "$PORTAL_COMMIT"
+          command -v google-chrome >/dev/null
+          owned="$RUNNER_TEMP/oportal-shell-worker"
+          test ! -e "$owned"
+          metadata="$GITHUB_WORKSPACE/OASIS/Scripts/TestHosts/Fixtures/profile-browser-runtime.json"
+          version="$(node -p "require('$metadata').version")"
+          expected="$(node -p "require('$metadata').integrity")"
+          actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$owned/npm-cache")"
+          test "$actual" = "$expected"
+          npm install --prefix "$owned/browser" --cache "$owned/npm-cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
+          timeout 90s node OASIS/Scripts/TestHosts/Fixtures/portal-shell-worker-browser.cjs
+      - name: Remove owned browser outputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/oportal-shell-worker"
+          test ! -L "$owned"
+          if test -d "$owned"; then rm -rf -- "$owned"; fi
+          test ! -e "$owned"
