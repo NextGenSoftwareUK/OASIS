@@ -1,0 +1,11 @@
+{
+  "deployedSource": "b5f4feeb70a42af2b9dbe32557b6ad0658232c91",
+  "deployedCore": "be2e39f09401ed973ef678fb975bbfc997d86ca0",
+  "deployment": "d133151b-eafa-4aec-91e0-b75fb624f6ad",
+  "healthStatus": 200,
+  "qualifiedAncestor": "215f415ecdff08a7fe7f66b0ad2c3e6e9220b8ca",
+  "identicalCorePaths": 0,
+  "identicalRootPaths": 7,
+  "observedAt": "2026-11-30T14:48:14.723572+00:00",
+  "featureQueryExecuted": false
+}

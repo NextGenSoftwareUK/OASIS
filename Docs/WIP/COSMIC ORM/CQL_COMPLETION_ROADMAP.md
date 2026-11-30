@@ -61,6 +61,8 @@ The read-only PostgreSQL virtual-source query passed on isolated PostgreSQL and 
 
 Development `215f415e` includes the PostgreSQL and TimescaleDB declared schema, read-only snapshot and typed projection and the DuckDB declared schema, native filtering, typed projection and snapshot. The combined WEB4 build and both registry tests passed on the runtime inputs. Authenticated hosted queries remain pending. [Registry CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434534576) · [Publication evidence](GPT_CLOUD_READER_REFRESH_QUALIFIED_SLICES_PUBLISHED.json).
 
+Railway reported success for Development WEB4 `b5f4feeb`. The deployed Core pin and seven scoped runtime files matched the published reader and SQL release, and the public health endpoint returned HTTP 200. Authenticated feature queries and WEB6 inference remain pending. [Live verification](GPT_CLOUD_READER_REFRESH_LIVE_CONTINUITY.json).
+
 #### PostgreSQL declared source schema
 
 Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413204588](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413204588) at `9d8de7db`. The read-only named connection describes scalar types, column nullability and composite primary-key roles without sampling rows. Unlisted tables and unsupported source types are refused. Published to Development in `215f415e`.
