@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Sync Delivery History run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified cleanup of the owned containers, network and ephemeral Mongo volumes. All five cleanup flags passed. Receipt archive `15381082533` was inspected in memory (SHA-256 `14b7d01f4fde759ff69b8c3b36ffe658defe59260f4a5c3faaaffc8230556bcd`). No local browser profile or database was created.
+
 ## 2026-11-30 — OPORTAL shell-worker browser cleanup
 
 Two Windows headless verification attempts used disposable Chrome profiles. The first timed out and its profile was removed. For the second, five Chromium processes matched the exact owned temporary profile and were stopped before removing that checked path. Both temporary profiles were verified absent. The local attempts do not count as acceptance. The succeeding [isolated Chrome run 46423322547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423322547) closed its browser and loopback listener and removed its owned runner outputs. Retained evidence consists of Git and the CI run; no source checkout or user browser profile was touched.
