@@ -39,6 +39,7 @@ using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
 using NextGenSoftware.OASIS.API.Providers.NileOASIS;
 using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.BigQueryOASIS;
 using NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
 using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
@@ -88,8 +89,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
             ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
-            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.RavenDBOASIS,
-            ProviderType.PgVectorOASIS, ProviderType.VercelKVOASIS, ProviderType.OracleDBOASIS
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
+            ProviderType.VercelKVOASIS, ProviderType.BigQueryOASIS, ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -154,6 +155,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.RavenDBOASIS => new RavenDBOASIS(new[] { "http://reader.invalid:8080" }, "reader"),
             ProviderType.PgVectorOASIS => new PgVectorOASIS("Host=reader.invalid"),
             ProviderType.VercelKVOASIS => new VercelKVOASIS("https://reader.invalid", "unused"),
+            ProviderType.BigQueryOASIS => new BigQueryOASIS("reader"),
             ProviderType.OracleDBOASIS => new OracleDBOASIS("User Id=reader;Password=unused;Data Source=reader.invalid/none"),
             _ => null
         };

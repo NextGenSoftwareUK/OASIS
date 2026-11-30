@@ -246,30 +246,21 @@
       "value": ""
     },
     {
+      "key": "bigqueryProjectId",
+      "value": ""
+    },
+    {
+      "key": "bigqueryDataset",
+      "value": ""
+    },
+    {
+      "key": "bigqueryAccessToken",
       "key": "ravendbUrl",
-      "value": ""
-    },
-    {
       "key": "ravendbDatabase",
-      "value": ""
-    },
-    {
       "key": "ravendbCertificate",
-      "value": ""
-    },
-    {
       "key": "oracleHost",
-      "value": ""
-    },
-    {
       "key": "oracleService",
-      "value": ""
-    },
-    {
       "key": "oracleUsername",
-      "value": ""
-    },
-    {
       "key": "oraclePassword",
       "value": ""
     },
@@ -1166,6 +1157,7 @@
               }
             },
             {
+              "name": "List the tables of your own BigQuery dataset",
               "name": "List the tables of your own Oracle schema",
               "request": {
                 "method": "POST",
@@ -1179,10 +1171,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
-                "description": "Optional settings: port, schema, tables.",
+                "url": "{{web4BaseUrl}}/api/native-data/BigQueryOASIS/sources",
+                "description": "Or serviceAccountJson. Optional: tables, keyColumns.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"projectId\": \"{{bigqueryProjectId}}\",\n    \"dataset\": \"{{bigqueryDataset}}\",\n    \"accessToken\": \"{{bigqueryAccessToken}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/OracleDBOASIS/sources",
+                "description": "Optional settings: port, schema, tables.",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
