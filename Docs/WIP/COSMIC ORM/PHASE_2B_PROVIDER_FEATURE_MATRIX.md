@@ -32,9 +32,12 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
 | DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
+| ClickHouse | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46447974003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447974003) |
+| Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 64/88 features native and verified (7 priority providers plus DuckDB from the next tier).
+Total: 79/121 features native and verified (7 priority providers plus DuckDB, ClickHouse, Cassandra and ScyllaDB from the next tier).
 
 ## Why each refusal is by design
 
@@ -50,9 +53,12 @@ Total: 64/88 features native and verified (7 priority providers plus DuckDB from
   Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 1); documents saved
   before them, or with text over 8191 characters, make content queries refuse (`CQL_CONTENT_INDEX_INCOMPLETE`)
   until re-saved, while identity reads still serve them.
+- **Cassandra and ScyllaDB:** holon content is one `data_json` TEXT column, and their query language has no JSON
+  functions or substring search in WHERE (`ALLOW FILTERING` only filters typed columns), so content cannot be native.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
   there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
 
 ## Open
 
-- **ClickHouse:** 11/11 compiled and unit-verified (53/53); native journey `qualify-cosmic-clickhouse-breadth-native.yml` pending.
+- **TimescaleDB:** shares the PostgreSQL compiler; content granted to its authority, native journey `qualify-cosmic-timescale-breadth-native.yml` pending.
+- **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
