@@ -60,7 +60,7 @@ jobs:
           run qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.12.4
           run meilisearch -p 127.0.0.1:7700:7700 -e MEILI_NO_ANALYTICS=true getmeili/meilisearch:v1.11
           run weaviate -p 127.0.0.1:8080:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
-          run chroma -p 127.0.0.1:8000:8000 chromadb/chroma:0.5.23
+          run chroma -p 127.0.0.1:8000:8000 chromadb/chroma:1.0.15
           run typesense -p 127.0.0.1:8108:8108 typesense/typesense:27.1 --data-dir=/tmp --api-key=xyz
           run couchdb -p 127.0.0.1:5984:5984 -e COUCHDB_USER=admin -e COUCHDB_PASSWORD=password couchdb:3.4
           run arangodb -p 127.0.0.1:8529:8529 -e ARANGO_NO_AUTH=1 arangodb:3.12
@@ -73,13 +73,21 @@ jobs:
           run mongo -p 127.0.0.1:27017:27017 mongo:8.0
           run postgres -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=oasis pgvector/pgvector:pg17
           run cassandra -p 127.0.0.1:9042:9042 -e MAX_HEAP_SIZE=512M -e HEAP_NEWSIZE=100M cassandra:5.0
-          for port in 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          run cockroach -p 127.0.0.1:26257:26257 cockroachdb/cockroach:v24.3.5 start-single-node --insecure
+          run mysql -p 127.0.0.1:3306:3306 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=oasis mysql:8.4
+          run sqlserver -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Harness-Only-1!' mcr.microsoft.com/mssql/server:2022-latest
+          run surrealdb -p 127.0.0.1:8001:8000 surrealdb/surrealdb:v2.1.4 start --user root --pass root memory
+          run memcached -p 127.0.0.1:11211:11211 memcached:1.6
+          for port in 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
           sleep 30
           # Postgres-family providers use incompatible "holons" tables, so each gets its own database.
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_timescale" || echo "::warning::timescale database not created"
+          for core in oasis_avatars oasis_avatar_details oasis_holons; do
+            docker exec solr solr create -c "$core" || echo "::warning::solr core $core not created"
+          done
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Run every harness with outbound traffic blocked
         run: |
@@ -92,7 +100,7 @@ jobs:
           sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
           restricted=(sudo setpriv --reuid="$(id -u)" --regid="$(getent group noegress | cut -d: -f3)" --clear-groups)
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
-          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password python3 Scripts/CI/run_testharnesses.py "$out"
+          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
