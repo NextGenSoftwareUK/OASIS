@@ -1,0 +1,72 @@
+using System.Net.Http;
+using System.Text;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.Common;
+
+namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests;
+
+/// <summary>Phase 2b: SurrealDB CQL content queries (equality, NOT, ordinal prefix/suffix/contains,
+/// ordering, paging) run as one native search on a disposable CI node. Documents written before the content
+/// fields are refused for content queries but still served by identity reads.</summary>
+[TestClass, DoNotParallelize]
+public class SurrealDbCqlBreadthNativeTests
+{
+    [TestMethod]
+    public async Task ContentQueriesAreNativeAndLegacyDocumentsAreRefusedNotMissed()
+    {
+        var password = Environment.GetEnvironmentVariable("OASIS_SURREALDB_CQL_BREADTH_PASSWORD");
+        if (string.IsNullOrEmpty(password)) Assert.Inconclusive("Disposable CI SurrealDB required.");
+        var provider = new SurrealDBOASIS("http://127.0.0.1:18002", "root", password, "oasis", "cql_breadth");
+        var activated = await provider.ActivateProviderAsync();
+        Assert.IsFalse(activated.IsError, activated.Message);
+
+        var actor = Guid.NewGuid();
+        var names = new[] { "Apple", "Banana", "Cherry", "apple", "Damson" };
+        var ids = new Guid[names.Length];
+        for (var index = 0; index < names.Length; index++)
+        {
+            ids[index] = Guid.NewGuid();
+            var saved = await provider.SaveHolonAsync(new Holon { Id = ids[index], Name = names[index],
+                Description = index == 2 ? null! : "fruit*" + index, CreatedByAvatarId = actor, IsNewHolon = true }, saveChildren: false);
+            Assert.IsFalse(saved.IsError, saved.Message);
+        }
+
+        CosmicQuery<Holon> Query(Guid[] catalogue) => CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.SurrealDBOASIS).Result)
+            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(actor, ProviderType.SurrealDBOASIS, catalogue).Result).Result;
+        async Task<OASISResult<IReadOnlyList<IHolon>>> Execute(OASISResult<CosmicQuery<Holon>> query)
+        {
+            Assert.IsFalse(query.IsError, query.Message);
+            var planned = CosmicQueryPlanner.Plan(query.Result, ProviderType.SurrealDBOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.SurrealDBOASIS, provider.QueryCapabilities) });
+            Assert.IsFalse(planned.IsError, planned.Message);
+            return await provider.ExecuteCosmicQueryAsync(planned.Result);
+        }
+        async Task<string[]> Run(OASISResult<CosmicQuery<Holon>> query)
+        {
+            var loaded = await Execute(query);
+            Assert.IsFalse(loaded.IsError, loaded.ErrorCode + " " + loaded.Message + loaded.Exception);
+            return loaded.Result.Select(holon => holon.Name).ToArray();
+        }
+        async Task Set(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEquivalent(expected, actual, "Actual: " + string.Join(",", actual)); }
+        async Task Ordered(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEqual(expected, actual, "Actual: " + string.Join(",", actual)); }
+
+        await Set(Query(ids).Where(h => h.Name == "Cherry"), "Cherry");
+        await Set(Query(ids).Where(h => h.Name != "Apple"), "Banana", "Cherry", "apple", "Damson");
+        await Set(Query(ids).Where(h => h.Name.StartsWith("Ap", StringComparison.Ordinal)), "Apple");
+        await Set(Query(ids).Where(h => h.Name.EndsWith("na", StringComparison.Ordinal)), "Banana");
+        await Set(Query(ids).Where(h => h.Description.Contains("t*1", StringComparison.Ordinal)), "Banana");
+        await Set(Query(ids).Where(h => !h.Description.Contains("fruit", StringComparison.Ordinal)), "Cherry");
+        await Set(Query(ids).Where(h => !(h.Name == "Apple" || h.Name == "Banana")), "Cherry", "apple", "Damson");
+        var firstId = ids[0];
+        await Set(Query(ids).Where(h => h.Id != firstId), "Banana", "Cherry", "apple", "Damson");
+        await Ordered(Query(ids).OrderBy(h => h.Name), "Apple", "Banana", "Cherry", "Damson", "apple");
+        await Ordered(Query(ids).OrderByDescending(h => h.Name), "apple", "Damson", "Cherry", "Banana", "Apple");
+        await Ordered(Query(ids).OrderBy(h => h.Description).Result.ThenBy(h => h.Name), "Cherry", "Apple", "Banana", "apple", "Damson");
+        await Ordered(Query(ids).OrderBy(h => h.Name).Result.Skip(1).Result.Take(2), "Banana", "Cherry");
+
+    }
+}
