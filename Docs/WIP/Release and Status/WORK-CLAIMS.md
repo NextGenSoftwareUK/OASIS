@@ -385,3 +385,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC O06 ambient System.Transactions single-store enlistment (distributed promotion refused) | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-o06 | 2026-11-29 23:50 | IN PROGRESS |
 | COSMIC Q59 stored procedures/functions with returned and out values | COSMIC ORM | cloud: cloud-cosmic-B | work/cloud-cosmic-q59 | 2026-11-29 23:50 | IN PROGRESS |
 | Native data import for DuckDBOASIS (read-only upload of a .duckdb file) | COSMIC ORM | local: COSMIC ORM/CQL session | work/duckdb-native-import | 2026-11-29 | DONE (Development d0494b0629) |
+| HyperDrive cost-aware routing: configured DNA CostConfig.ProviderCosts is never used by selection; fix and test (Core) | HyperDrive release gates | local: HyperDrive provider programme (Claude) | Core Development | 2026-11-30 | IN PROGRESS |
