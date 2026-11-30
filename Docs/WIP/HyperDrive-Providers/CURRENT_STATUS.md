@@ -5,6 +5,14 @@
 Upstash reads over its REST API (run 46509971614, through the serverless-redis-http proxy); Tigris delegates to the shared
 S3 reader (run 46510812705, MinIO). Neither service itself has been exercised. No DNA change.
 
+## 2026-11-30 - Social Graph session renewal
+
+Isolated browser run 46511692106 proved one owned contact rendered from the renewed WEB4 read and normal popup closure. Related layout measurements are in [the Social Graph evidence](OPORTAL_SOCIAL_GRAPH_2026-11-30.md).
+
+## 2026-11-30 - Manage billing and Plans pricing error
+
+Isolated WEB4 browser checks passed for the billing unavailable notice without redirect (46507951445) and keyboard navigation from the pricing error to My Subscriptions (46506231276). Hosted Stripe remains open.
+
 ## 2026-11-30 - Free activation after renewal
 
 Isolated browser run 46502374413 verified one Free activation, real session renewal, saved active-plan readback, confirmation and return to Home. Exact runtime and all owned cleanup confirmed in artifact 15420770273.
