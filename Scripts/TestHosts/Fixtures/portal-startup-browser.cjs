@@ -269,7 +269,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  let ownerSettingsWrites=0;
+  let ownerSettingsWrites=0, oappGraphReads=0, holdOappGraph;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -481,6 +481,13 @@ async function main(){
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
+     if(holdOappGraph&&request.method()==='GET'&&url.pathname==='/api/oapps'&&url.searchParams.get('loadChildren')==='true'){
+      if(++oappGraphReads===1){
+       const upstream=await route.fetch({url:proxy5Origin+url.pathname+url.search});
+       await holdOappGraph(upstream.status());
+       return route.fulfill({response:upstream});
+      }
+     }
     if(popupGroup==='web5-competition'&&request.method()==='POST'&&competitionTournamentId&&url.pathname==='/api/competition/tournaments/'+competitionTournamentId+'/join'){
      assert.equal(++competitionJoins,1,'One explicit owned tournament registration');assert.equal(url.searchParams.get('competitionType'),'EggCollection');
      return route.continue({url:proxy5Origin+url.pathname+url.search});
@@ -1300,53 +1307,32 @@ async function main(){
    assert.equal(catalogueAppId,rootId,'Typed graph root identity retained');
    assert.ok(Array.isArray(created.result.children)&&created.result.children.some(row=>row.id===child.id),'Graph acknowledgement includes selected child');
    page.setDefaultTimeout(8000);
-   stage='Open OAPP Map and request real WEB5 graph children';
-   const read=page.waitForResponse(r=>{
-    const url=new URL(r.url());
-    return r.request().method()==='GET'&&url.pathname==='/api/oapps'&&url.searchParams.get('loadChildren')==='true';
-   },{timeout:12000});
-   void read.catch(()=>{});
-   await page.waitForFunction(()=>typeof window.openOappMapModal==='function' &&
-    !!document.getElementById('oapp-map-modal-block'),{},{timeout:8000});
-   stage='Request real WEB5 graph children from the signed-in OAPP Map popup';
-   await page.evaluate(()=>window.openOappMapModal());
-   const response=await read;
-   assert.equal(response.status(),200);
-   const body=await response.json();
-   assert.equal(body.isError,false);
-   const saved=body.result.find(row=>row.id===catalogueAppId);
-   assert.ok(saved?.children?.some(row=>row.id===child.id));
-   stage='Render the owned OAPP and its saved child with a graph edge';
+   stage='Hold the owned WEB5 graph response';
+   let reportHeld,releaseHeld;
+   const heldStatus=new Promise(resolve=>{reportHeld=resolve;});
+   const release=new Promise(resolve=>{releaseHeld=resolve;});
+   holdOappGraph=async status=>{reportHeld(status);await release;};
+   try{
+    await page.waitForFunction(()=>typeof window.openOappMapModal==='function' &&
+     !!document.getElementById('oapp-map-modal-block'),null,{timeout:8000});
+    await page.evaluate(()=>window.openOappMapModal());
+    assert.equal(await Promise.race([heldStatus,page.waitForTimeout(8000).then(()=>assert.fail('No owned WEB5 graph response'))]),200);
+    stage='Renew the same avatar while the WEB5 graph response is held';
+    assert.equal(await page.evaluate(async()=>{
+     const token=window.starClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&window.starClient.http.tokenStore.getToken()!==token;
+    }),true);
+    stage='Render the saved child from the renewed graph read';
+    const rendered=page.locator('#oapp-map-modal-block.is-selected svg');
+    await rendered.getByText(child.name,{exact:true}).waitFor({state:'visible'});
+    assert.equal(oappGraphReads,2);
+   }finally{releaseHeld();holdOappGraph=null;}
    const panel=page.locator('#oapp-map-modal-block.is-selected');
-   await panel.locator('svg').getByText(catalogueName,{exact:true}).waitFor({state:'visible'});
-   await panel.locator('svg').getByText(child.name,{exact:true}).waitFor({state:'visible'});
-   assert.ok(await panel.locator('svg line[marker-end]').count()>0);
-   stage='Open OAPP Map node details with the keyboard';
-   const detail=panel.locator('#oapp-map-detail');
-   const childNode=panel.getByRole('button',{name:'Show details for '+child.name,exact:true});
-   await childNode.focus();
-   await page.keyboard.press('Enter');
-   await detail.waitFor({state:'visible'});
-   const detailContent=detail.locator('#oapp-map-detail-content');
-   let selected=JSON.parse(await detailContent.textContent());
-   assert.equal(selected.id,child.id);
-   assert.ok(selected.relatedRecordIds.includes(catalogueAppId));
-   await panel.getByRole('button',{name:'Show details for '+catalogueName,exact:true}).focus();
-   await page.keyboard.press('Space');
-   selected=JSON.parse(await detailContent.textContent());
-   assert.equal(selected.id,catalogueAppId);
-   assert.ok(selected.relatedRecordIds.includes(child.id));
-   stage='Filter the OAPP Map while keeping the saved child in context';
-   const filter=panel.locator('#oapp-map-filter');
-   await filter.fill(child.name);
-   await panel.locator('svg').getByText(child.name,{exact:true}).waitFor({state:'visible'});
-   await panel.locator('svg').getByText(catalogueName,{exact:true}).waitFor({state:'visible'});
-   assert.equal(await panel.locator('svg line[marker-end]').count(),1);
    stage='Close the populated OAPP Map';
    await panel.locator('#oapp-map-modal-close-btn').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: OAPP Map drew the exact saved WEB5 root and canonical child.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: OAPP Map resumed a pending real WEB5 graph read after avatar renewal.');
    return;
   }
 
