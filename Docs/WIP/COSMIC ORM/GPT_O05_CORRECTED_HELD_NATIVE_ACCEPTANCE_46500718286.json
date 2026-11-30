@@ -23,5 +23,14 @@
   },
   "mixedOwnerChecksPerProvider": 30,
   "fullO05Complete": false,
-  "developmentRuntimeMatched": false
+  "developmentRuntimeMatched": false,
+  "pairedRecursiveSetQualification": {
+    "run": 46500718291,
+    "job": 142137661278,
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46500718291",
+    "managedPassed": 20,
+    "nativePassed": 15,
+    "web4Build": true,
+    "ownedMongoStopped": true
+  }
 }
