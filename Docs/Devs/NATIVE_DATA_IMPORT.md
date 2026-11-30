@@ -459,7 +459,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Each document, vertex or edge type is a source and each of its own records (not a subtype's) a record keyed by its
   RID, paged in RID order. Only the read-only query endpoint is used. The `oasis` database is never read.
 - Test: `ArcadeDbNativeDataImportTests` on ArcadeDB 25.10.1 (workflow `native-import-arcadedb.yml`).
+
 ## Upstash (`UpstashOASIS.NativeDataImport.cs`)
+
 - Each key pattern is a source and each matching key a record, over the REST API with read commands only. OASIS's own
   keys are never read. Each page scans the matching keys once, so use narrow patterns.
 - Test: `UpstashNativeDataImportTests` through the serverless-redis-http proxy (workflow `native-import-upstash.yml`);
@@ -480,7 +482,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   import slowly. The `oasis` database is never read.
 - Test: `RavenNativeDataImportTests` on an unsecured RavenDB (workflow `native-import-ravendb.yml`); client
   certificates have not been exercised against a secured server.
+
 ## Oracle Database (`OracleDBOASIS.NativeDataImport.cs`)
+
 - Each table of the schema with a primary key of number, character, date or timestamp (without time zone) columns is a
   source and each row a record keyed by those values, paged in primary-key order. `OASIS_` tables are never read.
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
