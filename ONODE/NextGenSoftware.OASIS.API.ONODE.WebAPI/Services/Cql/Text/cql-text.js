@@ -1195,7 +1195,6 @@
         return predicates;
       }
       if (accept('ILIKE')) {
-        if (allowBareBoolean) throw new Error('General CASE conditions do not support ILIKE.');
         const match = readLike(scalar, false, true, true);
         return { ...selector, scalar, operator: negated ? 'NotLike' : 'Like', value: match.value };
       }

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "TestResults" / "Neo4jCurrent"
 BOUNDS = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
 PROVIDERS = ["MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS"]
-EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused"}
+EVIDENCE = {"multiBranchAndPathValuedCase", "nestedTypedCoalesce", "callerVisibilityPreserved", "mismatchedDomainsRefused", "computedCaseOrdinalIgnoreCaseLike"}
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 RESULTS.mkdir(parents=True, exist_ok=True)
