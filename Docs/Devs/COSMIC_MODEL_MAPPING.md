@@ -989,6 +989,33 @@ Pass the exact reviewed retirement names and the complete retained model invento
 `ApplyRetirementsAsync`. The whole selection is checked against the inventory before the first drop.
 If a drop is unconfirmed, inspect the catalog and retry only the reviewed indexes that still exist.
 
+### Persisting a reviewed index deployment
+
+`CosmicPhysicalIndexDeploymentHost` is a C# API for a trusted deployment host. Supply the activated provider that owns both the native transaction and the index catalog, the authenticated operator’s read access, the reviewed physical plan and the host’s schema admission policy.
+
+Assign a stable store binding ID to the enrolled store. Use the binding fingerprint captured during explicit provider enrollment and verify it against the deployment’s records. The host uses `ICosmicPhysicalIndexDeploymentLease` to pin provider configuration and exclude other index changes on the same catalog across its processes. An expired timeout alone cannot establish that an earlier native command has stopped. Return no lease while an earlier command may still change the catalog.
+
+```csharp
+var host = new CosmicPhysicalIndexDeploymentHost(
+    manager, enrolledProvider, operatorAccess, reviewedPlan,
+    storeBindingId, enrolledStorageFingerprint, schemaAdmission, deploymentLease);
+
+var started = await host.StartAsync(
+    deploymentId, CosmicNativeIndexOperation.Create, reviewedNames, startWriteId, cancellationToken);
+if (started.IsError || !started.IsSaved)
+    return started;
+
+var advanced = await host.AdvanceAsync(
+    deploymentId, started.Result.NativeRevision, retainedModels, cancellationToken);
+return advanced;
+```
+
+Record the deployment ID and start write ID with the approved plan. Use the full ordered addition list for `Create`. For `Drop`, use the explicitly approved names in plan order and supply the complete retained model inventory on each advance. The host advances at most one index per call.
+
+Use `ReadAsync` with the original actor, store binding and plan to reload the deployment. Continue from the returned native revision. An advance may return an error after acknowledging an intent or checkpoint write, so read the durable state before deciding what happened.
+
+When the checkpoint contains a pending name, the next advance inspects that index under the deployment lease. If the catalog matches the desired state, the checkpoint records `CatalogObservation`. A successful native operation followed by a committed checkpoint records `NativeAcknowledgment`. Both count toward completion. A catalog that differs from the desired state leaves the attempt pending for operator reconciliation. Keep the exact index name and original deployment identity through recovery.
+
 ### Required foreign keys in EDMX
 
 Use a principal multiplicity of `1` and a non-null Guid foreign key in both the conceptual and store models. COSMIC preserves those settings when exporting the relationship or its inverse collection. For fluent models, declare the same requirement with `HasRequiredReference`. Set the reference on the tracked owner before saving. The stored identity is required, and loading the associated Holon still requires caller read permission.
