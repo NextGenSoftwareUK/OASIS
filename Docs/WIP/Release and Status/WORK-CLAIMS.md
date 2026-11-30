@@ -414,3 +414,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Native data import for MeilisearchOASIS (a caller's Meilisearch: indexes as sources, documents as records) | Native data import (phase 2c) | local: COSMIC ORM/CQL session | work/meili-native-import | 2026-11-30 | IN PROGRESS |
 
 | COSMIC phase 2b PostgreSQL CQL breadth (comparisons, ordering, metadata types, count, explain) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
+| Neo4j live CQL source unavailable on dev WEB4 (CQL_SOURCE_UNAVAILABLE since ~29 Nov) | CQL sandbox (WEB4) | cloud: cloud-cql-C | work/cloud-cql-neo4j-live | 2026-11-30 08:31 | IN PROGRESS |
