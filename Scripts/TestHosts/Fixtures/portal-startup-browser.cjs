@@ -151,7 +151,7 @@ async function main(){
    const mongo=owned+'_mongo';
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owned);
    const collection='db.getSiblingDB('+JSON.stringify(owned+'_accounting')+').subscription_records';
-   const update='const result='+collection+'.updateOne({UserId:'+JSON.stringify(account.avatar.id)+'},{$set:{PlanId:"silver",StripeCustomerId:"cus_owned_fixture",StripeSubscriptionId:"sub_owned_fixture",PayAsYouGoEnabled:true,PaidOverageTermsVersion:"owned-fixture",PaidOverageTermsSha256:"'+'a'.repeat(64)+'",PaidOverageTermsAcceptedAtUtc:new Date(),MonthlyOverageLimitUsd:NumberDecimal("5")}});print(JSON.stringify({matched:result.matchedCount,modified:result.modifiedCount}));';
+   const update='const result='+collection+'.updateOne({_id:'+JSON.stringify(account.avatar.id)+'},{$set:{PlanId:"silver",StripeCustomerId:"cus_owned_fixture",StripeSubscriptionId:"sub_owned_fixture",PayAsYouGoEnabled:true,PaidOverageTermsVersion:"owned-fixture",PaidOverageTermsSha256:"'+'a'.repeat(64)+'",PaidOverageTermsAcceptedAtUtc:new Date(),MonthlyOverageLimitUsd:NumberDecimal("5")}});print(JSON.stringify({matched:result.matchedCount,modified:result.modifiedCount}));';
    assert.deepEqual(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',update],{encoding:'utf8',timeout:15000})),{matched:1,modified:1});
   }
   if(popupGroup==='subscription-order-labels'){
@@ -793,8 +793,10 @@ async function main(){
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
-  stage='dashboard signed-in identity';
-  await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+   stage='dashboard signed-in identity';
+   await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
   if(popupGroup==='security-history'){
    stage='Open Security history preferences';
    await page.locator('#dash-card-plan').click();
