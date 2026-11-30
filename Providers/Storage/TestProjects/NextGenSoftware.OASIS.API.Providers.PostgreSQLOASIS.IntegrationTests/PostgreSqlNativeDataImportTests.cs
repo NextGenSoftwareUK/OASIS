@@ -1,0 +1,112 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using Npgsql;
+
+namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests;
+
+/// <summary>
+/// Native data import against a disposable local PostgreSQL (OASIS_PG_NATIVE_IMPORT_PASSWORD, user postgres on
+/// 127.0.0.1:15432). Creates its own database and drops it afterwards.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class PostgreSqlNativeDataImportTests
+{
+    private static readonly string? Password = Environment.GetEnvironmentVariable("OASIS_PG_NATIVE_IMPORT_PASSWORD");
+    private readonly string _database = "oasis_native_import_" + Guid.NewGuid().ToString("N");
+
+    private NativeConnection Connection(string? password = null) => new()
+    {
+        ["host"] = "127.0.0.1", ["port"] = "15432", ["database"] = _database, ["username"] = "postgres",
+        ["password"] = password ?? Password!, ["sslMode"] = "disable"
+    };
+
+    private static async Task Execute(string database, string sql)
+    {
+        await using var connection = new NpgsqlConnection(
+            $"Host=127.0.0.1;Port=15432;Database={database};Username=postgres;Password={Password};Pooling=false");
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [TestMethod]
+    public async Task ImportsAnotherApplicationsTablesWithoutWritingToThem()
+    {
+        if (string.IsNullOrEmpty(Password)) Assert.Inconclusive("No disposable PostgreSQL configured.");
+        await Execute("postgres", $"CREATE DATABASE {_database}");
+        var previous = NativeConnectionGuard.AllowPrivateOverride;
+        NativeConnectionGuard.AllowPrivateOverride = true;
+        try
+        {
+            await Execute(_database,
+                "CREATE TABLE customers (id int PRIMARY KEY, name text, balance numeric(20,4), tags text[], profile jsonb, joined timestamptz, active boolean, rank smallint, photo bytea);" +
+                "INSERT INTO customers VALUES (1,'Ada',1234567890123.4567,ARRAY['a','b'],'{\"city\":\"London\"}','2026-01-02T03:04:05Z',true,7,'\\x0102')," +
+                "(2,'Bo',NULL,NULL,NULL,NULL,false,NULL,NULL),(10,'Cy',0,'{}','[]','2026-01-02T03:04:05Z',true,1,NULL);" +
+                "CREATE TABLE \"Order Lines\" (\"order\" int, line text, at timestamptz, qty bigint, PRIMARY KEY (\"order\", line, at));" +
+                "INSERT INTO \"Order Lines\" VALUES (1,'a','2026-01-01T00:00:00Z',1),(1,'b','2026-01-01T00:00:00Z',2),(2,'a','2026-01-01T00:00:00.123456Z',3);" +
+                "CREATE TABLE loose (note text); CREATE TABLE oasis_holons (id int PRIMARY KEY); ANALYZE;");
+
+            var reader = new PostgreSQLOASIS("Host=reader.invalid");
+            var sources = await reader.ListNativeDataSourcesAsync(Connection());
+            Assert.IsFalse(sources.IsError, sources.Message);
+            CollectionAssert.AreEquivalent(new[] { "customers", "Order Lines" }, sources.Result.Select(source => source.Name).ToArray());
+            Assert.AreEqual(3, sources.Result.Single(source => source.Name == "customers").EstimatedRecordCount);
+
+            foreach (var (table, expected) in new[] { ("customers", 3), ("Order Lines", 3) })
+            {
+                var records = new List<NativeRecord>();
+                string token = null!;
+                do
+                {
+                    var page = await reader.ReadNativeRecordsAsync(table, token, 1, Connection());
+                    Assert.IsFalse(page.IsError, page.Message);
+                    Assert.AreEqual(1, page.Result.Records.Count);
+                    records.AddRange(page.Result.Records);
+                    token = page.Result.ContinuationToken;
+                } while (token != null);
+                Assert.AreEqual(expected, records.Select(record => record.NativeKey).Distinct().Count());
+                Assert.IsTrue(records.SelectMany(record => record.Fields.Values).All(NativeRecord.IsSupportedValue));
+                if (table != "customers") continue;
+                var ada = records[0].Fields;
+                Assert.AreEqual(1, ada["id"]);
+                Assert.AreEqual(1234567890123.4567m, ada["balance"]);
+                Assert.AreEqual("{a,b}", ada["tags"]);
+                StringAssert.Contains((string)ada["profile"], "London");
+                Assert.AreEqual(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), ada["joined"]);
+                Assert.AreEqual(7, ada["rank"]);
+                Assert.AreEqual("AQI=", ada["photo"]);
+                Assert.IsNull(records[1].Fields["balance"]);
+                Assert.AreEqual("[\"10\"]", records[2].NativeKey);
+            }
+
+            foreach (var refusedTable in new[] { "loose", "oasis_holons", "missing" })
+                Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync(refusedTable, null!, 5, Connection())).ErrorCode);
+
+            var wrong = await reader.ListNativeDataSourcesAsync(Connection("not-the-password-123"));
+            Assert.IsTrue(wrong.IsError);
+            Assert.IsFalse(wrong.Message.Contains("not-the-password-123"));
+
+            var unknown = Connection();
+            unknown["options"] = "-c x=y";
+            Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync(unknown)).ErrorCode);
+            var socket = Connection();
+            socket["host"] = "/var/run/postgresql";
+            Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync(socket)).ErrorCode);
+            Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
+            Assert.AreEqual($"postgresql://127.0.0.1:15432/{_database}/public", reader.DescribeNativeConnection(Connection()));
+
+            NativeConnectionGuard.AllowPrivateOverride = false;
+            var secured = Connection();
+            secured.Remove("sslMode");
+            var internalHost = await reader.ListNativeDataSourcesAsync(secured);
+            Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", internalHost.ErrorCode);
+            StringAssert.Contains(internalHost.Message, "not a public address");
+        }
+        finally
+        {
+            NativeConnectionGuard.AllowPrivateOverride = previous;
+            await Execute("postgres", $"DROP DATABASE IF EXISTS {_database} WITH (FORCE)");
+        }
+    }
+}

@@ -40,6 +40,22 @@
     {
       "key": "mongoDatabase",
       "value": ""
+    },
+    {
+      "key": "pgHost",
+      "value": ""
+    },
+    {
+      "key": "pgDatabase",
+      "value": ""
+    },
+    {
+      "key": "pgUsername",
+      "value": ""
+    },
+    {
+      "key": "pgPassword",
+      "value": ""
     }
   ],
   "item": [
@@ -276,10 +292,37 @@
                   }
                 ],
                 "url": "{{web4BaseUrl}}/api/native-data/{{provider}}/sources",
-                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs.",
+                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB fileName/fileBase64, Arweave gatewayUrl/owners, PostgreSQL host/database/username/password.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"uri\": \"{{mongoUri}}\",\n    \"database\": \"{{mongoDatabase}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the tables of your own PostgreSQL",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/PostgreSQLOASIS/sources",
+                "description": "Optional settings: port, schema, tables, sslMode. Only tables with a primary key are offered.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{pgHost}}\",\n    \"database\": \"{{pgDatabase}}\",\n    \"username\": \"{{pgUsername}}\",\n    \"password\": \"{{pgPassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

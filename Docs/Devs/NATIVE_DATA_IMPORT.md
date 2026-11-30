@@ -81,6 +81,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
+| PostgreSQL | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -210,6 +211,17 @@ databases; on the sandbox (DNA `OASIS.Sandbox.Enabled`) any signed-in demo avata
 Every request above that takes `connection` also takes `connectionName` instead, to use a saved one. Sending both is refused (`NATIVE_IMPORT_CONNECTION_AMBIGUOUS`).
 
 MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.NativeImportDBName`.
+
+## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
+
+- Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
+  each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
+  are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
+- Booleans, integers, floating point, `numeric` that fits a decimal, `uuid` and timestamps keep their types; `bytea` is
+  base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
+- Every read runs in a read-only, repeatable-read transaction. Views are not read.
+- `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
 
 ## Sandbox
 

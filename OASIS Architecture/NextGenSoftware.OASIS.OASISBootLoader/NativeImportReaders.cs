@@ -10,6 +10,7 @@ using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
+using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
@@ -28,7 +29,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS, ProviderType.DuckDBOASIS,
-            ProviderType.ArweaveOASIS
+            ProviderType.ArweaveOASIS, ProviderType.PostgreSQLOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -44,6 +45,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SolanaOASIS => CreateSolana(),
             ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),
             ProviderType.ArweaveOASIS => new ArweaveOASIS(),
+            ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
             _ => null
         };
 

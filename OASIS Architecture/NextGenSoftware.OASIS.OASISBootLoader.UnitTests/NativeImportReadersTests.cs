@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(10, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(11, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -36,6 +36,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
             {
                 (ProviderType.MongoDBOASIS, new NativeConnection { ["uri"] = "mongodb://localhost", ["database"] = "d" }),
                 (ProviderType.Neo4jOASIS, new NativeConnection { ["uri"] = "bolt://10.0.0.5", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.PostgreSQLOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),
                 (ProviderType.ActivityPubOASIS, new NativeConnection { ["instanceUrl"] = "https://localhost", ["accessToken"] = "t" }),
