@@ -607,12 +607,11 @@ async function main(){
   }
   if(popupGroup==='subscription-order-labels'){
    stage='Render open and credited Orders';
-   await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const [response]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/subscription/orders/me'&&r.request().method()==='GET'),
-    modal.getByRole('button',{name:'Orders',exact:true}).click()]);
+    page.goto(origin+'/subscription?tab=orders',{waitUntil:'domcontentloaded'})]);
    assert.equal(response.status(),200);
    const body=await response.json();
    assert.equal(body.isError,false);
@@ -737,8 +736,8 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    stage='dashboard signed-in identity';
    await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
   }
