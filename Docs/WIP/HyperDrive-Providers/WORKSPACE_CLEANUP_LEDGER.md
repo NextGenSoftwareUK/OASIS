@@ -1,5 +1,7 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Social Graph browser run 46511692106 verified all owned cleanup checks. Artifact 15422653137 inspected in memory.
+
 - 2026-11-30: Manage billing and Plans outage browser runs passed all owned cleanup flags. Artifacts 15421243498 and 15421366805 were inspected without local extraction.
 
 - 2026-11-30: Free activation run 46502374413 removed all owned test resources. Artifact 15420770273 inspected in memory.
