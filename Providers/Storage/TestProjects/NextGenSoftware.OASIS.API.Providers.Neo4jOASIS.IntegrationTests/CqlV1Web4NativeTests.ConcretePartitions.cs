@@ -1,3 +1,6 @@
+extern alias ShippingWeb4;
+
+using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -5,6 +8,9 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.DNA;
+using CqlCompiler = ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlV1Compiler;
+using SqlCompiler = ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlTextCompiler;
+using Projection = ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data.CqlProjectionV1Request;
 using SqliteProvider = NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS;
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 public sealed partial class CqlV1Web4NativeTests
@@ -22,6 +28,35 @@ public sealed partial class CqlV1Web4NativeTests
         ((SqliteProvider)provider).IsVersionControlEnabled = true;
         return VerifyConcretePartitions(provider, owned, timings,
             (model, expectedLocators, textId, flagId) => VerifySqlitePhysicalPartitions(provider, model, expectedLocators, textId, flagId));
+    }
+
+    private static async Task<bool> VerifySqliteConcreteSqlProjection(
+        ICosmicQueryProjectionStorageProvider provider, Guid owner, Guid publicId, Guid privateId)
+    {
+        var compiled = new SqlCompiler().Compile(
+            $"SELECT Id, Name FROM {provider.QueryProviderType} WHERE Id IN ('{publicId:D}', '{privateId:D}') LIMIT 2");
+        Assert.AreEqual("data/query-cql/projection", compiled.Path);
+        var request = compiled.Body.Deserialize<Projection>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        async Task<Dictionary<Guid, string>> Read(Guid actor)
+        {
+            var intent = CqlCompiler.CompileProjection(request, actor, provider.QueryProviderType);
+            var targets = new[] { new CosmicProjectionTarget(provider.QueryProviderType,
+                provider.QueryCapabilities, provider.ProjectionCapabilities) };
+            var plan = CosmicProjectionPlanner.Plan(intent, provider.QueryProviderType, targets);
+            Assert.IsFalse(plan.IsError, plan.Message);
+            var result = await CosmicProjectionExecutor.ExecuteAsync(plan.Result, new[] { provider });
+            Assert.IsFalse(result.IsError, result.Message + result.Exception);
+            return result.Result.Providers.Single().Rows.ToDictionary(row => (Guid)row["Id"], row => (string)row["Name"]);
+        }
+
+        var owned = await Read(owner);
+        CollectionAssert.AreEquivalent(new[] { publicId, privateId }, owned.Keys.ToArray());
+        Assert.AreEqual("physical-text", owned[publicId]);
+        Assert.AreEqual("physical-flag", owned[privateId]);
+        var foreign = await Read(Guid.NewGuid());
+        CollectionAssert.AreEqual(new[] { publicId }, foreign.Keys.ToArray());
+        return true;
     }
 
     private static async Task<NativeFixtureJourneyProof> VerifyConcretePartitions(
@@ -57,6 +92,9 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);
         }
         await Timed("tpc-native-physical-seed",()=>physicalCheckpoint(model, 2,text.Id,flag.Id));
+        if (adapter.QueryProviderType == ProviderType.SQLLiteDBOASIS)
+            await Timed("tpc-sql-projection-visibility",
+                () => VerifySqliteConcreteSqlProjection((ICosmicQueryProjectionStorageProvider)provider, actor, text.Id, flag.Id));
         var oldRevision=CosmicConcurrency.GetProviderRevisionId(text,adapter.QueryProviderType);var oldVersion=text.Version;
         using var reader=CosmicSession.Create(manager,adapter,access,model).Result;
         var rows=await Timed("tpc-abstract-base",()=>reader.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).OrderBy(row=>row.Score).ToCosmicListAsync());
