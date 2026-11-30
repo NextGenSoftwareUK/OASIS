@@ -295,6 +295,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
         public async Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
         {
+            if (_transferRepository == null)
+            {
+                var notActivated = new OASISResult<ITransactionResponse>();
+                OASISErrorHandling.HandleError(ref notActivated, "EOSIOOASIS is not activated; ActivateProvider must succeed before sending transactions.");
+                return notActivated;
+            }
+
             // Repository supports 3-arg signature; memo is part of request MetaData
             var resp = await _transferRepository.TransferEosToken(fromWalletAddress, toWalletAddress, amount);
             if (!string.IsNullOrEmpty(memoText) && resp?.Result != null)

@@ -1,5 +1,20 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for InfluxDB 2
+
+Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
+InfluxDB 2.7 in CI (run 46444515941). No DNA change.
+
+## 2026-11-30 — Holon Diff unsealed status
+
+- [Browser run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) published one owned WEB5 version, matched the stored ID in the actual WEB4 seal result and displayed Unsealed in Holon Diff. Diagnostic run `46440043328` established that the node with default settings returned Unavailable for the same ID. An ephemeral key enabled verification only in the isolated fixture, with no owner or app switch enabled. Actual sealing and hosted acceptance remain open.
+
+## 2026-11-30 — Required fields and popup cache URLs
+
+- [Holon Designer browser run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) exported a required custom Guid field in the actual downloaded JSON, kept built-in Id required, and let the user remove the custom field and close. All five cleanup checks passed.
+- OPORTAL dev `7b35d8c390fd1bc8f7f8f418da444e1830bbe13c` references fresh markup URLs for Subscription, Subscription Admin, HyperDrive, Chain Explorer and Holon Designer. [Preview deployment 8168916993](https://oportal-nnxanuzu0-oasis-team.vercel.app) served the exact loader script and all five markup files from those URLs. The preview rewrote two unrelated billing-script query strings to their content hashes.
+
+
 ## 2026-11-30 - Native data import for MySQL and MariaDB
 
 PlanetScaleOASIS reads a caller's tables over the MySQL protocol in a read-only session; passed on MySQL 8.4 and

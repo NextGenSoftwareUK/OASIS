@@ -1,7 +1,7 @@
 name: Provider TestHarness run
 
-# Runs every provider TestHarness in a loopback-only network namespace and uploads the classified results.
-# Nothing here can reach a real remote service.
+# Runs every provider TestHarness against local backend containers and uploads the classified results.
+# Outbound traffic from the harnesses is rejected, so nothing here can reach a real remote service.
 
 on:
   push:
@@ -53,12 +53,43 @@ jobs:
         run: |
           dotnet msbuild Scripts/CI/AllProviderTestHarnesses.proj -restore -m:2 -nr:false -p:UseSharedCompilation=false \
             -nologo -v:m -clp:"Summary;ErrorsOnly"
-      - name: Run every harness with loopback networking only
+      - name: Start local backends on localhost
+        run: |
+          set -u
+          run() { docker run -d --name "$1" "${@:2}" >/dev/null || echo "::warning::$1 did not start"; }
+          run qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.12.4
+          run meilisearch -p 127.0.0.1:7700:7700 -e MEILI_NO_ANALYTICS=true getmeili/meilisearch:v1.11
+          run weaviate -p 127.0.0.1:8080:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
+          run chroma -p 127.0.0.1:8000:8000 chromadb/chroma:0.5.23
+          run typesense -p 127.0.0.1:8108:8108 typesense/typesense:27.1 --data-dir=/tmp --api-key=xyz
+          run couchdb -p 127.0.0.1:5984:5984 -e COUCHDB_USER=admin -e COUCHDB_PASSWORD=password couchdb:3.4
+          run arangodb -p 127.0.0.1:8529:8529 -e ARANGO_NO_AUTH=1 arangodb:3.12
+          run clickhouse -p 127.0.0.1:8123:8123 -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:24.8
+          run elasticsearch -p 127.0.0.1:9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e ES_JAVA_OPTS="-Xms512m -Xmx512m" docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+          run influxdb -p 127.0.0.1:8086:8086 influxdb:1.11
+          run solr -p 127.0.0.1:8983:8983 solr:9.7 solr-precreate oasis
+          run arcadedb -p 127.0.0.1:2480:2480 -e JAVA_OPTS="-Darcadedb.server.rootPassword=playwithdata" arcadedata/arcadedb:24.10.1
+          run redis -p 127.0.0.1:6379:6379 redis:7.4
+          run mongo -p 127.0.0.1:27017:27017 mongo:8.0
+          run postgres -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:pg17
+          run cassandra -p 127.0.0.1:9042:9042 -e MAX_HEAP_SIZE=512M -e HEAP_NEWSIZE=100M cassandra:5.0
+          for port in 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+            for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
+            (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
+          done
+          sleep 30
+          docker ps -a --format '{{.Names}} {{.Status}}'
+      - name: Run every harness with outbound traffic blocked
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/harness-results"
           mkdir -p "$out"
-          sudo unshare --net bash -c "ip link set lo up && exec sudo -u $USER env PATH='$PATH' DOTNET_ROOT='${DOTNET_ROOT:-/usr/share/dotnet}' HOME='$HOME' python3 Scripts/CI/run_testharnesses.py '$out'"
+          # Only processes in the noegress group are restricted to loopback; the runner agent keeps its network.
+          sudo groupadd -f noegress
+          sudo iptables -I OUTPUT -m owner --gid-owner noegress ! -d 127.0.0.0/8 -j REJECT
+          sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
+          if sudo -u "$USER" -g noegress timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
+          sudo -u "$USER" -g noegress env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
