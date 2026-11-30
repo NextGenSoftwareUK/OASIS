@@ -284,7 +284,7 @@ async function main(){
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
-  if(popupGroup==='global-search-messaging'){
+  if(popupGroup==='global-message'){
    // This journey covers HTTP recipient selection. Keep the hosted socket outside the isolated fixture.
    await context.routeWebSocket(/^wss:\/\/api\.web4\.oasisomniverse\.one\/ws\/messaging(?:\?|$)/, socket=>socket.close({code:1008}));
   }
@@ -496,7 +496,7 @@ async function main(){
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }
     }
-    if(popupGroup==='global-search-messaging'&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+    if(popupGroup==='global-message'&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
      ownedOperation=true;
     }
     if(!url.pathname.startsWith('/api/')||(mutation&&!ownedOperation&&!['/api/avatar/authenticate','/api/avatar/refresh-token'].includes(url.pathname)))
