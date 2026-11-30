@@ -54,6 +54,10 @@ Migration recovery and physical index operations passed exact WEB4 cql-api packa
 
 The read-only PostgreSQL virtual-source query passed on isolated PostgreSQL and TimescaleDB in [CI 46410216371](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371) at `a2235824`. Both runs verified filters before the row limit, import-compatible composite primary keys, selected fields, table admission, and PostgreSQL reader registration. The exact candidate awaits Development integration.
 
+#### PostgreSQL declared source schema
+
+Catalog discovery passed on PostgreSQL and the actual TimescaleDB adapter in [CI 46413204588](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46413204588) at `9d8de7db`. The read-only named connection describes scalar types, column nullability and composite primary-key roles without sampling rows. Unlisted tables and unsupported source types are refused. Development integration remains pending.
+
 #### Azure Cosmos DB virtual projection acceptance
 
 Typed virtual-source projection passed the Azure Cosmos DB emulator fixture and actual WEB4 compilation in [CI 46410742119](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410742119) at `69eecc1d`. The fixture covers bounded unfiltered and conjunctive reads, identity-only projection, exact String and Boolean cells, explicit null versus missing, and refusal for a container partitioned by another key. Development integration remains pending.
