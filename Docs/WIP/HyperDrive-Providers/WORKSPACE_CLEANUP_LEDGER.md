@@ -166,3 +166,5 @@ Run 46450880811 artifact 15395050068 was inspected in memory. All five owned cle
 Run 46455179188 removed the downloaded PDF and its owned browser runtime. All five cleanup flags in receipt 15396396419 passed. Receipt inspected in memory.
 
 Orders retry 46459343666 (15398770296) and Settings reload 46461230550 (15399605640) both passed all five isolated cleanup checks. Compact receipts were inspected in memory.
+
+Child holon qualification run 46468577821 saved both owned MongoDB records, then failed in the parent detail flow. Its artifact 15402782132 was inspected in memory. All five combined startup cleanup flags passed, including removal of the disposable database volumes. The already accepted Data delete-cancellation journey was not replayed.
