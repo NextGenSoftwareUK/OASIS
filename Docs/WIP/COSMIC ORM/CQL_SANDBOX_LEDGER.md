@@ -87,3 +87,4 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - Found: `BatchCountsOnlyAcknowledgedWritesAndHonoursStopContinue(True)` fails in Typesense storage (not import); handed to the HyperDrive session.
 - Open: CI result, deployed dev check, then publish the Playground option.
 - 2026-11-30: Typesense real-server import acceptance passed (CI 46398240871), 41/41 unit tests on d3dae744b5, dev lists it (20 providers). Playground option published (Web4Site c1e510c).
+- 2026-11-30: Playground own-database form now offers PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch (Web4Site 8f626ed). Live check: all 20 types listed; an OpenSearch request reached dev and refused localhost. No real import was run through these six forms.
