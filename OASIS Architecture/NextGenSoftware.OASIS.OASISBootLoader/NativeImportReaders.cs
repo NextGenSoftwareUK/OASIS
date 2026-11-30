@@ -21,6 +21,7 @@ using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
+using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
@@ -50,7 +51,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
-            ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS
+            ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
+            ProviderType.PocketBaseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -84,6 +86,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SupabaseOASIS => new SupabaseOASIS("https://reader.invalid", "unused"),
             ProviderType.PlanetScaleOASIS => new PlanetScaleOASIS("Server=reader.invalid"),
             ProviderType.InfluxDBOASIS => new InfluxDBOASIS("http://reader.invalid", "unused", "unused", "unused"),
+            ProviderType.PocketBaseOASIS => new PocketBaseOASIS("http://reader.invalid", "unused", "unused"),
             _ => null
         };
 

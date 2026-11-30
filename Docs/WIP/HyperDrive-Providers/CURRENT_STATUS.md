@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for PocketBase
+
+Reads a caller's collections with a superuser sign-in and GET requests only; passed against PocketBase 0.40.6 in CI
+(run 46450790986). No DNA change.
+
 ## 2026-11-30 - Native data import for InfluxDB 2
 
 Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
