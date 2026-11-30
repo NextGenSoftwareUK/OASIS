@@ -428,3 +428,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC phase 2b Azure Cosmos DB CQL string operators | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | Web4Site CQL Playground: import form options for PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch | CQL sandbox (Web4Site) | local: COSMIC ORM/CQL session | Web4Site work/cosmic-cql | 2026-11-30 | DONE (Web4Site 8f626ed, live) |
+| COSMIC AzureVirtualProjection typed virtual native data projection | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-30T11:03:07+00:00 | IN PROGRESS: Azure Cosmos DB NativeData virtual-source scalar result projection with native query execution, stable identity, and exact value-state validation. Does not overlap CQL string operators. |
