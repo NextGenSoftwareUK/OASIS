@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Free activation after renewal
+
+Isolated browser run 46502374413 verified one Free activation, real session renewal, saved active-plan readback, confirmation and return to Home. Exact runtime and all owned cleanup confirmed in artifact 15420770273.
+
 ## 2026-11-30 - Native data import for ArcadeDB
 
 ArcadeDBOASIS reads a caller's ArcadeDB types through the read-only query endpoint (run 46499856595, ArcadeDB 25.10.1).
