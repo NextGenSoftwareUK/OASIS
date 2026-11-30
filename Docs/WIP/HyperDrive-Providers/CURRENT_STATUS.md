@@ -5,13 +5,17 @@
 PineconeOASIS reads a serverless index's namespaces and vector metadata (run 46515622649, Pinecone Local; not Pinecone
 itself). No DNA change.
 
+## 2026-11-30 - OPORTAL isolated follow-up
+
+Subscription Admin Analytics returned fresh WEB4 data after an interrupted refresh and tab revisit in run 46520043098. OAPP Map filter run 46517027733 preserved the saved parent and edge; renewal run 46518706892 rendered from the second actual WEB5 read. All three cleanup receipts passed. Hosted acceptance remains open. Windows disk cleanup separately restored observed free space from 11.50 GiB to 37.26 GiB.
+
 ## 2026-11-30 - Subscription retry fixes
 
-OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for these changes and hosted paid billing remain open.
+OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for the overage retry and hosted paid billing remain open.
 
 ## 2026-11-30 - OAPP Map
 
-Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Renewal and hosted acceptance remain open.
+Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Hosted acceptance remains open.
 
 ## 2026-11-30 - Native data import for Upstash and Tigris
 
