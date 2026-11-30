@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Fail-over, replication and balancing pass on real MongoDB, SQLite and SQL Server
+
+The three-provider HyperDrive test passed on CI-owned containers (run 46369511709): MongoDB replica set, SQL Server 2022
+and SQLite. It had only been runnable on a Windows machine with LocalDB; it now also takes a SQL Server password, and
+workflow `hyperdrive-triad.yml` runs it. No shared Atlas, no product code or DNA change. This covers these three
+providers only; the same checks for other provider combinations remain open.
+
 ## 2026-11-30 - Unmeasured providers rank last in geographic and cost routing
 
 A provider with no measured latency was assumed to be 50 ms, and one with no cost 0.01, so it could beat a measured

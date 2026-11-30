@@ -1935,6 +1935,16 @@ request and again as the REST route it runs.
 2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
    before production.
 
+## PROVIDER-API-KEYS-2026-11-30 (open, 2026-11-30)
+
+Context: these providers have no read-only probe yet because their services require an account: Alchemy, Infura, QuickNode, Moralis (and Moralis Streams), Covalent, Dune, Nansen, Tenderly, Zapper, Ankr, OpenZeppelin Defender, Privy, Gitcoin Passport, Google Maps and HERE Maps. Goldsky and SubQuery need a project of your own.
+
+What David needs to do (only for the services you want verified):
+1. Create a free-tier account and API key for the service.
+2. Store it as a GitHub Actions secret named <SERVICE>_API_KEY (for example ALCHEMY_API_KEY). Never put keys in source.
+
+Why: without a key each provider can only be build-checked. Decision taken meanwhile: leave them unprobed rather than test against demo keys.
+Status: open.
 ## COSMIC X07 KMS-protected shared key ring - account needed - 2026-11-30 (COSMIC session)
 
 - Context: WEB4 federation cursors are protected with a Data Protection key ring. `CqlFederationKeyRing` now gives every WEB4 host/container one shared, persisted ring (a shared volume) with keys encrypted at rest by an X.509 certificate all hosts hold; unit tests prove a cursor issued on one host reads on another and after restart, and a host without the ring is refused. Full X07 acceptance also needs a cloud KMS to protect the ring keys, and a multi-container deployment.
