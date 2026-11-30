@@ -58,6 +58,13 @@ jobs:
       - name: Sidecar supervisor tests
         working-directory: OASIS
         run: node --test Scripts/Sandbox/test_on_demand_sidecars.cjs
+      - name: Qualify owned native PouchDB on-demand sidecar
+        working-directory: OASIS
+        env:
+          CQL_NATIVE_SIDECAR_CI: 'true'
+        run: |
+          npm ci --prefix Docker/PouchDbRuntime --no-audit --no-fund
+          node --test Scripts/Sandbox/test_hosted_pouchdb_runtime.cjs
       - name: WEB4 build and on-demand tests
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
