@@ -82,6 +82,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
+| PouchDB Server (`PouchDBOASIS`) | The same settings and behaviour as CouchDB (it speaks that protocol; shares the reader). Tested on pouchdb-server 4.2.0 (workflow `native-import-pouchdb.yml`) |
 | Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
@@ -102,6 +103,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
+| ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -444,6 +446,12 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only list, describe and query requests are sent.
 - Test: `MilvusNativeDataImportTests` on Milvus as both providers (workflow `native-import-milvus.yml`); not yet tried
   against Zilliz Cloud.
+
+## ArcadeDB (`ArcadeDBOASIS.NativeDataImport.cs`)
+
+- Each document, vertex or edge type is a source and each of its own records (not a subtype's) a record keyed by its
+  RID, paged in RID order. Only the read-only query endpoint is used. The `oasis` database is never read.
+- Test: `ArcadeDbNativeDataImportTests` on ArcadeDB 25.10.1 (workflow `native-import-arcadedb.yml`).
 
 ## Sandbox
 

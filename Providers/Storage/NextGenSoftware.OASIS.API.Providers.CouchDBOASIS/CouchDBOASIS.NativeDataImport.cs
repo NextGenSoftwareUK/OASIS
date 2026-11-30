@@ -146,7 +146,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
             if (connection == null)
                 throw new NativeConnectionRefusedException("CouchDB import needs a connection: url and, usually, username and password.");
             connection.RequireOnly(NativeConnectionSettings);
-            if (!Uri.TryCreate(connection.Require("url"), UriKind.Absolute, out var server) || server.Scheme != Uri.UriSchemeHttps
+            if (!Uri.TryCreate(connection.Require("url"), UriKind.Absolute, out var server) || !(server.Scheme == Uri.UriSchemeHttps || server.Scheme == Uri.UriSchemeHttp && NativeConnectionGuard.AllowPrivate)
                 || !string.IsNullOrEmpty(server.UserInfo) || server.AbsolutePath != "/" || server.Query.Length > 0)
                 throw new NativeConnectionRefusedException("url must be the https origin of a CouchDB server; send credentials as username and password.");
             if (connection.Optional("password") != null && connection.Optional("username") == null)

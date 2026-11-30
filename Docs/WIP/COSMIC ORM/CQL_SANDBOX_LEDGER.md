@@ -108,3 +108,5 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - ClickHouse identity: unique sorting key (whole-table check, 10 s) else SHA-256 of the row.
 - ClickHouse virtual mappings: draft design only (`CLICKHOUSE_VIRTUAL_MAPPINGS_DESIGN.md`).
 - Open: CI results, deployed dev check, publish Playground options.
+- 2026-11-30: real-server import acceptance passed for Weaviate, SQL Server (46481081291), SurrealDB, Chroma and ClickHouse (46496361732) after two test-data/expectation fixes. Dev lists Weaviate and SQL Server; SurrealDB, Chroma and ClickHouse were not deployed yet. Playground options for the five (and PlanetScale) are still to publish.
+- 2026-11-30: dev lists SurrealDB, Chroma and ClickHouse (46 readers). Live Playground has 32 own-database types, adding Weaviate, SQL Server, SurrealDB, Chroma, ClickHouse and MySQL/MariaDB/PlanetScale; SQL Server, ClickHouse and SurrealDB requests reached dev and refused localhost. gpt-cosmic's saved-mapping controls for PostgreSQL, TimescaleDB and DuckDB (Web4Site bd21793) remain on work/cosmic-cql, not live. Newer HyperDrive readers have no option yet.
