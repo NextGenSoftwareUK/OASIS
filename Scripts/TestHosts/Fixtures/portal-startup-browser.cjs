@@ -103,7 +103,19 @@ async function main(){
   }catch{res.writeHead(404);res.end();}
  });
  // Transparent transport proxy: production Startup supplies every API status, header and body.
+ const invoicePath='/owned-invoice.pdf';
+ const pdfBody='%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] >> endobj\n';
+ const offsets=[1,2,3].map(n=>String(pdfBody.indexOf(n+' 0 obj')).padStart(10,'0')+' 00000 n \n');
+ const invoiceBytes=Buffer.from(pdfBody+'xref\n0 4\n0000000000 65535 f \n'+offsets.join('')+
+  'trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n'+pdfBody.length+'\n%%EOF\n');
+ let invoiceDownloads=0;
  function createProxy(target){return https.createServer({key:keyBytes,cert:certBytes},(req,res)=>{
+   if(popupGroup==='subscription-invoice-documents'&&target===api&&req.method==='GET'&&req.url===invoicePath){
+    invoiceDownloads++;
+    res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="owned-invoice.pdf"','Content-Length':invoiceBytes.length});
+    res.end(invoiceBytes);
+    return;
+   }
   const forward=http.request(new URL(req.url,target),{method:req.method,headers:{...req.headers,host:target.host,'x-forwarded-proto':'https'}},upstream=>{
    res.writeHead(upstream.statusCode,upstream.headers);upstream.pipe(res);
   });forward.on('error',()=>res.destroy());req.pipe(forward);
@@ -143,7 +155,7 @@ async function main(){
   const invoiceDescription='Isolated November subscription invoice';
   const proveInvoiceDocuments=popupGroup==='subscription-invoice-documents';
   const hostedInvoiceUrl='https://billing.example.invalid/invoices/owned?view=full&format=web';
-  const invoicePdfUrl='https://billing.example.invalid/invoices/owned.pdf?download=true';
+  const invoicePdfUrl=proxyOrigin+invoicePath;
   if(popupGroup==='subscription-orders'||proveInvoiceDocuments){
    stage='Seed owned native subscription invoice';
    ownedToken=await admitFree(account);
@@ -432,6 +444,7 @@ async function main(){
     return route.continue({url:proxy5Origin+url.pathname+url.search});
    }
    if(popupGroup==='map-renderer'&&url.origin==='https://unpkg.com'&&['/maplibre-gl@6.19.0/dist/maplibre-gl.mjs','/maplibre-gl@6.19.0/dist/maplibre-gl.css','/maplibre-gl@6.19.0/dist/maplibre-gl-worker.mjs'].includes(url.pathname))return route.continue();
+   if(proveInvoiceDocuments&&url.href===invoicePdfUrl&&request.method()==='GET')return route.continue();
    if(url.origin===origin||['data:','blob:'].includes(url.protocol)||['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.continue();
    otherServices.push(request.method()+' '+url.origin+url.pathname);return route.abort();
    } catch (error) {
@@ -618,6 +631,17 @@ async function main(){
      assert.equal(await link.getAttribute('target'),'_blank');
      assert.deepEqual((await link.getAttribute('rel')).split(/\s+/).sort(),['noopener','noreferrer']);
     }
+    stage='Download the invoice PDF through Orders';
+    const [download]=await Promise.all([
+     page.waitForEvent('download'),
+     row.getByRole('link',{name:'Invoice PDF',exact:true}).click()
+    ]);
+    try {
+     assert.equal(download.suggestedFilename(),'owned-invoice.pdf');
+     assert.equal(download.url(),invoicePdfUrl);
+     assert.deepEqual(await fs.readFile(await download.path()),invoiceBytes);
+    } finally { await download.delete(); }
+    assert.equal(invoiceDownloads,1);
    }
    stage='Orders exclude a foreign invoice';
    const other=await context.request.get(proxyOrigin+path,{headers:{Authorization:'Bearer '+foreignOrdersToken}});
