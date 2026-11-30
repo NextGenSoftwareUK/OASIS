@@ -1,5 +1,31 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Karma refresh request count
+
+- OPORTAL dev `3f31e89e9545c7a5c247425ea5f3bad8389ef6ce` prevents overlapping refreshes. Focused checks verified a burst produced one set of three reads and a later refresh remained available. [Vercel Preview](https://oportal-g6mjlw0tp-oasis-team.vercel.app) deployment `8168671107` served matching script bytes. Hosted timing remains open.
+
+## 2026-11-30 — Active billing action and free-plan route
+
+- OPORTAL dev `deec17b6610ad96193c00fbbb9909f2e614ab25f` scopes pending checkout and billing redirects to the originating portal session. Free activation now confirms the plan after the portal changes to My Subscription. The privacy suite at `9404f4e0a228db2278620a9dc18a931ace752b2f` passed same-token session replacement for both redirects and the free activation route change. [Vercel Preview](https://oportal-dtf5gk7v2-oasis-team.vercel.app) deployment `8168593046` served the exact changed script. Hosted Stripe and real free-plan confirmation UI remain open.
+
+## 2026-11-30 — Account deletion requirements
+
+- [Isolated browser run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) verified the read-only assessment through real isolated WEB4 in OPORTAL Security. The eligible owned fixture reported no billing or ownership requirements. The browser observed no account or billing writes and closed normally. All five cleanup flags passed. Hosted review and permanent account deletion remain open.
+
+## 2026-11-30 — Subscription catalogue retry and OAPP Launcher reads
+
+- OPORTAL dev `0282e6304b38485842620916ed3523043fcf0c51` uses the existing Plans retry control for an empty catalogue. The targeted regression loaded an empty result, clicked Retry and rendered an available plan. [Vercel Preview](https://oportal-7w46jn3ou-oasis-team.vercel.app) deployment `8168249680` served the matching script. The isolated WEB4 image has no Stripe catalogue and already has a real 503 error-path receipt. Recovery from an empty hosted catalogue and the paid lifecycle remain open.
+- OPORTAL dev `42b2799484035f788525575e3440fb727de2082f` coalesces repeated Launcher reads for the same selection. Focused checks confirmed one pending request for repeated Refresh clicks, a new details request for a new selection and explicit retry on failure. [Published target browser run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) passed against real WEB5. It published one owned OAPP, read the persisted HTTP target by STARNET ID, loaded that controlled target in a separate browser tab without an opener and closed both views. WEB5 exited normally and all owned cleanup checks passed. Hosted execution and device verification remain open.
+
+## 2026-11-30 — Binary Files browser acceptance
+
+- [Isolated browser run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) verified the empty-file guard before dispatch, an owned octet-stream upload and download with exact filename and bytes, delete, an empty list and normal close. WEB4 and MongoDB were real isolated fixtures. All five cleanup checks passed. Large-file behavior and hosted acceptance remain open.
+
+## 2026-11-30 — Older Chain Explorer activity
+
+- [Isolated browser run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) wrote 51 owned records through WEB4 and verified that OPORTAL loaded the first 50, requested offset 50 on demand, filtered the oldest record into view and closed. Portal `90bc0842f7be6cc5893e6f71c896593937e89ace`, verifier `7201235aab9e8bcf606e7cac854347317a198118`. All five cleanup checks passed. Hosted acceptance remains open.
+
+
 ## 2026-11-30 - Native data import for Firebase and Supabase; chain provider unit tests repaired
 
 Both read a caller's project with GET only and passed in CI: Firebase Realtime Database against its emulator (run
