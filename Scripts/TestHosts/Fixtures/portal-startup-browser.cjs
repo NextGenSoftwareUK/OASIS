@@ -275,7 +275,7 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/messaging/messages'&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='0'){
+    if(graphGate&&request.method()==='GET'&&url.pathname==='/api/avatar/search-directory'&&url.searchParams.get('query')===recipient.username){
      graphReads++;
      if(graphReads===1){
       const real=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
@@ -643,31 +643,34 @@ async function main(){
    const held=new Promise(resolve=>{releaseFirst=resolve;});
    graphGate=async status=>{firstSeen(status);await held;};
    try{
-    stage='Wait for the Social Graph popup entry point on the signed-in page';
-    await page.waitForFunction(()=>typeof window.openSocialGraphModal==='function'&&document.getElementById('social-graph-modal-block'),null,{timeout:8000});
-    stage='Open Social Graph from the signed-in portal';
-    await page.evaluate(()=>window.openSocialGraphModal());
-    stage='Verify Social Graph opens for the owned avatar';
-    const graph=page.locator('#social-graph-modal-block.is-selected');
-    await graph.waitFor({state:'visible'});
-    stage='Hold the first real contacts response with matching request count '+graphReads;
-    const firstStatus=await Promise.race([first,page.waitForTimeout(6000).then(()=>assert.fail('No owned contacts response'))]);
-    stage='Check the held contacts response HTTP '+firstStatus;
-    assert.equal(firstStatus,200);
-    stage='Renew the same signed-in avatar while its graph page is pending';
+    stage='Open Avatar Search for the isolated directory query';
+    await page.waitForFunction(()=>typeof window.openSearchModal==='function'&&document.getElementById('search-modal-block'),null,{timeout:8000});
+    await page.evaluate(()=>window.openSearchModal());
+    const search=page.locator('#search-modal-block.is-selected');
+    await search.locator('#search-avatar-input').fill(recipient.username);
+    await search.locator('#search-avatar-btn').click();
+    stage='Hold the first real directory response';
+    assert.equal(await Promise.race([first,page.waitForTimeout(8000).then(()=>assert.fail('No owned directory response'))]),200);
+    stage='Renew the avatar session during the directory read';
     assert.equal(await page.evaluate(async()=>{
      const token=window.oasisClient.http.tokenStore.getToken();
      return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==token;
     }),true);
-    stage='Render the owned contact from the resumed read';
-    await graph.locator('circle[data-contact-id="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
+    stage='Render the exact owned result from the new directory read';
+    const message=search.locator('[data-search-message="'+recipient.avatar.id+'"]');
+    await message.waitFor({state:'visible'});
     assert.equal(graphReads,2);
     releaseFirst();
-    stage='Close the Social Graph popup';
-    await graph.locator('#social-graph-modal-close-btn').click();
-    await graph.waitFor({state:'hidden'});
+    stage='Open the owned result in Messaging after a second renewal';
+    assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
+    assert.equal(graphReads,2);
+    await message.click();
+    const messaging=page.locator('#messaging-modal-block.is-selected');
+    await messaging.getByText(messageText,{exact:true}).waitFor({state:'visible'});
+    await messaging.locator('#messaging-modal-close-btn').click();
+    await messaging.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: Social Graph resumed its pending real WEB4 page after session renewal.');
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Avatar Search resumed its owned WEB4 query and opened the matching conversation after renewal.');
    }finally{releaseFirst();graphGate=null;}
    return;
   }
