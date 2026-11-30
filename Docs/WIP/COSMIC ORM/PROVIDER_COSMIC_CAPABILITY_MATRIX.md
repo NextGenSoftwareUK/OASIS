@@ -5,242 +5,242 @@ A ✓ means the provider's shipping source implements the Core interface (source
 A blank cell records no declaration found by this source scan.
 Native acceptance per feature lives in [CQL_PARITY_CHECKLIST.md](CQL_PARITY_CHECKLIST.md).
 
-| Provider | ChainQueryIndexProjectionReader | ChainQueryIndexReader | ChainQueryIndexScalarReader | ExecutionStrategy | HistoricalVersionRetention | HistoricalVersion | JoinFetch | NativeRead | NativeRoutine | QueryEntityComposition | QueryEntityCount | QueryEntityProjection | QueryExplain | Query | Sequence | SetCountQuery | SetQuery | StorageIdentity | UniqueKey | Count |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SQLLiteDBOASIS | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 18 |
-| MongoOASIS |  |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 16 |
-| Neo4jOASIS |  |  |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 16 |
-| DynamoDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| GoogleCloudOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| IPFSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| OracleDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| SQLServerDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| SupabaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
-| AWSS3OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ActivityPubOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AkashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AlgorandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AptosOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ArangoDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ArweaveOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AxelarOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AzureCosmosDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AzureStorageOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BigQueryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BitcoinOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BittensorOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BlockStackOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BlockscoutOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| BlueSkyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CardanoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CassandraOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CelestiaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ChainLinkOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ChainflipOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ChromaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CivicOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ClickHouseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CloudinaryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ConnextOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CosmosBlockChainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CouchDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| CouchbaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| DaprOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| DatabricksOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| DecentralandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| DiscordOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| DuckDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EASOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ENSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ENSOffchainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EOSIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EclipseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EigenLayerOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ElasticsearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ElrondOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EspressoSystemsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| EthereumOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| FhenixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| FirebaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| FlowOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| GOMapOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| HashgraphOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| HoloOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| HolonymOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| HyperlaneOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| InfluxDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| IntelOpenVINOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LanceDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LayerZeroOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LayerZeroV2OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LitestreamOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LivepeerOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| LocalFileOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MapLibreOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MatrixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MeilisearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MemcachedOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MidenOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MilvusOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| MotherDuckOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| NATSJetStreamOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| NEAROASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| NostrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| OpenSearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| OracleObjectStorageOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PinataOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PineconeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PlanetScaleOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PocketBaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PolkadotOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PolygonIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PostgreSQLOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PouchDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ProofOfHumanityOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| PushProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| QdrantOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| QuestDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| RadixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| RavenDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ReclaimProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| RedisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| RedshiftOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| RitualOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SEEDSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SOLANAOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SOLIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ScyllaDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SelfProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SignProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SnowflakeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SolrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| StarknetOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| StellarOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SubqueryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SuiOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SurrealDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| SynapseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| TONOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| TRONOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| TheGraphOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| TheSandboxOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ThreeFoldOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| TypesenseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| UpstashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| UrbitOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| WakuOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| WeaviateOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| Web3CoreOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| WorldIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| WormholeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| XRPLOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ZcashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| ZillizOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| deBridgeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
-| AWSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AbstractOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AlchemyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AlgoliaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AnkrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AppwriteOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ArbitrumOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ArcadeDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AvalancheOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| AztecOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| BNBChainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| BaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| BasechainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| BerachainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| BiconomyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CargoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CeramicOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ChainlinkFunctionsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CloudflareD1OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CloudflareOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CockroachDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ConvexOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| CovalentOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| DenoDeployOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| DragonflyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| DruidOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| DuneAnalyticsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| EdgeSQLiteOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FantomOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FarcasterOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FastlyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FaunaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FilecoinOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| FlyIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GUNOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GaladrielOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GarnetOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GelatoNetworkOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GitcoinPassportOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GoldskyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| GoogleMapsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| HEREMapsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ImmutableZkEVMOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| InfuraOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| KeyDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| LensOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| LensV2OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| LineaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| LitProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| LoomOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MapboxOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MarqoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MinIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MonadOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MoralisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| MoralisStreamsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| NansenOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| Neo4jOASIS2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| NeonOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| NetlifyBlobsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| NianticLightshipOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| NileOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| OpenZeppelinDefenderOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| OptimismOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| OrbitDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| OrionProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PLANOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PgVectorOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PimlicoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PinotOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PolybaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PolygonOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PrivyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| PrivyServerWalletsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ProviderNameOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| QuickNodeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ReadyPlayerMeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ReservoirOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| RoninOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| RootstockOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| SafeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ScrollOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ScuttlebuttOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| SeiOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| StargateOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| StoryProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| SuiZkLoginOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TablelandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TelegramOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TelosOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TemporalOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TenderlyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TigrisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TimescaleDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| TursoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ValKeyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| VercelKVOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| WRLD3DOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| XMTPOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| XataOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ZapperOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ZeroDevOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ZkSyncOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| ZkSyncSSOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
-| zkPassOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| Provider | ChainQueryIndexProjectionReader | ChainQueryIndexReader | ChainQueryIndexScalarReader | ConcreteType | ExecutionStrategy | HistoricalVersionRetention | HistoricalVersion | JoinFetch | LinqAsyncCardinality | LinqAsyncElement | LinqAsyncReduction | NativeIndexSchema | NativeRead | NativeRoutine | NativeTransactionIsolation | NativeTransaction | QueryEntityComposition | QueryEntityCount | QueryEntityProjectedAll | QueryEntityProjectionCardinality | QueryEntityProjectionComposition | QueryEntityProjectionNumeric | QueryEntityProjection | QueryExplain | QueryGrouped | QueryJoin | QueryKeyedEntity | QueryProjectedAll | QueryProjectedSetCount | QueryProjectedSetNumeric | QueryProjectedSet | QueryProjectionComposition | QueryProjection | QueryScalar | QuerySetProjectionComposition | QuerySetProjection | Query | Sequence | SetCountQuery | SetQuery | StorageIdentity | UniqueKey | Count |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SQLLiteDBOASIS | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 36 |
+| MongoOASIS |  |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 34 |
+| Neo4jOASIS |  |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 34 |
+| AzureCosmosDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ | ✓ |  |  | ✓ |  |  |  |  |  | 3 |
+| DynamoDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| GoogleCloudOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| IPFSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| OracleDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| SQLServerDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| SupabaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  | ✓ |  | 2 |
+| AWSS3OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ActivityPubOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AkashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AlgorandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AptosOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ArangoDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ArweaveOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AxelarOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AzureStorageOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BigQueryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BitcoinOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BittensorOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BlockStackOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BlockscoutOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| BlueSkyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CardanoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CassandraOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CelestiaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ChainLinkOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ChainflipOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ChromaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CivicOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ClickHouseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CloudinaryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ConnextOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CosmosBlockChainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CouchDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| CouchbaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| DaprOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| DatabricksOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| DecentralandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| DiscordOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| DuckDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EASOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ENSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ENSOffchainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EOSIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EclipseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EigenLayerOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ElasticsearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ElrondOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EspressoSystemsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| EthereumOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| FhenixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| FirebaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| FlowOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| GOMapOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| HashgraphOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| HoloOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| HolonymOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| HyperlaneOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| InfluxDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| IntelOpenVINOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LanceDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LayerZeroOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LayerZeroV2OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LitestreamOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LivepeerOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| LocalFileOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MapLibreOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MatrixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MeilisearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MemcachedOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MidenOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MilvusOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| MotherDuckOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| NATSJetStreamOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| NEAROASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| NostrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| OpenSearchOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| OracleObjectStorageOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PinataOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PineconeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PlanetScaleOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PocketBaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PolkadotOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PolygonIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PostgreSQLOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PouchDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ProofOfHumanityOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| PushProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| QdrantOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| QuestDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| RadixOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| RavenDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ReclaimProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| RedisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| RedshiftOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| RitualOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SEEDSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SOLANAOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SOLIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ScyllaDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SelfProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SignProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SnowflakeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SolrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| StarknetOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| StellarOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SubqueryOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SuiOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SurrealDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| SynapseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| TONOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| TRONOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| TheGraphOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| TheSandboxOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ThreeFoldOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| TypesenseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| UpstashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| UrbitOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| WakuOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| WeaviateOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| Web3CoreOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| WorldIDOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| WormholeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| XRPLOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ZcashOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| ZillizOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| deBridgeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✓ |  |  |  |  |  | 1 |
+| AWSOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AbstractOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AlchemyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AlgoliaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AnkrOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AppwriteOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ArbitrumOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ArcadeDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AvalancheOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| AztecOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| BNBChainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| BaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| BasechainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| BerachainOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| BiconomyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CargoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CeramicOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ChainlinkFunctionsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CloudflareD1OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CloudflareOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CockroachDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ConvexOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| CovalentOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| DenoDeployOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| DragonflyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| DruidOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| DuneAnalyticsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| EdgeSQLiteOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FantomOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FarcasterOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FastlyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FaunaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FilecoinOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| FlyIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GUNOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GaladrielOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GarnetOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GelatoNetworkOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GitcoinPassportOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GoldskyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| GoogleMapsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| HEREMapsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ImmutableZkEVMOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| InfuraOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| KeyDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| LensOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| LensV2OASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| LineaOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| LitProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| LoomOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MapboxOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MarqoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MinIOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MonadOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MoralisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| MoralisStreamsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| NansenOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| Neo4jOASIS2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| NeonOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| NetlifyBlobsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| NianticLightshipOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| NileOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| OpenZeppelinDefenderOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| OptimismOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| OrbitDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| OrionProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PLANOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PgVectorOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PimlicoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PinotOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PolybaseOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PolygonOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PrivyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| PrivyServerWalletsOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ProviderNameOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| QuickNodeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ReadyPlayerMeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ReservoirOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| RoninOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| RootstockOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| SafeOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ScrollOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ScuttlebuttOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| SeiOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| StargateOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| StoryProtocolOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| SuiZkLoginOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TablelandOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TelegramOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TelosOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TemporalOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TenderlyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TigrisOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TimescaleDBOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| TursoOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ValKeyOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| VercelKVOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| WRLD3DOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| XMTPOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| XataOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ZapperOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ZeroDevOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ZkSyncOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| ZkSyncSSOOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
+| zkPassOASIS |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 |
 
-Provider projects: 235. Projects with declared interfaces: 130. Interfaces: 19.
+Provider projects: 235. Projects with declared interfaces: 130. Interfaces: 42.
