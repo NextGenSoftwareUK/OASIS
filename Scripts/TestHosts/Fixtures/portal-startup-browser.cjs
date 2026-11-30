@@ -862,16 +862,22 @@ async function main(){
     assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
     const renewed=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.ok(renewed&&renewed!==firstToken);
-    stage='Display the real provider unavailable response';
+    stage='Await renewed checkout read with route count '+count;
     const reply=await response;
+    stage='Renewed checkout read returned HTTP '+reply.status();
     assert.equal(reply.status(),503);
     const body=await reply.json();
+    stage='Check unavailable response contract';
     assert.equal(body.isError,true);
     assert.equal(body.code,'CHECKOUT_PROVIDER_UNAVAILABLE');
+    stage='Verify the renewed bearer reached the status request';
     assert.ok(renewedHeader==='Bearer '+renewed);
-    await page.waitForFunction(message=>document.getElementById('subscription-status')?.textContent===message,body.message);
+    stage='Display the provider unavailable notice';
+    await page.waitForFunction(message=>document.getElementById('subscription-status')?.textContent===message,body.message,{timeout:8000});
+    stage='Retain the original checkout return link';
     assert.equal(new URL(page.url()).searchParams.get('session_id'),'cs_owned_return_renewal');
     assert.equal(count,2);
+    stage='Release the superseded checkout read';
     const old=replyForStatus();releaseFirst();assert.equal((await old).status(),503);
    }finally{
     releaseFirst();holdCheckoutReturn=null;
