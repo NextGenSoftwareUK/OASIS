@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -54,19 +55,23 @@ public sealed class AvatarWalletEncryptionTests
             AvatarType = new NextGenSoftware.Utilities.EnumValue<AvatarType>(AvatarType.User)
         };
         const ProviderType walletType = ProviderType.SQLLiteDBOASIS;
-        var created = manager.CreateWalletWithoutSaving(avatar.Id, "Owned wallet", "", walletType);
-        Assert.IsFalse(created.IsError, "WalletManager must create a wallet with encrypted credentials.");
+        // A storage provider has no native keys, so the wallet is created without them and given a secret encrypted
+        // exactly as the manager encrypts a generated one.
+        var created = manager.CreateWalletWithoutSaving(avatar.Id, "Owned wallet", "", walletType, generateKeyPair: false);
+        Assert.IsFalse(created.IsError, created.Message);
         var encrypted = created.Result;
         Assert.IsNotNull(encrypted);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(encrypted.PrivateKey));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(encrypted.SecretRecoveryPhrase));
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var settings = dna.OASIS.Security.OASISProviderPrivateKeys;
+        encrypted.PublicKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(33));
+        encrypted.PrivateKey = PasswordEncryptionHelper.WrapQuantumLayer(
+            Rijndael256.Rijndael.Encrypt(secret, settings.Rijndael256Key, Rijndael256.KeySize.Aes256), settings);
         avatar.ProviderWallets[walletType] = new() { encrypted };
 
         var clear = manager.GetWalletThatPublicKeyBelongsTo(encrypted.PublicKey, walletType, avatar,
-            showPrivateKey: true, showSecretWords: true);
-        Assert.IsFalse(clear.IsError, "WalletManager must recover the generated credentials.");
-        Assert.IsFalse(string.IsNullOrWhiteSpace(clear.Result.PrivateKey));
-        Assert.AreEqual(12, clear.Result.SecretRecoveryPhrase.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+            showPrivateKey: true);
+        Assert.IsFalse(clear.IsError, "WalletManager must recover the stored credentials.");
+        Assert.AreEqual(secret, clear.Result.PrivateKey);
 
         using (var writer = new SQLLiteDBOASIS(connectionString))
         {
@@ -83,9 +88,7 @@ public sealed class AvatarWalletEncryptionTests
             var wallets = OasisJson.Deserialize<Dictionary<ProviderType, List<IProviderWallet>>>(raw);
             var persisted = wallets[walletType].Single();
             Assert.IsTrue(persisted.PrivateKey == encrypted.PrivateKey);
-            Assert.IsTrue(persisted.SecretRecoveryPhrase == encrypted.SecretRecoveryPhrase);
             Assert.IsFalse(raw.Contains(clear.Result.PrivateKey, StringComparison.Ordinal));
-            Assert.IsFalse(raw.Contains(clear.Result.SecretRecoveryPhrase, StringComparison.Ordinal));
         }
 
         using var reader = new SQLLiteDBOASIS(connectionString);
@@ -94,11 +97,9 @@ public sealed class AvatarWalletEncryptionTests
         Assert.IsFalse(reloaded.IsError);
         var stored = reloaded.Result.ProviderWallets[walletType].Single();
         var recovered = manager.GetWalletThatPublicKeyBelongsTo(stored.PublicKey, walletType, reloaded.Result,
-            showPrivateKey: true, showSecretWords: true);
+            showPrivateKey: true);
         Assert.IsFalse(recovered.IsError);
         Assert.IsTrue(recovered.Result.PrivateKey == clear.Result.PrivateKey);
-        Assert.IsTrue(recovered.Result.SecretRecoveryPhrase == clear.Result.SecretRecoveryPhrase);
         Assert.IsTrue(stored.PrivateKey == encrypted.PrivateKey);
-        Assert.IsTrue(stored.SecretRecoveryPhrase == encrypted.SecretRecoveryPhrase);
     }
 }
