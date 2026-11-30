@@ -227,7 +227,13 @@
     },
     {
       "key": "arcadedbDatabase",
+      "value": ""
+    },
+    {
       "key": "upstashUrl",
+      "value": ""
+    },
+    {
       "key": "upstashToken",
       "value": ""
     },
@@ -990,7 +996,6 @@
             },
             {
               "name": "List the types of your own ArcadeDB database",
-              "name": "List the key patterns of your own Upstash database",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1008,8 +1013,32 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{arcadedbUrl}}\",\n    \"username\": \"{{arcadedbUsername}}\",\n    \"password\": \"{{arcadedbPassword}}\",\n    \"database\": \"{{arcadedbDatabase}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the key patterns of your own Upstash database",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
                 "url": "{{web4BaseUrl}}/api/native-data/UpstashOASIS/sources",
                 "description": "Each pattern is a source.",
+                "body": {
+                  "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{upstashUrl}}\",\n    \"token\": \"{{upstashToken}}\",\n    \"patterns\": \"user:*\"\n  }\n}",
                   "options": {
                     "raw": {
