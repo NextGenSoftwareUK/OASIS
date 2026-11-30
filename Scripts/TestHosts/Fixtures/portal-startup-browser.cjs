@@ -916,7 +916,8 @@ async function main(){
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   await modal.getByRole('button',{name:'My Subscription',exact:true}).click();
+   await modal.getByRole('tab',{name:'My Subscription',exact:true}).click();
+   stage='Read the original pending checkout from real WEB4';
    const pendingPath='/api/subscription/checkout/pending';
    const [pending]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===pendingPath&&r.request().method()==='GET'),
