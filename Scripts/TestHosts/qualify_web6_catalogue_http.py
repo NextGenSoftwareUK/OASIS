@@ -29,14 +29,19 @@ def qualify_publication(first, second, restart_and_read, access_token, actor, ad
                    "X-Web6-Admin-Key": admin_key}
         if body is not None:
             headers["Content-Type"] = "application/json"
-        req = Request(base + "/v1/admin/" + route, headers=headers,
+        req = Request(base + "/v1/admin/config/" + route, headers=headers,
                       data=json.dumps(body).encode() if body is not None else None)
         try:
             with build_opener(NoRedirect()).open(req, timeout=25) as response:
                 return response.status, json.load(response)
         except HTTPError as error:
             with error:
-                return error.code, json.load(error)
+                if error.headers.get_content_type() not in ('application/json', 'application/problem+json'):
+                    return error.code, None
+                try:
+                    return error.code, json.load(error)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    return error.code, None
 
     def read(base, route):
         status, body = request(base, route)
