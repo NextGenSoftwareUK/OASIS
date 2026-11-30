@@ -1,0 +1,36 @@
+[
+  {
+    "provider": "ArangoDB",
+    "source": "ac36f7e143a3b89fe02ed6ebb67ed165e4587c3c",
+    "run": 46483533517,
+    "artifact": 15408124222,
+    "archiveBytes": 1266,
+    "sha256": "ff3fb8372d14621f126e3f6f9523f538c7d493fdfa61b564fc35c167b6da4645",
+    "tests": {
+      "arangodb-breadth.trx": {
+        "passed": 1,
+        "names": [
+          "ComparisonsStringOperatorsNotTypedMetadataAndOrderingAreNative"
+        ]
+      }
+    },
+    "retainedArchive": false
+  },
+  {
+    "provider": "Couchbase",
+    "source": "ac36f7e143a3b89fe02ed6ebb67ed165e4587c3c",
+    "run": 46483533528,
+    "artifact": 15407817502,
+    "archiveBytes": 1265,
+    "sha256": "9e1b6475f424067e55c9be0b601171dbe56bbb6bbd21ac98fd148fb2b4e56291",
+    "tests": {
+      "couchbase-breadth.trx": {
+        "passed": 1,
+        "names": [
+          "ComparisonsStringOperatorsNotTypedMetadataAndOrderingAreNative"
+        ]
+      }
+    },
+    "retainedArchive": false
+  }
+]
