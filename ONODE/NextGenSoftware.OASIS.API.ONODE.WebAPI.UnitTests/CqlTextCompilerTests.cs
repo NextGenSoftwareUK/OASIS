@@ -58,7 +58,18 @@ public class CqlTextCompilerTests
         prompt.Should().Contain("MIN and MAX also accept text COALESCE")
             .And.Contain("SUM and AVG also accept INT32 COALESCE")
             .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>'")
-            .And.Contain("return UNSUPPORTED for text SUM/AVG or computed grouping");
+            .And.Contain("return UNSUPPORTED for text SUM/AVG");
+    }
+
+    [Fact]
+    public void AskPromptUsesQualifiedMixedComputedGroupingKeys()
+    {
+        var prompt = compiler.AskPrompt("Neo4jOASIS");
+        prompt.Should().Contain("Mixed computed grouping keys and SELECT DISTINCT keys admit text COALESCE")
+            .And.Contain("Group by the selected alias")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>' GROUP BY Region")
+            .And.Contain("Computed grouped aggregate inputs")
+            .And.NotContain("UNSUPPORTED for text SUM/AVG or computed grouping");
     }
 
     [Fact]
