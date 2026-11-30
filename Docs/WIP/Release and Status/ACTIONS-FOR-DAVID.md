@@ -1880,3 +1880,15 @@ Why: WEB4 runs these sources itself. Moving one to a hosted service needs an acc
 an IPFS pinning free tier or a hosted NATS free tier). Steps: choose which sources to move, create the account, put its
 key in the Railway service variables, then ask for `ConnectionMode: External` to be configured. No keys in Git.
 See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
+
+## API-SURFACE-TRANSPORT-2026-11-29 - Decide billing before switching on the generated gRPC/GraphQL operations
+
+Status: OPEN (2026-11-29). Details: `Docs/Devs/API Documentation/GENERATED_GRPC_GRAPHQL_OPERATIONS.md`.
+
+The generated operations are deployed switched off. Switched on, a call is metered once as the outer gRPC/GraphQL
+request and again as the REST route it runs.
+
+1. Recommended: do not meter the outer request for generated operations (the REST route's price applies). Say yes and an
+   agent makes that change in the WEB4, WEB5 and WEB6 usage policy selection, with tests.
+2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
+   before production.
