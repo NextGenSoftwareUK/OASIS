@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','mfa-login','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','mfa-recovery-code','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','mfa-login','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','mfa-recovery-code','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -223,7 +223,7 @@ async function main(){
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  let ownerSettingsWrites=0, mfaConfirmations=0, expectedMfaChallenge, expectedMfaCode;
+  let ownerSettingsWrites=0, mfaConfirmations=0, expectedMfaChallenge;
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -418,10 +418,10 @@ async function main(){
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }
     }
-    if(popupGroup==='mfa-login'&&request.method()==='POST'&&url.pathname==='/api/avatar/authenticate-mfa'){
+    if(popupGroup==='mfa-recovery-code'&&request.method()==='POST'&&url.pathname==='/api/avatar/authenticate-mfa'){
      const body=request.postDataJSON();
      assert.equal(++mfaConfirmations,1);
-     assert.ok(expectedMfaChallenge&&body.challengeToken===expectedMfaChallenge&&expectedMfaCode&&body.code===expectedMfaCode,'Expected the owned challenge and authenticator code');
+     assert.ok(expectedMfaChallenge&&body.challengeToken===expectedMfaChallenge&&ownedRecoveryCode&&body.recoveryCode===ownedRecoveryCode&&body.code===null,'Expected only the owned recovery code');
      ownedOperation=true;
     }
     if(!url.pathname.startsWith('/api/')||(mutation&&!ownedOperation&&!['/api/avatar/authenticate','/api/avatar/refresh-token'].includes(url.pathname)))
@@ -688,8 +688,8 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
    return;
   }
-  let authenticatorCode;
-  if(popupGroup==='mfa-login'){
+  let ownedRecoveryCode, recoveryCount, recoverySession;
+  if(popupGroup==='mfa-recovery-code'){
    stage='Configure authenticator for the owned avatar';
    console.error('PORTAL_MFA_STAGE:enrol');
    const {jwtToken}=await account.call('fixture sign-in','POST','/api/avatar/authenticate',
@@ -706,13 +706,11 @@ async function main(){
     return ((mac.readUInt32BE(mac.at(-1)&15)&0x7fffffff)%1000000).toString().padStart(6,'0');
    }
    const step=Math.floor(Date.now()/30000);
-   await account.call('confirm authenticator','POST','/api/avatar/mfa/confirm',{code:codeFor(step)},jwtToken,true);
-   authenticatorCode=async()=>{
-    const untilNext=(step+1)*30000-Date.now();
-    if(untilNext>0)await new Promise(resolve=>setTimeout(resolve,untilNext+250));
-    try{return codeFor(Math.floor(Date.now()/30000));}
-    finally{key.fill(0);}
-   };
+   const enrolment=await account.call('confirm authenticator','POST','/api/avatar/mfa/confirm',{code:codeFor(step)},jwtToken,true);
+   key.fill(0);
+   assert.ok(Array.isArray(enrolment.recoveryCodes)&&enrolment.recoveryCodes.length>0);
+   ownedRecoveryCode=enrolment.recoveryCodes[0];
+   recoveryCount=enrolment.recoveryCodes.length;
   }
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
@@ -722,7 +720,7 @@ async function main(){
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
-  const passwordChallenge=popupGroup==='mfa-login'?page.waitForResponse(r=>
+  const passwordChallenge=popupGroup==='mfa-recovery-code'?page.waitForResponse(r=>
    new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&r.request().method()==='POST'):null;
   await Promise.all([page.locator('#login-submit').click(),authentication,passwordChallenge]);
   if(passwordChallenge){
@@ -740,9 +738,8 @@ async function main(){
    stage='Complete authenticator challenge in the portal';
    console.error('PORTAL_MFA_STAGE:confirm');
    expectedMfaChallenge=pending.metaData.mfaChallengeToken;
-   expectedMfaCode=await authenticatorCode();
-   console.error('PORTAL_MFA_STAGE:code-ready');
-   await page.locator('#login-mfa-code').fill(expectedMfaCode);
+   await page.locator('#login-mfa-recovery').check();
+   await page.locator('#login-mfa-code').fill(ownedRecoveryCode);
    const [reply]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST',{timeout:20000}),
     page.locator('#login-submit').click()
@@ -755,17 +752,30 @@ async function main(){
    assert.ok(signed?.id===account.avatar.id&&signed.jwtToken,'Confirmation must sign in the owned avatar');
    assert.equal(mfaConfirmations,1);
    console.error('PORTAL_MFA_STAGE:confirmed');
-   expectedMfaChallenge=expectedMfaCode=undefined;
+   recoverySession=signed.jwtToken;
+   expectedMfaChallenge=undefined;
   }
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
   assert.equal(await page.locator('#dash-name').textContent(),account.username);
-  if(popupGroup==='mfa-login'){
+  if(popupGroup==='mfa-recovery-code'){
    assert.equal(await page.evaluate(()=>window.user.id),account.avatar.id);
    await page.locator('#login-mfa-panel').waitFor({state:'hidden'});
    assert.equal(await page.locator('#login-mfa-code').inputValue(),'');
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: password challenge stayed unsigned until authenticator confirmation signed in the owned avatar.');
+   stage='Verify the owned recovery code was consumed';
+   const status=await account.call('remaining recovery codes','GET','/api/avatar/mfa/status',undefined,recoverySession,true);
+   assert.equal(status.recoveryCodesLeft,recoveryCount-1);
+   const second=await account.call('new owned password challenge','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
+   assert.ok(second.metaData?.mfaRequired&&second.metaData?.mfaChallengeToken&&!second.jwtToken);
+   const rejected=await context.request.post(proxyOrigin+'/api/avatar/authenticate-mfa',{
+    data:{challengeToken:second.metaData.mfaChallengeToken,code:null,recoveryCode:ownedRecoveryCode}
+   });
+   const envelope=await rejected.json();
+   assert.ok(envelope.isError===true||envelope.result?.isError===true,'Used code must be refused even with a fresh challenge');
+   assert.ok(!envelope.result?.result?.jwtToken);
+   ownedRecoveryCode=recoverySession=undefined;
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: owned recovery code signed in once and fresh challenge refused reuse.');
    return;
   }
   if(popupGroup==='security-history'){
@@ -2175,7 +2185,7 @@ async function main(){
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
  }finally{
-  if(popupGroup==='mfa-login')console.error('PORTAL_MFA_STAGE:cleanup');
+  if(popupGroup==='mfa-recovery-code')console.error('PORTAL_MFA_STAGE:cleanup');
   if(context)await context.close();if(browser)await browser.close();
   const stopListener=listener=>new Promise((resolve,reject)=>{
    listener.close(error=>error&&error.code!=='ERR_SERVER_NOT_RUNNING'?reject(error):resolve());
