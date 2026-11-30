@@ -697,10 +697,32 @@ async function main(){
    const panel=page.locator('#notif-panel');
    const readButton=panel.getByRole('button',{name:'Mark notification read',exact:true});
    const unreadRow=panel.locator('.notif-row:has([data-notification-id])');
-   stage='Open and read the standalone notification bell';
-   await page.locator('#notif-bell-btn').click();
-   await panel.waitFor({state:'visible'});
-   await unreadRow.waitFor({state:'visible'});
+   stage='Open standalone notification bell';
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/messaging/notifications'&&r.request().method()==='GET',{timeout:20000}),
+    page.locator('#notif-bell-btn').click({timeout:10000})
+   ]);
+   stage='Verify the bell response contains the owned unread notification';
+   assert.equal(reply.status(),200);
+   const body=await reply.json();
+   const row=body.result?.find(item=>item.id===id);
+   const facts={path:'/api/messaging/notifications',status:reply.status(),resultCount:Array.isArray(body.result)?body.result.length:0,
+    identityMatched:row?.id===id,unread:row?.isRead===false,validTimestamp:Number.isFinite(Date.parse(row?.createdAt))};
+   httpFacts.push(facts);
+   assert.ok(facts.identityMatched&&facts.unread&&facts.validTimestamp,'Expected the actual owned unread notification');
+   stage='Wait for the notification panel to render the response';
+   await panel.waitFor({state:'visible',timeout:10000});
+   const outcome=await page.waitForFunction(()=>{
+    const status=document.getElementById('notif-status')?.textContent;
+    return status&&!['Starting notification session…','Loading notifications…'].includes(status)
+       ? {loaded:/^\d+ notifications loaded\.$/.test(status),rowCount:document.querySelectorAll('#notif-list .notif-row').length}
+       : null;
+   },null,{timeout:10000});
+   const rendered=await outcome.jsonValue();
+   httpFacts.push({path:'/api/messaging/notifications',...rendered});
+   assert.deepEqual(rendered,{loaded:true,rowCount:1});
+   stage='Match the owned notification control';
+   await unreadRow.waitFor({state:'visible',timeout:10000});
    assert.equal(await readButton.getAttribute('data-notification-id'),id);
    const title=await unreadRow.locator('.notif-title').textContent();
    stage='Acknowledge one notification from the bell';
