@@ -43,7 +43,7 @@ public class PostgreSqlNativeDataImportTests
                 "CREATE TABLE customers (id int PRIMARY KEY, name text, balance numeric(20,4), tags text[], profile jsonb, joined timestamptz, active boolean, rank smallint, photo bytea);" +
                 "INSERT INTO customers VALUES (1,'Ada',1234567890123.4567,ARRAY['a','b'],'{\"city\":\"London\"}','2026-01-02T03:04:05Z',true,7,'\\x0102')," +
                 "(2,'Bo',NULL,NULL,NULL,NULL,false,NULL,NULL),(10,'Cy',0,'{}','[]','2026-01-02T03:04:05Z',true,1,NULL);" +
-                "CREATE TABLE \"Order Lines\" (\"order\" int, line text, at timestamptz, qty bigint, PRIMARY KEY (\"order\", line, at));" +
+                "CREATE TABLE \"Order Lines\" (\"order\" int, line text, at timestamptz, qty bigint, PRIMARY KEY (\"order\", line, at) INCLUDE (qty));" +
                 "INSERT INTO \"Order Lines\" VALUES (1,'a','2026-01-01T00:00:00Z',1),(1,'b','2026-01-01T00:00:00Z',2),(2,'a','2026-01-01T00:00:00.123456Z',3);" +
                 "CREATE TABLE loose (note text); CREATE TABLE oasis_holons (id int PRIMARY KEY); ANALYZE;");
 
