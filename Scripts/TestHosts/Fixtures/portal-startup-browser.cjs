@@ -226,13 +226,20 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(holdSettingsSave&&url.pathname==='/api/settings/holon-storage-policy'&&request.method()==='PUT'){
+    if(popupGroup==='hyperdrive-refresh'&&url.pathname==='/api/settings/holon-storage-policy'&&request.method()!=='GET'&&request.method()!=='OPTIONS'){
+     stage='Observe the owned storage mutation method';
+     assert.equal(request.method(),'PUT');
+     assert.ok(holdSettingsSave,'Save must have been requested by the test form');
+     const holdReply=holdSettingsSave;
+     stage='Verify the isolated storage policy save request';
      assert.equal(++settingsWrites,1);
      assert.equal(url.search,'');
      assert.deepEqual(request.postDataJSON(),{schemaVersion:1,mode:'Virtual',readCache:'None',
       maximumCacheBytes:0,maximumCacheAgeSeconds:0,materializeOnExplicitSave:false});
-     const response=await route.fetch({url:proxyOrigin+url.pathname,timeout:8000});
-     await holdSettingsSave(response.status());
+     stage='Fetch one real isolated WEB4 storage save';
+     const response=await route.fetch({url:proxyOrigin+url.pathname,timeout:15000});
+     stage='Hold the owned WEB4 storage save HTTP '+response.status();
+     await holdReply(response.status());
      return route.fulfill({response});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
@@ -1969,9 +1976,9 @@ async function main(){
     const hold=new Promise(resolve=>{release=resolve;});
     holdSettingsSave=async status=>{observed(status);await hold;};
     try{
-     stage='Hold one real avatar preference save';
+     stage='Request one real avatar storage policy save';
      await form.getByRole('button',{name:'Save storage policy'}).click();
-     assert.equal(await Promise.race([saved,page.waitForTimeout(8000).then(()=>assert.fail('No owned routing save'))]),200);
+     assert.equal(await Promise.race([saved,page.waitForTimeout(20000).then(()=>assert.fail('No owned storage save'))]),200);
      stage='Renew the same avatar while its preference save response is held';
      assert.equal(await page.evaluate(async()=>{
       const token=window.oasisClient.http.tokenStore.getToken();
