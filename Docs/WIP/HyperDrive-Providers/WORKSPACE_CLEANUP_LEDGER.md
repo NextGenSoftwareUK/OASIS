@@ -1,8 +1,20 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: [Sync Delivery History run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified cleanup of the owned containers, network and ephemeral Mongo volumes. All five cleanup flags passed. Receipt archive `15381082533` was inspected in memory (SHA-256 `14b7d01f4fde759ff69b8c3b36ffe658defe59260f4a5c3faaaffc8230556bcd`). No local browser profile or database was created.
+
 ## 2026-11-30 — OPORTAL shell-worker browser cleanup
 
 Two Windows headless verification attempts used disposable Chrome profiles. The first timed out and its profile was removed. For the second, five Chromium processes matched the exact owned temporary profile and were stopped before removing that checked path. Both temporary profiles were verified absent. The local attempts do not count as acceptance. The succeeding [isolated Chrome run 46423322547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423322547) closed its browser and loopback listener and removed its owned runner outputs. Retained evidence consists of Git and the CI run; no source checkout or user browser profile was touched.
+
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+
+- 2026-11-29: GraphQL billing run 46286395879 passed all owned resource cleanup flags. Archive 15319838399 verified in RAM: 4103 bytes, SHA256 85a1360e476c5b0ba35ac9a3bd023c9038905ac7814a5fb8597f2e50233d56ec.
+
+- 2026-11-29: Isolated MCP run 46275212349 removed owned WEB6/WEB4/Overpass/Mongo containers, network and database volumes. Archive 15315569139 was hash-verified in RAM.
+
+- 2026-11-29: Places transport run 46271731509 passed all five combined cleanup flags, with normal WEB4 exit. Archive 15314158485 verified in RAM: 3911 bytes, SHA256 a75a3c160334f99d233f589911acd9c693ec37c0ae39874d8be96f2558ad4c4b. Standalone probe temporary files were removed.
+
+- 2026-11-29: Native SQLite regression 46258304181 removed its disposable database directory after both providers closed. No local build or database. Temporary patch and Git index removed. TRX archive 15308498808 (1,395 bytes) retained.
 
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
