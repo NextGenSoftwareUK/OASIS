@@ -667,7 +667,9 @@ async function main(){
    const messaging=page.locator('#messaging-modal-block.is-selected');
    const thread=messaging.locator('#msg-view [data-view="thread"]');
    await thread.waitFor({state:'visible'});
-   await thread.locator('.oasis-chat__main').getByText(target.avatar.id.slice(0,8),{exact:true}).waitFor({state:'visible'});
+   stage='Display the directory name in the conversation header';
+   await thread.locator('.oasis-chat__main').getByText(match.name||match.username,{exact:true}).waitFor({state:'visible'});
+   stage='Check the blank composer sent no request';
    assert.equal(await thread.getByRole('textbox',{name:'Message',exact:true}).inputValue(),'');
    assert.deepEqual(sends,[]);
    stage='Close the current conversation composer';
