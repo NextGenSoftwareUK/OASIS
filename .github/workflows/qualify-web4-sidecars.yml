@@ -13,13 +13,19 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisOnDemand.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloOasisOnDemandTests.cs'
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Linux runner architecture for the WEB4 hosting qualification
+        type: choice
+        options: [x64, arm64]
+        default: x64
 
 permissions:
   contents: read
 
 jobs:
   web4:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
