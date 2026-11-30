@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
@@ -26,7 +27,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         public static readonly IReadOnlyList<ProviderType> SupportedTypes = new[]
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
-            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS, ProviderType.DuckDBOASIS
+            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS, ProviderType.DuckDBOASIS,
+            ProviderType.ArweaveOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -41,6 +43,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.IPFSOASIS => new IPFSOASIS(OASISDNAManager.OASISDNA ?? new OASISDNA()),
             ProviderType.SolanaOASIS => CreateSolana(),
             ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),
+            ProviderType.ArweaveOASIS => new ArweaveOASIS(),
             _ => null
         };
 

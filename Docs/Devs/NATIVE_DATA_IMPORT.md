@@ -80,6 +80,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | IPFS | `apiUrl` (the HTTP API of an IPFS node, for example `https://ipfs.example.com:5001/`), `paths` (`/ipfs/<cid>` or `/ipns/<name>` directories). Lists them with `POST /api/v0/ls` through that node |
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
+| Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -146,6 +147,14 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - Integers, floating point, decimals, booleans, timestamps and UUIDs keep their types; values wider than 64 bits stay
   exact as text; lists and structs become JSON text; blobs become base64.
 
+## Arweave (`ArweaveOASIS.NativeDataImport.cs`)
+
+- Each wallet is a source; each transaction it published a record keyed by transaction id, read from the gateway's `/graphql`
+  oldest first and paged with the gateway's own cursor (at most 100 per request).
+- Records hold the transaction header (tags as JSON text, content type, data size, block height and timestamp), not its data.
+  A transaction not yet in a block has empty block fields.
+- A gateway error, including a GraphQL error in a 200 response, fails the read; it is never treated as an empty page.
+
 ## Saved connections
 
 A connection can be saved under a name so it need not be re-entered. **Where:** in the avatar's own record, `MetaData.preferences.nativeImportConnections`, the same place as saved mappings and per-avatar HyperDrive settings. It is
@@ -208,7 +217,7 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 `customers` (ObjectId keys), `products` (SKU keys, decimal prices, tag arrays) and `orders` (numeric keys, nested items);
 when configured, the SQLite native file gets `suppliers` and Neo4j gets `ShopLoyaltyMember` nodes. The
 sandbox page's Import tab seeds it, previews native records beside their holons, imports, and re-imports to show that
-holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the nine database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS or Solana connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
+holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
 
