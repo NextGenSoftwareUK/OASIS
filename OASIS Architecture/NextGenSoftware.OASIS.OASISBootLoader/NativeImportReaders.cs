@@ -64,8 +64,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
             ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
-            ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS, ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS,
-            ProviderType.GoogleCloudOASIS, ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.AzureStorageOASIS
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
+            ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
