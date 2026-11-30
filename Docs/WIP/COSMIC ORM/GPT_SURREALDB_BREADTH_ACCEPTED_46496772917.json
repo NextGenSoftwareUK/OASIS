@@ -1,0 +1,30 @@
+{
+  "source": "0a231f354df1c9a0cf4f35eb082252487d70564c",
+  "run": 46496772917,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46496772917",
+  "jobs": [
+    {
+      "name": "surrealdb-breadth",
+      "id": 142123666252,
+      "suites": [
+        1
+      ],
+      "steps": [
+        "Set up job",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Read reviewed dependency pins",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Run actions/setup-dotnet@v6",
+        "Verify SurrealDB CQL breadth natively",
+        "Remove owned SurrealDB",
+        "Run actions/upload-artifact@v7",
+        "Post Run actions/setup-dotnet@v6",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Complete job"
+      ]
+    }
+  ]
+}
