@@ -11,6 +11,7 @@ using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
 using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.PouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
@@ -73,7 +74,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
             ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
             ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS,
-            ProviderType.SurrealDBOASIS, ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS
+            ProviderType.SurrealDBOASIS, ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS,
+            ProviderType.PouchDBOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -125,6 +127,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
             ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
             ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
+            ProviderType.PouchDBOASIS => new PouchDBOASIS("http://reader.invalid:5984"),
             _ => null
         };
 
