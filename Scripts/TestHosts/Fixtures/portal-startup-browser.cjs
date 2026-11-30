@@ -139,7 +139,7 @@ async function main(){
    return signed.jwtToken;
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
-  let billingPortalWrites=0;
+  let billingPortalWrites=0, holdBillingReply;
   if(popupGroup==='subscription-billing-unavailable'){
    stage='Seed an owned subscriber with a fixture billing identity';
    ownedToken=await admitFree(account);
@@ -303,6 +303,11 @@ async function main(){
      assert.equal(++billingPortalWrites,1);
      assert.deepEqual(request.postDataJSON(),{returnUrl:origin+'/subscription?tab=mysubs'});
      ownedOperation=true;
+     if(holdBillingReply){
+      const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search,timeout:8000});
+      await holdBillingReply(reply.status());
+      return route.fulfill({response:reply});
+     }
     }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
@@ -658,7 +663,19 @@ async function main(){
    stage='Request billing management through real WEB4';
    const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/subscription/billing/portal',{timeout:8000});
    void response.catch(()=>{});
-   await button.click();
+   let observed, release;
+   const heldStatus=new Promise(resolve=>{observed=resolve;});
+   const hold=new Promise(resolve=>{release=resolve;});
+   holdBillingReply=async status=>{observed(status);await hold;};
+   try {
+    await button.click();
+    assert.equal(await Promise.race([heldStatus,page.waitForTimeout(7000).then(()=>assert.fail('No owned billing response'))]),503);
+    stage='Renew the owned avatar while its billing response is held';
+    assert.equal(await page.evaluate(async()=>{
+     const before=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==before;
+    }),true);
+   }finally{release();holdBillingReply=null;}
    const reply=await response;
    stage='Check billing response HTTP '+reply.status();
    assert.equal(reply.status(),503);
