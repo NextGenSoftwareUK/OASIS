@@ -679,9 +679,17 @@ async function main(){
    assert.equal(holonSaves,1);
    stage='Verify the native Mongo seal on the exact saved record';
    const report=await page.evaluate(async id=>await window.oasisClient.http.get('api/data/holon-seal/verify/'+id),id);
-   assert.equal(report.isError,false);
-   assert.equal(report.result.holonId,id);
-   assert.ok([0,'Verified'].includes(report.result.status),'Expected a Verified seal');
+   const seal=report?.result;
+   const candidate=seal?.status;
+   const validStatus=[0,1,2,3,4,5,'Verified','Broken','Unsealed','Partial','Unavailable','Purged'].includes(candidate);
+   const count=Number.isInteger(seal?.sealedVersionCount)?seal.sealedVersionCount:-1;
+   const identity=typeof seal?.holonId==='string'&&seal.holonId.toLowerCase()===id.toLowerCase();
+   httpFacts.push({path:'/api/data/holon-seal/verify/{owned}',status:200,isError:report?.isError!==false,
+    routingMessage:'Status='+String(validStatus?candidate:'Unknown')+'; idMatches='+identity+'; sealedCount='+count});
+   stage='Check actual native seal outcome';
+   assert.equal(report?.isError,false);
+   assert.equal(identity,true);
+   assert.ok([0,'Verified'].includes(candidate),'Expected a Verified seal');
    assert.equal(report.result.sealedVersionCount,1);
    assert.equal(report.result.unsealedVersionCount,0);
    assert.equal(report.result.brokenAtVersion,0);
