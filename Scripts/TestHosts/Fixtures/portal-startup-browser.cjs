@@ -533,6 +533,10 @@ async function main(){
   }
   const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
   if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
+  if(popupGroup==='subscription-billing-unavailable'){
+   page.setDefaultTimeout(7000);
+   page.setDefaultNavigationTimeout(8000);
+  }
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -656,12 +660,15 @@ async function main(){
    void response.catch(()=>{});
    await button.click();
    const reply=await response;
+   stage='Check billing response HTTP '+reply.status();
    assert.equal(reply.status(),503);
    const body=await reply.json();
    assert.equal(body.isError,true);
+   stage='Check the explicit unconfigured Stripe notice';
    assert.equal(body.message,'Billing management is unavailable because Stripe is not configured.');
    stage='Render the billing notice without leaving the portal';
    await settings.getByText(body.message,{exact:true}).waitFor({state:'visible'});
+   stage='Verify the billing notice left the browser on the portal';
    assert.equal(new URL(page.url()).origin,origin);
    assert.equal(billingPortalWrites,1);
    assert.deepEqual(errors,[]);
