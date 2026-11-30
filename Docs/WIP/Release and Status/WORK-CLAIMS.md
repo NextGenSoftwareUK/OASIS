@@ -21,6 +21,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the populated OPORTAL Quest list and detail | OPORTAL Quests / WEB5 | local: gpt-hyperdrive | work/gpt-oportal-quest-popup-owned | 2026-11-30 18:26:26 UTC | ACTIVE owned isolated WEB5 create and visible read. |
 | Verify Developer Portal transfers focus when real content loads | OPORTAL Developer Portal | local: gpt-hyperdrive | work/gpt-oportal-developer-focus | 2026-11-30 18:05:46 UTC | DONE isolated. Focus transferred to the loaded real fragment and Enter closed it. Run 46482697004, artifact 15408303408; cleanup passed. Hosted open. |
 | Verify Provider Health stops checks on browser tab hide | OPORTAL Provider Health | local: gpt-hyperdrive | work/gpt-oportal-health-tab-visibility | 2026-11-30 18:03:45 UTC | OPEN real backgrounding. Focused regression and preview passed. Isolated Chrome did not report native tab hiding on three attempts; last run 46482958090, artifact 15409261124, five cleanup checks passed. No additional rerun queued. |
 | Verify Chain Explorer Escape and reopen with pending read | OPORTAL Chain Explorer | local: gpt-hyperdrive | work/gpt-oportal-chain-reopen | 2026-11-30 17:51:41 UTC | DONE isolated. Escape and reopen rendered three owned rows while the first response was held. Run 46478811728, artifact 15405983345. Cleanup passed. Hosted open. |
