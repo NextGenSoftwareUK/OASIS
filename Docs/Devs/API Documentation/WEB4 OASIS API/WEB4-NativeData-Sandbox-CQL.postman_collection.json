@@ -146,10 +146,16 @@
       "value": ""
     },
     {
-      "key": "tursoUrl",
+      "key": "pocketbaseUrl",
       "value": ""
     },
     {
+      "key": "pocketbaseEmail",
+      "value": ""
+    },
+    {
+      "key": "pocketbasePassword",
+      "key": "tursoUrl",
       "key": "tursoAuthToken",
       "value": ""
     },
@@ -614,6 +620,7 @@
               }
             },
             {
+              "name": "List the collections of your own PocketBase",
               "name": "List the tables of your own Turso database",
               "request": {
                 "method": "POST",
@@ -627,10 +634,13 @@
                     "value": "Bearer {{bearerToken}}"
                   }
                 ],
-                "url": "{{web4BaseUrl}}/api/native-data/TursoOASIS/sources",
-                "description": "Optional setting: tables.",
+                "url": "{{web4BaseUrl}}/api/native-data/PocketBaseOASIS/sources",
+                "description": "Needs a superuser. Optional setting: collections.",
                 "body": {
                   "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{pocketbaseUrl}}\",\n    \"email\": \"{{pocketbaseEmail}}\",\n    \"password\": \"{{pocketbasePassword}}\"\n  }\n}",
+                "url": "{{web4BaseUrl}}/api/native-data/TursoOASIS/sources",
+                "description": "Optional setting: tables.",
                   "raw": "{\n  \"connection\": {\n    \"url\": \"{{tursoUrl}}\",\n    \"authToken\": \"{{tursoAuthToken}}\"\n  }\n}",
                   "options": {
                     "raw": {

@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
 | MySQL, MariaDB, PlanetScale (`PlanetScaleOASIS`) | `host`, `database`, `username`, `password`, optional `port` (3306), `tables` (comma-separated), `sslMode` (`verify-full`, the default). A connection is required |
@@ -347,8 +348,13 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - A field that has different types in different series of one measurement cannot be read.
 - Test: `InfluxDBNativeDataImportTests` (workflow `native-import-influxdb.yml`).
 
-## Turso (`TursoOASIS.NativeDataImport.cs`)
+## PocketBase (`PocketBaseOASIS.NativeDataImport.cs`)
 
+- Each non-system collection is a source and each record identified by its `id`, paged in id order. `oasis_`
+  collections are never read. Apart from signing in, only `GET` requests are sent.
+- Listing collections needs a superuser, which can also write: prefer a short-lived password.
+- Test: `PocketBaseNativeDataImportTests` on PocketBase 0.40.6 (workflow `native-import-pocketbase.yml`).
+## Turso (`TursoOASIS.NativeDataImport.cs`)
 - Each table with a primary key is a source and each row a record, paged by primary key over the libSQL HTTP protocol.
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
