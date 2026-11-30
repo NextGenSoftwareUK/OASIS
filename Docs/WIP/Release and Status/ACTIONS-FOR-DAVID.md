@@ -1903,3 +1903,12 @@ Why: WEB4 runs these sources itself. Moving one to a hosted service needs an acc
 an IPFS pinning free tier or a hosted NATS free tier). Steps: choose which sources to move, create the account, put its
 key in the Railway service variables, then ask for `ConnectionMode: External` to be configured. No keys in Git.
 See `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`.
+
+## COSMIC X08 committed history - decisions - 2026-11-30 (cloud-cosmic-B)
+
+- Context: X08 (per-save committed history: before/after values, field-level authorization, old-key decryption, retention, diagnostics) is implemented and passed CI (run 46346806304) on MongoDB, SQLite and Neo4j. These choices were made with safe defaults and can be changed:
+  1. Retention policy: there is no default; a policy must be declared before pruning. When both "keep last N" and "maximum age" are set, a version survives only if it meets both. Confirm, or choose "either".
+  2. Prune permission: pruning history requires Manage permission on the record. Confirm, or allow Delete.
+  3. Old keys: historical values encrypted under rotated keys decrypt only through the local key ring (`IHolonMetadataKeyResolver`). There is no KMS or escrow for retired keys. Decide whether one is needed for production.
+  4. Diagnostics report the canonical record size, not the store's native on-disk size. Confirm that is enough.
+- Status: OPEN 2026-11-30. The code runs with the choices above until you answer.
