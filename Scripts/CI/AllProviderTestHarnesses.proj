@@ -1,4 +1,4 @@
-<Project>
+<Project DefaultTargets="Build">
   <!--
     Builds every provider TestHarness console project so harnesses cannot silently rot when provider or Core APIs
     change. Harnesses are discovered by convention (Providers/<Area>/TestProjects/*TestHarness/*.csproj), so a new
