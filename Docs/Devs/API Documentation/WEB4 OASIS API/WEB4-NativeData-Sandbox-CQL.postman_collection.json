@@ -202,6 +202,18 @@
       "value": ""
     },
     {
+      "key": "pouchdbUrl",
+      "value": ""
+    },
+    {
+      "key": "pouchdbUsername",
+      "value": ""
+    },
+    {
+      "key": "pouchdbPassword",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -896,6 +908,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"endpoint\": \"{{milvusEndpoint}}\",\n    \"token\": \"{{milvusToken}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the databases of your own PouchDB Server",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/PouchDBOASIS/sources",
+                "description": "CouchDBOASIS takes the same settings.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{pouchdbUrl}}\",\n    \"username\": \"{{pouchdbUsername}}\",\n    \"password\": \"{{pouchdbPassword}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
