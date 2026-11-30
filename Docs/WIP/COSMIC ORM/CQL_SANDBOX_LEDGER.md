@@ -9,8 +9,10 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - HoloOASIS cold start: the timing log (Development `d0e8cc33`) shows conductor connect 2.2s, then 96.1s for the persisted cell to start running (Holochain network join), then about 1s to install, activate and check the fixture, about 98s in all. That is inside the 480s budget. The earlier 7-minute boot could not be measured after the fact; the log line will show which phase is slow if it happens again.
 - Done: browser check of the live CQL Playground (HoloOASIS returns its 3 teaching records). Web4Site 6930aff removes 49 laptop-only pwsh launcher steps from the public page; Web4Site f301621 adds sample records so the built-in MongoDB/SQLite/Neo4j presets return rows for new visitors (verified live). Both are on Web4Site `work/cosmic-cql`; public promotion waits on David.
 - First federation sweep: 129 of 208 passed in the first run; the failures were an expired test token and a WEB4 redeploy mid-run. Optimism, Linea and Scroll pass on retry.
-- In progress: full live sweep (rows + federation) after the deploys settle; IPFS/SOLID/ActivityPub test projects build fix.
-- Next 3: fix anything the full sweep finds; IPFS test-project build; next unclaimed sandbox item.
+- Done 25 Nov: clean full live sweep, 208/208 plain presets and 208/208 federation presets across 107 providers (Development `e88664cd`). IPFS/SOLID/ActivityPub test projects now reference the WebAPI project and build in CI (run 45528232647, `11c7dbdd`). Web4Site 3099bf0 hides 127.0.0.1 local-demo links for public visitors.
+- Done 25 Nov, browser check of every sandbox tab on the live page with a fresh demo session. Import Your Data: demo shop created in MongoDB, SQLite and Neo4j; preview, import (5 created) and the first holon read separately from all three stores. Failover: with MongoDB offline for the session, the load failed over and SQLite served the replica. COSMIC ORM: all four steps OK (save graph, load with children, query children, find by metadata). Ask Your Data is the only tab not working; it is blocked on David (free WEB6 model route).
+- Cosmetic, not fixed: the failover route JSON shows provider enum numbers (47, 49) rather than names; the route table below it is readable.
+- Remaining work in this lane is blocked on David (see Blockers).
 
 ## Blockers
 
@@ -21,6 +23,13 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
 - InfluxDB/Weaviate live demos: need hosted accounts and read-only tokens from David (ACTIONS-FOR-DAVID.md, "Hosted InfluxDB and Weaviate read-only CQL sources").
 - HyperDrive session answers (24 Nov): the IPFS catalogue root reset on every boot is fixed on `work/hyperdrive-triad` (`f4bd7089`, new DNA key `IPFSOASIS.CatalogueRootPointerPath`) and deploys with its next batch. The Neo4j->SQLite sequence 14 hold is the designed hold and waits on David's approval (ACTIONS-FOR-DAVID I1).
 - Originally handed to the HyperDrive session on 24 Nov: live replication Neo4j->SQLite blocked at sequence 14 (`COSMIC_REPLICA_LINEAGE_CONFLICT`), and the IPFS replication source has no persisted catalogue identity.
+
+## Live sweep 25 Nov 2026
+
+- Dev sandbox catalogue: 107 providers, 103 with presets, 412 presets (206 Rows, 206 Federation). Only BlockscoutOASIS is unavailable.
+- Result: 411/412 first pass and 412/412 after one retry. The single miss was ArweaveOASIS `public-records`, which hit its 5-second budget once on a slow public gateway (CQL_QUERY_CANCELLED); three retries took 2.1-2.3 s each.
+- The earlier 129-ok / 79-bad sweep came from the sweep script's sandbox token expiring mid-run (every later call was a 401), not from the service. The script now refreshes the token every 4 minutes and after any 401.
+- I1 (Neo4j->SQLite sequence 14): David chose to keep SQLite's v18. A one-shot `--cosmic-retire-held` command is on `work/i1-retire-held`. It waits for David's approval of the exact request before its single run on dev.
 - Legacy Neo4j->SQLite backlog (25 Nov): after I1, sequences 15-40 were frozen to the pre-V2 target id and held one at a
   time as COSMIC_REPLICATION_ROUTE_UNBOUND. With Development 091b3998 deployed, all 26 were resolved on dev, oldest first,
   through the reviewed commands. 15 were retired because SQLite already held newer versions (roots 715eb09e at v18 and
@@ -46,3 +55,8 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
   capture; profiler regression test on a local replica set, which fails without the fix). Verified on dev 4aa724d68: rows,
   COUNT, projection and federation reads return 200, no Mongo errors in logs. Follow-up cb6f4a6d6b7: cancellation is reported
   as cancelled again, and MongoDBOASIS unit tests are 647 passed, 1 skipped (were 18 failing).
+
+## 2026-11-29: DuckDB native data import
+
+- `DuckDBOASIS` implements native data import from an uploaded `.duckdb` file: read-only, external access and extension loading disabled, base tables only. DuckDB unit tests 19/19 and bootloader reader tests 3/3 passed locally. Not yet exercised against the deployed dev WEB4.
+- Native import: 9/238. Virtual holon mappings remain 3/238.
