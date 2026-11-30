@@ -13,6 +13,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-11-30 - Manage billing renewal
+
+Isolated browser run 46527314849 showed the real WEB4 503 notice after token renewal with one POST and no redirect. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted Stripe remains open.
+
 ## 2026-11-30 - Subscription retry fixes
 
 OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for the overage retry and hosted paid billing remain open.
