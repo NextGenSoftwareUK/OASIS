@@ -210,11 +210,9 @@ def main():
                 if popup_group == 'web5-celestial':
                     admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/celestialspaces','/api/celestialbodies')]
                 if popup_group == 'web5-records':
-                    import hashlib
-                    value=hashlib.sha256((marker+'_records_oapp').encode()).hexdigest()[:32]
-                    identity='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
-                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)}
-                        for path in ('/api/holons','/api/oapps','/api/oapps/'+identity+'/publish')]
+                    admission['routes'].append({'method':'POST','path':'/api/missions/create','policy':dict(write_policy)})
+                    admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadAllHolons','LoadHolonsForParent','LoadHolonsForParentByProviderKey')]
                 if popup_group == 'web5-diff':
                     import hashlib
                     digest=hashlib.sha256((marker+'_diff').encode()).hexdigest()[:32]
