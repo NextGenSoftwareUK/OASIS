@@ -477,3 +477,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC phase 2b DuckDB native CQL breadth (in-process native test) | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | COSMIC OnodeHostProfilesGuide setup examples for five host types | COSMIC ORM | local: gpt-cosmic | work/gpt-q50 | 2026-11-30T14:34:45+00:00 | IN PROGRESS: document Railway, Holo, ThreeFold, Akash and Raspberry Pi with source-verified ONODE host-profile and provider connection-mode examples. Documentation only. |
+| Native data import for InfluxDBOASIS (a caller's InfluxDB 2: measurements as sources, points as records) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-influxdb | 2026-11-30 | IN PROGRESS |
