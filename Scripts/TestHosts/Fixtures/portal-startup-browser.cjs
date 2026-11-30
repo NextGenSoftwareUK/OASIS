@@ -682,11 +682,8 @@ async function main(){
     assert.deepEqual(errors,[]);
    } catch (error) {
     const sourceLine=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/)?.[1];
-    const closeButton=page.locator('#messaging-modal-close-btn');
     console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({
-     name:'GlobalSearchMessaging',stage,errorType:error.name,sourceLine:Number(sourceLine||0),
-     closeButtonVisible:await closeButton.isVisible().catch(()=>false),
-     composerSelected:await messaging.count().catch(()=>0),uncaughtBrowserErrors:errors.length
+     name:'GlobalSearchMessaging',stage,errorType:error.name,sourceLine:Number(sourceLine||0)
     }));
     throw error;
    }
