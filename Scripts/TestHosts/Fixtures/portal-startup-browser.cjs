@@ -18,7 +18,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['QuestPopup']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -97,7 +97,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/quests','/forgot'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -1010,32 +1010,19 @@ async function main(){
    assert.equal(feed.result.filter(r=>r.isPositive===true).length,2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
   }
   if(popupGroup==='web5-records'){
+   stage='Create the owned quest through actual WEB5';
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
-   const headers={Authorization:'Bearer '+ownedToken};
-   function operationHeaders(){const op=require('node:crypto').randomUUID();return {...headers,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};}
-   stage='Record browser actual typed create';
-   const made=await context.request.post(proxy5Origin+'/api/holons',{headers:operationHeaders(),data:{id:require('node:crypto').randomUUID(),name:recordName,description:'Actual populated Smart Brick browser'}});
-   const brick=await made.json();assert.equal(made.status(),200);assert.equal(brick.isError,false);recordStoredId=brick.result.id;recordIdentity=brick.result.starnetdna.id;
-   const marker='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
-   const hex=require('node:crypto').createHash('sha256').update(marker+'_records_oapp').digest('hex').slice(0,32);
-   recordOappIdentity=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
-   stage='Search actual OAPP create';
-   const app=await context.request.post(proxy5Origin+'/api/oapps',{headers:operationHeaders(),data:{id:recordOappIdentity,name:recordOappName,description:'Actual stable search identity',holonType:'OAPP',oappType:'GeneratedCodeOnly'}});
-   const created=await app.json();assert.equal(app.status(),200);assert.equal(created.isError,false);assert.equal(created.result.starnetdna.id,recordOappIdentity);
-   stage='Search actual metadata publication';
-   const published=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
-   const publication=await published.json();assert.equal(published.status(),200);assert.equal(publication.isError,false);assert.equal(publication.isSaved,true);
-   assert.equal(publication.result.starnetdna.id,recordOappIdentity);
-   stage='Search actual second metadata publication';
-   const recordSourceFolder=path.join(owned,'record-oapp-source');await fs.mkdir(recordSourceFolder);
-   await fs.writeFile(path.join(recordSourceFolder,'OAPPDNA.json'),JSON.stringify({...publication.result.starnetdna,version:'2.0.0',description:'Actual second search version'}));
-   const second=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:recordSourceFolder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
-   const secondPublication=await second.json();
-   httpFacts.push({path:'/api/oapps/{id}/publish',status:second.status(),isError:secondPublication.isError===true,routingMessage:'Saved='+String(secondPublication.isSaved===true)+'; distinctStoredIdentity='+String(secondPublication.result?.id!==recordOappIdentity)});
-   assert.equal(second.status(),200);assert.equal(secondPublication.isError,false);assert.equal(secondPublication.isSaved,true);
-   recordOappStoredId=secondPublication.result.id;assert.equal(secondPublication.result.starnetdna.id,recordOappIdentity);
-   assert.notEqual(recordOappStoredId,recordOappIdentity,'A later published version has its own stored identity');
-
+   const op=require('node:crypto').randomUUID();
+   const headers={Authorization:'Bearer '+ownedToken,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};
+   const created=await context.request.post(proxy5Origin+'/api/quests',{headers,data:{
+    id:require('node:crypto').randomUUID(),name:ownedQuestName,description:ownedQuestDescription
+   }});
+   const reply=await created.json();
+   assert.equal(created.status(),200);
+   assert.equal(reply.isError,false);
+   ownedQuestId=reply.result.id;
+   assert.match(ownedQuestId,/^[0-9a-f-]{36}$/i);
+   assert.equal(reply.result.name,ownedQuestName);
   }
   if(popupGroup==='web5-diff'){
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
@@ -1490,6 +1477,34 @@ async function main(){
     assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
+   await checkPopup('QuestPopup','#quests-modal-close-btn',async()=>{
+    stage='Load the owned quest from the Quests deep link';
+    const [list]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/quests/all-for-avatar'&&r.request().method()==='GET'),
+     page.goto(origin+'/quests',{waitUntil:'domcontentloaded'})
+    ]);
+    assert.equal(list.status(),200);
+    const received=await list.json();
+    assert.equal(received.isError,false);
+    assert.ok(received.result.some(quest=>quest.id===ownedQuestId));
+    const card=page.locator('#quests-my-list .quest-card').filter({hasText:ownedQuestName});
+    await card.waitFor({state:'visible'});
+    stage='Open the exact saved quest detail';
+    const [detail]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/quests/'+ownedQuestId.toLowerCase()&&r.request().method()==='GET'),
+     card.getByRole('button',{name:'View details',exact:true}).click()
+    ]);
+    assert.equal(detail.status(),200);
+    const record=await detail.json();
+    assert.equal(record.isError,false);
+    assert.equal(record.result.id,ownedQuestId);
+    const panel=page.locator('#quests-detail');
+    await panel.getByText(ownedQuestDescription,{exact:true}).waitFor({state:'visible'});
+    stage='Return from the saved quest detail';
+    await panel.locator('#quests-detail-close-btn').click();
+    await panel.waitFor({state:'hidden'});
+    assert.equal(await card.isVisible(),true);
+   });
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Record populated browser';
     await page.evaluate(()=>window.openHolonBrowserModal());
