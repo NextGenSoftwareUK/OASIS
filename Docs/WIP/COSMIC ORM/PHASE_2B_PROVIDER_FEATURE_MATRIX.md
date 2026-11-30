@@ -74,4 +74,7 @@ Total: 141/187 features native and verified (17 providers).
   columns, returns every JSON scalar as text (`->>`), and orders by the database collation. Native content needs a
   generated jsonb column in the hosted schema; metadata and ordering would stay refused. Queued.
 - **MySQL/MariaDB provider:** reuses `MySqlFamilyCqlCompiler` (authority-keyed); content is granted once its own native journey passes.
+- **SurrealDB and RavenDB:** holon content is an opaque `DataJson` string inside each record, and neither query language
+  parses a JSON string inside a filter. The route is the Elasticsearch/OpenSearch pattern: write additive typed content
+  fields on every save, and refuse content queries (`CQL_CONTENT_INDEX_INCOMPLETE`) while any authorized record predates them.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
