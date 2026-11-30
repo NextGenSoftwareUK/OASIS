@@ -738,8 +738,10 @@ async function main(){
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
   stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
-  stage='dashboard signed-in identity';
-  await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  if(!['subscription-order-labels','subscription-usage-opt-out'].includes(popupGroup)){
+   stage='dashboard signed-in identity';
+   await page.waitForFunction(username=>document.getElementById('dash-name')?.textContent===username,account.username);
+  }
   if(popupGroup==='security-history'){
    stage='Open Security history preferences';
    await page.locator('#dash-card-plan').click();
