@@ -8,8 +8,10 @@
     <Harness Include="$(MSBuildThisFileDirectory)../../Providers/*/TestProjects/*TestHarness/*.csproj" />
   </ItemGroup>
 
+  <!-- Restore one harness at a time: parallel restores share referenced projects and race to write the same
+       obj/project.assets.json (NuGet "file already exists" failures). The build below stays parallel. -->
   <Target Name="Restore">
-    <MSBuild Projects="@(Harness)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" BuildInParallel="true" />
+    <MSBuild Projects="@(Harness)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" BuildInParallel="false" />
   </Target>
 
   <Target Name="Build">
