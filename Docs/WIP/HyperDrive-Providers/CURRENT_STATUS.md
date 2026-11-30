@@ -1,5 +1,14 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 — Fastly KV native accepted (local Viceroy)
+
+FastlyOASIS passes the shared core-storage suite 26/26 in both sync and async on Fastly's official local runtime,
+Viceroy 0.22.0: [CI 46383230051](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051), source d1afe6d5.
+The provider's hosted management API has no local server, so a pinned Fastly Compute app (`ComputeService/`,
+@fastly/js-compute 4.4.1) serves the KV store through Fastly's in-Compute KV API; the same package runs on Fastly.
+Scoped local-runtime evidence only (Viceroy KV is in memory): managed Fastly KV acceptance stays open. Details:
+`FASTLY_KV_NATIVE_2026-11-30.md`. BigQuery stays blocked (the goccy emulator reports no DML row counts).
+
 ## 2026-11-30 - Redis import no longer writes to the source; partial batch results for Typesense, Solr and Qdrant
 
 With INFO and CONFIG disabled, the Redis client library wrote a short-lived key on connect to test whether the server
