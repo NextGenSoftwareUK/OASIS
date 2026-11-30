@@ -1,6 +1,6 @@
 # Current HyperDrive/provider release gates
 
-Updated 2026-11-29 (Netlify explicit runtime accepted;133/163; retained evidence and no accepted baseline replay). Start with [current provider status](CURRENT_STATUS.md), the [provider matrix](PROVIDER_MATRIX.md) and [Actions for David](../Release%20and%20Status/ACTIONS-FOR-DAVID.md).
+Updated 2026-11-30. The retained Fastly Viceroy receipt raises the scoped native baseline to 134/163. Start with [current provider status](CURRENT_STATUS.md), the [provider matrix](PROVIDER_MATRIX.md) and [Actions for David](../Release%20and%20Status/ACTIONS-FOR-DAVID.md).
 
 ## Current phase
 
@@ -12,6 +12,7 @@ Provider implementation and native capability verification precede global routin
 |---|---|
 | Cloudflare D1 | Explicit local Explorer factory passes52/52+2fresh-key modes on unmodified Miniflare/workerd in final coupled46241178097; independent native records0/public SDK disposal/all cleanup true. Default soft Guid/key retention and explicit purge also pass2native modes46243576954, SDK count0/cleanup without replaying52. Existing legacy rows are preserved/refused; migration and hosted API/authentication/global durability/other-interface/current-runtime gates remain open. Combined shipping STAR API compiler46241800658/sourcee35c30fc passes against Core7be9563b; owned outputs/cache absent and0backend calls. |
 | LanceDB embedded / managed cloud | Embedded SDK0.41.0 passes52native checks and2provider-key modes; green46231538878 verifies derived record/type/exact decimal and14ownership controls, cleanup true. Legacy unconfigured cloud examples removed. Managed key/value table provisioning, legacy-table migration, hosted durability and other interfaces remain open. |
+| Fastly KV | The official local Viceroy runtime passed 26 sync and 26 async checks and owned cleanup. Managed Fastly KV still requires hosted credentials and durability verification. [Native run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051/job/141727097620) |
 | Netlify Blobs | Explicit public uncached runtime factory passes52/52+2key modes on unmodified official11.1.12 server in CI46238679086; independent native files0/all cleanup true. Original API discards prefix parameters and its46213236778failure is retained. No failure fallback/client filtering/vendor patch. Managed global consistency/durability/IAM/current runtime and other interfaces remain separate. |
 | Nile | Official Nile CI46234560520passes52/52plus2Nile-key modes, independently empty native tables and all owned cleanup. Mandatory builtin/fresh-session profile fixes unsupported discovery/reset while keeping Serializable.1218ms sync/2214ms async ordinary suite time; hosted/TLS/tenant isolation/other interfaces/global routing remain separate. |
 | SOLID storage | An isolated Community Solid Server pod passed the shared storage suite. Access to the original protected fixture is still required for verification against its retained data. Hosted storage and COSMIC acceptance have separate evidence. |
@@ -51,7 +52,7 @@ Provider implementation and native capability verification precede global routin
 
 ## Remaining verification
 
-Storage/specialized project baseline133/163within238tracked provider projects (75non-storage). These are scoped native receipts, not133current hosted/all-interface certifications. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
+The scoped native baseline is 134 of 163 storage or specialized projects, with 29 eligibility rows open and 75 non-storage projects among the 238 tracked projects. Hosted and all-interface certification are tracked separately. Requalification/reconciliation does not add provider credit. Current source/deployment acceptance is recorded separately.
 
 - All relevant provider interfaces, hosted credentials/IAM/durability and federation/authenticated social actions need their own evidence.
 - Global V2 failover, load balancing and replication follow acceptance of the eligible providers.
