@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Upstash and Tigris
+
+Upstash reads over its REST API (run 46509971614, through the serverless-redis-http proxy); Tigris delegates to the shared
+S3 reader (run 46510812705, MinIO). Neither service itself has been exercised. No DNA change.
+
 ## 2026-11-30 - Native data import for ArcadeDB
 
 ArcadeDBOASIS reads a caller's ArcadeDB types through the read-only query endpoint (run 46499856595, ArcadeDB 25.10.1).
