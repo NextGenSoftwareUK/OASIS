@@ -498,3 +498,7 @@ The focused WEB4 suite passed all nine tests on the rollout and Development-base
 ### pgvector and Vercel KV native import on Development
 
 Development `e133ea7e` passed import against disposable pgvector PostgreSQL and an Upstash-compatible REST proxy for Vercel KV, plus all four WEB4 registry tests. Managed-service execution remains open. [Development CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46537348955) · [Evidence](GPT_PGVECTOR_VERCEL_KV_IMPORT_EVIDENCE.json).
+
+### Native CQL breadth on Development
+
+Development `60bfa9e8` passed representative CQL journeys on the isolated Nile engine, pgvector PostgreSQL and ArcadeDB. ArcadeDB covered string predicates, logical negation, identity comparisons, ordering and paging. The matrix at that revision recorded 198 of 264 verified entries across 24 listed providers. Managed service and hosted WEB4 execution remain open. [CI evidence](GPT_NILE_PGVECTOR_ARCADEDB_DEVELOPMENT_BREADTH.json).
