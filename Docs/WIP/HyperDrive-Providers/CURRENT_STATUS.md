@@ -7,9 +7,13 @@ Both read a caller's project with GET only and passed in CI: Firebase Realtime D
 project). The Optimism, Scroll, Base, Avalanche, Linea and Fantom unit test projects no longer compiled against their
 providers; each now checks identity and honest activation failure offline (2/2 each, local).
 
+## 2026-11-30 — Standalone password reset recovery link
+
+- OPORTAL dev `5a839c385ca13bedc8b9b4c38b291390044f0a02` keeps submission disabled when the token is missing and links directly to Forgot Password. [Vercel Preview](https://oportal-p92wo5szn-oasis-team.vercel.app/reset-password.html) deployment `8167632091` served the exact changed page and the existing `/forgot` rewrite and form. [Expired-link browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed on real isolated WEB4. It rejected the expired link, confirmed the original password still worked and opened Forgot Password. Hosted email and remaining invalid-link cases stay open.
+
 ## 2026-11-30 — Subscription Admin read retries
 
-- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The [first browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46428809738) reached the retry but its test route bypassed the isolated proxy and received a hosted 401. Verifier `5263f87f824e3045003efe15be983817292a007e` moves failure injection into the existing isolated route handler. Real WEB4 retry acceptance is pending.
+- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The first browser run `46428809738` bypassed the isolated proxy on retry and received a hosted 401. The [corrected isolated WEB4 browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed: ordinary access was denied, the Wizard retried one interrupted invoice GET, rendered the real result and closed. All five cleanup flags passed in artifact `15385216244`. Hosted admin verification remains open.
 
 ## 2026-11-30 — Checkout confirmation account isolation
 
