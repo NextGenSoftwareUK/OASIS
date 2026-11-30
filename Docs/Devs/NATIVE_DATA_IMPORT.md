@@ -484,13 +484,17 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - A service account key is accepted only with Google's own token address and is used with the read-only scope.
 - Test: `BigQueryNativeDataImportTests` on bigquery-emulator (workflow `native-import-bigquery.yml`); not yet tried
   against Google.
+
 ## RavenDB (`RavenDBOASIS.NativeDataImport.cs`)
+
 - Each collection is a source and each document a record keyed by its id. Documents are read in id order across the
   database and kept when they belong to the collection, so no index is created; small collections in large databases
   import slowly. The `oasis` database is never read.
 - Test: `RavenNativeDataImportTests` on an unsecured RavenDB (workflow `native-import-ravendb.yml`); client
   certificates have not been exercised against a secured server.
+
 ## Oracle Database (`OracleDBOASIS.NativeDataImport.cs`)
+
 - Each table of the schema with a primary key of number, character, date or timestamp (without time zone) columns is a
   source and each row a record keyed by those values, paged in primary-key order. `OASIS_` tables are never read.
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
