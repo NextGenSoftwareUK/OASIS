@@ -85,7 +85,9 @@ jobs:
           run memcached -p 127.0.0.1:11211:11211 memcached:1.6
           run couchbase -p 127.0.0.1:8091-8096:8091-8096 -p 127.0.0.1:11210:11210 couchbase:community-7.6.2
           run neo4j -p 127.0.0.1:7687:7687 -e NEO4J_AUTH=neo4j/harness-only-pass neo4j:5.26
-          for port in 7687 8091 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          run azurite -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite:3.33.0 azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+          run ravendb -p 127.0.0.1:8090:8080 -e RAVEN_Setup_Mode=None -e RAVEN_License_Eula_Accepted=true -e RAVEN_Security_UnsecuredAccessAllowed=PublicNetwork ravendb/ravendb:6.2-ubuntu-latest
+          for port in 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
@@ -100,6 +102,7 @@ jobs:
           python3 Scripts/CI/provision_harness_backends.py
           docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password \n            --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
           docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis \n            --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
+          curl -fsS -X PUT http://127.0.0.1:8090/admin/databases -H "Content-Type: application/json" -d '{"DatabaseName":"oasis"}' >/dev/null || echo "::warning::ravendb database not created"
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Run every harness with outbound traffic blocked
         run: |
@@ -112,7 +115,9 @@ jobs:
           sudo ip6tables -I OUTPUT -m owner --gid-owner noegress ! -d ::1/128 -j REJECT
           restricted=(sudo setpriv --reuid="$(id -u)" --regid="$(getent group noegress | cut -d: -f3)" --clear-groups)
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
-          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
+          # Throwaway record key for this run only.
+          key="$(openssl rand -base64 32)"
+          "${restricted[@]}" env PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
