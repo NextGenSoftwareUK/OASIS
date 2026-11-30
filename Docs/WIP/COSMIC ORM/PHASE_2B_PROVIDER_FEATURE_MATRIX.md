@@ -34,12 +34,13 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
 | ClickHouse | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46447974003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447974003) |
 | TimescaleDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46456027635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46456027635) |
-| Neon | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | local Neon stack CI [46456048455](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46456048455) (journey passed) |
+| Neon | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | local Neon stack CI [46462538649](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46462538649) |
+| PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 101/143 features native and verified (13 providers).
+Total: 112/154 features native and verified (14 providers).
 
 ## Why each refusal is by design
 
@@ -65,5 +66,5 @@ Total: 101/143 features native and verified (13 providers).
 - **Supabase:** holons are stored as `data_json` TEXT and queried through PostgREST, which filters only inside json/jsonb
   columns, returns every JSON scalar as text (`->>`), and orders by the database collation. Native content needs a
   generated jsonb column in the hosted schema; metadata and ordering would stay refused. Queued.
-- **PlanetScale and MySQL/MariaDB:** no CQL adapter yet; a generic MySQL compiler is queued.
+- **MySQL/MariaDB provider:** reuses `MySqlFamilyCqlCompiler` (authority-keyed); content is granted once its own native journey passes.
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
