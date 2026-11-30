@@ -70,6 +70,10 @@ Typed source projection passed on PostgreSQL and the actual TimescaleDB adapter 
 
 Typed virtual-source projection passed the Azure Cosmos DB emulator fixture and actual WEB4 compilation in [CI 46410742119](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410742119) at `69eecc1d`. The fixture covers bounded unfiltered and conjunctive reads, identity-only projection, exact String and Boolean cells, explicit null versus missing, and refusal for a container partitioned by another key. Development integration remains pending.
 
+#### DuckDB declared upload schema
+
+Declared catalog schema passed against an owned DuckDB file in [CI 46416222823](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46416222823) at `1a399626`. The fixture verified scalar types, nullability, composite primary-key roles, refusal of views and nested types, and the existing read-only upload admission. Actual WEB4 compiled. Development integration remains pending.
+
 ### Phase 2d: ONODE host profiles and provider hosting
 
 Design (PROPOSED, not built): `Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md`. Each ONODE starts only what its host supports, and providers are hosted wherever is cheapest.
