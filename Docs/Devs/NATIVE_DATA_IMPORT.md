@@ -88,6 +88,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| MySQL, MariaDB, PlanetScale (`PlanetScaleOASIS`) | `host`, `database`, `username`, `password`, optional `port` (3306), `tables` (comma-separated), `sslMode` (`verify-full`, the default). A connection is required |
 | Firebase | `url` (the https origin of a Realtime Database), optional `accessToken` or `authToken`, `nodes` (comma-separated paths). A connection is required |
 | Supabase | `url` (the https origin of the project), `apiKey`, optional `schema` (`public`), `tables` (comma-separated). A connection is required |
 | Cassandra, ScyllaDB | `host`, `keyspace`, optional `port` (9042), `datacenter`, `username`, `password`, `tables` (comma-separated), `tls` (`true`, the default). A connection is required |
@@ -152,6 +153,8 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
   scalar types; lists and maps become JSON text.
 
 ## DuckDB (`DuckDBOASIS.NativeDataImport.cs`)
+
+Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support typed filtering, typed result projections and bounded snapshot preparation through the read-only uploaded-file connection.
 
 - Reads an uploaded DuckDB file from a private temporary copy opened with `ACCESS_MODE=READ_ONLY`,
   `enable_external_access=false` and extension loading off, so a crafted file cannot reach server files or the network.
@@ -256,6 +259,8 @@ MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.Native
 
 Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB tables in place. The native reader applies typed equality or inequality before limiting, selects source fields, and preserves the composite primary-key identity used by import. A named connection is required.
 
+The PostgreSQL reader also reports exact scalar catalog types, nullability and primary-key membership. Typed virtual projections preserve null cells and validate the declared type before reading rows. Snapshot preparation reads original fields in a read-only transaction with an optional filter and a 200-row bound.
+
 - Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
   each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
   are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
@@ -322,6 +327,15 @@ Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB table
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
   their tables to the service-role key. The database can also be imported with the PostgreSQL reader.
 - Test: `SupabaseNativeDataImportTests` against PostgREST (workflow `native-import-supabase.yml`).
+
+## MySQL protocol (`PlanetScaleOASIS.NativeDataImport.cs`)
+
+- Each base table with a primary key is a source and each row a record, paged by primary key, in a read-only session.
+  OASIS's `oasis_` tables, system databases and views are never read.
+- Server redirection and local-file loading are disabled; the server certificate must be valid.
+- `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `PlanetScaleNativeDataImportTests` on MySQL 8.4 and MariaDB 11.4 (workflow `native-import-mysql.yml`); not yet
+  tried against hosted PlanetScale.
 
 ## Sandbox
 
