@@ -1934,3 +1934,10 @@ request and again as the REST route it runs.
    agent makes that change in the WEB4, WEB5 and WEB6 usage policy selection, with tests.
 2. After that change, set `OASIS_REST_TRANSPORT=true` on the dev WEB4, WEB5 and WEB6 services, then try a few calls
    before production.
+
+## COSMIC X07 KMS-protected shared key ring - account needed - 2026-11-30 (COSMIC session)
+
+- Context: WEB4 federation cursors are protected with a Data Protection key ring. `CqlFederationKeyRing` now gives every WEB4 host/container one shared, persisted ring (a shared volume) with keys encrypted at rest by an X.509 certificate all hosts hold; unit tests prove a cursor issued on one host reads on another and after restart, and a host without the ring is refused. Full X07 acceptance also needs a cloud KMS to protect the ring keys, and a multi-container deployment.
+- What you need to do: choose the KMS (Azure Key Vault or AWS KMS), create a key with wrap/unwrap permission for the WEB4 service identity, and put the key id and credentials in Railway variables (never in git). Then tell the COSMIC session the variable names; it wires the KMS key protector and runs the two-container acceptance.
+- Why: KMS keys and service identities are owner accounts and secrets.
+- Status: OPEN 2026-11-30.
