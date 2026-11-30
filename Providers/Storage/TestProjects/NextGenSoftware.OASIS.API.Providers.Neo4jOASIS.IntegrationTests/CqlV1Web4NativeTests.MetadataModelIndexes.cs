@@ -177,6 +177,55 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     [TestMethod]
+    public void PhysicalIndexDeploymentRestoresExactPendingAttemptWithoutCreditingAnUncertainOutcome()
+    {
+        var before = new CosmicModelBuilder();
+        before.Entity<Holon>();
+        var after = new CosmicModelBuilder();
+        after.Entity<Holon>().HasIndex("name_index", row => row.Name);
+        after.Entity<Holon>().HasIndex("description_index", row => row.Description);
+        var plan = CosmicNativeIndexMigrationPlan.Compare(before.Build().Result, after.Build().Result,
+            ProviderType.SQLLiteDBOASIS);
+        var specifications = plan.Additions;
+        var names = specifications.Select(index => index.NativeName).ToArray();
+        var deployment = Guid.NewGuid();
+        var store = Guid.NewGuid();
+        var attempt = Guid.NewGuid();
+        var pending = CosmicPhysicalIndexDeploymentCheckpoint.Begin(deployment, store, plan,
+            CosmicNativeIndexOperation.Create, names).RecordIntent(attempt);
+        var restored = CosmicPhysicalIndexDeploymentCheckpoint.Restore(pending.Capture(), deployment, store, plan);
+        Assert.AreEqual(attempt, restored.PendingAttemptId.Value);
+        Assert.AreEqual(names[0], restored.PendingNativeName);
+        Assert.AreEqual(1L, restored.Revision);
+        Assert.ThrowsException<ArgumentException>(() =>
+            CosmicPhysicalIndexDeploymentCheckpoint.Restore(pending.Capture(), deployment, Guid.NewGuid(), plan));
+        Assert.ThrowsException<InvalidOperationException>(() => restored.RecordIntent(Guid.NewGuid()));
+        Assert.ThrowsException<InvalidOperationException>(() => restored.Reconcile(attempt,
+            new CosmicNativeIndexReceipt(specifications[1], true, "Present", false)));
+        Assert.ThrowsException<InvalidOperationException>(() => restored.Reconcile(attempt,
+            new CosmicNativeIndexReceipt(specifications[0], true, "Present", true)));
+        Assert.AreSame(restored, restored.Reconcile(attempt,
+            new CosmicNativeIndexReceipt(specifications[0], false, "Absent", false)));
+
+        var reconciled = restored.Reconcile(attempt,
+            new CosmicNativeIndexReceipt(specifications[0], true, "Present", false));
+        Assert.IsFalse(reconciled.PendingAttemptId.HasValue);
+        Assert.AreEqual(1, reconciled.ConfirmedCount);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.CatalogObservation, reconciled.Evidence[0]);
+
+        var nextAttempt = Guid.NewGuid();
+        var completed = reconciled.RecordIntent(nextAttempt).Acknowledge(nextAttempt,
+            new CosmicNativeIndexReceipt(specifications[1], true, "Present", true));
+        Assert.IsTrue(completed.Complete);
+        Assert.AreEqual(CosmicPhysicalIndexDeploymentEvidence.NativeAcknowledgment, completed.Evidence[1]);
+        Assert.AreEqual(4L, completed.Revision);
+        var malformed = completed.Capture();
+        malformed["revision"] = "3";
+        Assert.ThrowsException<ArgumentException>(() =>
+            CosmicPhysicalIndexDeploymentCheckpoint.Restore(malformed, deployment, store, plan));
+    }
+
+    [TestMethod]
     public async Task NativeIndexPlanRefusesEveryDropWhenOneReviewedIndexIsRetained()
     {
         var before = new CosmicModelBuilder();

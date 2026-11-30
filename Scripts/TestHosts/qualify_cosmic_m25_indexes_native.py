@@ -9,13 +9,13 @@ os.environ['OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT']=str(ROOT)
 assert sys.argv[1:] in ([], ['migration-additions'], ['receipt-admission'])
 include_plan = sys.argv[1:] == ['migration-additions']
 receipt_admission = sys.argv[1:] == ['receipt-admission']
-managed = 3 if receipt_admission else (3 if include_plan else 2)
+managed = 4 if receipt_admission else (3 if include_plan else 2)
 build_args = ['-m:2', '-nr:false', '-p:UseSharedCompilation=false']
 plan_filter = 'FullyQualifiedName~MigrationBundleManifestProfilesAndExactDefaultsAreDeterministic|' if include_plan else ''
 base_filter = (plan_filter + 'FullyQualifiedName~ModelIndexesFreezeCanonicalNonuniqueCollectionWideDeclarations|'
     'FullyQualifiedName~ModelIndexOperatorDenialAndUndefinedOperationsNeverDispatch')
 if receipt_admission:
- base_filter = 'FullyQualifiedName~NativeIndexOperatorRejectsUnboundOrContradictoryReceipts|FullyQualifiedName~NativeIndexPlanReportsConfirmedPrefixWhenAnAdditionFails|FullyQualifiedName~NativeIndexPlanRefusesEveryDropWhenOneReviewedIndexIsRetained'
+ base_filter = 'FullyQualifiedName~NativeIndexOperatorRejectsUnboundOrContradictoryReceipts|FullyQualifiedName~NativeIndexPlanReportsConfirmedPrefixWhenAnAdditionFails|FullyQualifiedName~NativeIndexPlanRefusesEveryDropWhenOneReviewedIndexIsRetained|FullyQualifiedName~PhysicalIndexDeploymentRestoresExactPendingAttemptWithoutCreditingAnUncertainOutcome'
 subprocess.run(['dotnet','test','Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests',
  *build_args,'--filter',
  base_filter+'|FullyQualifiedName~NativeModelIndexesCreateInspectDropWithoutChangingDataOrActorVisibility',
