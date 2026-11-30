@@ -256,7 +256,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             public async Task<IReadOnlyList<NativeColumn>> ColumnsAsync(NativeTable table, CancellationToken cancellationToken)
             {
                 await using var command = Command(
-                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(array_position((i.indkey::int2[])[0:i.indnkeyatts - 1], a.attnum), 0), a.attnotnull " +
+                    "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod), COALESCE(CASE WHEN (array_position(i.indkey::int2[], a.attnum) - array_lower(i.indkey::int2[], 1) + 1) <= i.indnkeyatts THEN (array_position(i.indkey::int2[], a.attnum) - array_lower(i.indkey::int2[], 1) + 1) END, 0), a.attnotnull " +
                     "FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace " +
                     "LEFT JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary " +
                     "WHERE n.nspname = @schema AND c.relname = @table AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum");
