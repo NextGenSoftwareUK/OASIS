@@ -151,6 +151,6 @@ public sealed partial class CqlV1Web4NativeTests
         return new NativeFixtureJourneyProof(6,1,new Dictionary<string,bool>{
             ["frozenCanonicalIndexModel"]=true,["realNativeCreateAndCatalog"]=true,["fullSpecificationOwnedCleanup"]=true,
             ["collectionWideNonuniqueProfile"]=true,["unchangedPersistentValuesAndRevision"]=true,["actorVisibilityUnchanged"]=true,
-            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true});
+            ["operatorAdmissionRequired"]=true,["optimizerUsageNotClaimed"]=true,["physicalMigrationAdditionAdmission"]=true});
     }
 }
