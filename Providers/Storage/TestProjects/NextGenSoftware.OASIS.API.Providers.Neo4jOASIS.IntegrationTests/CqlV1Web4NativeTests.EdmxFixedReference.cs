@@ -198,7 +198,19 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsFalse(inverse.IsError, inverse.Message + inverse.Exception);
         var inverseModel = inverseBuilder.Build();
         Assert.IsFalse(inverseModel.IsError, inverseModel.Message + inverseModel.Exception);
-        var model = inverseModel.Result;
+        var inverseExport = inverseModel.Result.ExportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>("Target", "Members");
+        Assert.IsFalse(inverseExport.IsError, inverseExport.Message + inverseExport.Exception);
+        Assert.IsTrue(inverseModel.Result.ExportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>("Target", "InvalidMembers").IsError);
+        var inverseRoundTripBuilder = EdmxReferenceBuilder();
+        var inverseImport = inverseRoundTripBuilder.ImportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>(
+            inverseExport.Result, "Owners", "Target", "Targets", "Members");
+        Assert.IsFalse(inverseImport.IsError, inverseImport.Message + inverseImport.Exception);
+        var inverseRoundTrip = inverseRoundTripBuilder.Build();
+        Assert.IsFalse(inverseRoundTrip.IsError, inverseRoundTrip.Message + inverseRoundTrip.Exception);
+        var model = inverseRoundTrip.Result;
+        var inverseReexport = model.ExportEdmxInverseCollection<EdmxReferenceOwner, EdmxReferenceTarget>("Target", "Members");
+        Assert.IsFalse(inverseReexport.IsError, inverseReexport.Message + inverseReexport.Exception);
+        Assert.AreEqual(inverseExport.Result, inverseReexport.Result);
         var owner = new EdmxReferenceOwner { Id = Guid.NewGuid(), Name = "edmx-public-owner", IsActive = true, IsPublic = true };
         var target = new EdmxReferenceTarget { Id = Guid.NewGuid(), Name = "edmx-private-target", Badge = "native-target", IsActive = true, IsPublic = false };
         owned.Add(owner.Id);
@@ -240,7 +252,7 @@ public sealed partial class CqlV1Web4NativeTests
             ["edmxFixedReferenceNativeLoad"] = true,
             ["edmxFixedReferenceStoreAlias"] = true,
             ["edmxFixedReferenceCallerIsolation"] = true,
-            ["edmxInverseForeignKeyNativeLoad"] = true
+            ["edmxInverseForeignKeyNativeRoundTrip"] = true
         });
     }
 }
