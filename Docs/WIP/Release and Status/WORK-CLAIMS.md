@@ -505,3 +505,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | COSMIC phase 2b ArangoDB native AQL CQL breadth | COSMIC ORM | local: local_fa02a367 child COSMIC session (Opus) | work/cosmic-cql-ton-public (worktree OASIS2-cosmic) | 2026-11-30 | IN PROGRESS |
 | Native data import for ValKeyOASIS, KeyDBOASIS, DragonflyOASIS and GarnetOASIS (shared Redis reader, verified against each real server) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-redis-family | 2026-11-30 | IN PROGRESS |
+| Native data import for NeonOASIS, NileOASIS and FlyIOOASIS (shared PostgreSQL reader; verified against stock PostgreSQL, hosted services not exercised) | Native data import (phase 2c) | local: HyperDrive provider programme (Claude) | work/native-import-pg-family | 2026-11-30 | IN PROGRESS |
