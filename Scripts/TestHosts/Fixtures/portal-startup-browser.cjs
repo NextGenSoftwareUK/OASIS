@@ -726,7 +726,23 @@ async function main(){
    assert.equal(await readButton.getAttribute('data-notification-id'),id);
    const title=await unreadRow.locator('.notif-title').textContent();
    stage='Check the notification read control is clickable';
-   await readButton.click({trial:true,timeout:10000});
+   try{
+    await readButton.click({trial:true,timeout:10000});
+   }catch(error){
+    const facts=await readButton.evaluate(button=>{
+     const box=button.getBoundingClientRect();
+     const x=box.left+box.width/2,y=box.top+box.height/2;
+     const hit=document.elementFromPoint(x,y);
+     const hitTag=hit?.tagName||'none';
+     const hitId=/^[a-zA-Z][\w-]{0,60}$/.test(hit?.id||'')?hit.id:'none';
+     const hitClass=[...(hit?.classList||[])].filter(name=>/^[a-zA-Z][\w-]{0,45}$/.test(name)).slice(0,3).join(',');
+     return {disabled:button.disabled,inside:x>=0&&x<innerWidth&&y>=0&&y<innerHeight,
+      reachesButton:button.contains(hit),hitTag,hitId,hitClass};
+    },undefined,{timeout:3000});
+    httpFacts.push({path:'/api/messaging/mark-notifications-read',
+     routingMessage:'disabled='+facts.disabled+';inViewport='+facts.inside+';hitControl='+facts.reachesButton+';hit='+facts.hitTag+'/'+facts.hitId+'/'+facts.hitClass});
+    throw error;
+   }
    await readButton.evaluate(button=>{
     const client=window.oasisClient;
     const token=client?.http.tokenStore.getToken();
