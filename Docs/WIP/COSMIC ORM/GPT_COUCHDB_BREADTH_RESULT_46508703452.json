@@ -1,0 +1,13 @@
+{
+  "run": 46508703452,
+  "source": "a0ad87acaefaa7bdcfb5adbebb939ca6051792e2",
+  "job": 142165857719,
+  "conclusion": "success",
+  "artifact": 15421951550,
+  "bytes": 1260,
+  "sha256": "87e5c118b36a3681aa52132c52db41d930098891930dfebf192776054b94f29d",
+  "nativeCqlVerified": true,
+  "testOutcome": "Passed",
+  "cleanupStep": "success",
+  "diagnostic": null
+}
