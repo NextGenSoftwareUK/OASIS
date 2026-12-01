@@ -14,12 +14,12 @@ import subprocess
 import sys
 
 TIMEOUT = int(os.environ.get('HARNESS_TIMEOUT', '45'))
-ERROR = re.compile(r'unhandled exception|\bexception\b|\berror\b|\bfailed\b|\bfailure\b|unable to|could not|refused', re.I)
+ERROR = re.compile(r'unhandled exception|\bexception\b|\berror\b|\bfail\b|\bfailed\b|\bfailure\b|unable to|could not|refused', re.I)
 NETWORK = re.compile(r'network is unreachable|connection refused|name or service not known|temporary failure in name resolution'
                      r'|no such host|nodename nor servname|cannot assign requested address|SocketException|HttpRequestException'
-                     r'|error making request|broken pipe|fetch failed|resource temporarily unavailable|failed to connect', re.I)
+                     r'|error making request|broken pipe|fetch failed|resource temporarily unavailable|failed to connect|unable to connect|failed to download', re.I)
 CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be )?(set|provide|configure)|api ?key|private key|connection string'
-                    r'|requires an? |needs the |credentials|\+code|\bset [A-Z][A-Z0-9]*_[A-Z0-9_]+', re.I)
+                    r'|requires an? |requires explicit |needs the |credentials|\+code|\bset [A-Z][A-Z0-9]*_[A-Z0-9_]+', re.I)
 
 
 def harnesses():
