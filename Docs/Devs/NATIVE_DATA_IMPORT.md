@@ -372,6 +372,10 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Needs `dynamodb:ListTables`, `DescribeTable` and `Scan`. A table whose ARN is in another account than `accountId` is refused.
 - Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
+- Also supports virtual holon mappings with a saved connection (`DynamoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in DynamoDB as the filter of a consistent scan and matches are ordered by identity before the limit. A query reads
+  the whole table (and its read capacity); tables over 100,000 items are refused. Ends-with, length and date predicates
+  are refused, and integer comparisons also match fractional numbers. Test: `DynamoVirtualQueryTests` (same workflow).
 - Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
 
 ## Cassandra and ScyllaDB (`Providers/Shared/NativeImport`)
