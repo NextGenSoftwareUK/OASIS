@@ -279,4 +279,22 @@ public sealed partial class CosmicMixedNumericAggregateTests
         Assert.Equal(true,r.Result[2]["Flag"]);
     }
 
+    [Fact]
+    public async Task MixedGroupKeyRequiresTheExactComputedProjection()
+    {
+        var fixture = await Create(typeof(int), true, new object[] { 2 }, new object[] { 3 });
+        var source = fixture.Query.Source;
+        Expression<Func<Holon, string>> selectedKey = h => h.Name == "fallback" ? h.Description : h.Name;
+        Expression<Func<Holon, string>> differentKey = h => h.Name == "other" ? h.Description : h.Name;
+        var key = CosmicProjectionSelection<Holon>.Create("Key", selectedKey).Result;
+        var different = CosmicProjectionSelection<Holon>.Create("Projected", differentKey).Result;
+        var exact = CosmicProjectionSelection<Holon>.Create("Projected", selectedKey).Result;
+        var group = source.GroupByColumns(new[] { key }).Result;
+        var grouped = group.SelectColumns(new[] {
+            CosmicGroupedBinding<Holon, CosmicProjectionRecord>.Key(group, "Key", 0).Result }).Result;
+        var wrong = CosmicMixedProjectionResults.PrepareGrouping(source.SelectColumns(new[] { different }).Result, grouped);
+        Assert.Equal("CQL_MIXED_QUERY_INVALID", wrong.ErrorCode);
+        var matching = CosmicMixedProjectionResults.PrepareGrouping(source.SelectColumns(new[] { exact }).Result, grouped);
+        Assert.False(matching.IsError, matching.Message);
+    }
 }
