@@ -1,0 +1,52 @@
+{
+  "source": "9de39fdb11a487aab5c71b5d2a24cf2595936287",
+  "core": "0ff805658cbda151ab2e173b2ba611e979c2b6b5",
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46566795656",
+  "artifact": 15449545196,
+  "sha256": "f33e850771619d176cb371a1502c67b6deb3bbf0f639870aa6df9530330912f3",
+  "conclusion": "success",
+  "outcomes": [
+    {
+      "test": "NativeXmlInverseCollectionsUseChildOwnedForeignKeys (MongoDBOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeXmlInverseCollectionsUseChildOwnedForeignKeys (Neo4jOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeXmlInverseCollectionsUseChildOwnedForeignKeys (SQLLiteDBOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "TypedInverseXmlBagsResolveDeclaredChildReferencesAndImportAtomically",
+      "outcome": "Passed"
+    }
+  ],
+  "qualification": {
+    "source": "9de39fdb11a487aab5c71b5d2a24cf2595936287",
+    "core": "0ff805658cbda151ab2e173b2ba611e979c2b6b5",
+    "nativeProviders": [
+      "MongoDBOASIS",
+      "SQLLiteDBOASIS",
+      "Neo4jOASIS"
+    ],
+    "managedPassed": 1,
+    "nativePassed": 3,
+    "typedInverseCollectionProviderDone": 3,
+    "typedInverseCollectionProviderTotal": 3,
+    "explicitInverseCollectionsNativeVerified": true,
+    "fullM04Complete": false,
+    "providerWideReplicaCompletenessCertified": false,
+    "nativeForeignKeyConstraintsCreated": false,
+    "implicitCascadeSupported": false,
+    "automaticLazyLoadingSupported": false,
+    "managedUserPredicateOrJoin": false,
+    "acknowledgedBatchesPerProvider": 6,
+    "acknowledgedRowMutationsPerProvider": 9,
+    "actualWeb4Compiled": true,
+    "ownedFixturesAbsent": true,
+    "sharedDatabaseCalls": 0,
+    "deployed": false
+  }
+}
