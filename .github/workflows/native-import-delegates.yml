@@ -2,7 +2,7 @@ name: PgVector and Vercel KV native data import
 
 on:
   push:
-    branches: [work/virtual-pgvector, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-delegates.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS/**'
