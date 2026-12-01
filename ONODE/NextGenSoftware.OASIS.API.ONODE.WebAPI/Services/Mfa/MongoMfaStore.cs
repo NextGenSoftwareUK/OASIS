@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa
                 var mongo = dna?.OASIS?.StorageProviders?.MongoDBOASIS;
                 if (mongo == null || string.IsNullOrWhiteSpace(mongo.ConnectionString) || string.IsNullOrWhiteSpace(mongo.DBName))
                     throw new InvalidOperationException("MFA needs StorageProviders.MongoDBOASIS (ConnectionString and DBName) in OASIS_DNA.json.");
-                var db = new MongoClient(mongo.ConnectionString).GetDatabase(mongo.DBName);
+                var db = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(mongo.ConnectionString).GetDatabase(mongo.DBName);
                 return _db = db;
             }
         }

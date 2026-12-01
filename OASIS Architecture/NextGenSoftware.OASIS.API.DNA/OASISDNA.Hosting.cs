@@ -31,6 +31,20 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int MaxMemoryMB { get; set; } = 0;
         /// <summary>x64 or arm64. Informational.</summary>
         public string Architecture { get; set; } = "x64";
+        /// <summary>Lets the host go quiet when nobody is using it, so a platform such as Railway can put it to sleep.</summary>
+        public IdleSleepSettings IdleSleep { get; set; } = new IdleSleepSettings();
+    }
+
+    /// <summary>See Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md.</summary>
+    public class IdleSleepSettings
+    {
+        /// <summary>
+        /// Off by default. When on, background workers pause and database connections close after IdleMinutes without a
+        /// request; the next request wakes them. Leave off where billing expiry, schedules or replication must run on time.
+        /// </summary>
+        public bool Enabled { get; set; } = false;
+        /// <summary>Minutes without a request before going quiet. Values below 1 are treated as 1.</summary>
+        public int IdleMinutes { get; set; } = 5;
     }
 
     public class ONODEHostingSettings

@@ -926,6 +926,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             // First, so a generated gRPC/GraphQL operation runs through every middleware below.
+            // Before everything else: a request wakes an idle host before anything handles it.
+            NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
             NextGenSoftware.OASIS.API.RestTransport.RestOperationRegistration.UseRestOperationDispatcher(app);
             // Railway terminates TLS at its edge and forwards plain HTTP, so without this UseHttpsRedirection
             // saw scheme=http and 301-redirected https://.../graphql to http://.../graphql (a downgrade).

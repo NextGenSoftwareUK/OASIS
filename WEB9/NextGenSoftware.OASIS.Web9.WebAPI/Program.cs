@@ -93,6 +93,8 @@ if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB9", storageUsagePolicy);
 
 var app = builder.Build();
+// First: a request wakes an idle host before anything else handles it.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB9 OASIS Singularity Layer API v", OASISBootLoader.WEB9APIVersion)));

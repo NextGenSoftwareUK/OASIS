@@ -26,7 +26,7 @@ public static class OLandCommerceRegistration
             configuration.GetSection("OLAND").Bind(settings);
             return settings;
         });
-        services.AddSingleton<IOLandOrderStore>(s => new MongoOLandOrderStore(new MongoClient(SubscriptionMongoConfiguration.ConnectionString(configuration)),
+        services.AddSingleton<IOLandOrderStore>(s => new MongoOLandOrderStore(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
             s.GetRequiredService<OLandCommerceSettings>().MongoDatabase));
         services.AddSingleton<IOLandPaymentGateway>(s =>
         {

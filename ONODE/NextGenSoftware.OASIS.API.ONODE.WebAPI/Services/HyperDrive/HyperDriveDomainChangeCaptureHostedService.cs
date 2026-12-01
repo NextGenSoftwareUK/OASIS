@@ -53,6 +53,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var backoff = new HyperDriveWorkerBackoff();
             while (!stoppingToken.IsCancellationRequested)
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 var captured = await hostedProvider.CaptureNextDomainChangesAsync(100, TimeSpan.FromSeconds(2),
                     stoppingToken).ConfigureAwait(false);
                 if (captured.IsError)
