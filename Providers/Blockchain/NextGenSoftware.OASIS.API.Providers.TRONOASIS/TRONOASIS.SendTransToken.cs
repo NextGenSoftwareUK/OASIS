@@ -278,6 +278,8 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
         private void EnsureNativeRuntime()
         {
             if (_nativeTransfers != null) return;
+            if (string.IsNullOrWhiteSpace(_fullNodeGrpcEndpoint) || string.IsNullOrWhiteSpace(_solidityNodeGrpcEndpoint) || string.IsNullOrWhiteSpace(_genesisBlockId))
+                throw new InvalidOperationException("TRON requires explicit full node and solidity node gRPC endpoints and a genesis block ID.");
             _ownedRuntime = new TronSdkRuntime(new Uri(_fullNodeGrpcEndpoint), new Uri(_solidityNodeGrpcEndpoint),
                 _genesisBlockId, Environment.GetEnvironmentVariable(_apiKeyEnvironmentVariable), _contractFeeLimitSun);
             _nativeTransfers = _ownedRuntime.NativeTransfers;

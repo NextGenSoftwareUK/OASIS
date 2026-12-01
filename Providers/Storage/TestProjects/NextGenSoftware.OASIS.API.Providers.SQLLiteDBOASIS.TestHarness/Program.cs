@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness
                 Name = "Bob",
                 Description = "Bob in SqlLite Provider :)",
                 CreatedDate = DateTime.Now,
-                DeletedDate = DateTime.Now,
+                DeletedDate = DateTime.UtcNow,
                 ParentHolonId = Guid.NewGuid(),
                 IsActive = true,
                 IsChanged = false,
