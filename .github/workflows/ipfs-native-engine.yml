@@ -1,9 +1,12 @@
 name: IPFS native engine
 
 on:
-  # Not green yet: runs on request and on its working branch only, until the suites pass.
   push:
-    branches: [work/engine-ci]
+    branches: [work/engine-ci, Development]
+    paths:
+      - '.github/workflows/ipfs-native-engine.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.IPFSOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.*/**'
   workflow_dispatch:
 
 permissions:
@@ -64,11 +67,27 @@ jobs:
           export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
           status=0
+          # Not tests of behaviour: these reconcile or provision fixtures a person retains on one machine, and each refuses to
+          # run without its explicit local runner.
+          filter='FullyQualifiedName!~IPFSRestartTests.PersistsCurrentAndHistorical&FullyQualifiedName!~SeparateProcessesPreserve&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests&FullyQualifiedName!~IPFSNamedRoleInspectionTests'
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
               -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
-              --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+              --filter "$filter" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
           done
+          # Two journeys span processes: a write, a daemon restart and a read; and two concurrent writers, then a reader.
+          integration() { # report name, filter
+            timeout 900 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IntegrationTests"               --no-build --blame-hang-timeout 5m --filter "FullyQualifiedName~$2"               --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
+          }
+          export IPFSOASIS_RESTART_DNA="$state/restart-dna.json"
+          IPFSOASIS_RESTART_PHASE=write integration restart-write IPFSRestartTests.PersistsCurrentAndHistorical || status=1
+          docker restart kubo >/dev/null
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:5001/api/v0/version || exit 1
+          IPFSOASIS_RESTART_PHASE=read integration restart-read IPFSRestartTests.PersistsCurrentAndHistorical || status=1
+          IPFSOASIS_PROCESS_PARTICIPANT=first integration process-first SeparateProcessesPreserve & first=$!
+          IPFSOASIS_PROCESS_PARTICIPANT=second integration process-second SeparateProcessesPreserve || status=1
+          wait $first || status=1
+          IPFSOASIS_PROCESS_PARTICIPANT=reader integration process-reader SeparateProcessesPreserve || status=1
           exit $status
       - name: Report every test outcome
         if: always()

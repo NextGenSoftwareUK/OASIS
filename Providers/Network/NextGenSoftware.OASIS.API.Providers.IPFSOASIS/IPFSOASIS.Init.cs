@@ -151,7 +151,9 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var client = new IpfsClient(_OASISDNA.OASIS.StorageProviders.IPFSOASIS.ConnectionString);
+                var settings = _OASISDNA?.OASIS?.StorageProviders?.IPFSOASIS
+                    ?? throw new InvalidOperationException("IPFS storage configuration is required before activation.");
+                var client = new IpfsClient(settings.ConnectionString);
                 using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(TimeSpan.FromSeconds(10));
                 Dictionary<string, string> version = await client.VersionAsync(timeout.Token).ConfigureAwait(false);
