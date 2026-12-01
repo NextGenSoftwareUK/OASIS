@@ -1,6 +1,6 @@
 # Provider TestHarness run ledger
 
-Runs passing: **53/172** (2026-12-01, run 46548148266).
+Runs passing: **55/172** (2026-12-01, run 46552861453).
 
 Every harness runs in CI (`.github/workflows/provider-testharness-run.yml`, `Scripts/CI/run_testharnesses.py`) against
 backend containers on localhost; outbound traffic from the harness processes is rejected, so none can reach or write to a
@@ -21,27 +21,26 @@ real remote service.
 - Run 46532149098: Solr and Chroma stores provisioned to the providers' contracts, PostgreSQL given its own database, 50 passes.
 - Runs 46536434296 to 46548148266: Neo4j, Azurite, RavenDB and Couchbase backends; Apollo server launcher fixed; five
   harness factories now take key and server-list settings and report why construction failed; 53 passes, 4 crashes.
+- Run 46552861453: Couchbase passes (its harness now connects to 127.0.0.1, where the container is published), 55 passes.
 - Harness input faults (not provider bugs, left as they are): SQLite harness saves a new holon with a local-time
   DeletedDate, which the provider rejects by design.
 
 ## Open work, in order
 
-1. Couchbase still reports "0 nodes" in CI although the server and bucket are created and the node advertises loopback;
-   not yet diagnosed.
-2. The 4 crashes need a Mapbox token, a Celestia node, the TON node setting, or command-line arguments (BlueSky).
-3. Remaining local backends (Redis family with its encryption key setting, Matrix room, GUN relay, chain devnets).
-4. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
+1. The 4 crashes need a Mapbox token, a Celestia node, the TON node setting, or command-line arguments (BlueSky).
+2. Remaining local backends (Redis family with its encryption key setting, Matrix room, GUN relay, chain devnets).
+3. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 53 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
+| pass | 55 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
 | errors-reported | 11 | Ran, but reported an error |
 | crash | 4 | Non-zero exit or unhandled exception |
-| needs-config | 54 | Stops for missing configuration or credentials |
+| needs-config | 53 | Stops for missing configuration or credentials |
 | needs-backend | 48 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
-| timeout | 2 | Did not finish in 45 s |
+| timeout | 1 | Did not finish in 45 s |
 
 ## Harnesses
 
@@ -59,6 +58,7 @@ real remote service.
 | ClickHouseOASIS | pass | 0 |  |
 | CockroachDBOASIS | pass | 0 |  |
 | COSMOSOASIS | pass | 0 |  |
+| CouchbaseOASIS | pass | 0 |  |
 | CouchDBOASIS | pass | 0 |  |
 | DuckDBOASIS | pass | 0 |  |
 | ElasticsearchOASIS | pass | 0 |  |
@@ -76,6 +76,7 @@ real remote service.
 | MongoDBOASIS | pass | 0 |  |
 | Neo4jOASIS | pass | 0 |  |
 | Neo4jOASIS2 | pass | 0 |  |
+| NextGenSoftware.OASIS.API.Core.Apollo.Server | pass | 0 |  |
 | NextGenSoftware.OASIS.API.Core.ARC.Membrane | pass | 0 |  |
 | OpenSearchOASIS | pass | 0 |  |
 | PgVectorOASIS | pass | 0 |  |
@@ -112,13 +113,13 @@ real remote service.
 | MoralisOASIS | errors-reported | 0 | FAIL  activate: Moralis API activation failed. |
 | MotherDuckOASIS | errors-reported | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duckdb.org/v1. |
 | NostrOASIS | errors-reported | 0 | FAIL  activate: NostrOASIS could not reach its store: Nostr storage requires explicit relays, a secret key and a record encryption key. |
-| SOLANAOASIS | errors-reported | 0 | [01:03:30] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
+| SOLANAOASIS | errors-reported | 0 | [01:41:17] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
 | SQLLiteDBOASIS | errors-reported | 0 | Saving failed! Reason: The graph write did not commit: SQLite deletion timestamps must be UTC, or the empty DateTime.MinValue sentinel. |
 | TRONOASIS | errors-reported | 0 | Activation: Error activating TRON provider: Invalid URI: The URI is empty. |
 | ActivityPubOASIS | needs-backend | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AlchemyOASIS | needs-backend | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
 | AlgoliaOASIS | needs-backend | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
-| AlgorandOASIS | needs-backend | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-api.algonode.cloud:443) |
+| AlgorandOASIS | needs-backend | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-idx.algonode.cloud:443) |
 | AllProviders | needs-backend | 0 | Unknown Error Occured In OASISBootLoader In Method RegisterProviderInternal. Reason: System.ArgumentException: Neo4j requires an explicit connection string, use |
 | AppwriteOASIS | needs-backend | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
 | AptosOASIS | needs-backend | 0 | Error: Error activating Aptos provider: Error making request to https://api.mainnet.aptoslabs.com/v1 |
@@ -193,7 +194,6 @@ real remote service.
 | MonadOASIS | needs-config | 0 | FAIL  activate: Error activating MonadOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | Neo4jOASIS.Aura | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
 | NeonOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
-| NextGenSoftware.OASIS.API.Core.Apollo.Server | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Apollo server dependencies are missing: run 'npm install' in /home/runner/work/OASIS/OASIS/OASIS/Provider |
 | ONION-Protocol | needs-config | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
 | OptimismOASIS | needs-config | 0 | Error: Error activating OptimismOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | OracleDBOASIS | needs-config | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
@@ -217,5 +217,4 @@ real remote service.
 | XRPLOASIS | needs-config | 0 | Error: XRPLOASIS could not reach its store: XRPL storage requires an explicit RPC endpoint, Ed25519 storage key, Kubo endpoint and record encryption key. |
 | ZcashOASIS | needs-config | 0 | FAIL  activate: ZcashOASIS could not reach its store: Zcash storage requires an explicit storage address, Kubo endpoint and record encryption key. |
 | ZkSyncOASIS | needs-config | 0 | Error: Error activating zkSyncOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
-| CouchbaseOASIS | timeout | timeout | Activation Result: Failed - CouchbaseOASIS: Timed out after 00:00:20 with 0 nodes. |
 | SnowflakeOASIS | timeout | timeout | --- Provider Activation --- |
