@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-12-01 - OPEN: Railway DNA is close to the variable size limit
+
+`OASIS_DNA_JSON` is about 30.9K characters against Railway's 32,768 limit, and every new setting adds to it. Past the limit
+the variable cannot be saved. Recommended plan (not started): keep in the environment copy only what differs from the typed
+C# defaults, with a script that produces and checks the trimmed JSON; splitting it across several variables is the second
+choice because the entrypoint would have to reassemble it. Also: idle sleep set on dev and staging WEB4-WEB10.
+
+
 - 2026-11-30 - land: WEB8 dev boot fix, idle sleep, DynamoDB and Oracle virtual queries. WEB8: SQLite creates its folder
   and an ambiguous system account is no longer registered again. Idle sleep: `ONODE.HostProfile.IdleSleep` (off by
   default) pauses workers and closes MongoDB connections; unit tests include a real local MongoDB; WEB6-WEB10 build.

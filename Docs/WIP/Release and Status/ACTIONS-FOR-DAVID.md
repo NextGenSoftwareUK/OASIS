@@ -2,31 +2,21 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
-## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway
+## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway (production, and App Sleeping)
 
-Status: open, 30 November 2026. The code is on Development (16f0b59c99). Nothing sleeps until the live DNA switches it on, and
-no Railway variable has been changed yet: the installed Railway CLI (4.11.0) cannot set a value this long from Windows.
+Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
+`IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 sleep
+and wake is being verified.
 
-What to do, for each service: Railway > service > Variables > OASIS_DNA_JSON. Inside "OASIS", inside "ONODE", inside
-"HostProfile" (create "ONODE" and "HostProfile" where missing), add:
+What only you can do:
+- Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
+  WEB10 only. Inside "OASIS" > "ONODE" > "HostProfile" (create where missing) add:
 
-    "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
+      "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
 
-- dev: WEB8 first (so it can be tested), then WEB4, WEB5, WEB6, WEB7, WEB9, WEB10.
-- staging: WEB4 to WEB10.
-- production: WEB7, WEB8, WEB9 and WEB10 only. Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules
-  and replication must run on time there.
-- Also switch on App Sleeping (service Settings > Serverless) for the same services, or Railway will not sleep them.
-
-Alternative: let an agent upgrade the Railway CLI (`npm i -g @railway/cli`), which can read the value from a file or stdin;
-then the agent can set dev itself.
-
-Or reply in the HyperDrive side session: "use my Railway token for dev (and staging)". The agent would then read the
-Railway CLI's saved token and set OASIS_DNA_JSON through Railway's API, keeping a backup of the old value and changing only
-the IdleSleep keys. It will not do this without your own OK, and will not touch production.
-
-Production takes effect only after this code reaches master.
-
+  Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules and replication must run on time there.
+- Switch on App Sleeping (service Settings > Serverless) for every service that has IdleSleep, if it is not already on;
+  Railway does not sleep them otherwise.
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
