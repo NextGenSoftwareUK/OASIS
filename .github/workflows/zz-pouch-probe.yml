@@ -1,0 +1,26 @@
+name: Temporary PouchDB probe
+on:
+  push:
+    branches: [work/virtual-pouchdb]
+    paths: ['.github/workflows/zz-pouch-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          npm install --no-audit --no-fund pouchdb-server@4.2.0 >/dev/null
+          node_modules/.bin/pouchdb-server --host 127.0.0.1 --port 15984 --in-memory >server.log 2>&1 &
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 -f http://127.0.0.1:15984/ >/dev/null
+          u=http://127.0.0.1:15984/p
+          curl -sS -XPUT $u >/dev/null
+          for d in 'a {"title":"one"}' 'b {"title":"two"}'; do curl -sS -XPUT $u/${d%% *} -H 'content-type: application/json' -d "${d#* }" >/dev/null; done
+          ask() { echo "PROBE $1 => $(curl -sS -XPOST $u/_find -H 'content-type: application/json' -d "$2" | head -c 300)"; }
+          ask eq '{"selector":{"title":{"$eq":"two"}}}'
+          ask regex '{"selector":{"title":{"$regex":"^two$"}}}'
+          ask regex_type '{"selector":{"title":{"$type":"string","$regex":"^two$"}}}'
+          ask idgt '{"selector":{"_id":{"$gt":null}},"sort":[{"_id":"asc"}]}'
+          ask and_eq '{"selector":{"$and":[{"title":{"$eq":"two"}},{"_id":{"$gt":null}}]},"sort":[{"_id":"asc"}]}'
+          ask and_regex '{"selector":{"$and":[{"$and":[{"title":{"$type":"string"}},{"title":{"$regex":"^two$"}}]},{"_id":{"$gt":null}}]},"sort":[{"_id":"asc"}]}'
+          ask flat '{"selector":{"_id":{"$gt":null},"title":{"$regex":"^two$"}},"sort":[{"_id":"asc"}]}'
