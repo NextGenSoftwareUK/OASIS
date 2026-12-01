@@ -1,0 +1,109 @@
+{
+  "union": {
+    "source": "157b82d7990c160fee66f16fe5395dacd8c0ad75",
+    "core": "e9ccdb96d943c61af6c760b8510fe1456ca10df0",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46564169878",
+    "artifact": 15447114042,
+    "sha256": "4287935658b161d2f4b7b07a80ae033efcd6e3a72fcbf13015b0c310b0ef8dc9",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "test": "NativeXmlUnionSubclassBuildsAndQueriesPhysicalPartitions (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "XmlUnionSubclassRejectsAliasConflictsAtomically",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlUnionSubclassBuildsAndQueriesPhysicalPartitions (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlUnionSubclassBuildsAndQueriesPhysicalPartitions (Neo4jOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "157b82d7990c160fee66f16fe5395dacd8c0ad75",
+      "nativeProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "nativePassed": 3,
+      "managedPassed": 1,
+      "actualWeb4Compiled": true,
+      "ownedFixturesAbsent": true,
+      "sharedDatabaseCalls": 0,
+      "deployed": false
+    }
+  },
+  "discriminatorAndJoined": {
+    "source": "225bd9789df86cd163f0f221a7f1e03bf5c3c158",
+    "core": "e9ccdb96d943c61af6c760b8510fe1456ca10df0",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46564716065",
+    "artifact": 15448215374,
+    "sha256": "a1210903b60c39db89c49e6579bd9bd1a2292757dcfcd9e7262a8ef88b6d9872",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (Neo4jOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (Neo4jOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "225bd9789df86cd163f0f221a7f1e03bf5c3c158",
+      "core": "e9ccdb96d943c61af6c760b8510fe1456ca10df0",
+      "nativePassed": 6,
+      "testReceipts": {
+        "MongoDBOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "SQLLiteDBOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "Neo4jOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "MongoDBOASIS-joined-subclass-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "SQLLiteDBOASIS-joined-subclass-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "Neo4jOASIS-joined-subclass-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        }
+      },
+      "actualWeb4Compiled": true,
+      "sharedDatabaseCalls": 0
+    }
+  }
+}
