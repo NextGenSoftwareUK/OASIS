@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46698788471)
+## Counts (2026-12-01, run 46713626970)
 
-- **Full pass: 72/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 73/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 73/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 74/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -55,19 +55,20 @@ real remote service.
 - Run 46677517852: Turso (libsql server) and Nostr (local relay) pass; servers added for QuestDB, DynamoDB and Milvus too; 69 full passes.
 - Run 46684780730: Milvus (collections provisioned) and DynamoDB Local pass; 71 full passes.
 - Run 46698788471: QuestDB passes with its verified server version and tables provisioned; 72 full passes.
+- Run 46713626970: Bitcoin runs a real round trip on a regtest node in its own job; 73 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano and Starknet run in their own parallel jobs, whose results replace the
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet and Bitcoin run in their own parallel jobs, whose results replace the
 main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there.
 
-1. Chain providers not yet on a local network (for example NEAR, TRON, Bitcoin, Polkadot, Miden, Aztec). NEAR and
+1. Chain providers not yet on a local network (for example NEAR, TRON, Polkadot, Miden, Aztec). NEAR and
    TRON deploy their contracts inside their C# verification tests, so the harness needs its own deploy step.
    Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
 2. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table.
 3. Other local backends (Matrix room, GUN relay, SOLID pod server, Pinot).
-4. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
+4. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
 5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not
    covered; their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 
@@ -75,13 +76,13 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 72 | Full pass |
+| pass | 73 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
 | crash | 2 | Non-zero exit or unhandled exception |
 | needs-config | 28 | Stops for missing configuration or credentials |
-| needs-backend | 35 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-backend | 34 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -100,6 +101,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | BasechainOASIS | pass | yes | 0 |  |
 | BaseOASIS | pass | yes | 0 |  |
 | BerachainOASIS | pass | yes | 0 |  |
+| BitcoinOASIS | pass | yes | 0 |  |
 | CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
 | ChromaOASIS | pass | yes | 0 |  |
@@ -201,7 +203,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
 | AppwriteOASIS | needs-backend | no | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
 | AzureCosmosDBOASIS | needs-backend | no | -6 | Error Loading Avatar By Email! Reason: Error in EnsureDbSetupAsync in AzureCosmosDBOASIS Provider. Reason: System.Net.Http.HttpRequestException: The S |
-| BitcoinOASIS | needs-backend | no | 0 | Error: Error activating Bitcoin provider: Network is unreachable (blockstream.info:443) |
 | CloudflareD1OASIS | needs-backend | no | 0 | FAIL  activate: CloudflareD1OASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudflareOASIS | needs-backend | no | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudinaryOASIS | needs-backend | no | 0 | FAIL: CloudinaryOASIS: Error activating — Connection refused (api.cloudinary.com:443) |
@@ -233,7 +234,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | UpstashOASIS | needs-backend | no | 0 | Activation Result: Failed - UpstashOASIS: Connection refused (test.upstash.io:443) |
 | XataOASIS | needs-backend | no | 0 | FAIL: XataOASIS: ActivateProviderAsync failed: Name or service not known (workspace.region.xata.sh:443) |
 | ZillizOASIS | needs-backend | no | 0 | FAIL: ZillizOASIS: ActivateProviderAsync failed: Name or service not known (in01-abc.aws-us-west-2.vectordb.zillizcloud.com:443) |
-| SnowflakeOASIS | timeout | no | timeout | --- Provider Activation --- |
+| SnowflakeOASIS | timeout | no | timeout | FAIL: SnowflakeOASIS: ActivateProviderAsync failed: Connecting was cancelled |
 | ActivityPubOASIS | not-applicable | no | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AkashOASIS | not-applicable | no | 0 | FAIL  activate: Name or service not known (api.akash.network:443) |
 | AlchemyOASIS | not-applicable | no | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
