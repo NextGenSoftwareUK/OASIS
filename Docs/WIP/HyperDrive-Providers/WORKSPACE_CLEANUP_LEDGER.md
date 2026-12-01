@@ -1,5 +1,47 @@
 # HyperDrive workspace cleanup ledger
 
+- 2026-11-30: Social Graph browser run 46511692106 verified all owned cleanup checks. Artifact 15422653137 inspected in memory.
+
+- 2026-11-30: Manage billing and Plans outage browser runs passed all owned cleanup flags. Artifacts 15421243498 and 15421366805 were inspected without local extraction.
+
+- 2026-11-30: Free activation run 46502374413 removed all owned test resources. Artifact 15420770273 inspected in memory.
+
+- 2026-11-30: Mission creation 46497644307, signed-out checkout 46498672831 and Free in-flight renewal 46496544338 passed all five owned cleanup checks. Artifacts 15415791475, 15413599376 and 15413269920 were inspected in memory.
+
+- 2026-11-30: Checkout renewal 46493634020, Quests 46493337871, Missions 46493371710 and Free activation 46494095833 each passed all five owned cleanup checks. Artifacts 15414455081, 15413930621, 15413242553 and 15413741745 were inspected in memory.
+
+- 2026-11-30: [Holon Diff run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) passed all five cleanup checks, including isolated WEB5 exit and removal of its DNA and the owned Mongo volumes. Archive `15389064763` was inspected in memory.
+
+- 2026-11-30: [Holon Designer run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) deleted its download and verified all five isolated cleanup flags. Archive `15390625125` was inspected in memory.
+
+- 2026-11-30: [Account requirements run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) removed owned containers, network and ephemeral database contents. All five cleanup flags passed in archive `15388131614`, inspected in memory.
+
+- 2026-11-30: [OAPP Launcher run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) closed both browser views, shut down the owned WEB5 process normally, and removed the owned containers, network, ephemeral Mongo volumes and WEB5 DNA. All five cleanup flags and the exact browser outcome were inspected in memory from artifact `15388651009`.
+
+- 2026-11-30: [Binary Files run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) removed its browser download and verified the owned containers, network and ephemeral Mongo volumes were gone. All five cleanup flags passed in archive `15387496684`, inspected in memory.
+
+- 2026-11-30: [Chain Explorer run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) removed the owned containers, network and ephemeral database volumes. All five cleanup flags passed, verified in evidence archive `15386497743`.
+
+- 2026-11-30: [Expired reset browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed all five cleanup checks. Readback of archive `15386285677` in memory confirmed the owned containers and network were absent and ephemeral database volumes removed.
+
+- 2026-11-30: [Subscription Admin retry run 46429424803](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed all five owned cleanup assertions. Artifact `15385216244` was read in memory and confirmed that the isolated containers, network and database volumes were absent. No local runtime or database was created.
+
+- 2026-11-30: [Sync Delivery History run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified cleanup of the owned containers, network and ephemeral Mongo volumes. All five cleanup flags passed. Receipt archive `15381082533` was inspected in memory (SHA-256 `14b7d01f4fde759ff69b8c3b36ffe658defe59260f4a5c3faaaffc8230556bcd`). No local browser profile or database was created.
+
+## 2026-11-30 — OPORTAL shell-worker browser cleanup
+
+Two Windows headless verification attempts used disposable Chrome profiles. The first timed out and its profile was removed. For the second, five Chromium processes matched the exact owned temporary profile and were stopped before removing that checked path. Both temporary profiles were verified absent. The local attempts do not count as acceptance. The succeeding [isolated Chrome run 46423322547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423322547) closed its browser and loopback listener and removed its owned runner outputs. Retained evidence consists of Git and the CI run; no source checkout or user browser profile was touched.
+
+Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
+
+- 2026-11-29: GraphQL billing run 46286395879 passed all owned resource cleanup flags. Archive 15319838399 verified in RAM: 4103 bytes, SHA256 85a1360e476c5b0ba35ac9a3bd023c9038905ac7814a5fb8597f2e50233d56ec.
+
+- 2026-11-29: Isolated MCP run 46275212349 removed owned WEB6/WEB4/Overpass/Mongo containers, network and database volumes. Archive 15315569139 was hash-verified in RAM.
+
+- 2026-11-29: Places transport run 46271731509 passed all five combined cleanup flags, with normal WEB4 exit. Archive 15314158485 verified in RAM: 3911 bytes, SHA256 a75a3c160334f99d233f589911acd9c693ec37c0ae39874d8be96f2558ad4c4b. Standalone probe temporary files were removed.
+
+- 2026-11-29: Native SQLite regression 46258304181 removed its disposable database directory after both providers closed. No local build or database. Temporary patch and Git index removed. TRX archive 15308498808 (1,395 bytes) retained.
+
 Updated 29 November 2026 UTC. **Current:5/5reviewed inactive worktrees removed;894protected entries/29,245,391bytes preserved; latest30.63GiBfree (latest read-only recheck).** Previous ledger retained byte-for-byte in [the checkpoint archive](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINT_2026-11-29.md).
 
 ## Accepted Nile native continuation
@@ -125,3 +167,122 @@ CI46253647827/job141317293517 passes1/1 new DataExport journey using actual OPOR
 
 Selected representative cohort25/25 across45source surfaces; provider baseline133/163 and registry133/133 unchanged. Whole OPORTAL, hosted/paid/AI/device and global HyperDrive gates remain open. This is loaded-record download, not a recursive backup. Archive15307196767/4279bytes/SHA256c7fbac0da3aac779685d583ad0adc529f9b59c38f2bb9ed8f45903265b64bbd0 independently verified in RAM. Exact package source/tag/digest/5assemblies verified, API health/auth/browser true, exit0; ordinary cql-api profile does not claim teaching/CQL/hosted acceptance. All owned containers/network/ephemeral DB volumes/process/DNA cleanup true; browser/cache/TLS removal steps pass. No local runtime/build/environment/database/download/result/helper. Five inactive worktrees remain removed; two active protected checkouts, latest30.63GiBfree. Shared Atlas/protected535/543 untouched; owner actions added:none.
 
+Run 46448456154 verified browser runtime and cache removal, all owned containers and network absent, ephemeral database volumes removed, and no WEB5 process or DNA left. Compact receipt 15392571735 was inspected in memory. No worktree outputs or shared Atlas activity.
+
+Run 46447003014 passed its Remove owned browser outputs step after archiving compact receipt 15391104991. No local source or shared backend was used for this verification.
+
+Run 46450880811 artifact 15395050068 was inspected in memory. All five owned cleanup flags are true, and the runner removed its browser outputs.
+
+Run 46455179188 removed the downloaded PDF and its owned browser runtime. All five cleanup flags in receipt 15396396419 passed. Receipt inspected in memory.
+
+Orders retry 46459343666 (15398770296) and Settings reload 46461230550 (15399605640) both passed all five isolated cleanup checks. Compact receipts were inspected in memory.
+
+Child holon qualification run 46468577821 saved both owned MongoDB records, then failed in the parent detail flow. Its artifact 15402782132 was inspected in memory. All five combined startup cleanup flags passed, including removal of the disposable database volumes. The already accepted Data delete-cancellation journey was not replayed.
+
+Child detail runs 46471609283 and 46469813445 and retention run 46470977939 all passed the five cleanup checks (artifacts 15404465981, 15402014011 and 15403396753). The receipts were read in memory. Retention reported purged in WEB4, and direct Mongo audit proof remains open.
+
+Retention acceptance run 46475555413 passed all five cleanup checks (artifact 15405596623). The earlier targeted audit and Orders renewal runs 46472333752 and 46474804089 also cleaned all five resources (15405420875 and 15404619808). Receipts read in memory.
+
+Orders native renewal run 46476603864 passed all five isolated cleanup checks. Artifact 15406101726 was inspected in memory.
+
+My Subscriptions native renewal run 46478322683 passed all five isolated cleanup checks. Receipt 15406513981 was inspected in memory.
+
+Chain Explorer reopen run 46478811728 passed all five isolated cleanup checks. Artifact 15405983345 read in memory.
+
+Usage renewal run 46479067917 passed all five isolated cleanup checks. Receipt 15406742878 was inspected in memory.
+
+Developer Portal runs 46482697004 and 46481378360 passed all five cleanup checks (15408303408 and 15408840850). Provider Health run 46482958090 could not background the original tab, but passed all five cleanup checks (15409261124). The earlier headed and headless attempts likewise cleaned all five (15406974873 and 15409015301). All receipts inspected in memory.
+
+Initial WEB5 Quest run 46485135958 and Mission run 46485707051 both passed the five isolated cleanup checks (15407829302 and 15410791573). Creation had failed before either popup; these are cleanup receipts only.
+
+### OAPP Map browser verification, 2026-11-30
+
+Artifact 15424601746 from run 46513782124 confirms owned containers and network absent, ephemeral volumes removed, WEB5 stopped and its temporary configuration removed. Artifact inspected in memory.
+
+Keyboard run 46515813149, artifact 15426181978, independently confirmed the same five cleanup conditions. Artifact inspected in memory.
+
+### Windows disk cleanup, 2026-11-30
+
+C: free space rose from 11.50 GiB to 37.26 GiB across the cleanup window. Removed one clean detached Claude worktree, jovial-kilby-9b0b1e, using Git after verifying its HEAD 3d50d3980c14 was in origin/Development, its submodules were uninitialized, and its dry-run clean found no extra files. Free space after that removal was 17.13 GiB.
+
+Under the shared Windows build lease, removed aged Git-ignored .NET build and test binaries and compiler caches from OASIS2, OASIS2-cosmic, OASIS2-e2e and OASIS2-hyperdrive. Tracked files, initialized submodule outputs, recent build folders, configurations, databases and compact test evidence were excluded. A directory vanished during the main checkout scan; reran that checkout with missing-path checks and removed 1,813 additional generated files, with no locked files. Five worktrees remain because active or recent work could not be ruled out. Preserved the recent Visual Studio installer staging and reusable NuGet package cache.
+
+### Isolated OPORTAL follow-up, 2026-11-30
+
+OAPP Map filter 46517027733 (15424709294), OAPP Map renewal 46518706892 (15427071294), and Subscription Admin Analytics 46520043098 (15425259640) each passed all five cleanup checks. Archives inspected in memory.
+
+### Avatar Search and Karma Ledger, 2026-11-30
+
+Artifacts 15429967064 and 15429004594 inspected in memory. Both Startup receipts confirm owned containers and network absent, ephemeral volumes removed, WEB5 process stopped and temporary configuration absent. Package container absent and package-check data writes zero.
+
+### Manage billing after renewal, 2026-11-30
+
+Run 46527314849 artifact 15428374865 had all five owned Startup cleanup checks true, package container absent and zero package-check data writes. Inspected in memory.
+
+### HyperDrive settings renewal, 2026-11-30
+
+Artifact 15431791279 from run 46529929822 inspected in memory: all five owned Startup cleanup checks passed. No shared Atlas or local build used.
+
+### Checkout recovery after renewal, 2026-11-30
+
+Run 46530811894 artifact 15433135029 inspected in memory. All five owned Startup cleanup checks passed; package container absent and package-check data writes zero.
+
+### Provider Migration renewal, 2026-11-30
+
+Run 46534011123 artifact 15433153867 inspected in memory. All five owned Startup cleanup checks passed; package container absent and package-check data writes zero.
+
+### HyperDrive Storage renewal, 2026-11-30
+
+Run 46534474934 artifact 15433067943 inspected in memory. All five owned Startup cleanup checks passed.
+
+### Files, app storage, Global Search and portraits, 2026-11-30
+
+Artifacts 15435315367, 15433628191, 15434258231 and 15434228645 were inspected in memory. Each isolated Startup receipt confirms cleanup of owned containers, network, ephemeral volumes, WEB5 process and generated DNA. Files also deleted the owned test record and browser download.
+
+### Gifts renewal, 2026-12-01
+
+Artifact 15436766551 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
+
+### Subscription renewal, 2026-12-01
+
+Opt-out artifact 15438495174 and summary artifact 15437232895 were inspected in memory. Each confirmed all five owned Startup cleanup checks.
+
+### My Missions grouped menu, 2026-12-01
+
+Artifact 15438102731 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
+
+### Catalogue tab links, 2026-12-01
+
+Artifact 15439143741 was inspected in memory. All five owned Startup cleanup checks passed.
+
+### OAPP Launcher permalink and graph handoff, 2026-12-01
+
+Artifact 15440056220 was inspected in memory. All five owned Startup cleanup checks passed.
+
+Artifact 15441035176 confirmed the same five cleanup checks for the separate Launcher renewal run.
+
+### HyperDrive tab links, 2026-12-01
+
+Artifact 15440532187 was inspected in memory. All five owned Startup cleanup checks passed.
+
+Artifact 15439889248 confirmed all five cleanup checks for the isolated Sync deliveries renewal run.
+
+### HyperDrive Overview renewal, 2026-12-01
+
+Artifact 15441298485 was read in memory and confirmed all five owned Startup cleanup checks.
+
+### Subscription plan readiness, 2026-12-01
+
+Artifact 15441939127 was inspected in memory and confirmed all five owned Startup cleanup checks.
+
+### Sign-in and side menu startup, 2026-12-01
+
+Artifact 15443216495 was inspected in memory and confirmed all five owned Startup cleanup checks.
+
+### Direct-link startup and WEB6 omission, 2026-12-01
+
+Artifact 15443909233 was inspected in memory. All five owned Startup cleanup checks passed.
+
+### First-open WEB6 model catalogue
+
+Artifact 15443949674 was inspected in memory. All five owned Startup cleanup checks passed. The browser admitted the read-only catalogue only.

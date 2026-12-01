@@ -18,24 +18,28 @@ public partial class HolonRepository
 
     internal async Task<CosmicJoinPacket> ExecuteNativeCqlJoinAsync<TLeft, TRight, TKey, TResult>(
         MongoCqlJoinCommand command, CosmicJoinSelection<TLeft, TRight, TKey, TResult> query,
-        CosmicJoinExecutionLimits limits, CancellationToken cancellationToken) where TLeft : IHolon where TRight : IHolon
+        CosmicJoinExecutionLimits limits, CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null) where TLeft : IHolon where TRight : IHolon
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var maximumDuration=duration??TimeSpan.FromSeconds(30);
+        if(maximumDuration<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(maximumDuration);
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
             deadline.Token.ThrowIfCancellationRequested();
-            var remaining = TimeSpan.FromSeconds(30) - elapsed.Elapsed;
+            var remaining = maximumDuration - elapsed.Elapsed;
             if (remaining <= TimeSpan.Zero) throw new MongoCqlGraphTimeoutException();
             return new AggregateOptions { Collation = Collation.Simple, AllowDiskUse = false, BatchSize = 1,
                 MaxTime = TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)) };
         }
         try
         {
-            using var session = await _dbContext.MongoClient.StartSessionAsync(
-                new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false);
+            using var ownedSession = held==null?await _dbContext.MongoClient.StartSessionAsync(
+                new ClientSessionOptions { Snapshot = true, CausalConsistency = false }, deadline.Token).ConfigureAwait(false):null;
+            var session=held??ownedSession;
             if (query.Join.RestrictsRightToLeftParents || command.Left.RequiresMembership || command.Right.RequiresMembership)
                 await ValidateCqlMembershipAsync(session, Options, deadline.Token).ConfigureAwait(false);
 
@@ -47,7 +51,7 @@ public partial class HolonRepository
                 limits.MaximumRightPayloadBytes).ConfigureAwait(false);
             var rows = new List<CosmicJoinRow>(); long bytes = 0, pairCount = 0;
             var receivedFacet = false;
-            using (var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Pairs,
+            using (var cursor = await AggregateConcreteSourceAsync(session, command.Pairs,
                 Options(), deadline.Token).ConfigureAwait(false))
                 while (await cursor.MoveNextAsync(deadline.Token).ConfigureAwait(false))
                     foreach (var data in cursor.Current)

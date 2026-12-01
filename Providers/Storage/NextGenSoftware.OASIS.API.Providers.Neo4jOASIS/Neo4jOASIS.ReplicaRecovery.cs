@@ -14,16 +14,50 @@ using Authority=NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
-public partial class Neo4jOASIS : ICommittedHolonReplicaInitializationRecoveryStorageProvider
+public partial class Neo4jOASIS : IBoundCommittedHolonReplicaInitializationRecoveryStorageProvider
 {
-    public async Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeAsync(CommittedHolonReplicaRequest original,CancellationToken token=default)
+    public Task<OASISResult<System.Collections.Generic.IEnumerable<IHolon>>> InitializeBoundCommittedHolonReplicaAsync(
+        CommittedHolonReplicaRequest request, CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(expectedStorage);
+        return ApplyReplicaAsync(request, true, expectedStorage, cancellationToken);
+    }
+
+    public Task<OASISResult<HolonReplicaInitializationOutcome>> ReadBoundReplicaInitializationOutcomeAsync(
+        CommittedHolonReplicaRequest request, CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectedStorage);
+        return ReadReplicaInitializationOutcomeCoreAsync(request, expectedStorage, cancellationToken);
+    }
+
+    public Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeAsync(
+        CommittedHolonReplicaRequest original, CancellationToken token = default)
+        => ReadReplicaInitializationOutcomeCoreAsync(original, null, token);
+
+    private async Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeCoreAsync(
+        CommittedHolonReplicaRequest original, CosmicStorageIdentity expectedStorage, CancellationToken token)
+    {
+        await _lifecycleGate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            token.ThrowIfCancellationRequested();var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(original,Authority.Neo4jOASIS);
-            if(!IsProviderActivated || _driver==null)throw new InvalidOperationException("Activate the bound provider before receipt inspection.");
-            using var session=_driver.AsyncSession();
-            var rows=await(await session.RunAsync("MATCH (r:CosmicWriteReceipt {OperationId:$operation}) RETURN r LIMIT 2",new{operation=plan.OperationId.ToString("D")})).ToListAsync().ConfigureAwait(false);
+            CommittedHolonReplicaPlan.ValidateNativeDestination(original, expectedStorage);
+            if (!IsProviderActivated || _driver == null)
+                throw new InvalidOperationException("Activate the bound provider before receipt inspection.");
+
+            await using var session = _driver.AsyncSession(options => options.WithDefaultAccessMode(AccessMode.Read));
+            await using var transaction = await session.BeginTransactionAsync().ConfigureAwait(false);
+            if (expectedStorage != null)
+                await ValidateNativeStorageBindingAsync(transaction, expectedStorage, _storageDriverEndpoint, token,
+                    "COSMIC_REPLICA_RECEIPT_STORAGE").ConfigureAwait(false);
+
+            var plan = original.SourceConcreteTypes == null
+                ? CommittedHolonReplicaPlan.CreateInitialBaseline(original, Authority.Neo4jOASIS)
+                : (CommittedHolonReplicaPlan)(await PrepareConcreteReplicaWriteAsync(transaction, _storageDriverEndpoint,
+                    original, true, expectedStorage, token).ConfigureAwait(false)).Plan;
+            var cursor = await transaction.RunAsync("MATCH (r:CosmicWriteReceipt {OperationId:$operation}) RETURN r LIMIT 2",
+                new { operation = plan.OperationId.ToString("D") }).ConfigureAwait(false);
+            var rows = await cursor.ToListAsync().ConfigureAwait(false);
+            await transaction.RollbackAsync().ConfigureAwait(false);
             token.ThrowIfCancellationRequested();if(rows.Count>1)throw new InvalidDataException("Initialization receipt identity is ambiguous.");
             string digest=null;
             if(rows.Count==1)
@@ -38,5 +72,6 @@ public partial class Neo4jOASIS : ICommittedHolonReplicaInitializationRecoverySt
         }
         catch(Exception cause){return new(){IsError=true,ErrorCount=1,ErrorCode=cause is OperationCanceledException
             ? "COSMIC_INITIALIZATION_STATUS_CANCELLED":"COSMIC_INITIALIZATION_STATUS_UNVERIFIED",Message="The original initialization receipt could not be verified.",Exception=cause};}
+        finally { _lifecycleGate.Release(); }
     }
 }

@@ -2,12 +2,20 @@ name: Solana native storage
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [work/hyperdrive-triad]
     paths:
       - '.github/workflows/solana-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.EclipseOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EclipseOASIS.IntegrationTests/**'
   workflow_dispatch:
+    inputs:
+      provider:
+        description: Native provider to verify (reuse accepted sibling evidence)
+        type: choice
+        options: [all, SolanaOASIS, EclipseOASIS]
+        default: all
 
 permissions:
   contents: read
@@ -53,6 +61,7 @@ jobs:
           umask 077
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-agave.XXXXXXXX")"
           validator_pid=""
+          eclipse=""
           cleanup() {
             if [[ -n "$validator_pid" ]]; then
               kill -TERM "$validator_pid" 2>/dev/null || true
@@ -62,6 +71,11 @@ jobs:
               done
               if kill -0 "$validator_pid" 2>/dev/null; then kill -KILL "$validator_pid"; fi
               wait "$validator_pid" || true
+            fi
+            if [[ -n "$eclipse" && "$eclipse" == "$RUNNER_TEMP"/oasis-native.* && -d "$eclipse" ]]; then
+              rm -rf -- "$eclipse"
+              test ! -e "$eclipse"
+              echo "Removed the owned Eclipse fixture directory."
             fi
             if [[ "$fixture" == "$RUNNER_TEMP"/oasis-agave.* && -d "$fixture" ]]; then
               rm -rf -- "$fixture"
@@ -102,6 +116,7 @@ jobs:
           export OASIS_SOLANA_FRESH_CONFORMANCE=1
           export OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           echo "::add-mask::$OASIS_SOLANA_STORAGE_ENCRYPTION_KEY"
+          if [[ "${{ inputs.provider }}" != EclipseOASIS ]]; then
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-SolanaStorage -Operation {
               dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests.csproj" --filter "TestCategory=SolanaCoreStorageConformance" /p:SolanaDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
@@ -112,3 +127,19 @@ jobs:
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$report" >/dev/null
             echo "$mode: 26 native checks and logical fixture cleanup passed."
           done
+          fi
+          if [[ "${{ inputs.provider }}" != SolanaOASIS ]]; then
+          # Eclipse (SVM) on the same local ledger, with its own airdrop-funded signer.
+          eclipse="$(mktemp -d "$RUNNER_TEMP/oasis-native.XXXXXXXX")"
+          "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$eclipse/keypair.json"
+          "$bin/solana" airdrop 100 "$("$bin/solana-keygen" pubkey "$eclipse/keypair.json")" --url "$SOLANA_RPC_URL" --commitment finalized
+          OASIS_NATIVE_STORAGE_FIXTURE="$eclipse" OASIS_ECLIPSE_RPC="$SOLANA_RPC_URL" OASIS_ECLIPSE_KEYPAIR="$eclipse/keypair.json" \
+            dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EclipseOASIS.IntegrationTests" \
+            -p:NativeStorageConformance=true --filter "FullyQualifiedName~EclipseNativeStorageConformanceTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+          for mode in async sync; do
+            jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$eclipse/$mode.json" >/dev/null
+          done
+          rm -rf -- "$eclipse"
+          echo "Eclipse passed both storage modes against the local SVM ledger."
+          fi

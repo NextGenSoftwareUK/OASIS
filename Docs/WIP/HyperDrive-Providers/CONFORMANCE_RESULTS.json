@@ -1626,6 +1626,18 @@
         "Public FromLocalExplorer on unmodified Miniflare4.20260730.0/workerd: final coupled CI46241178097 passes26sync+26async and2fresh-provider key modes with independent native records0/public SDK disposal/all owned cleanup true. Unchanged populated-legacy refusal/preservation case retained from46240324621. Hosted API/authentication/global durability, populated legacy migration, other interfaces and current-runtime admission remain separate.",
         "Original default soft deletion restored through the shared lifecycle; native46243576954 passes2sync/async modes for Guid/key retention, fresh tombstone/owner/child membership and explicit hard purge, SDK count0/all cleanup. Original52baseline is retained without replay. [Deletion compatibility](NativeEvidence/cloudflared1oasis-delete-compatibility-2026-11-29.json), SHA2569b8d5ea298e902d170344aadf32afc4393308ecb698b4fc8592a7e99903533ee."
       ]
+    },
+    {
+      "provider": "FastlyOASIS",
+      "suite": "core-storage-v2",
+      "mode": "native",
+      "passed": 52,
+      "total": 52,
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fastlyoasis-viceroy-native-2026-11-30.json",
+      "sha256": "d97e524c21033acd90397401442b9c070aae22d7cc14ba0101f3e237873f737e",
+      "blockers": [
+        "Official Viceroy Compute KV proves the local runtime path. Managed Fastly KV, restart durability and hosted management API conformance remain open."
+      ]
     }
   ],
   "providerBlockers": {

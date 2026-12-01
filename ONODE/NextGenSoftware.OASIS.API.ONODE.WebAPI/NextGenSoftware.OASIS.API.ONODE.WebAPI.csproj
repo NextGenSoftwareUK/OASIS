@@ -76,6 +76,8 @@
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.LineaOASIS/NextGenSoftware.OASIS.API.Providers.LineaOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MonadOASIS/NextGenSoftware.OASIS.API.Providers.MonadOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SeiOASIS/NextGenSoftware.OASIS.API.Providers.SeiOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LensOASIS/NextGenSoftware.OASIS.API.Providers.LensOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BerachainOASIS/NextGenSoftware.OASIS.API.Providers.BerachainOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS/NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AbstractOASIS/NextGenSoftware.OASIS.API.Providers.AbstractOASIS.csproj" />
@@ -109,6 +111,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Jint" Version="4.4.1" />
     <ProjectReference Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.API.DNA\NextGenSoftware.OASIS.API.DNA.csproj" />
     <ProjectReference Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.ONET\NextGenSoftware.OASIS.ONET.csproj" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.ONODE.Core\NextGenSoftware.OASIS.API.ONODE.Core.csproj" Condition="Exists('..\NextGenSoftware.OASIS.API.ONODE.Core\NextGenSoftware.OASIS.API.ONODE.Core.csproj')" />
@@ -121,6 +124,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Protos\rest_operations.proto" GrpcServices="Server" />
+    <Compile Include="..\..\OASIS Architecture\RestTransport\*.cs" LinkBase="RestTransport" />
     <Protobuf Include="Protos\common.proto" GrpcServices="None" />
     <Protobuf Include="Protos\avatar.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\karma.proto" GrpcServices="Server" />
@@ -148,6 +153,7 @@
     <Protobuf Include="Protos\eosio.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\holochain.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\map.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\places.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\oland.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\share.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\solana.proto" GrpcServices="Server" />
@@ -289,4 +295,10 @@
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/NextGenSoftware.OASIS.API.Providers.TRONOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.csproj" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Services\Cql\Text\cql-text.js" LogicalName="OASIS.Cql.Text.cql-text.js" />
+    <EmbeddedResource Include="Services\Cql\Text\cql-ask.js" LogicalName="OASIS.Cql.Text.cql-ask.js" />
+    <EmbeddedResource Include="Services\Cql\CqlCertifiedCapabilities.json" LogicalName="OASIS.Cql.CqlCertifiedCapabilities.json" />
+  </ItemGroup>
+
 </Project>

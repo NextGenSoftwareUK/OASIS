@@ -23,7 +23,7 @@ internal sealed partial class MongoCqlTranslator
     {
         var type = Nullable.GetUnderlyingType(path.ValueType) ?? path.ValueType;
         if (!path.IsMetadata) return value;
-        if (type == typeof(DateTime)) return MetadataDate(value, path.Segments);
+        if (type == typeof(DateTime)) return MetadataDate(value, path);
         if (type == typeof(float))
         {
             // Dispatch on the original BSON domain: Decimal128 and Int64 must

@@ -498,7 +498,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
                     catch (Exception ex)
                     {
                         failed.Add(node.Snapshot.Id);
-                        OASISErrorHandling.HandleError(ref result, $"Qdrant did not save holon '{node.Snapshot.Id}'.", ex);
+                        OASISErrorHandling.HandleError(ref result, $"Qdrant did not save holon '{node.Snapshot.Id}'. {ex.Message}", ex);
                         if (!continueOnError)
                             break;
                     }
@@ -558,7 +558,8 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
             result.Result = saved;
             result.IsError = errors.Count > 0;
             result.ErrorCount = errors.Count;
-            result.IsSaved = result.SavedCount > 0 && !result.IsError;
+            // Acknowledged writes stay saved even when another record of the batch failed.
+            result.IsSaved = result.SavedCount > 0;
             result.Message = string.Join("; ", errors);
             return result;
         }

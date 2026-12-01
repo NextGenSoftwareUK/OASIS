@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTest
                 await database.CreateContainerAsync("byTenant", "/tenant");
                 await eligible.CreateItemAsync(new { id = "a", tier = "Gold", active = false, name = "excluded" },
                     new PartitionKey("a"));
-                await eligible.CreateItemAsync(new { id = "b", tier = "Gold", active = true, name = "included" },
+                await eligible.CreateItemAsync(new { id = "b", tier = "Gold", active = true, name = "included", stamp = "2026-11-30T10:00:00Z", note = (string?)null },
                     new PartitionKey("b"));
                 _provider.NativeImportDatabaseName = name;
                 _provider.NativeImportContainers = "items,byTenant";
@@ -70,6 +70,40 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTest
                 Assert.AreEqual("b", read.Result[0].NativeKey);
                 Assert.AreEqual("included", read.Result[0].Fields["name"]);
                 Assert.AreEqual(1, read.Result[0].Fields.Count);
+
+                var projectionFilters = NativeRecordFilter.CaptureEqualities(filters);
+                var columns = new[]
+                {
+                    new NativeProjectionColumn("stamp", "when", typeof(string)),
+                    new NativeProjectionColumn("active", "isActive", typeof(bool)),
+                    new NativeProjectionColumn("note", "firstNote", typeof(string), nullable: true),
+                    new NativeProjectionColumn("missing", "secondNote", typeof(string), nullable: true)
+                };
+                var projected = await _provider.QueryNativeProjectionRecordsAsync("items", projectionFilters, columns, 1);
+                Assert.IsFalse(projected.IsError, projected.Message);
+                Assert.AreEqual(1, projected.Result.Count);
+                var row = projected.Result[0];
+                Assert.AreEqual("b", row.NativeKey);
+                Assert.AreEqual("2026-11-30T10:00:00Z", row.Cells[0].Value);
+                Assert.AreEqual(true, row.Cells[1].Value);
+                Assert.AreEqual(NativeProjectionValueState.Null, row.Cells[2].State);
+                Assert.AreEqual(NativeProjectionValueState.Missing, row.Cells[3].State);
+
+                var identity = await _provider.QueryNativeProjectionRecordsAsync("items", projectionFilters,
+                    Array.Empty<NativeProjectionColumn>(), 1);
+                Assert.IsFalse(identity.IsError, identity.Message);
+                Assert.AreEqual("b", identity.Result[0].NativeKey);
+                Assert.AreEqual(0, identity.Result[0].Cells.Count);
+
+                var unfiltered = await _provider.QueryNativeProjectionRecordsAsync("items", Array.Empty<NativeRecordFilter>(),
+                    Array.Empty<NativeProjectionColumn>(), 1);
+                Assert.IsFalse(unfiltered.IsError, unfiltered.Message);
+                Assert.AreEqual("a", unfiltered.Result[0].NativeKey);
+
+                var partitionRefused = await _provider.QueryNativeProjectionRecordsAsync("byTenant", projectionFilters, columns, 1);
+                Assert.IsTrue(partitionRefused.IsError);
+                Assert.IsNull(partitionRefused.Result);
+                StringAssert.Contains(partitionRefused.Message, "/id");
 
                 var refused = await _provider.QueryNativeRecordsAsync("byTenant", filters, new[] { "name" }, 1);
                 Assert.AreEqual("NATIVE_QUERY_INVALID", refused.ErrorCode);

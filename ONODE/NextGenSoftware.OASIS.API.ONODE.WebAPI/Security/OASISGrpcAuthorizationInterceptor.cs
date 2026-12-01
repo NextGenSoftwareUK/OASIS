@@ -10,7 +10,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
         private static void Authorize(ServerCallContext context)
         {
             if (ApiSurfaceAuthorization.PublicGrpcMethods.Contains(context.Method)) return;
-            var decision = ApiSurfaceAuthorization.RequireWizard(context.GetHttpContext());
+            var http = context.GetHttpContext();
+            var decision = ApiSurfaceAuthorization.AvatarGrpcMethods.Contains(context.Method)
+                ? ApiSurfaceAuthorization.RequireAvatar(http)
+                : ApiSurfaceAuthorization.RequireWizard(http);
             if (decision == ApiSurfaceAuthorization.Decision.Allowed) return;
             throw new RpcException(new Status(
                 decision == ApiSurfaceAuthorization.Decision.Unauthenticated ? StatusCode.Unauthenticated : StatusCode.PermissionDenied,

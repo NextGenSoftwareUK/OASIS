@@ -36,3 +36,9 @@ dependency are forbidden by the package gate.
 This completes the package and player-build contract, not mobile qualification. Hardware installation/lifecycle
 instrumentation, two-device offline gossip and reconnect convergence, resource profiling, and the durable SQLite-to-
 Holo projection queue remain required before HoloOASIS becomes the mobile default.
+
+## Portable storage acceptance
+
+The admin-only constructor delegates app-interface discovery and authentication to canonical HoloOASIS. Existing supplied-client and explicit-admin/app endpoint constructors remain available. The new constructor keeps a Boolean second argument so an existing explicit-app call with a null second argument remains unambiguous.
+
+The dedicated native CI mode selects only HoloUnityNativeStorageConformanceTests (26 asynchronous and26synchronous checks plus provider-key round trips) on official Holochain0.7.1 with the provenance-verified shipped hApp. It excludes canonical and obsolete Desktop tests and the Desktop project reference for this mode. Canonical HoloOASIS provider identity is preserved; this is a project-row compatibility check, not an additional HyperDrive provider identity. Native CI46209140460passed52/52and2provider-key modes with exact owned cleanup; see CURRENT_STATUS.md and the hash-bound receipt. Unity player/Android/mobile devices and two-device lifecycle/gossip remain separate gates.

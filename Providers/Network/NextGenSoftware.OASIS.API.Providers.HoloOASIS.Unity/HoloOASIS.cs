@@ -12,6 +12,13 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity
             : base(adminClient, appAgentClient, oasisDNA, holoNetworkUri, useLocalNode,
                 useHoloNetwork, useHoloNETORMReflection) { }
 
+        /// <summary>Use the canonical admin connection to discover the authorized app interface.</summary>
+        public HoloOASIS(string conductorAdminUri, bool useLocalNode = true,
+            bool useHoloNetwork = true, bool useHoloNETORMReflection = true,
+            OASISDNA oasisDNA = null, string holoNetworkUri = "https://holo.host")
+            : base(conductorAdminUri, oasisDNA, holoNetworkUri, useLocalNode,
+                useHoloNetwork, useHoloNETORMReflection) { }
+
         public HoloOASIS(string conductorAdminUri, string conductorAppUri,
             OASISDNA oasisDNA = null, string holoNetworkUri = "https://holo.host",
             bool useLocalNode = true, bool useHoloNetwork = true, bool useHoloNETORMReflection = true)

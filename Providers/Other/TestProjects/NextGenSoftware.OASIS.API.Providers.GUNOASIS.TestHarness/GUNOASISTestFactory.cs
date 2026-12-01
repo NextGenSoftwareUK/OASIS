@@ -15,6 +15,8 @@ namespace NextGenSoftware.OASIS.API.Providers.GUNOASIS.TestHarness
         {
             var type = typeof(GUNOASIS);
 
+            Exception? refusal = null;
+
             foreach (var ctor in SortByFewestParameters(type))
             {
                 var ps = ctor.GetParameters();
@@ -26,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GUNOASIS.TestHarness
                     var env = Environment.GetEnvironmentVariable(
                         $"GUNOASIS_{ps[i].Name!.ToUpperInvariant()}");
 
-                    if (env != null) { args[i] = Convert.ChangeType(env, ps[i].ParameterType); continue; }
+                    if (env != null) { args[i] = FromEnvironment(env, ps[i].ParameterType); continue; }
                     if (ps[i].HasDefaultValue) { args[i] = ps[i].DefaultValue; continue; }
 
                     var d = Default(ps[i].ParameterType);
@@ -35,17 +37,36 @@ namespace NextGenSoftware.OASIS.API.Providers.GUNOASIS.TestHarness
                 }
 
                 if (!ok) continue;
-                try { return (GUNOASIS)ctor.Invoke(args); } catch { /* try the next overload */ }
+                try { return (GUNOASIS)ctor.Invoke(args); } catch (System.Reflection.TargetInvocationException ex) { refusal = ex.InnerException; /* try the next overload */ }
             }
 
             throw new InvalidOperationException(
-                $"Could not construct {typeof(GUNOASIS).Name} - no usable constructor.");
+                $"Could not construct {typeof(GUNOASIS).Name} - {refusal?.Message ?? "no usable constructor."}", refusal);
+        }
+
+        // byte[] settings are given as base64 and string[] settings as a comma separated list.
+        private static object FromEnvironment(string value, Type t)
+        {
+            if (t == typeof(byte[])) return Convert.FromBase64String(value);
+            if (t == typeof(string[])) return value.Split(',');
+            return Convert.ChangeType(value, t);
+        }
+
+        private static int Supplied(System.Reflection.ConstructorInfo ctor)
+        {
+            var count = 0;
+            foreach (var p in ctor.GetParameters())
+                if (Environment.GetEnvironmentVariable($"GUNOASIS_{p.Name!.ToUpperInvariant()}") != null) count++;
+            return count;
         }
 
         private static System.Reflection.ConstructorInfo[] SortByFewestParameters(Type t)
         {
             var ctors = t.GetConstructors();
-            Array.Sort(ctors, (a, b) => a.GetParameters().Length.CompareTo(b.GetParameters().Length));
+            // A constructor whose settings were supplied comes first; otherwise the one needing least.
+            Array.Sort(ctors, (a, b) => Supplied(b) != Supplied(a)
+                ? Supplied(b).CompareTo(Supplied(a))
+                : a.GetParameters().Length.CompareTo(b.GetParameters().Length));
             return ctors;
         }
 

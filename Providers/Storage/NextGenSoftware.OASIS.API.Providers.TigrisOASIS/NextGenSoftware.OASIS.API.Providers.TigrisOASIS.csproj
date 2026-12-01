@@ -34,4 +34,7 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NextGenSoftware.OASIS.API.Providers.MinIOOASIS/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.csproj" />
+  </ItemGroup>
 </Project>

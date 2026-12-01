@@ -652,7 +652,18 @@ var cleared = await reader.SaveChangesAsync(
 
 Use `SetReference` for mutations. Direct changes inconsistent with the FK, including directly clearing a loaded navigation, are refused before writes. Successful `ReloadAsync` invalidates an old ignored navigation after refreshing its FK; use `LoadReferenceAsync` to load the current target. Detach, Clear and Dispose release the session's navigation baseline state.
 
-This profile is optional, nonunique, fixed-declared-target and explicit-load only. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
+This profile uses a fixed declared target, a nonunique foreign key and explicit loads. Omit `not-null` or set `not-null="false"` for an optional reference as in the example. Set `not-null="true"` on the `many-to-one` element to require the relationship. Assign the target with `SetReference` before saving a new owner. A required reference can be rebound to another target, and clearing it is refused. Loading the target still requires caller read permission. Unsupported XML modifiers/children, target contracts without a native discriminator, ambiguous inherited navigation/FK ownership, implicit cascade/lazy loading and navigation member query operators are refused. Supported metadata queries can still address the stored FK. Complete NHibernate association/XML compatibility remains open.
+
+NHibernate mappings can also declare the foreign key using one nested column. This required reference is equivalent to the attribute form above with `not-null="true"`.
+
+```xml
+<many-to-one name="Target" class="Target" cascade="none">
+  <column name="association.targetId" not-null="true" />
+</many-to-one>
+```
+
+Use one column declaration. Explicit reference and column nullability must agree, and this fixed-reference profile refuses unique columns.
+
 
 ## Bounded logical scalar model migrations
 
@@ -938,6 +949,19 @@ Named native AST profile verified in [46234943108](https://github.com/NextGenSof
 
 Named inverse collections, stored-domain unique indexes, generated migration bundles and ordinary logical migrations passed the19-case batch [46234943108](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234943108) on ed52eed8/Core7be9563b (4managed/15native,35entries inspected). The COSMIC native runtime delta is the selected text-cell guard on SQLite/Neo and its Neo graph-helper compile visibility correction; the focused three-provider journey [46237192613](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46237192613) passed on cfb44255/Core7be9563b, with the other16 cases retained by exact source identity. Failed541/run46236141481 is not accepted. Portable compile [46234958391](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46234958391) is retained for unchanged Core/Holo inputs. Full graph image source `81e6aae9ba699783ba1119887068adf629ca388e` (including separately qualified provider peer integrations where present) passed exact image [46240293486](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46240293486) and matching immutable package [46241104636](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46241104636); digest `sha256:d704f86d6d8b05801329620af8d2df78408c3e8546ad1f94497c73b72591bf87`. Native/WEB4 build, owned cleanup and packaged runtime source/hash evidence are accepted. This does not establish loaded Development/hosted acceptance. Main153/168 and extensions4/13 remain unchanged; full M04/M25/M26/M27/Q55 remain open.
 
+### M21 private concrete-type source — 29 November 2026 UTC
+M21 implementation is in progress: immutable concrete partition manifests, trusted same-owner write capture, abstract-source intent preservation and atomic concrete-leaf materialization are authored with private native MongoDB/SQLite primitives. Provider registration/capability enrollment is OFF; shipping owner coverage is not complete. Native qualification 0/3; owner families qualified 0/6. This source-only increment requires actual WEB4 and portable Core compile checks; a compile is not native feature acceptance. Full M21 remains OPEN, main153/168 unchanged. Existing authoritative parent routing and replica collection-completeness rules are unchanged; local partition integrity does not prove replica completeness. No data migration, database calls or deployment is authorized by this source snapshot. No public TPC usage example is published until real shipping provider lifecycle paths are enrolled and qualified.
+
+## Deploying physical model indexes
+
+Use `CosmicNativeIndexMigrationPlan.Compare(beforeModel, afterModel, providerType)` to review native index changes between two frozen models. Changes are keyed by the provider's physical index name. Renaming a model declaration with the same physical definition leaves the index in place.
+
+For each planned addition, use `ExecuteAdditionAsync` with the exact native name, the activated native schema provider, and the host's operator admission policy. Inspect the resulting catalog entry before retrying a create whose outcome is unknown. Each create has its own native acknowledgement. Preserve these acknowledgements separately from logical data migration receipts. For a retirement, pass the complete inventory of other models that will stay deployed to `ExecuteRetirementAsync`. A matching physical declaration in that inventory blocks the drop. Use `Inspect` to reconcile the exact catalog entry after an uncertain drop. Keep the inventory stable during the rollout.
+
+### Required foreign keys in EDMX
+
+Use a principal multiplicity of `1` and a non-null Guid foreign key in both the conceptual and store models. COSMIC preserves those settings when exporting the relationship or its inverse collection. For fluent models, declare the same requirement with `HasRequiredReference`. Set the reference on the tracked owner before saving. The stored identity is required, and loading the associated Holon still requires caller read permission.
+
 ## Resumable logical migration jobs
 
 Named native3/3 profile verified in [46242733759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46242733759); actual WEB4 build and owned cleanup passed. This is a bounded, explicit host-enrolled scalar model migration, not arbitrary physical DDL, an automatic all-provider scan or a permanent whole-model completion guarantee.
@@ -963,14 +987,23 @@ var persisted = await CosmicModelMigrationJobs.GetAsync(
 var batch = await CosmicModelMigrationJobs.ExecuteNextBatchAsync(
     manager, adapter, profile, jobId, persisted.Result.Revision, batchOperationId);
 // Check batch.IsError/IsSaved. Result.Revisions contains source rows only.
-var history = await CosmicModelMigrationJobs.GetBatchHistoryAsync(
+var state = await CosmicModelMigrationJobs.ReadBatchStateAsync(
     manager, adapter, profile, jobId, batchOperationId);
+// Check state.IsError and state.IsLoaded before reading state.Result.
 ```
 
 Each step selects at most32 native source rows under the original frozen stable membership profile and atomically commits those rows, the conditional job revision and one private history row through the existing held native owner. A reconstructed identical profile can resume the persisted job. Source scope membership must not depend on aliases the migration changes; it is explicitly named, actor-bound and unwindowed. No default `CreatedBy==actor` filter is inserted: real application-admin grants remain eligible, while one selected unauthorized row refuses the entire batch rather than being skipped. Readable/public data does not grant migration writes.
 
-The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled through persisted job/history/receipt evidence; do not retry the mutation blindly. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
+The job and history bind the actual native physical storage identity. Copying progress to another connection does not resume the same job. Every step requires the last acknowledged job revision and a fresh operation ID. A stale revision, reused operation identity or uncertain commit must be reconciled before another mutation. `ReadBatchStateAsync` reads the current job and the specified operation history through one native owner. A history record confirms the recorded commit, even if the job has since advanced. A loaded state with null History leaves that operation unconfirmed. Under Read Committed, a concurrent commit can make the two reads disagree. In that case the method returns a reconciliation error and the caller can read the state again. History is ordinary private actor-owned data governed by current read policy, not tamper-proof global auditing or proof that source rows never changed later.
 
 For Down, create a distinct job/profile using the after model and `CosmicModelMigrationDirection.Down`. Its source must carry the plan's To stamp. Set `allowUnversionedTarget: true` only when the original Up profile explicitly admitted an unversioned baseline; Down restores that original absence rather than inventing a replacement version stamp. Up's `allowUnversionedSource` is a separate explicit policy.
 
 An empty native selection commits `DrainedAtSnapshot`. Concurrent eligible inserts or edits can make more work appear afterwards; source membership/writer quiescence is the host's responsibility. Job status is an observation, not a global completion certificate. There is no implicit source enumeration outside the admitted scope, physical DDL, raw SQL bypass, provider fallback, automatic replay or shared-cluster test traffic. Full M26 remains open.
+
+### Owner-scoped native uniqueness
+
+Use `HasOwnerUniqueIndex` with `NativeStoredDomainIgnoreMissingAndNull` to include the canonical stored `CreatedByAvatarId` as the leading compound key. Two authorized owners can store the same business value. The native backend rejects a duplicate value for the same stored owner. A trusted schema operator must create or remove the index. This uses the existing stored scalar domain and applies across entity contracts sharing the same stored owner key. Collection-wide unique indexes still use `HasUniqueIndex`.
+
+### NHibernate XML concrete inheritance
+
+Use nested `union-subclass` declarations for a physical concrete Holon hierarchy. Supply an explicit CLR allowlist, direct parent-child inheritance, a canonical assigned Guid root ID and a unique table alias for each concrete type. Abstract branches own no route and require concrete descendants. The native catalogue generates protected physical names from the imported model. Business fields inherit their declared storage aliases into each concrete payload. Register the mapped manifest through the trusted native storage owner before running writes or base queries.

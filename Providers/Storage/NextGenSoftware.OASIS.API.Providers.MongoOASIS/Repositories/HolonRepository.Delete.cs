@@ -23,6 +23,18 @@ public partial class HolonRepository
             var observed=rows.SingleOrDefault();
             if(observed==null) return new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Holon not found."};
             id=observed.HolonId;
+            var marker = Core.Queries.CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon
+            {
+                Id = observed.HolonId,
+                MetaData = observed.MetaData
+            });
+            if (marker.IsError)
+                return new OASISResult<IHolon> { IsError = true, ErrorCode = marker.ErrorCode, Message = marker.Message, Exception = marker.Exception };
+            if (marker.Result != null)
+            {
+                var observedIdentity = Builders<Holon>.Filter.Where(row => row.Id == observed.Id && row.HolonId == observed.HolonId);
+                return await DeleteCapturedConcreteHolonAsync(lookup & observedIdentity, marker.Result).ConfigureAwait(false);
+            }
             // Explicit $eq prevents metadata values resembling operators from becoming query syntax.
             var expected=new BsonDocumentFilterDefinition<Holon>(new BsonDocument(observed.ToBsonDocument()
                 .Select(field=>new BsonElement(field.Name,new BsonDocument("$eq",field.Value)))));

@@ -1,0 +1,40 @@
+syntax = "proto3";
+option csharp_namespace = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc";
+package oasis.web4;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service PlacesService {
+  rpc Nearby(PlacesNearbyRequest) returns (PlacesResult);
+  rpc Presence(google.protobuf.Empty) returns (PlacesResult);
+  rpc Visits(PlacesVisitsRequest) returns (PlacesResult);
+  rpc Observe(PlacesObservationRequest) returns (PlacesResult);
+}
+
+message PlacesNearbyRequest {
+  string category = 1;
+  double latitude = 2;
+  double longitude = 3;
+}
+
+message PlacesVisitsRequest {
+  int32 offset = 1;
+  optional int32 limit = 2;
+}
+
+message PlacesObservationRequest {
+  string id = 1;
+  string place_id = 2;
+  double latitude = 3;
+  double longitude = 4;
+  google.protobuf.Timestamp observed_utc = 5;
+  optional string source_app = 6;
+}
+
+message PlacesResult {
+  bool is_error = 1;
+  bool is_warning = 2;
+  string message = 3;
+  string json = 4;
+}

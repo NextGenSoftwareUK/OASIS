@@ -47,6 +47,7 @@ public sealed class PaidOverageBillingWorker(PaidOverageBillingService billing,I
     {
         while(!token.IsCancellationRequested)
         {
+            await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(token);
             try {await billing.RunCycleAsync(DateTime.UtcNow,token);}
             catch(OperationCanceledException) when(token.IsCancellationRequested){break;}
             catch(Exception ex){logger.LogError(ex,"OVERAGE_BILLING_CYCLE_FAILED");}

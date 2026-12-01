@@ -25,13 +25,110 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
         {
         }
 
-        internal FastlyOASIS(FastlyKvBackend backend) : base(backend)
+        /// <summary>
+        /// Stores OASIS data in the KV store of the OASIS KV Compute service (ComputeService/ in this package), which reads
+        /// and writes Fastly KV from inside Compute. <paramref name="computeServiceUrl"/> is the service's https domain on
+        /// Fastly, or a loopback http address of Fastly's local runtime (Viceroy).
+        /// </summary>
+        public FastlyOASIS(Uri computeServiceUrl, string serviceToken) : this(new FastlyComputeKvBackend(computeServiceUrl, serviceToken, null))
+        {
+        }
+
+        internal FastlyOASIS(IKeyValueBackend backend) : base(backend)
         {
             ProviderName = "FastlyOASIS";
             ProviderDescription = "Fastly KV Store provider: OASIS avatars and holons served from Fastly's edge.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.FastlyOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
+        }
+    }
+
+    /// <summary>
+    /// KV operations through the OASIS KV Compute service (ComputeService/src/index.js), which uses the Fastly Compute KV Store
+    /// API. Contract: bearer token on every request; GET health → {"kvStore":"oasis_kv"}; GET kv?key=K → 200 value / 404;
+    /// PUT kv?key=K → 204; DELETE kv?key=K → 204, or 404 when the key is absent (success); GET keys?prefix=P[&amp;cursor=C] → {"keys":[...],"cursor":C|null}.
+    /// </summary>
+    internal sealed class FastlyComputeKvBackend : IKeyValueBackend
+    {
+        private const string KvStoreName = "oasis_kv";
+        private readonly HttpClient _http;
+
+        public FastlyComputeKvBackend(Uri computeServiceUrl, string serviceToken, HttpMessageHandler handler)
+        {
+            ArgumentNullException.ThrowIfNull(computeServiceUrl);
+            if (!computeServiceUrl.IsAbsoluteUri || !(computeServiceUrl.Scheme == Uri.UriSchemeHttps || (computeServiceUrl.Scheme == Uri.UriSchemeHttp && computeServiceUrl.IsLoopback)))
+                throw new ArgumentException("The Fastly Compute service URL must be https, or http on a loopback address (Fastly's local runtime).", nameof(computeServiceUrl));
+            if (string.IsNullOrWhiteSpace(serviceToken) || serviceToken.Length < 32)
+                throw new ArgumentException("The Fastly Compute service token (32+ characters) is required.", nameof(serviceToken));
+            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http.BaseAddress = new Uri(computeServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
+            _http.Timeout = TimeSpan.FromSeconds(60);
+            _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", serviceToken);
+        }
+
+        private static string KeyPath(string key) => "kv?key=" + Uri.EscapeDataString(key ?? throw new ArgumentNullException(nameof(key)));
+
+        public async Task VerifyAsync(CancellationToken cancellationToken = default)
+        {
+            using var response = await _http.GetAsync("health", cancellationToken);
+            await EnsureSuccessAsync(response, "report health", KvStoreName);
+            using var health = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (!health.RootElement.TryGetProperty("kvStore", out var store) || store.ValueKind != JsonValueKind.String || store.GetString() != KvStoreName)
+                throw new InvalidOperationException($"The Fastly Compute service did not report KV store '{KvStoreName}'.");
+        }
+
+        public async Task<string> GetAsync(string key, CancellationToken cancellationToken = default)
+        {
+            using var response = await _http.GetAsync(KeyPath(key), cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+            await EnsureSuccessAsync(response, "get", key);
+            return await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+
+        public async Task PutAsync(string key, string value, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            using var content = new StringContent(value, Encoding.UTF8, "text/plain");
+            using var response = await _http.PutAsync(KeyPath(key), content, cancellationToken);
+            await EnsureSuccessAsync(response, "put", key);
+        }
+
+        public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+        {
+            using var response = await _http.DeleteAsync(KeyPath(key), cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound) return;
+            await EnsureSuccessAsync(response, "delete", key);
+        }
+
+        public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(prefix);
+            var keys = new List<string>();
+            string cursor = null;
+            do
+            {
+                var url = "keys?prefix=" + Uri.EscapeDataString(prefix) + (cursor == null ? string.Empty : "&cursor=" + Uri.EscapeDataString(cursor));
+                using var response = await _http.GetAsync(url, cancellationToken);
+                await EnsureSuccessAsync(response, "list", prefix);
+                using var page = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+                if (!page.RootElement.TryGetProperty("keys", out var data) || data.ValueKind != JsonValueKind.Array
+                    || !page.RootElement.TryGetProperty("cursor", out var next) || next.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                    throw new InvalidOperationException($"The Fastly Compute service returned a malformed key page for prefix '{prefix}'.");
+                foreach (var k in data.EnumerateArray()) keys.Add(k.GetString());
+                var nextCursor = next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+                if (nextCursor != null && nextCursor == cursor)
+                    throw new InvalidOperationException($"The Fastly Compute service repeated list cursor for prefix '{prefix}'.");
+                cursor = nextCursor;
+            } while (!string.IsNullOrEmpty(cursor));
+            return keys;
+        }
+
+        private static async Task EnsureSuccessAsync(HttpResponseMessage response, string operation, string key)
+        {
+            if (response.IsSuccessStatusCode) return;
+            var body = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException($"Fastly Compute KV {operation} '{key}' failed: {(int)response.StatusCode} {response.ReasonPhrase} {body[..Math.Min(body.Length, 300)]}");
         }
     }
 

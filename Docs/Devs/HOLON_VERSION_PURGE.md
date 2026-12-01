@@ -88,7 +88,7 @@ The policy only ever applies to holons that have been deleted. The scheduled wor
 
 `GET api/data/holon-purge/status/{id}` -> `{ holonId, status (none|pending|purged|cancelled), hold, holdReason, purgeAfterUtc, purgedAtUtc, versionsRemoved }` (owner only).
 
-`GET|POST api/avatar/version-purge`  body `{ "enabled": true|false|null, "days": 0..3650|null }` (null = follow default; both null clears the choice) -> `{ enabled, days, nodeAvailable, effectiveDays, effectiveDaysSource, globalDays }`. The app-owner settings call takes `versionPurgeEnabled` and `versionPurgeDays` the same way.
+`GET|POST api/avatar/version-purge`  body `{ "enabled": true|false|null, "days": 0..3650|null }` (null = follow default; both null clears the choice) -> `{ enabled, days, nodeAvailable, effectiveDays, effectiveDaysSource, globalDays }`. The avatar response always includes `enabled` and `days`. An explicit `null` in either field means the avatar inherits that value. The app-owner settings call takes `versionPurgeEnabled` and `versionPurgeDays` the same way.
 
 ### What it can and cannot promise (tell the client this)
 

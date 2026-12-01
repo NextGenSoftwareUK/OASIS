@@ -16,11 +16,13 @@ import urllib.request
 
 class OwnedApiBridge:
     """Expose only one inspected internal API address through a temporary loopback listener."""
-    def __init__(self, private_ip):
+    def __init__(self, private_ip, port=8080):
         parsed = ipaddress.ip_address(private_ip)
         if parsed.version != 4 or not parsed.is_private:
             raise ValueError('An inspected owned internal IPv4 address is required.')
-        self.destination = (private_ip, 8080)
+        if port not in (8080, 8081):
+            raise ValueError('An owned API port is required.')
+        self.destination = (private_ip, port)
         self.stopped = threading.Event()
         self.sockets = set()
         self.lock = threading.Lock()

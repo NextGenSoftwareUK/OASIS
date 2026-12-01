@@ -171,7 +171,7 @@
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
       "ResendKey": ""
     },
-    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
     "StorageProviders": {
       "LogSwitchingProviders": true,
       "ProviderMethodCallTimeOutSeconds": 99,
@@ -291,6 +291,7 @@
       "IPFSOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
         "LookUpIPFSAddress": "QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9",
+        "CatalogueRootPointerPath": "",
         "ConnectionString": "http://localhost:5001",
         "EnableCqlCidKeySets": false,
         "NativeImportPaths": ""

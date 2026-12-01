@@ -70,6 +70,7 @@ def main():
         if start(container) != identity:
             raise RuntimeError("CouchDB identity changed after restart")
         test("CouchDbNativeCqlTests", env)
+        test("CouchDbNativeImportAcceptanceTests", env)
         with isolated_ci_mongo() as mongo:
             test("LinuxMongoDemoEnvironmentTests", {**env, **mongo})
             test("CouchDBMongoCqlNativeTests", {**env, **mongo})

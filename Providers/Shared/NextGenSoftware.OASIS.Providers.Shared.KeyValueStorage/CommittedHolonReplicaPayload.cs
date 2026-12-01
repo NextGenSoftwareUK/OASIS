@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -18,12 +19,13 @@ public static class CommittedHolonReplicaPayload
 
     public static string Capture(CommittedHolonReplicaRequest request)
     {
-        var plan = CommittedHolonReplicaPlan.Create(request, request.SourceAuthority);
+        var plan = CommittedHolonReplicaPlan.CreateTransport(request);
         return JsonConvert.SerializeObject(new Envelope {
-            Format = request.NativeRoutes.Count == 0 ? 1 : 2, OperationId = request.OperationId, SourceId = request.SourceId,
+            Format = request.SourceConcreteTypes!=null?3:request.NativeRoutes.Count == 0 ? 1 : 2, OperationId = request.OperationId, SourceId = request.SourceId,
             SourceAuthority = request.SourceAuthority, ActorId = request.ActorId, Operation = request.Operation,
             SaveChildren = request.SaveChildren, Recursive = request.Recursive, MaxChildDepth = request.MaxChildDepth,
             RouteDescriptors = request.NativeRoutes.Count == 0 ? null : JObject.Parse(HolonReplicationRouteDescriptors.Capture(request.NativeRoutes)),
+            ConcreteTypes=request.SourceConcreteTypes?.ToJson(),
             Roots = plan.RootIds.ToArray(), Nodes = plan.Nodes.Select(node => new Node {
                 RecordJson = node.CapturedIntentJson, Children = node.SelectedChildIds.ToArray()
             }).ToArray()
@@ -49,7 +51,7 @@ public static class CommittedHolonReplicaPayload
             if (reader.Read()) throw new InvalidDataException("Trailing content after committed graph envelope.");
             ValidateWireShape(document);
             var envelope = document.ToObject<Envelope>(JsonSerializer.Create(EnvelopeSettings));
-            if (envelope == null || (envelope.Format != 1 && envelope.Format != 2) || envelope.Nodes == null || envelope.Roots == null)
+            if (envelope == null || (envelope.Format != 1 && envelope.Format != 2 && envelope.Format != 3) || envelope.Nodes == null || envelope.Roots == null)
                 throw new InvalidDataException("Unsupported or incomplete committed graph envelope.");
             var records = new Dictionary<Guid, IHolon>();
             var edges = new Dictionary<Guid, Guid[]>();
@@ -64,11 +66,18 @@ public static class CommittedHolonReplicaPayload
             }
             foreach (var edge in edges)
                 records[edge.Key].Children = edge.Value.Select(id => records[id]).ToList();
+            CosmicConcreteTypeReplicaBinding concreteTypes=null;
+            if(envelope.Format==3)
+            {
+                var parsed=CosmicConcreteTypeReplicaBinding.Parse(envelope.ConcreteTypes);
+                if(parsed.IsError||parsed.Result==null)throw new InvalidDataException("Invalid captured concrete delivery binding.",parsed.Exception);
+                concreteTypes=parsed.Result;
+            }
             var request = new CommittedHolonReplicaRequest(envelope.OperationId, envelope.SourceId,
                 envelope.SourceAuthority, envelope.ActorId, envelope.Operation, envelope.Roots.Select(id => records[id]),
                 envelope.SaveChildren, envelope.Recursive, envelope.MaxChildDepth,
-                envelope.Format == 1 ? null : HolonReplicationRouteDescriptors.Read(envelope.RouteDescriptors?.ToString(Formatting.None)));
-            var plan = CommittedHolonReplicaPlan.Create(request, request.SourceAuthority);
+                envelope.Format == 1 ? null : HolonReplicationRouteDescriptors.Read(envelope.RouteDescriptors?.ToString(Formatting.None)),concreteTypes);
+            var plan = CommittedHolonReplicaPlan.CreateTransport(request);
             if (plan.Nodes.Count != records.Count || plan.Nodes.Any(node =>
                 !node.SelectedChildIds.SequenceEqual(edges[node.Source.Id])))
                 throw new InvalidDataException("Payload contains unselected nodes or edges.");
@@ -84,11 +93,12 @@ public static class CommittedHolonReplicaPayload
     {
         Token(document["Format"],JTokenType.Integer);
         var format=document["Format"].ToString(Formatting.None);
-        if (format != "1" && format != "2") throw new InvalidDataException("Unsupported committed graph format.");
+        if (format != "1" && format != "2" && format != "3") throw new InvalidDataException("Unsupported committed graph format.");
         var fields=new[]{"Format","OperationId","SourceId","SourceAuthority","ActorId","Operation",
             "SaveChildren","Recursive","MaxChildDepth","Roots","Nodes"};
-        Fields(document,format == "1" ? fields : fields.Concat(new[]{"RouteDescriptors"}).ToArray());
-        if (format == "2") Token(document["RouteDescriptors"],JTokenType.Object);
+        Fields(document,format=="1"?fields:fields.Concat(format=="2"?new[]{"RouteDescriptors"}:new[]{"RouteDescriptors","ConcreteTypes"}).ToArray());
+        if(format!="1")Token(document["RouteDescriptors"],JTokenType.Object);
+        if(format=="3")Token(document["ConcreteTypes"],JTokenType.String);
         foreach(var name in new[]{"Format","SourceAuthority","Operation","MaxChildDepth"})
             Token(document[name],JTokenType.Integer);
         Token(document["SourceId"],JTokenType.String);
@@ -150,6 +160,8 @@ public static class CommittedHolonReplicaPayload
         public Node[] Nodes { get; set; }
         [JsonProperty(NullValueHandling=NullValueHandling.Ignore)]
         public JObject RouteDescriptors { get; set; }
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)]
+        public string ConcreteTypes {get;set;}
     }
     private sealed class Node
     {

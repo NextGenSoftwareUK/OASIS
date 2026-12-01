@@ -15,10 +15,10 @@ public sealed partial class NeoCqlEntityCompositionTests
         StringAssert.Contains(command.Text,"count:size(selected)");
         StringAssert.Contains(command.Text,"entry.count AS entityCount");
         StringAssert.Contains(command.Text,"item IN entitySource");
-        Assert.IsFalse(command.Text.Contains("item IN selected[..$entityOutputTake]"));
-        StringAssert.Contains(command.Text,"entityLimit OR entityWork>$entityWorkBound");
+        Assert.IsFalse(NeoCqlBoundParameters.Has(command,NeoCqlBoundParameters.EntityOutputTake));
+        Assert.IsTrue(NeoCqlBoundParameters.Has(command,NeoCqlBoundParameters.EntityWorkBound));
         StringAssert.Contains(command.Text,"false AS entityInput,null AS entityCount LIMIT 1");
-        Assert.AreEqual(4,command.Parameters["entityTake"]);
+        Assert.AreEqual(4,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
     }
     [TestMethod]
     public void EmptyCountStillCapturesProtectedStagesAndOneZeroCountAcknowledgement()
@@ -33,7 +33,7 @@ public sealed partial class NeoCqlEntityCompositionTests
         StringAssert.Contains(command.Text,"[{h:null,p:null,input:false,count:size(selected)}]");
         StringAssert.Contains(command.Text,"entityWork+size(selected)");
         StringAssert.Contains(command.Text,"AS traversalLimit,false AS entityInput,null AS entityCount");
-        Assert.AreEqual(0,command.Parameters["entityTake"]);
+        Assert.AreEqual(0,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
     }
     [TestMethod]
     public async Task CountAdmissionAndCancellationPrecedeNeoIo()

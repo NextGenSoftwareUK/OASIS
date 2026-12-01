@@ -20,6 +20,50 @@ public sealed class MongoNativeMetadataQueryTests
     public Task NativeMongoGraphRollsBackOnRejectedChildAndPublishesAfterCommit() =>
         RunOnOwnedMongoAsync(VerifyGraphTransactionAsync, replicaSet: true);
 
+    [TestMethod]
+    public Task UnenrolledCqlReadsRunNoSnapshotOrCatalogueCapture() =>
+        RunOnOwnedMongoAsync(VerifyUnenrolledReadAsync, replicaSet: true);
+
+    // Regression (29 Nov): every read opened a snapshot session and captured the concrete
+    // catalogue even with nothing enrolled, which shared Atlas rejects (code 8000).
+    private static async Task VerifyUnenrolledReadAsync(string connection)
+    {
+        const string databaseName = "oasis_unenrolled_read";
+        var provider = new MongoDBOASIS(connection, databaseName);
+        try
+        {
+            var active = await provider.ActivateProviderAsync();
+            Assert.IsFalse(active.IsError, active.Message);
+            var saved = await provider.SaveHolonAsync(new Holon { Id = Guid.NewGuid(), Name = "plain" }, saveChildren: false);
+            Assert.IsFalse(saved.IsError, saved.Message);
+            var database = new MongoClient(connection).GetDatabase(databaseName);
+            await database.RunCommandAsync<BsonDocument>("{profile:2}");
+
+            var query = NextGenSoftware.OASIS.API.Core.Queries.CosmicQuery<Holon>.Create();
+            var plan = NextGenSoftware.OASIS.API.Core.Queries.CosmicQueryPlanner.Plan(query,
+                NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS,
+                new[] { new NextGenSoftware.OASIS.API.Core.Queries.CosmicQueryTarget(
+                    NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS, MongoDBOASIS.CqlCapabilities) });
+            Assert.IsFalse(plan.IsError, plan.Message);
+            var rows = await provider.ExecuteCosmicQueryAsync(plan.Result);
+            Assert.IsFalse(rows.IsError, rows.Message);
+            Assert.AreEqual("plain", rows.Result.Single().Name);
+
+            await database.RunCommandAsync<BsonDocument>("{profile:0}");
+            var profile = await database.GetCollection<BsonDocument>("system.profile")
+                .Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+            var commands = profile.Where(entry => entry.Contains("command")).Select(entry => entry["command"].AsBsonDocument).ToList();
+            var aggregate = commands.Single(command => command.Contains("aggregate") && command["aggregate"] == "Holon");
+            Assert.IsFalse(aggregate.TryGetValue("readConcern", out var concern)
+                && concern.AsBsonDocument.GetValue("level", "").AsString == "snapshot", "An unenrolled read must not use a snapshot.");
+            Assert.IsFalse(commands.Any(command => command.Contains("listCollections")), "An unenrolled read must not capture namespaces.");
+        }
+        finally
+        {
+            await provider.DeActivateProviderAsync();
+        }
+    }
+
     private static async Task RunOnOwnedMongoAsync(Func<string, Task> verify, bool replicaSet = false)
     {
         var executable = Environment.GetEnvironmentVariable("OASIS_MONGO_METADATA_MONGOD");

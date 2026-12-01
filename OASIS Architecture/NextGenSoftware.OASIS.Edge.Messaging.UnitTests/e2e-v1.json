@@ -1,0 +1,24 @@
+{
+  "note": "Test-only key.",
+  "identity": {
+    "deviceId": "44444444-4444-4444-8444-444444444444",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE18rFFrqr0l/yuXKHa6O5RgkYWnzMMW7jF5rjKbfg54BFeRneo7TvETpWDJGCXGkFd9FVs97GxpLzcgXO8VzQzw==",
+    "privateKey": {
+      "key_ops": [
+        "deriveBits"
+      ],
+      "ext": true,
+      "kty": "EC",
+      "x": "18rFFrqr0l_yuXKHa6O5RgkYWnzMMW7jF5rjKbfg54A",
+      "y": "RXkZ3qO07xE6VgyRglxpBXfRVbPexsaS83IFzvFc0M8",
+      "crv": "P-256",
+      "d": "nad7RXdI3RKxa1NhxF10j_oX_4VWnPRPPHEapNIukUM"
+    }
+  },
+  "context": {
+    "messageId": "55555555-5555-4555-8555-555555555555",
+    "fromAvatarId": "66666666-6666-4666-8666-666666666666"
+  },
+  "plain": "cross-language vector ✓",
+  "sealed": "oasis-e2e:v1:eyJzIjoiNzc3Nzc3NzctNzc3Ny00Nzc3LTg3NzctNzc3Nzc3Nzc3Nzc3IiwiZSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRUtZTG9GcHVrWGpnaEZ2bkhEcEpTOEQvUzI0WktNcHhIWjJpVXNMQUFPaEFrZ09RWTR4MWNrZ2FOVTQ3VitDOGJNb0Z1SzN4WmgxOVkyYksyeGV0QXN3PT0iLCJpdiI6Ijh2YU9TTU0rd28xQXpKcG4iLCJjdCI6ImNlK1E4UWlOdGs4QWdBbTFVTXNBY3grejNIRDBHVHFuNWhvU0J0bTVaUk4xaDY1VXgzTDR6akU9IiwiayI6W3siZCI6IjQ0NDQ0NDQ0LTQ0NDQtNDQ0NC04NDQ0LTQ0NDQ0NDQ0NDQ0NCIsIml2IjoicXVkQ1pUcjJCV05zSUdOWiIsImsiOiJ1VGpRYkNveUdNZUt6SDQ3M1huUXRNMGxTSndpZkxraWFUcnZ0VVBldGw4Vy9xY3pUMnhXZ0lOSjd5b1p4UnllIn1dfQ=="
+}

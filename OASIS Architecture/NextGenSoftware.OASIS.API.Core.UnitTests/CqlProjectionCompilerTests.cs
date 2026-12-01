@@ -114,6 +114,9 @@ public class CqlProjectionCompilerTests
     public void UnknownTransportMembersCannotSmuggleExpressionsOrAnActor()
     {
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<CqlProjectionV1Request>("{\"ActorId\":\"injected\"}"));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<CqlProjectionV1Request>("{\"Columns\":[{\"Expression\":\"arbitrary()\"}]}"));
+        // Columns now carry a typed Expression tree (Q55); free text in it must never compile into an executable selection.
+        var smuggled = JsonSerializer.Deserialize<CqlProjectionV1Request>("{\"Columns\":[{\"Alias\":\"value\",\"Expression\":\"arbitrary()\"}]}");
+        Assert.ThrowsAny<Exception>(() => CqlV1Compiler.CompileProjection(smuggled!, Guid.NewGuid(), null));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<CqlProjectionV1Request>("{\"Columns\":[{\"Alias\":\"value\",\"Code\":\"arbitrary()\"}]}"));
     }
 }

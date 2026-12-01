@@ -1,0 +1,108 @@
+name: LanceDB first-party SDK native storage
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      protocol_only:
+        required: false
+        type: boolean
+        default: false
+      derived_only:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      EXPECTED_SOURCE: ${{ inputs.source }}
+      LANCEDB_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
+      LANCEDB_DERIVED_ONLY: ${{ inputs.derived_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify source, paired pins and shipped Node version
+        id: pins
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$EXPECTED_SOURCE"
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+          version="$(sed -n 's/^FROM node:\([0-9.]*\)-bookworm-slim@sha256:.* AS provider_node$/\1/p' Docker/Dockerfile.web4)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "NODE=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.pins.outputs.NODE }}
+      - name: Verify the shipping public constructor on real Lance datasets
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner lancedb-native-ci -Operation {
+            if ($env:LANCEDB_DERIVED_ONLY -eq 'true') {
+              python3 -B Scripts/TestHosts/run_lancedb_native.py --derived
+            } elseif ($env:LANCEDB_PROTOCOL_ONLY -eq 'true') {
+              python3 -B Scripts/TestHosts/run_lancedb_native.py --protocol
+            } else {
+              python3 -B Scripts/TestHosts/run_lancedb_native.py
+            }
+            if ($LASTEXITCODE) { throw 'LanceDB native storage failed.' }
+          }
+      - name: Remove only owned processes, stores, caches and ignored outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner lancedb-native-cleanup -Operation {
+            python3 -B Scripts/TestHosts/run_lancedb_native.py --cleanup
+            if ($LASTEXITCODE) { throw 'LanceDB owned cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lancedb-native-storage
+          path: lancedb-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded compact receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/lancedb-native-receipt"
+          test "$(realpath -m "$root")" = "$(realpath "$GITHUB_WORKSPACE")/lancedb-native-receipt"
+          test ! -L "$root"
+          if test -d "$root"; then rm -r -- "$root"; fi
+          test ! -e "$root"

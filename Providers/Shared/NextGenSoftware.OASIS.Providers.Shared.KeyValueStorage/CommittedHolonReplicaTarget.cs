@@ -150,7 +150,7 @@ public sealed class CommittedHolonReplicaTarget : IHyperDriveIdempotentReplicati
             request = ReadValidatedEnvelope(item);
             if (request.SourceId != _sourceId || request.SourceAuthority != _sourceAuthority)
                 return Error("COSMIC_REPLICA_SOURCE_NOT_ENROLLED", "The payload source is not enrolled for this target.");
-            plan = CommittedHolonReplicaPlan.Create(request, _targetAuthority);
+            plan = CommittedHolonReplicaPlan.PrepareAcknowledgementValidation(request, _targetAuthority);
         }
         catch (Exception error) when (error is InvalidDataException || error is ArgumentException)
         { return Error("COSMIC_REPLICA_PAYLOAD_INVALID", error.Message, error); }

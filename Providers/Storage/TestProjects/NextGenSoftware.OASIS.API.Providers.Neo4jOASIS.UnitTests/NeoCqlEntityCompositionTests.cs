@@ -23,10 +23,10 @@ public sealed partial class NeoCqlEntityCompositionTests
         var query = source.Compose().Result.Where(row => row.Name == "coffee").Result
             .OrderByDescending(row => row.Version).Result.ThenBy(row => row.Name).Result.Take(0).Result;
         var command = Neo4jOASIS.CompileCqlEntityComposition(Plan(query), 10);
-        Assert.AreEqual(1, command.Parameters["entityOffset"]); Assert.AreEqual(4, command.Parameters["entityTake"]);
+        Assert.AreEqual(1, NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityOffset)); Assert.AreEqual(4, NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
         StringAssert.Contains(command.Text, "AS entitySource");
         StringAssert.Contains(command.Text, "entityWork+size(selected)");
-        StringAssert.Contains(command.Text, "entityLimit OR entityWork>$entityWorkBound");
+        Assert.IsTrue(NeoCqlBoundParameters.Has(command,NeoCqlBoundParameters.EntityWorkBound));
         StringAssert.Contains(command.Text, "ORDER BY entityPosition");
         StringAssert.Contains(command.Text, "WITH item.h AS h,item.p AS p WITH h,p,");
         StringAssert.Contains(command.Text, "stageSort0 DESC,stageSort1 DESC,stageSort2 ASC,stageSort3 ASC,p.f_Id ASC");
@@ -41,7 +41,7 @@ public sealed partial class NeoCqlEntityCompositionTests
         var query = source.Compose().Result.Where(row => row.Name == "coffee" ||
             CosmicQueryRelations.AnyDescendant(row, child => true, bounds)).Result.Take(0).Result;
         var command = Neo4jOASIS.CompileCqlEntityComposition(Plan(query, new CosmicEntityCompositionOptions(maximumInputRows: 9)), 10);
-        Assert.AreEqual(10, command.Parameters["entityTake"]);
+        Assert.AreEqual(10, NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
         StringAssert.Contains(command.Text, "entityCycle OR stageCycle");
         StringAssert.Contains(command.Text, "entityLimit OR stageLimit");
         StringAssert.Contains(command.Text, "collect({h:h,p:p})");

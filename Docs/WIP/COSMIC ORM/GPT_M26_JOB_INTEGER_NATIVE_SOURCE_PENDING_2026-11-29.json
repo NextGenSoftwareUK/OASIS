@@ -1,0 +1,16 @@
+{
+  "baseRoot": "8251e234240d7328dcd983ed1f61c956adc0e1d4",
+  "core": "23f32816daf5a25e53fe83ac65f127e05b157384",
+  "changedCore": [
+    "Queries/CosmicModelMigrationJobs.cs"
+  ],
+  "overallPriorRunAccepted": false,
+  "failedOverallNativeRun": 46241553041,
+  "focusedSuite": "resumable-migrations",
+  "nativeCases": 3,
+  "managedCases": 0,
+  "nativeAccepted": false,
+  "portableAccepted": false,
+  "priorEightRetentionPending": true,
+  "scope": "Owned job canonical integer admission only; no shared migration-kernel/bundle/provider change, deployment or live data"
+}

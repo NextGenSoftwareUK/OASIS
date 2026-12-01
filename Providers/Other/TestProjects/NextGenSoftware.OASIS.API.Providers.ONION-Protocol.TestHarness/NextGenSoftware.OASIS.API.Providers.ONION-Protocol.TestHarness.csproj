@@ -7,10 +7,11 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.ONION-Protocol\NextGenSoftware.OASIS.API.Providers.ONION-Protocol.csproj" />
+    <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-      <Content Include="OASIS_DNA.Development.json">
+      <Content Include="../../../../OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json" Link="OASIS_DNA.Development.json">
         <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
         <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

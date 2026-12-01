@@ -19,8 +19,11 @@ internal sealed class NeoCqlReadTransportPool : IAsyncDisposable
     private readonly CancellationTokenSource shutdown = new();
     private Task closing;
 
-    internal NeoCqlReadTransportPool(Func<IDriver> factory, int maximumOwners = 16)
+    private readonly Uri endpoint;
+
+    internal NeoCqlReadTransportPool(Func<IDriver> factory, int maximumOwners = 16, Uri endpoint = null)
     {
+        this.endpoint = endpoint;
         this.factory = factory ?? throw new ArgumentNullException(nameof(factory));
         if (maximumOwners < 1) throw new ArgumentOutOfRangeException(nameof(maximumOwners));
         available = Channel.CreateBounded<Slot>(maximumOwners);
@@ -109,6 +112,7 @@ internal sealed class NeoCqlReadTransportPool : IAsyncDisposable
         private readonly CancellationTokenRegistration registration;
         private int disposed;
         internal IDriver Driver { get; }
+        internal Uri Endpoint => pool.endpoint;
 
         internal Lease(NeoCqlReadTransportPool pool, Slot slot, CancellationTokenSource cancellation)
         {

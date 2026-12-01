@@ -81,8 +81,6 @@ show a message), `recipientPlaceholder` labels the box, and `view.refresh()` re-
 
 ## End-to-end encryption (opt-in)
 
-> On `Development`; reaches `master` with the next release.
-
 Content only; ids, participants, timestamps and receipts stay visible to the server and relays.
 
 **Device keys.** Each device creates an ECDH P-256 key pair and publishes the public half. A device id is bound to

@@ -78,7 +78,7 @@ public partial class PostgreSQLOASIS
     {
         var stored=new Dictionary<Guid,IHolon>();var committing=false;var committed=false;var mutationStarted=false;
         try{
-            await using var connection=new NpgsqlConnection(_connectionString);await connection.OpenAsync();
+            await using var connection=CreateConnection();await connection.OpenAsync();
             await using var transaction=await connection.BeginTransactionAsync(IsolationLevel.Serializable);
             // Stable lock ordering across overlapping graphs; no native write retries.
             foreach(var node in group.OrderBy(node=>node.Snapshot.Id)){

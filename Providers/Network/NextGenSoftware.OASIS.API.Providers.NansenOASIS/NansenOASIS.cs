@@ -44,7 +44,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NansenOASIS
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Nansen activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

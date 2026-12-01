@@ -17,6 +17,7 @@ public partial class HolonRepository
         int maximumRows,int maximumBytes,Dictionary<Guid,string> entityStorageKeys,
         Func<string,SqliteCommand> commandFactory,Action check,CancellationToken cancellationToken) where T:IHolon
                     {
+                        await ValidateTypeFragmentSourceAsync(query,check,cancellationToken).ConfigureAwait(false);
                         var result = new Dictionary<long, CosmicJoinInputRow>();
                         long measured = 0, count = 0;
                         using var command = commandFactory("SELECT *,count(*) OVER () AS nativeCount FROM (" + sql + ") ORDER BY position");

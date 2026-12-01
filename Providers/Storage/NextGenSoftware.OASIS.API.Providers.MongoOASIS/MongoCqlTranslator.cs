@@ -151,11 +151,21 @@ internal sealed partial class MongoCqlTranslator
         }
         throw new NotSupportedException("MongoDB CQL path type is not admitted.");
     }
+    // Fragment carriers contain the native BSON record, not a synthetic metadata merge.
+    private static BsonValue MetadataDocumentField(CosmicQueryPath path,string field)
+        => path.Fragment==null ? "$"+field : "$__cosmicTypeFragments."+path.Fragment.Part.Name+"."+field;
+
+    private static BsonValue Metadata(CosmicQueryPath path,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
+        => Metadata(path.Segments,predicate,prefix,MetadataDocumentField(path,"MetaData"));
+
     private static BsonValue Metadata(IReadOnlyList<string> segments,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
+        => Metadata(segments,predicate,prefix,"$MetaData");
+
+    private static BsonValue Metadata(IReadOnlyList<string> segments,Func<BsonValue,BsonValue> predicate,string prefix,BsonValue metadata)
     {
         if(segments.Any(segment=>segment.IndexOf('\0')>=0))throw new NotSupportedException("MongoDB metadata field names cannot contain NUL.");
         // Both dictionary representations are already part of this provider's read contract.
-        BsonValue root=Choose(Op("$eq",Type("$MetaData"),Literal("array")),new BsonDocument("$arrayToObject","$MetaData"),"$MetaData");
+        BsonValue root=Choose(Op("$eq",Type(metadata),Literal("array")),new BsonDocument("$arrayToObject",metadata),metadata);
         BsonValue Walk(BsonValue input,int index)
         {
             if (index == segments.Count) return input;
@@ -174,11 +184,11 @@ internal sealed partial class MongoCqlTranslator
         return new BsonDocument("$let", new BsonDocument
             { { "vars", new BsonDocument(pathVariable, Walk(root, 0)) }, { "in", predicate("$$" + pathVariable) } });
     }
-    private static BsonValue MetadataDate(BsonValue value,IReadOnlyList<string> segments)
+    private static BsonValue MetadataDate(BsonValue value,CosmicQueryPath path)
     {
-        var pointer="/"+string.Join("/",segments.Select(segment=>segment.Replace("~","~0").Replace("/","~1")));
+        var pointer="/"+string.Join("/",path.Segments.Select(segment=>segment.Replace("~","~0").Replace("/","~1")));
         var matches=new BsonDocument("$filter",new BsonDocument{
-            {"input",Op("$ifNull","$MetaDataExactUtcTicks",Literal(new BsonArray()))},
+            {"input",Op("$ifNull",MetadataDocumentField(path,"MetaDataExactUtcTicks"),Literal(new BsonArray()))},
             {"as","cqldateentry"},{"cond",Op("$eq","$$cqldateentry.Path",Literal(pointer))}});
         // Legacy records have only their actual millisecond projection. New records
         // carry the exact ticks in the existing storage-owned precision companion.
@@ -192,7 +202,7 @@ internal sealed partial class MongoCqlTranslator
             Choose(Op("$eq",Type(value),Literal("null")),Literal(BsonNull.Value),Literal(new BsonDocument())));
     }
     private static BsonValue At(CosmicQueryPath path,Func<BsonValue,BsonValue> predicate,string prefix="cqlm")
-        =>path.IsMetadata?Metadata(path.Segments,value=>WithMetadataOperand(value,path,predicate,prefix),prefix):predicate(Canonical(path));
+        =>path.IsMetadata?Metadata(path,value=>WithMetadataOperand(value,path,predicate,prefix),prefix):predicate(Canonical(path));
     internal static BsonValue ComparableGuid(BsonValue value)
     {
         var text = new BsonDocument("$replaceAll", new BsonDocument {
@@ -315,6 +325,9 @@ internal sealed partial class MongoCqlTranslator
             case CosmicQueryBoolean boolean:return Literal(boolean.Value);
             case CosmicQueryLogical logical:return TranslateLogical(logical, depth);
             case CosmicQueryNot not:return Op("$not",Translate(not.Operand,depth+1));
+            // $cond guards $in, which errors on a non-array operand; a non-array value never matches.
+            case CosmicQueryMetadataContains contains:return Metadata(contains.Segments,value=>
+                Op("$cond",Op("$isArray",value),Op("$in",Literal(contains.Element),value),Literal(false)));
             case CosmicQueryMetadataTest test:return Metadata(test.Segments,value=>test.Kind==CosmicQueryMetadataTestKind.IsNull
                 ?Op("$eq",Type(value),Literal("null")):Op("$ne",Type(value),Literal("missing")));
             case CosmicQueryComparison comparison:return At(comparison.Path,value=>{
@@ -353,6 +366,75 @@ internal sealed partial class MongoCqlTranslator
             });
             case CosmicQueryStringLength length: return At(length.Path, value =>
                 Utf16LengthComparison(value, length.Operator, length.Value));
+            case CosmicQueryGeoDistance geo: return At(geo.Latitude, latitude => At(geo.Longitude, longitude =>
+            {
+                // O16: haversine great-circle distance with MongoDB trigonometry operators.
+                BsonValue Rad(BsonValue degrees) => new BsonDocument("$degreesToRadians", new BsonDocument("$toDouble", degrees));
+                BsonValue Sin(BsonValue x) => new BsonDocument("$sin", x);
+                BsonValue Cos(BsonValue x) => new BsonDocument("$cos", x);
+                BsonValue Half(BsonValue a, BsonValue b) => Op("$divide", Op("$subtract", a, b), Literal(2.0));
+                var lat = Rad(latitude); var lon = Rad(longitude);
+                var cLat = Literal(geo.CentreLatitude * Math.PI / 180); var cLon = Literal(geo.CentreLongitude * Math.PI / 180);
+                var hav = Op("$add", Op("$pow", Sin(Half(lat, cLat)), Literal(2)),
+                    Op("$multiply", Cos(lat), Cos(cLat), Op("$pow", Sin(Half(lon, cLon)), Literal(2))));
+                var distance = Op("$multiply", Literal(2 * CosmicQueryGeoDistance.EarthRadiusKilometres),
+                    new BsonDocument("$asin", new BsonDocument("$sqrt", Op("$min", hav, Literal(1.0)))));
+                return Op("$cond", Op("$and", Op("$isNumber", latitude), Op("$isNumber", longitude)),
+                    Op("$lte", distance, Literal(geo.Kilometres)), Literal(false));
+            }, "cqlgeolon"), "cqlgeolat");
+            case CosmicQueryFunctionComparison userFunction: return At(userFunction.Path, value =>
+            {
+                // Q56: the registered aggregation template; {value} and literal placeholders are replaced
+                // by expression nodes after parsing, so values are never spliced into JSON text.
+                if (userFunction.Function.MongoTemplate == null)
+                    throw new NotSupportedException("CQL_CAPABILITY_UNSUPPORTED: the user-defined function has no MongoDB translation.");
+                BsonValue Bound(BsonValue node) => node switch
+                {
+                    BsonString text when text.Value == "{value}" => value,
+                    BsonString text when text.Value.Length > 2 && text.Value[0] == '{' && text.Value[^1] == '}' && int.TryParse(text.Value.Substring(1, text.Value.Length - 2), out var index)
+                        => Literal(BsonValue.Create(userFunction.Arguments[index])),
+                    BsonDocument document => new BsonDocument(document.Elements.Select(element => new BsonElement(element.Name, Bound(element.Value)))),
+                    BsonArray array => new BsonArray(array.Select(Bound)),
+                    _ => node
+                };
+                BsonDocument parsed;
+                try { parsed = BsonDocument.Parse("{\"f\":" + userFunction.Function.MongoTemplate + "}"); }
+                catch (Exception cause) { throw new NotSupportedException("The MongoDB template is not an aggregation expression.", cause); }
+                var applied = Bound(parsed["f"]);
+                var symbol = userFunction.Operator switch
+                {
+                    CosmicQueryComparisonOperator.Equal => "$eq", CosmicQueryComparisonOperator.NotEqual => "$ne",
+                    CosmicQueryComparisonOperator.GreaterThan => "$gt", CosmicQueryComparisonOperator.GreaterThanOrEqual => "$gte",
+                    CosmicQueryComparisonOperator.LessThan => "$lt", _ => "$lte"
+                };
+                var expected = userFunction.Function.SourceType == typeof(string) ? "string" : userFunction.Function.SourceType == typeof(bool) ? "bool" : null;
+                var compared = Op(symbol, applied, Literal(BsonValue.Create(userFunction.Value)));
+                return expected == null ? Op("$cond", Op("$isNumber", value), compared, Literal(false))
+                    : Op("$cond", Op("$eq", Type(value), Literal(expected)), compared, Literal(false));
+            });
+            case CosmicQueryFullText fullText: return At(fullText.Path, value =>
+            {
+                // O16: each term is a whole word (letters/digits runs), case-insensitive, matched natively.
+                var words = new BsonArray(fullText.Terms.Select(term => (BsonValue)new BsonDocument("$regexMatch", new BsonDocument {
+                    { "input", value }, { "regex", Literal("(?:^|[^\\p{L}\\p{Nd}])" + term + "(?:[^\\p{L}\\p{Nd}]|$)") }, { "options", Literal("i") } })));
+                return Op("$cond", Op("$eq", Type(value), Literal("string")), new BsonDocument("$and", words), Literal(false));
+            });
+            case CosmicQueryStringTransform transform: return At(transform.Path, value =>
+            {
+                BsonValue changed = transform.Kind == CosmicQueryStringTransformKind.Replace
+                    ? new BsonDocument("$replaceAll", new BsonDocument { { "input", value }, { "find", Literal(transform.First) }, { "replacement", Literal(transform.Second) } })
+                    : new BsonDocument("$trim", new BsonDocument { { "input", value }, { "chars", Literal(transform.First) } });
+                // $replaceAll/$trim reject non-strings, so only string values are transformed.
+                return Op("$cond", Op("$eq", Type(value), Literal("string")),
+                    Op(transform.Equal ? "$eq" : "$ne", changed, Literal(transform.Value)), Literal(false));
+            });
+            case CosmicQueryLike like: return At(like.Path, value =>
+                Choose(Domain(value, typeof(string)),
+                    new BsonDocument("$regexMatch", new BsonDocument
+                    {
+                        { "input", value },
+                        { "regex", Literal(like.Parsed.ToAnchoredNativeRegex()) }
+                    }), Literal(false)));
             case CosmicQueryStringMatch match: return At(match.Path, value =>
                 OrdinalStringMatch(value, match.Operator, match.Value));
             default:throw new NotSupportedException("MongoDB CQL predicate is unsupported.");

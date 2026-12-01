@@ -20,16 +20,19 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
     /// <summary>
     /// OASIS provider for Gnosis Safe — multisig smart contract wallet.
     /// Safe addresses → Avatars (threshold, owners, nonce). Multisig transactions → Holons.
-    /// API: https://safe-transaction-mainnet.safe.global
+    /// API: https://api.safe.global/tx-service/eth
     /// </summary>
     public class SafeOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
         private bool _isActivated;
 
-        public SafeOASIS(string apiBase = "https://safe-transaction-mainnet.safe.global")
+        public SafeOASIS(string apiBase = "https://api.safe.global/tx-service/eth") : this(apiBase, null) { }
+
+        internal SafeOASIS(string apiBase, HttpMessageHandler handler)
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(apiBase) };
+            _httpClient = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _httpClient.BaseAddress = new Uri(apiBase.TrimEnd('/') + "/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             ProviderName = "SafeOASIS";
             ProviderDescription = "Gnosis Safe Multisig Wallet Provider";
@@ -43,7 +46,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
             var result = new OASISResult<bool>();
             try
             {
-                var response = await _httpClient.GetAsync("/api/v1/about/");
+                var response = await _httpClient.GetAsync("api/v1/about/");
                 if (response.IsSuccessStatusCode) { _isActivated = true; result.Result = true; result.Message = "SafeOASIS activated."; }
                 else OASISErrorHandling.HandleError(ref result, $"SafeOASIS: API health check failed ({response.StatusCode}).");
             }
@@ -59,7 +62,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
             var result = new OASISResult<IAvatar>();
             try
             {
-                var response = await _httpClient.GetAsync($"/api/v1/safes/{providerKey}/");
+                var response = await _httpClient.GetAsync($"api/v1/safes/{providerKey}/");
                 if (response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -84,7 +87,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                var response = await _httpClient.GetAsync($"/api/v1/multisig-transactions/{providerKey}/");
+                var response = await _httpClient.GetAsync($"api/v1/multisig-transactions/{providerKey}/");
                 if (response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -111,7 +114,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
             var result = new OASISResult<IEnumerable<IHolon>>(); var holons = new List<IHolon>();
             try
             {
-                var response = await _httpClient.GetAsync($"/api/v1/safes/{providerKey}/multisig-transactions/?limit=100");
+                var response = await _httpClient.GetAsync($"api/v1/safes/{providerKey}/multisig-transactions/?limit=100");
                 if (response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>();

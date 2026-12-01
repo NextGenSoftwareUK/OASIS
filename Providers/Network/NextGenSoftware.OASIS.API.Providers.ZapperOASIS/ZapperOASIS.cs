@@ -46,11 +46,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ZapperOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("apps?limit=1"); r.Result = res["data"] != null || res != null; r.Message = "ZapperOASIS activated"; }
+            try { var res = await GetAsync("apps?limit=1"); r.Result = res["error"] == null && res["errors"] == null; if (r.Result) { IsProviderActivated = true; r.Message = "ZapperOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "ZapperOASIS: the service returned an error instead of the activation data."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Zapper activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

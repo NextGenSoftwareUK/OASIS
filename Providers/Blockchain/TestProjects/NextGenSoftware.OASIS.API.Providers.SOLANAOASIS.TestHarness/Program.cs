@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Holons;
 namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness;
 
 internal static class TestData
@@ -187,6 +188,15 @@ internal static class Program
 
     private static async Task Main()
     {
+        var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_SOLANA_RPC");
+        if (!string.IsNullOrWhiteSpace(localRpc))
+        {
+            await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+                    new SolanaOASIS(localRpc, Environment.GetEnvironmentVariable("SOLANA_PRIVATE_KEY"),
+                        Environment.GetEnvironmentVariable("SOLANA_PUBLIC_KEY")));
+            return;
+        }
+
         WriteInfo("=== Starting SolanaOASIS Test Harness ===");
 
 

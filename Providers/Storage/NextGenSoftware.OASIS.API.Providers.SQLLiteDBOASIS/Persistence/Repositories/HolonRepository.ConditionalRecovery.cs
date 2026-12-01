@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -47,15 +48,18 @@ public partial class HolonRepository
             if (expectedSource != null && (expectedSource.Authority != Core.Enums.ProviderType.SQLLiteDBOASIS
                 || enrolledSource != null && enrolledSource.BindingFingerprint != expectedSource.BindingFingerprint))
                 throw new InvalidDataException("The requested source does not match the original operation binding.");
-            expectedSource ??= enrolledSource;
+            var concreteSource=original?.Write.ConcreteTypes?.Catalog.StorageIdentity;
+            if(concreteSource!=null&&enrolledSource!=null&&concreteSource.BindingFingerprint!=enrolledSource.BindingFingerprint)
+                throw new InvalidDataException("Concrete and replication captures name different native source stores.");
+            if(concreteSource!=null&&expectedSource!=null&&concreteSource.BindingFingerprint!=expectedSource.BindingFingerprint)
+                throw new InvalidDataException("The requested recovery source differs from the captured concrete native store.");
+            expectedSource ??= enrolledSource??concreteSource;
             var plan = propertyWrite!=null ? ConditionalHolonPlan.CreatePropertyWrite(propertyWrite,Core.Enums.ProviderType.SQLLiteDBOASIS)
                 : original?.Write.ReplicationEnrollment == null
                 ? ConditionalHolonPlan.Create(original, Core.Enums.ProviderType.SQLLiteDBOASIS)
                 : ConditionalHolonPlan.CreateReplicating(original, Core.Enums.ProviderType.SQLLiteDBOASIS, original.Write.ReplicationEnrollment);
             var graph = PrepareGraph(original.Roots, original.SaveChildren, original.Recursive, original.MaxChildDepth);
-            var fingerprint = ConditionalFingerprint(original, graph,propertyWrite);
-            if (original.Write.ReplicationEnrollment != null)
-                fingerprint = ReplicationFingerprint(fingerprint, original.Write.ReplicationEnrollment);
+            string fingerprint=null;
             var source = _dbContext.Database.GetDbConnection();
             var settings = new SqliteConnectionStringBuilder(source.ConnectionString);
             // A separate read-only file connection cannot observe the writer
@@ -66,26 +70,50 @@ public partial class HolonRepository
             settings.Pooling = false;
             using var connection = new SqliteConnection(settings.ToString());
             connection.Open();
-            using var bindingTransaction=expectedSource==null ? null:connection.BeginTransaction(deferred:true);
+            using var bindingTransaction=connection.BeginTransaction(deferred:true);
+            using var budget=new SqliteCqlReadBudget(connection,cancellationToken);
+            CosmicConcreteTypeCatalog recoveryCatalog=null;
+            CosmicConcreteTypeCatalog ReadRecoveryCatalog()
+            {
+                if(recoveryCatalog!=null)return recoveryCatalog;
+                budget.Check();
+                var identity=SqliteStorageIdentity.Read(connection,bindingTransaction);
+                var owner=new SqliteConcreteTypeStorage(connection,bindingTransaction,identity,budget.Check);
+                // Read catalogue/schema only. Do not reread later business rows
+                // or make acknowledgement truth depend on newer payload state.
+                recoveryCatalog=owner.ReadCatalog();budget.Check();return recoveryCatalog;
+            }
             if(expectedSource!=null && SqliteStorageIdentity.Read(connection,bindingTransaction).BindingFingerprint!=expectedSource.BindingFingerprint)
                 throw new InvalidDataException("The native source does not match the original operation binding.");
             using var command = connection.CreateCommand();
             command.Transaction=bindingTransaction;
             command.CommandText = "SELECT RequestHash, ResultJson FROM CosmicWriteReceipt WHERE OperationId = $id LIMIT 2";
             command.Parameters.AddWithValue("$id", plan.OperationId.ToString("D"));
-            using var reader = command.ExecuteReader();
-            HolonCommittedDelta delta = null;
-            ConditionalHolonReceiptEvidence evidence = null;
-            var state = ConditionalHolonReceiptState.Absent;
-            if (reader.Read())
+            string storedHash=null,storedJson=null;
+            using(var reader=command.ExecuteReader())
             {
-                if (reader.IsDBNull(0) || reader.GetString(0) != fingerprint || reader.IsDBNull(1))
-                    throw new InvalidDataException("Receipt is not bound to the original conditional intent.");
-                var verifiedRoots = ReadConditionalReceipt(reader.GetString(1), original, graph, fingerprint, out delta,propertyWrite);
-                if (evidenceRequest != null) evidence = ConditionalHolonReceiptEvidenceProjection.Create(evidenceRequest, verifiedRoots);
-                if (reader.Read()) throw new InvalidDataException("Conditional receipt identity is not unique.");
-                state = ConditionalHolonReceiptState.Committed;
+                if(reader.Read())
+                {
+                    if(reader.IsDBNull(0)||reader.IsDBNull(1))throw new InvalidDataException("The conditional receipt is incomplete.");
+                    storedHash=reader.GetString(0);storedJson=reader.GetString(1);
+                    if(reader.Read())throw new InvalidDataException("Conditional receipt identity is not unique.");
+                }
             }
+            HolonCommittedDelta delta=null;
+            ConditionalHolonReceiptEvidence evidence=null;
+            var state=ConditionalHolonReceiptState.Absent;
+            if(storedJson!=null)
+            {
+                var capture=ReadConcreteReceiptCapture(storedJson,original);
+                if(capture!=null)original=CaptureConcreteConditionalIntent(original,graph,ReadRecoveryCatalog,null,capture);
+                fingerprint=ConditionalFingerprint(original,graph,propertyWrite);
+                if(original.Write.ReplicationEnrollment!=null)fingerprint=ReplicationFingerprint(fingerprint,original.Write.ReplicationEnrollment);
+                if(storedHash!=fingerprint)throw new InvalidDataException("Receipt is not bound to the original conditional intent.");
+                var verifiedRoots=ReadConditionalReceipt(storedJson,original,graph,fingerprint,out delta,propertyWrite);
+                if(evidenceRequest!=null)evidence=ConditionalHolonReceiptEvidenceProjection.Create(evidenceRequest,verifiedRoots);
+                state=ConditionalHolonReceiptState.Committed;
+            }
+            budget.Check();
             cancellationToken.ThrowIfCancellationRequested();
             result.Result = new ConditionalHolonWriteOutcome(plan.OperationId, plan.ActorId, plan.Authority,
                 plan.Operation, state, delta?.SummaryJson, evidence);

@@ -1,7 +1,6 @@
-﻿using System.Diagnostics;
+using System;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace NextGenSoftware.OASIS.API.Core.Apollo.Server
 {
@@ -12,30 +11,34 @@ namespace NextGenSoftware.OASIS.API.Core.Apollo.Server
         public static void StartServer()
         {
             //Make sure the server is not already running
-            if (!Process.GetProcesses().Any(x => x.ProcessName == "npm"))
-            {
-                apolloProcess = new Process();
-                apolloProcess.StartInfo.WorkingDirectory = string.Concat(Directory.GetCurrentDirectory(), "\\server");
-                apolloProcess.StartInfo.FileName = "npm";
-                apolloProcess.StartInfo.Arguments = "start";
-                apolloProcess.StartInfo.UseShellExecute = true;
-                apolloProcess.StartInfo.RedirectStandardOutput = false;
-                apolloProcess.StartInfo.WindowStyle = ProcessWindowStyle.Normal;
-                apolloProcess.StartInfo.CreateNoWindow = false;
-                apolloProcess.Start();
+            if (apolloProcess != null && !apolloProcess.HasExited)
+                return;
 
-                //await Task.Delay(Config.SecondsToWaitForHolochainConductorToStart); // Give the conductor 5 seconds to start up...
-            }
+            string serverDirectory = Path.Combine(AppContext.BaseDirectory, "server");
+
+            if (!Directory.Exists(Path.Combine(serverDirectory, "node_modules")))
+                throw new InvalidOperationException($"Apollo server dependencies are missing: run 'npm install' in {serverDirectory}.");
+
+            apolloProcess = Process.Start(new ProcessStartInfo
+            {
+                WorkingDirectory = serverDirectory,
+                FileName = OperatingSystem.IsWindows() ? "npm.cmd" : "npm",
+                Arguments = "start",
+                UseShellExecute = false
+            });
         }
 
         public static void ShutdownServer()
         {
-            apolloProcess.Kill();
-            apolloProcess.Close();
+            if (apolloProcess == null)
+                return;
 
-            // Kill all npm processes (Apollo server processes)
-            foreach (Process process in Process.GetProcessesByName("npm"))
-                process.Kill();
+            // Only the server this class started (npm and its node children), never other npm processes on the machine.
+            if (!apolloProcess.HasExited)
+                apolloProcess.Kill(entireProcessTree: true);
+
+            apolloProcess.Dispose();
+            apolloProcess = null;
         }
     }
 }

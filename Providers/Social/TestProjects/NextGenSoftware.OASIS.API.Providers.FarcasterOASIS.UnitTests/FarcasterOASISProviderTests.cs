@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.UnitTests
 
         [TestMethod]
         public void ProviderCategory_ShouldBeSet()
-            => Assert.IsNotNull(_provider.ProviderCategory);
+            => Assert.AreEqual(NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.Social, _provider.ProviderCategory.Value);
 
         [TestCleanup]
         public void Cleanup()

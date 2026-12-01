@@ -31,6 +31,10 @@ public partial class HolonRepository
                 return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, CosmicJoinPacket>(admission);
             var compiled = CompileJoinSql(plan.Query, limits);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(plan.Query.Join.Left.ConcreteTypeManifests);
+            concrete.AdmitManifests(plan.Query.Join.Right.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -124,7 +128,7 @@ public partial class HolonRepository
                     {
                         var command = connection.CreateCommand();
                         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText = sql;
+                        command.CommandText=ConcreteSql(sql);
                         foreach (var parameter in compiled.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                         return command;

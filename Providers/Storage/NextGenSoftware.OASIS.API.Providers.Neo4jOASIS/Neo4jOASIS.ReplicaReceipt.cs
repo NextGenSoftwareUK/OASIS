@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using HeadAuditProviderType = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
@@ -32,7 +33,9 @@ public partial class Neo4jOASIS : ICommittedHolonReplicaReceiptStorageProvider
         Exception failure = null; bool cancelled = false; string code = "COSMIC_REPLICA_RECEIPT_UNVERIFIED";
         try
         {
-            var plan = CommittedHolonReplicaReceiptProjection.Prepare(request);
+            var original = request.Original;
+            var plan = original.SourceConcreteTypes == null
+                ? CommittedHolonReplicaReceiptProjection.Prepare(request) : null;
             if (!IsProviderActivated || _driver == null || _storageDriverEndpoint == null)
                 result = ReplicaReceiptError("COSMIC_REPLICA_RECEIPT_NOT_READY", "An activated driver with its captured native endpoint is required.");
             else
@@ -41,6 +44,23 @@ public partial class Neo4jOASIS : ICommittedHolonReplicaReceiptStorageProvider
                 transaction = await session.BeginTransactionAsync().ConfigureAwait(false);
                 await ValidateNativeStorageBindingAsync(transaction, request.ExpectedStorage, _storageDriverEndpoint,
                     token, "COSMIC_REPLICA_RECEIPT_STORAGE").ConfigureAwait(false);
+                CosmicConcreteTypeWriteCapture target = null;
+                if (original.SourceConcreteTypes != null)
+                {
+                    var identityCursor = await transaction.RunAsync("CALL db.info() YIELD id,name RETURN id,name").ConfigureAwait(false);
+                    var identity = ReadStorageIdentity(await identityCursor.ToListAsync().ConfigureAwait(false), _storageDriverEndpoint);
+                    CommittedHolonReplicaPlan.ValidateNativeDestination(original, identity);
+                    if (identity.BindingFingerprint != request.ExpectedStorage.BindingFingerprint)
+                        throw new InvalidDataException("The historical receipt target identity changed during observation.");
+                    var storage = new NeoConcreteTypeStorage(transaction, identity, token.ThrowIfCancellationRequested);
+                    var catalogue = await storage.ReadCatalogAsync().ConfigureAwait(false);
+                    var graph = HolonGraphWritePlan.Create(original.Roots, original.SaveChildren, original.Recursive, original.MaxChildDepth, 0);
+                    var captured = original.SourceConcreteTypes.CaptureReceiver(catalogue, graph.Nodes.Select(node => node.Snapshot));
+                    if (captured.IsError || !captured.IsLoaded || captured.Result == null)
+                        throw new InvalidDataException("The historical receipt cannot be bound to the actual native target catalogue.", captured.Exception);
+                    target = captured.Result;
+                    plan = CommittedHolonReplicaReceiptProjection.Prepare(request, target);
+                }
                 var receipts = await (await transaction.RunAsync(
                     "MATCH (r:CosmicWriteReceipt {OperationId:$operation}) RETURN r LIMIT 2",
                     new { operation = plan.OperationId.ToString("D") }).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
@@ -55,7 +75,7 @@ public partial class Neo4jOASIS : ICommittedHolonReplicaReceiptStorageProvider
                     fingerprint = (string)f; acknowledgement = (string)json;
                 }
                 var evidence = CommittedHolonReplicaReceiptProjection.Project(request, plan, fingerprint, acknowledgement,
-                    HolonReplicaHeadReadConsistency.ReadCommittedValidated);
+                    HolonReplicaHeadReadConsistency.ReadCommittedValidated, target);
                 token.ThrowIfCancellationRequested();
                 result = new(evidence) { IsLoaded = true };
             }

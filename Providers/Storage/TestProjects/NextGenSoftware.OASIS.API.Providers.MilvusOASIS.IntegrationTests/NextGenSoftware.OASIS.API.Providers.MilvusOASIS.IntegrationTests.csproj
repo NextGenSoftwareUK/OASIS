@@ -16,4 +16,7 @@
     <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.MilvusOASIS\NextGenSoftware.OASIS.API.Providers.MilvusOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.ZillizOASIS/NextGenSoftware.OASIS.API.Providers.ZillizOASIS.csproj" />
+  </ItemGroup>
 </Project>

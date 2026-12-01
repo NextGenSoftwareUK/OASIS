@@ -1,0 +1,36 @@
+"""Qualify owner-scoped native stored-domain uniqueness in isolated CI."""
+import json
+import os
+import subprocess
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+RESULTS = ROOT / "TestResults" / "Neo4jCurrent"
+BOUNDS = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
+PROVIDERS = ["MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS"]
+EVIDENCE = {"trustedSchemaAdmission", "exactStoredOwnerKey", "sameOwnerConflictsAndDifferentOwnersShareValue", "ownedIndexDroppedBeforeRetry"}
+
+assert os.environ.get("GITHUB_ACTIONS") == "true"
+RESULTS.mkdir(parents=True, exist_ok=True)
+os.environ["OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT"] = str(ROOT)
+report_name = "owner-unique-index-native.trx"
+subprocess.run(["dotnet", "test",
+    "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests", *BOUNDS,
+    "--filter", "FullyQualifiedName~NativeOwnerUniqueIndexAdmitsDifferentOwnersAndRejectsSameOwner",
+    "--results-directory", str(RESULTS), "--logger", f"trx;LogFileName={report_name}"], cwd=ROOT, check=True)
+counts = ET.parse(RESULTS / report_name).find(".//{*}Counters").attrib
+assert counts["total"] == counts["passed"] == "3" and counts["failed"] == "0"
+for provider in PROVIDERS:
+    report = json.loads((RESULTS / f"{provider}-owner-unique-index-native.json").read_text(encoding="utf-8-sig"))
+    assert report["provider"] == provider and report["checks"] == 4
+    assert report["ownedCleanupIds"] == report["successfulHolonWrites"] == 3
+    assert report["nativeProviderVerified"] and report["exactCleanupVerified"]
+    assert set(report["evidence"]) == EVIDENCE and all(report["evidence"].values())
+subprocess.run(["dotnet", "build", "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", *BOUNDS], cwd=ROOT, check=True)
+source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+assert source == os.environ["GITHUB_SHA"]
+(RESULTS / "source-owner-unique-index.json").write_text(json.dumps({
+    "source": source, "nativeProviders": PROVIDERS, "nativePassed": 3, "actualWeb4Compiled": True,
+    "ownedFixturesAbsent": True, "sharedDatabaseCalls": 0, "deployed": False,
+}) + chr(10), encoding="utf-8")

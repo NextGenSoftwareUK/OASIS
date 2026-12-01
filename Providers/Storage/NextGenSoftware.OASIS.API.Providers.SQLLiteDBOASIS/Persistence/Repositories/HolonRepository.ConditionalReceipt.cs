@@ -23,11 +23,12 @@ public partial class HolonRepository
     private static string WriteConditionalReceipt(IEnumerable<IHolon> roots, ConditionalHolonWriteRequest request, string fingerprint, HolonCommittedDelta delta,ConditionalHolonPropertyWriteRequest propertyWrite=null)
     {
         var document = new JObject {
-            ["format"] = 3, ["fingerprintFormat"] = ConditionalFingerprintFormat(request,propertyWrite),
+            ["format"] = request.Write.ConcreteTypes==null?3:4, ["fingerprintFormat"] = ConditionalFingerprintFormat(request,propertyWrite),
             ["operationId"] = request.Write.OperationId, ["actor"] = request.Write.ActorId,
             ["authority"] = request.Write.Authority.ToString(), ["operation"] = request.Operation.ToString(),
             ["intent"] = fingerprint, ["graph"] = ConditionalHolonReceipt.Write(roots), ["delta"] = delta.StoredJson
         };
+        if(request.Write.ConcreteTypes!=null)document["concrete"]=request.Write.ConcreteTypes.ToJson();
         document["digest"] = ReceiptDigest(document);
         return document.ToString(Formatting.None);
     }
@@ -40,7 +41,7 @@ public partial class HolonRepository
         {
             var document = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
             var format=document["format"]?.Type==JTokenType.Integer ? document.Value<int>("format"):0;
-            if (format is not (2 or 3) || document.Count != (format==3 ? 10:9)
+            if (format is not (2 or 3 or 4) || document.Count != (format==4?11:format==3?10:9)
                 || document["fingerprintFormat"]?.Type != JTokenType.Integer || document.Value<int>("fingerprintFormat") != ConditionalFingerprintFormat(request,propertyWrite)
                 || document["digest"]?.Type != JTokenType.String || document.Value<string>("digest") != ReceiptDigest(document)
                 || document["operationId"]?.Type != JTokenType.String || document.Value<string>("operationId") != request.Write.OperationId.ToString("D")
@@ -48,8 +49,15 @@ public partial class HolonRepository
                 || document["authority"]?.Type != JTokenType.String || document.Value<string>("authority") != request.Write.Authority.ToString()
                 || document["operation"]?.Type != JTokenType.String || document.Value<string>("operation") != request.Operation.ToString()
                 || document["intent"]?.Type != JTokenType.String || document.Value<string>("intent") != fingerprint
-                || document["graph"]?.Type != JTokenType.String || format==3 && document["delta"]?.Type!=JTokenType.String)
+                || document["graph"]?.Type != JTokenType.String || format>=3 && document["delta"]?.Type!=JTokenType.String)
                 throw new InvalidDataException("Receipt integrity or original operation binding is invalid.");
+            if(format==4)
+            {
+                var recovered=ReadConcreteReceiptCapture(json,request);
+                if(request.Write.ConcreteTypes==null||recovered.Fingerprint!=request.Write.ConcreteTypes.Fingerprint)
+                    throw new InvalidDataException("The receipt concrete capture differs from the original bound intent.");
+            }
+            else if(request.Write.ConcreteTypes!=null)throw new InvalidDataException("A concrete write requires its exact capture-bound receipt envelope.");
             // Reuse the canonical graph codec; it rejects missing/duplicate/unreachable
             // records and unsafe types before this owner validates the request binding.
             var roots = ConditionalHolonReceipt.Read(document.Value<string>("graph"));
@@ -93,7 +101,7 @@ public partial class HolonRepository
                 if(ConditionalFingerprint(request,acknowledged,propertyWrite)!=ConditionalFingerprint(request,expectedGraph,propertyWrite))
                     throw new InvalidDataException("Receipt persistent values differ from the selected submitted intent.");
             }
-            if(format==3)
+            if(format>=3)
             {
                 delta=HolonCommittedDelta.ReadStored(document.Value<string>("delta"));
                 delta.ValidateAcknowledgement(request.Write.OperationId,request.Write.ActorId,request.Write.Authority,

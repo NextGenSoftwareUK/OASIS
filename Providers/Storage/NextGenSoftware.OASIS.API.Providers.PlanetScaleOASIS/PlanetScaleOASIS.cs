@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
     ///   connectionString — MySQL connection string, e.g.:
     ///     "Server=aws.connect.psdb.cloud;Database=mydb;User=user;Password=pass;SslMode=Required"
     /// </summary>
-    public class PlanetScaleOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class PlanetScaleOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly string _connectionString;
 

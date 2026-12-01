@@ -27,9 +27,12 @@ public partial class HolonRepository
 
     private static string CaptureHolonPersistentValues(IHolon source)
     {
-        var record=StoredRecordJson.Project<Holon>(source);
-        // Splitting native columns must not reinterpret metadata strings or narrow numbers.
-        var values=OasisJson.ParseStoredObject(StoredRecordJson.Serialize(record));
+        // Shared graph planning already admitted and detached a compatible Holon subtype.
+        // A second runtime-to-base projection would erase its declared persistent scalar fields.
+        // The declared Holon serializer emits a root $type only for a derived Holon; legacy
+        // canonical Holon extensions keep their existing absent-type shape.
+        var record=source is Holon concrete?concrete:StoredRecordJson.Project<Holon>(source);
+        var values=OasisJson.ParseStoredObject(StoredRecordJson.Serialize<Holon>(record));
         foreach(var field in HolonColumnFields)values.Remove(field);
         // The native column owns this provider's physical observation.
         if(values[nameof(IHolon.ProviderMetaData)] is JObject providers
@@ -50,7 +53,14 @@ public partial class HolonRepository
                 var manifest=HolonChildRoleManifestJson.Deserialize((string)relationship.Value);
                 if(manifest.ParentId!=Guid.Parse(model.Id))throw new InvalidDataException("Stored relationship parent differs from record identity.");
             }
-            if(values.Properties().Any(property=>HolonColumnFields.Contains(property.Name) || property.Name.StartsWith("$",StringComparison.Ordinal)))
+            // Only the canonical root type discriminator belongs to the extension. The existing
+            // restricted storage binder and declared Holon decode below enforce allowed compatible
+            // subtypes; no assembly/type discovery or alternate reader is introduced.
+            var recordType=values.Property("$type");
+            if(recordType!=null&&recordType.Value.Type!=JTokenType.String)
+                throw new InvalidDataException("Stored holon extension type must be canonical text.");
+            if(values.Properties().Any(property=>HolonColumnFields.Contains(property.Name)
+                || property.Name.StartsWith("$",StringComparison.Ordinal)&&property.Name!="$type"))
                 throw new InvalidDataException("Stored holon extension overlaps relational or serializer-owned fields.");
             if(values[nameof(IHolon.ProviderMetaData)] is JObject providers
                 && providers[ProviderType.SQLLiteDBOASIS.ToString()] is JObject local
@@ -60,7 +70,9 @@ public partial class HolonRepository
             foreach(var property in values.Properties())document[property.Name]=property.Value.DeepClone();
             var restored=StoredRecordJson.DeserializeStored<Holon>(document.ToString(Formatting.None))
                 ?? throw new InvalidDataException("Stored holon extension has no canonical value.");
-            var roundTrip=OasisJson.ParseStoredObject(StoredRecordJson.Serialize(restored));
+            var roundTrip=OasisJson.ParseStoredObject(StoredRecordJson.Serialize<Holon>(restored));
+            if(recordType!=null&&!JToken.DeepEquals(recordType.Value,roundTrip["$type"]))
+                throw new InvalidDataException("Stored holon extension type changed during canonical restoration.");
             if(values.Properties().Any(property=>roundTrip.Property(property.Name)==null))
                 throw new InvalidDataException("Stored holon extension contains unknown or nonpersistent fields.");
             // Keep the relational codecs and physical observation authoritative.

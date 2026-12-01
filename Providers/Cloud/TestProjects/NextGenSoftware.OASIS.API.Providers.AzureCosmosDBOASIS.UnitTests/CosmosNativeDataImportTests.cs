@@ -75,6 +75,40 @@ public class CosmosNativeDataImportTests
     }
 
     [TestMethod]
+    public void TypedProjectionKeepsNativeSourceIdentityAndExactCellStates()
+    {
+        var columns = new[]
+        {
+            new NativeProjectionColumn("stamp", "when", typeof(string)),
+            new NativeProjectionColumn("visible", "isVisible", typeof(bool)),
+            new NativeProjectionColumn("note", "firstNote", typeof(string), nullable: true),
+            new NativeProjectionColumn("absent", "otherNote", typeof(string), nullable: true)
+        };
+        var document = Newtonsoft.Json.JsonConvert.DeserializeObject<AzureCosmosDBOASIS.VirtualProjectionDocument>(
+            """{"id":"c-1","stamp":"2026-11-30T10:00:00Z","visible":true,"note":null}""");
+        var row = AzureCosmosDBOASIS.ToNativeProjectionRow("customers", document!.Value, columns);
+
+        Assert.AreEqual("c-1", row.NativeKey);
+        Assert.AreEqual("2026-11-30T10:00:00Z", row.Cells[0].Value);
+        Assert.AreEqual(true, row.Cells[1].Value);
+        Assert.AreEqual(NativeProjectionValueState.Null, row.Cells[2].State);
+        Assert.AreEqual(NativeProjectionValueState.Missing, row.Cells[3].State);
+        Assert.IsFalse(NativeProjectionResults.Capture("customers", columns, new[] { row }).IsError);
+        Assert.IsTrue(NativeProjectionResults.Capture("customers", columns, new[] { row, row }).IsError);
+    }
+
+    [TestMethod]
+    public async Task TypedProjectionRefusesAnUnadmittedDomainBeforeAnyRead()
+    {
+        var provider = (INativeDataProjectionQueryProvider)Provider("shop", "customers");
+        var filters = new[] { new NativeRecordFilter("tier", CosmicQueryComparisonOperator.Equal, "Gold") };
+        var columns = new[] { new NativeProjectionColumn("points", "value", typeof(long)) };
+        var result = await provider.QueryNativeProjectionRecordsAsync("customers", filters, columns, 1);
+        Assert.AreEqual("NATIVE_PROJECTION_QUERY_INVALID", result.ErrorCode);
+        Assert.IsNull(result.Result);
+    }
+
+    [TestMethod]
     public void VirtualIdentityRequiresIdAsTheOnlyPartitionKey()
     {
         Assert.IsTrue(AzureCosmosDBOASIS.HasStableVirtualIdentity(new[] { "/id" }));

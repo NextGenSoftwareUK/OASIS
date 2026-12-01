@@ -16,14 +16,62 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 public partial class HolonRepository
 {
-    internal async Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeAsync(CommittedHolonReplicaRequest original,CancellationToken token)
+    internal async Task<OASISResult<HolonReplicaInitializationOutcome>> ReadReplicaInitializationOutcomeAsync(CommittedHolonReplicaRequest original,CancellationToken token,CosmicStorageIdentity expectedStorage=null)
     {
         try
         {
             token.ThrowIfCancellationRequested();
-            var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(original,ProviderType.MongoDBOASIS);
-            var rows=await _dbContext.MongoDB.GetCollection<BsonDocument>("CosmicWriteReceipt").WithReadPreference(ReadPreference.Primary).WithReadConcern(ReadConcern.Majority)
-                .Find(new BsonDocument("_id",plan.OperationId.ToString("D"))).Limit(2).ToListAsync(token).ConfigureAwait(false);
+            CommittedHolonReplicaPlan.ValidateNativeDestination(original, expectedStorage);
+            var database = _dbContext.MongoDB;
+            var receipts = database.GetCollection<BsonDocument>("CosmicWriteReceipt");
+            CommittedHolonReplicaPlan plan;
+            System.Collections.Generic.List<BsonDocument> rows;
+            if (expectedStorage == null)
+            {
+                plan = CommittedHolonReplicaPlan.CreateInitialBaseline(original, ProviderType.MongoDBOASIS);
+                rows = await receipts.WithReadPreference(ReadPreference.Primary).WithReadConcern(ReadConcern.Majority)
+                    .Find(new BsonDocument("_id", plan.OperationId.ToString("D"))).Limit(2).ToListAsync(token).ConfigureAwait(false);
+            }
+            else
+            {
+                using var session = await database.Client.StartSessionAsync(cancellationToken: token).ConfigureAwait(false);
+                session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot, writeConcern: WriteConcern.WMajority));
+                Exception readFailure = null;
+                try
+                {
+                    if (original.SourceConcreteTypes != null)
+                    {
+                        var held = await PrepareHeldConcreteReplicaAsync(session, original, true, expectedStorage,
+                            () => new AggregateOptions { MaxTime = TimeSpan.FromSeconds(30), Collation = Collation.Simple }, token).ConfigureAwait(false);
+                        plan = held.Plan;
+                    }
+                    else
+                    {
+                        await ValidateReplicaStorageBindingAsync(database, session, expectedStorage, token,
+                            "COSMIC_REPLICA_STORAGE_BINDING").ConfigureAwait(false);
+                        plan = CommittedHolonReplicaPlan.CreateInitialBaseline(original, ProviderType.MongoDBOASIS);
+                    }
+                    rows = await receipts.Find(session, new BsonDocument("_id", plan.OperationId.ToString("D")))
+                        .Limit(2).ToListAsync(token).ConfigureAwait(false);
+                }
+                catch (Exception cause)
+                {
+                    readFailure = cause;
+                    throw;
+                }
+                finally
+                {
+                    try
+                    {
+                        if (session.IsInTransaction)
+                            await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch (Exception cleanupFailure) when (readFailure != null)
+                    {
+                        throw new AggregateException(readFailure, cleanupFailure);
+                    }
+                }
+            }
             if(rows.Count>1)throw new InvalidDataException("Initialization receipt identity is ambiguous.");
             string digest=null;
             if(rows.Count==1)

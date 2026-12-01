@@ -37,8 +37,9 @@ internal sealed partial class NeoCqlTranslator
             return (column, "true", column + " IS NULL");
         }
         var key = NeoCqlProjection.PathKey(path.Segments);
-        var kind = _projection+"[" + Bind(key + "_kind") + "]";
-        var value = _projection+"[" + Bind(key + "_value") + "]";
+        var projection = ProjectionFor(path);
+        var kind = projection+"[" + Bind(key + "_kind") + "]";
+        var value = projection+"[" + Bind(key + "_value") + "]";
         var type = Nullable.GetUnderlyingType(path.ValueType) ?? path.ValueType;
         string guard;
         if (type == typeof(string)) guard = kind + "='string'";
@@ -112,7 +113,7 @@ internal sealed partial class NeoCqlTranslator
         {
             var operand=Operand(ordering.Path);
             var rank=ordering.Path.IsMetadata
-                ? "CASE WHEN "+_projection+"["+Bind(NeoCqlProjection.PathKey(ordering.Path.Segments)+"_kind")+"] IS NULL THEN 0 WHEN "+operand.Null+
+                ? "CASE WHEN "+ProjectionFor(ordering.Path)+"["+Bind(NeoCqlProjection.PathKey(ordering.Path.Segments)+"_kind")+"] IS NULL THEN 0 WHEN "+operand.Null+
                     " THEN 1 WHEN "+operand.Guard+" THEN 2 ELSE 3 END"
                 : "CASE WHEN "+operand.Null+" THEN 1 ELSE 2 END";
             keys.Add((rank,ordering.Descending));
@@ -130,6 +131,9 @@ internal sealed partial class NeoCqlTranslator
             case CosmicQueryAnyDescendant descendant:
                 HasRelationship = true;
                 return TranslateDescendant(descendant);
+            case CosmicQueryChildAggregate aggregate:
+                HasRelationship = true;
+                return TranslateChildAggregate(aggregate);
             case CosmicQueryAnyChild child:
             {
                 HasRelationship = true;
@@ -165,6 +169,38 @@ internal sealed partial class NeoCqlTranslator
                 }
                 else fieldTest = Total(left.Value + Symbol(fields.Operator) + right.Value);
                 return Total(leftValid + " AND " + rightValid + " AND (" + fieldTest + ")");
+            case CosmicQueryGeoDistance geo:
+            {
+                // O16: haversine great-circle distance in Cypher.
+                var latitude = Operand(geo.Latitude); var longitude = Operand(geo.Longitude);
+                var lat = "radians(toFloat(" + latitude.Value + "))"; var lon = "radians(toFloat(" + longitude.Value + "))";
+                var cLat = "radians(" + Bind(geo.CentreLatitude) + ")"; var cLon = "radians(" + Bind(geo.CentreLongitude) + ")";
+                var hav = "(sin((" + lat + "-" + cLat + ")/2)^2+cos(" + lat + ")*cos(" + cLat + ")*sin((" + lon + "-" + cLon + ")/2)^2)";
+                var distance = "(2*" + Bind(CosmicQueryGeoDistance.EarthRadiusKilometres) + "*asin(sqrt(CASE WHEN " + hav + ">1.0 THEN 1.0 ELSE " + hav + " END)))";
+                return Total(latitude.Guard + " AND " + longitude.Guard + " AND coalesce(" + distance + " <= " + Bind(geo.Kilometres) + ",false)");
+            }
+            case CosmicQueryFunctionComparison userFunction:
+                // Q56: the registered Cypher template; literals are parameters.
+                if (userFunction.Function.CypherTemplate == null)
+                    throw new NotSupportedException("CQL_CAPABILITY_UNSUPPORTED: the user-defined function has no Cypher translation.");
+                var functionSource = Operand(userFunction.Path);
+                return Total(functionSource.Guard + " AND coalesce((" + CosmicQueryFunction.Substitute(userFunction.Function.CypherTemplate, functionSource.Value,
+                    index => Bind(userFunction.Arguments[index])) + ")" + Symbol(userFunction.Operator) + Bind(userFunction.Value) + ",false)");
+            case CosmicQueryFullText fullText:
+                var words = Operand(fullText.Path);
+                // O16: Java regex full match; each term is a whole word of letter/digit runs, case-insensitive.
+                return Total(words.Guard + " AND " + string.Join(" AND ", fullText.Terms.Select(term =>
+                    words.Value + " =~ " + Bind("(?isu)(?:.*[^\\p{L}\\p{Nd}])?" + term + "(?:[^\\p{L}\\p{Nd}].*)?"))));
+            case CosmicQueryStringTransform transform:
+                var source = Operand(transform.Path);
+                var changed = transform.Kind == CosmicQueryStringTransformKind.Replace
+                    ? "replace(" + source.Value + "," + Bind(transform.First) + "," + Bind(transform.Second) + ")"
+                    : "btrim(" + source.Value + "," + Bind(transform.First) + ")";
+                return Total(source.Guard + " AND " + changed + (transform.Equal ? " = " : " <> ") + Bind(transform.Value));
+            case CosmicQueryMetadataContains contains:
+                var arrayKey = NeoCqlProjection.PathKey(contains.Segments);
+                return "(coalesce(" + _projection + "[" + Bind(arrayKey + "_kind") + "]='array' AND " + Bind(contains.Element)
+                    + " IN " + _projection + "[" + Bind(arrayKey + "_strings") + "],false))";
             case CosmicQueryMetadataTest test:
                 var kind = _projection+"[" + Bind(NeoCqlProjection.PathKey(test.Segments) + "_kind") + "]";
                 return test.Kind == CosmicQueryMetadataTestKind.Exists ? "(" + kind + " IS NOT NULL)" : Total(kind + "='null'");
@@ -188,6 +224,10 @@ internal sealed partial class NeoCqlTranslator
                 var units = Utf16LengthUnits(lengthText.Value, supplementary);
                 return Total("CASE WHEN " + lengthText.Guard + " THEN " + units
                     + Symbol(length.Operator) + Bind(length.Value) + " ELSE false END");
+            case CosmicQueryLike like:
+                var likeText = Operand(like.Path);
+                return Total(likeText.Guard + " AND " + likeText.Value
+                    + " =~ " + Bind(like.Parsed.ToAnchoredNativeRegex()));
             case CosmicQueryStringMatch match:
                 var text = Operand(match.Path);
                 var operation = match.Operator switch {

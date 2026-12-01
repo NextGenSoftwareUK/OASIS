@@ -51,6 +51,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
 
             while (!stoppingToken.IsCancellationRequested)
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 var cutoff = DateTime.UtcNow.AddDays(-config.InactiveSyncDeviceRetentionDays);
                 var compacted = await maintenanceStore.CompactSyncHistoryAsync(cutoff, stoppingToken)
                     .ConfigureAwait(false);

@@ -650,7 +650,8 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
             var changed = await Mapping(identity + "-changed").QueryProjectionAsync(actor, provider, null, filters, columns, 1);
             Assert.Equal("VIRTUAL_HOLON_CONNECTION_CHANGED", changed.ErrorCode);
             var emptyFilters = await mapping.QueryProjectionAsync(actor, provider, null, Array.Empty<NativeRecordFilter>(), columns, 1);
-            Assert.Equal("VIRTUAL_HOLON_QUERY_INVALID", emptyFilters.ErrorCode);
+            Assert.False(emptyFilters.IsError, emptyFilters.Message);
+            Assert.Single(emptyFilters.Result);
             using var cancellation = new System.Threading.CancellationTokenSource(); cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => mapping.QueryProjectionAsync(actor, provider, null,
                 filters, columns, 1, cancellation.Token));

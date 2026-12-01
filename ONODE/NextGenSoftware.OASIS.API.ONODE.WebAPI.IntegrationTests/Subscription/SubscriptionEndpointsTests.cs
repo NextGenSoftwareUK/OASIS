@@ -623,6 +623,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription
     {
         public const string SchemeName = "SubscriptionIntegrationTest";
         public const string HeaderName = "X-OASIS-Test-Authenticated";
+        public const string WizardHeaderName = "X-OASIS-Test-Wizard";
         private const string TestAvatarId = "11111111-1111-1111-1111-111111111111";
 
         public TestAuthenticationHandler(
@@ -644,7 +645,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription
                 },
                 SchemeName);
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
-            Context.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = avatarId };
+            var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = avatarId };
+            if (Request.Headers.ContainsKey(WizardHeaderName))
+                avatar.AvatarType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.AvatarType>(NextGenSoftware.OASIS.API.Core.Enums.AvatarType.Wizard);
+            Context.Items["Avatar"] = avatar;
             return Task.FromResult(AuthenticateResult.Success(ticket));
         }
     }

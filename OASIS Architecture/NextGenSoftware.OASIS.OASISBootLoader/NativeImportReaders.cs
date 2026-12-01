@@ -4,13 +4,68 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ArweaveOASIS;
+using NextGenSoftware.OASIS.API.Providers.AWSOASIS;
+using NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
+using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
+using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.PouchDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DuckDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.FirebaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 using NextGenSoftware.OASIS.API.Providers.IPFSOASIS;
+using NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
+using NextGenSoftware.OASIS.API.Providers.TigrisOASIS;
+using NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
+using NextGenSoftware.OASIS.API.Providers.ZillizOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
+using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
+using NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
+using NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.PineconeOASIS;
+using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
+using NextGenSoftware.OASIS.API.Providers.NeonOASIS;
+using NextGenSoftware.OASIS.API.Providers.NileOASIS;
+using NextGenSoftware.OASIS.API.Providers.FlyIOOASIS;
+using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
+using NextGenSoftware.OASIS.API.Providers.LitestreamOASIS;
+using NextGenSoftware.OASIS.API.Providers.QuestDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.BigQueryOASIS;
+using NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS;
+using NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
+using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
+using NextGenSoftware.OASIS.API.Providers.OracleDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.UpstashOASIS;
+using NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
+using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.DragonflyOASIS;
+using NextGenSoftware.OASIS.API.Providers.GarnetOASIS;
+using NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
+using NextGenSoftware.OASIS.API.Providers.TursoOASIS;
+using NextGenSoftware.OASIS.API.Providers.SolrOASIS;
+using NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
+using NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
+using NextGenSoftware.OASIS.API.Providers.WeaviateOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
+using NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
+using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
 {
@@ -25,7 +80,21 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         public static readonly IReadOnlyList<ProviderType> SupportedTypes = new[]
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
-            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS
+            ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
+            ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
+            ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
+            ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
+            ProviderType.PocketBaseOASIS, ProviderType.TursoOASIS, ProviderType.CockroachDBOASIS, ProviderType.MinIOOASIS,
+            ProviderType.WeaviateOASIS, ProviderType.SQLServerDBOASIS, ProviderType.ValKeyOASIS, ProviderType.KeyDBOASIS,
+            ProviderType.DragonflyOASIS, ProviderType.GarnetOASIS, ProviderType.GoogleCloudOASIS, ProviderType.AzureStorageOASIS,
+            ProviderType.NeonOASIS, ProviderType.NileOASIS, ProviderType.FlyIOOASIS, ProviderType.SurrealDBOASIS,
+            ProviderType.ChromaOASIS, ProviderType.ClickHouseOASIS, ProviderType.MilvusOASIS, ProviderType.ZillizOASIS,
+            ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
+            ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
+            ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
+            ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -39,6 +108,62 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ActivityPubOASIS => new ActivityPubOASIS("https://reader.invalid", ""),
             ProviderType.IPFSOASIS => new IPFSOASIS(OASISDNAManager.OASISDNA ?? new OASISDNA()),
             ProviderType.SolanaOASIS => CreateSolana(),
+            ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),
+            ProviderType.ArweaveOASIS => new ArweaveOASIS(),
+            ProviderType.CouchDBOASIS => new CouchDBOASIS(),
+            ProviderType.MeilisearchOASIS => new MeilisearchOASIS("http://reader.invalid"),
+            ProviderType.SolrOASIS => new SolrOASIS(),
+            ProviderType.TypesenseOASIS => new TypesenseOASIS("http://reader.invalid", "unused"),
+            ProviderType.QdrantOASIS => new QdrantOASIS("http://reader.invalid"),
+            ProviderType.WeaviateOASIS => new WeaviateOASIS("http://reader.invalid"),
+            ProviderType.SQLServerDBOASIS => new SQLServerDBOASIS("Server=reader.invalid"),
+            ProviderType.SurrealDBOASIS => new SurrealDBOASIS("http://reader.invalid", "unused", "unused"),
+            ProviderType.ChromaOASIS => new ChromaOASIS("http://reader.invalid"),
+            ProviderType.ClickHouseOASIS => new ClickHouseOASIS("Host=reader.invalid"),
+            ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
+            ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
+            ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
+            ProviderType.ArangoDBOASIS => new ArangoDBOASIS(),
+            ProviderType.ElasticsearchOASIS => new ElasticsearchOASIS("https://reader.invalid"),
+            ProviderType.OpenSearchOASIS => new OpenSearchOASIS("https://reader.invalid"),
+            ProviderType.DynamoDBOASIS => new DynamoDBOASIS("reader", "reader", "us-east-1"),
+            ProviderType.CassandraOASIS => new CassandraOASIS(new[] { "reader.invalid" }),
+            ProviderType.ScyllaDBOASIS => new ScyllaDBOASIS("reader.invalid"),
+            ProviderType.FirebaseOASIS => new FirebaseOASIS("https://reader.invalid"),
+            ProviderType.SupabaseOASIS => new SupabaseOASIS("https://reader.invalid", "unused"),
+            ProviderType.PlanetScaleOASIS => new PlanetScaleOASIS("Server=reader.invalid"),
+            ProviderType.InfluxDBOASIS => new InfluxDBOASIS("http://reader.invalid", "unused", "unused", "unused"),
+            ProviderType.PocketBaseOASIS => new PocketBaseOASIS("http://reader.invalid", "unused", "unused"),
+            ProviderType.TursoOASIS => new TursoOASIS("http://reader.invalid", "unused"),
+            ProviderType.CockroachDBOASIS => new CockroachDBOASIS("Host=reader.invalid"),
+            ProviderType.MinIOOASIS => new MinIOOASIS("http://reader.invalid:9000", "unused", "unused"),
+            ProviderType.ValKeyOASIS => new ValKeyOASIS("reader.invalid:6379"),
+            ProviderType.KeyDBOASIS => new KeyDBOASIS("reader.invalid:6379"),
+            ProviderType.DragonflyOASIS => new DragonflyOASIS("reader.invalid:6379"),
+            ProviderType.GarnetOASIS => new GarnetOASIS("reader.invalid:6379"),
+            ProviderType.GoogleCloudOASIS => new GoogleCloudOASIS("reader", "reader", enableStorage: false, enableFirestore: false, enableBigQuery: false),
+            ProviderType.AzureStorageOASIS => new AzureStorageOASIS("UseDevelopmentStorage=true"),
+            ProviderType.NeonOASIS => new NeonOASIS("Host=reader.invalid"),
+            ProviderType.NileOASIS => new NileOASIS("Host=reader.invalid"),
+            ProviderType.FlyIOOASIS => new FlyIOOASIS("Host=reader.invalid"),
+            ProviderType.MilvusOASIS => new MilvusOASIS("http://reader.invalid:19530"),
+            ProviderType.ZillizOASIS => new ZillizOASIS("https://reader.invalid", "unused"),
+            ProviderType.AWSS3OASIS => new AWSS3OASIS(new Amazon.S3.AmazonS3Client(new Amazon.Runtime.AnonymousAWSCredentials(),
+                new Amazon.S3.AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }), "reader", () => new byte[32]),
+            ProviderType.AWSOASIS => new AWSOASIS("us-east-1", "reader", "reader"),
+            ProviderType.PouchDBOASIS => new PouchDBOASIS("https://reader.invalid"),
+            ProviderType.ArcadeDBOASIS => new ArcadeDBOASIS("http://reader.invalid:2480"),
+            ProviderType.TigrisOASIS => new TigrisOASIS("reader", "reader"),
+            ProviderType.UpstashOASIS => new UpstashOASIS("https://reader.invalid", "unused"),
+            ProviderType.PineconeOASIS => new PineconeOASIS("https://reader.invalid", "unused"),
+            ProviderType.RavenDBOASIS => new RavenDBOASIS(new[] { "http://reader.invalid:8080" }, "reader"),
+            ProviderType.PgVectorOASIS => new PgVectorOASIS("Host=reader.invalid"),
+            ProviderType.VercelKVOASIS => new VercelKVOASIS("https://reader.invalid", "unused"),
+            ProviderType.LitestreamOASIS => new LitestreamOASIS(":memory:"),
+            ProviderType.QuestDBOASIS => new QuestDBOASIS(),
+            ProviderType.BigQueryOASIS => new BigQueryOASIS("reader"),
+            ProviderType.OracleDBOASIS => new OracleDBOASIS("User Id=reader;Password=unused;Data Source=reader.invalid/none"),
+            ProviderType.CouchbaseOASIS => new CouchbaseOASIS("couchbase://reader.invalid", "unused", "unused", "reader"),
             _ => null
         };
 

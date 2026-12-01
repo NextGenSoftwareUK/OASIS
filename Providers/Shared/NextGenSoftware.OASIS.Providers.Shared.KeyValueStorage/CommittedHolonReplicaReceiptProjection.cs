@@ -3,6 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -11,10 +12,15 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 public static class CommittedHolonReplicaReceiptProjection
 {
     public static CommittedHolonReplicaPlan Prepare(CommittedHolonReplicaReceiptReadRequest request)
+        =>Prepare(request,null);
+    public static CommittedHolonReplicaPlan Prepare(CommittedHolonReplicaReceiptReadRequest request,
+        CosmicConcreteTypeWriteCapture targetConcreteTypes)
     {
         ArgumentNullException.ThrowIfNull(request);
         CommittedHolonReplicaPlan.ValidateNativeDestination(request.Original, request.ExpectedStorage);
-        var plan = CommittedHolonReplicaPlan.Create(request.Original, request.ExpectedStorage.Authority);
+        var plan = targetConcreteTypes==null
+            ?CommittedHolonReplicaPlan.Create(request.Original, request.ExpectedStorage.Authority)
+            :CommittedHolonReplicaPlan.Create(request.Original,request.ExpectedStorage.Authority,null,targetConcreteTypes);
         if (plan.Nodes.Count < 1 || plan.Nodes.Count > 256) throw new ArgumentException("Historical receipt reviews select 1–256 records.");
         return plan;
     }
@@ -22,10 +28,14 @@ public static class CommittedHolonReplicaReceiptProjection
     public static CommittedHolonReplicaReceiptEvidence Project(CommittedHolonReplicaReceiptReadRequest request,
         CommittedHolonReplicaPlan plan, string storedFingerprint, string storedAcknowledgement,
         HolonReplicaHeadReadConsistency consistency)
+        =>Project(request,plan,storedFingerprint,storedAcknowledgement,consistency,null);
+    public static CommittedHolonReplicaReceiptEvidence Project(CommittedHolonReplicaReceiptReadRequest request,
+        CommittedHolonReplicaPlan plan,string storedFingerprint,string storedAcknowledgement,
+        HolonReplicaHeadReadConsistency consistency,CosmicConcreteTypeWriteCapture targetConcreteTypes)
     {
         ArgumentNullException.ThrowIfNull(plan);
         // Bind a supplied prepared plan to this exact request before consuming it.
-        var expected = Prepare(request);
+        var expected = Prepare(request,targetConcreteTypes);
         if (expected.Fingerprint != plan.Fingerprint)
             throw new InvalidDataException("The original committed transport changed during receipt observation.");
         if (storedFingerprint == null && storedAcknowledgement == null)

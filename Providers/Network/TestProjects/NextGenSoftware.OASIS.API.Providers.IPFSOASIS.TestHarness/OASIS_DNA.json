@@ -88,7 +88,7 @@
       "SmtpUser": "",
       "SmtpPass": ""
     },
-    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
     "StorageProviders": {
       "AutoReplicationEnabled": "true",
       "AutoFailOverEnabled": "true",
@@ -151,7 +151,8 @@
       "IPFSOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
-        "LookUpIPFSAddress": ""
+        "LookUpIPFSAddress": "",
+        "CatalogueRootPointerPath": ""
       }
     }
   }

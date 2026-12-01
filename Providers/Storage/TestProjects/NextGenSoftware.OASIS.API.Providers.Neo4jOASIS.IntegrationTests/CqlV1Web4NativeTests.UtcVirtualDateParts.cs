@@ -23,12 +23,21 @@ public sealed partial class CqlV1Web4NativeTests
     [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
     public Task NativeVirtualUtcDatePartsShareFullHolonRules(string providerName)
         =>RunGroupedDistinctNativeFixture(providerName,false,
-            nativeSourceJourney:VerifyVirtualUtcDatePartsJourney,
+            nativeSourceJourney:(provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created, computedCount: false),
             nativeJourneySuffix:"-utc-virtual-date-parts-native.json");
 
-    private static async Task<NativeFixtureJourneyProof> VerifyVirtualUtcDatePartsJourney(
+    [DataTestMethod]
+    [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
+    public Task NativeMappedComputedCountPreservesOneLogicalRowPerIdentity(string providerName)
+        => RunGroupedDistinctNativeFixture(providerName, false,
+            nativeSourceJourney: (provider, work, database, mongo, timings, created) =>
+                VerifyVirtualProjectionJourney(provider, work, database, mongo, timings, created, computedCount: true),
+            nativeJourneySuffix: "-mapped-computed-count-native.json");
+
+    private static async Task<NativeFixtureJourneyProof> VerifyVirtualProjectionJourney(
         IOASISStorageProvider provider,string work,string database,MongoClient? mongo,
-        Dictionary<string,long> timings,List<Guid> created)
+        Dictionary<string,long> timings,List<Guid> created,bool computedCount)
     {
         var reader = (INativeDataProjectionQueryProvider)provider;
         var mp = provider as MongoProvider;
@@ -147,6 +156,16 @@ public sealed partial class CqlV1Web4NativeTests
                 Filters=new[]{new CqlV1Filter{MetadataPath=new[]{"keyAlias"},Scalar=CqlV1Scalar.String,
                     Operator=CqlV1Operator.NotEqual,Value=JsonSerializer.SerializeToElement("bad")}},
                 Columns=columns.ToArray()};
+            if (computedCount)
+            {
+                request.ResultOperation = CqlProjectionV1ResultOperation.CountValues;
+                request.Take = 1;
+                request.Columns = new[] { columns[0], new CqlProjectionV1Column
+                {
+                    Alias = "Observed", ValueType = "String", MetadataPath = new[] { "observedAlias" },
+                    Function = CqlV1Function.TextCoalesce, NullReplacement = "unknown"
+                } };
+            }
             var compiled=CqlV1Compiler.CompileVirtualProjection(request);
             var filters=new[]{new NativeRecordFilter("keyAlias",CosmicQueryComparisonOperator.NotEqual,"bad")};
             var projected=await Timed("virtual-components",()=>mapping.QueryProjectionAsync(
@@ -154,12 +173,18 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(projected.IsError,projected.Message+projected.Exception);
             Assert.AreEqual(3,projected.Result.Count);
             var values=projected.Result.Select(row=>compiled.Select(row)).ToArray();
-            Assert.AreEqual(1,values.Count(row=>row[1] is null));
-            foreach(var stamp in new[]{beforeDate,afterDate})
+            if (computedCount)
+                CollectionAssert.AreEquivalent(new[] { beforeDate.ToString("O"), afterDate.ToString("O"), "unknown" },
+                    values.Select(row => (string)row[1]).ToArray());
+            else
             {
-                var value=values.Single(row=>row[1] is int year && year==stamp.Year);
-                var expected=new[]{stamp.Year,stamp.Month,stamp.Day,stamp.DayOfYear,stamp.Hour,stamp.Minute,stamp.Second};
-                for(var index=0;index<expected.Length;index++)Assert.AreEqual(expected[index],value[index+1]);
+                Assert.AreEqual(1,values.Count(row=>row[1] is null));
+                foreach(var stamp in new[]{beforeDate,afterDate})
+                {
+                    var value=values.Single(row=>row[1] is int year && year==stamp.Year);
+                    var expected=new[]{stamp.Year,stamp.Month,stamp.Day,stamp.DayOfYear,stamp.Hour,stamp.Minute,stamp.Second};
+                    for(var index=0;index<expected.Length;index++)Assert.AreEqual(expected[index],value[index+1]);
+                }
             }
             foreach(var row in projected.Result)
                 Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result,"Projection must not import native records.");
@@ -168,11 +193,11 @@ public sealed partial class CqlV1Web4NativeTests
                 new[]{"keyAlias","observedAlias"},1));
             Assert.IsFalse(original.IsError,original.Message+original.Exception);
             var snapshot=original.Result.Single().PrepareSnapshot(actor);
-            snapshot.MetaData["observedAlias"]=new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
+            snapshot.MetaData["observedAlias"]=computedCount ? (object)"stale" : new DateTime(2001,1,1,0,0,0,DateTimeKind.Utc);
             snapshot.IsNewHolon=true;
             var important=new Holon{Id=Guid.NewGuid(),Name="owned important date",CreatedByAvatarId=actor,
                 IsPublic=false,IsActive=true,IsNewHolon=true,MetaData=new(){
-                    ["keyAlias"]="owned",["observedAlias"]=new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
+                    ["keyAlias"]="owned",["observedAlias"]=computedCount ? (object)beforeDate.ToString("O") : new DateTime(2030,12,31,23,59,59,DateTimeKind.Utc).AddTicks(9999999)}};
             var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{
                 HyperDriveMode=HyperDriveModes.V2,StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
             var registry=new ProviderManager(null,dna){
@@ -208,6 +233,33 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsFalse(snapshotProof.IsError,snapshotProof.Message+snapshotProof.Exception);
             var snapshotIds=snapshotProof.Result.Providers.Single().Rows.Select(row=>(Guid)row.Values[0]).ToHashSet();
             Assert.AreEqual(1,snapshotIds.Count);Assert.IsTrue(snapshotIds.Contains(snapshot.Id));
+            if (computedCount)
+            {
+                var counted = await Timed("mapped-computed-count", () => Task.FromResult(
+                    CosmicMixedProjectionResults.CountValues(query, actor, mapping.Id, materialized,
+                        projected.Result, false, 1024 * 1024, CancellationToken.None)));
+                var distinct = await Timed("mapped-computed-count-distinct", () => Task.FromResult(
+                    CosmicMixedProjectionResults.CountValues(query, actor, mapping.Id, materialized,
+                        projected.Result, true, 1024 * 1024, CancellationToken.None)));
+                Assert.IsFalse(counted.IsError, counted.Message + counted.Exception);
+                Assert.IsFalse(distinct.IsError, distinct.Message + distinct.Exception);
+                Assert.AreEqual(4L, counted.Result);
+                Assert.AreEqual(3L, distinct.Result);
+                foreach (var row in projected.Result.Where(row => row.Id != snapshot.Id))
+                    Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result, "Counting must not import native records.");
+                var deniedCount = await mapping.QueryProjectionAsync(Guid.NewGuid(), reader, null, filters, compiled.Columns, 100);
+                Assert.AreEqual("VIRTUAL_HOLON_FORBIDDEN", deniedCount.ErrorCode);
+                var afterCount = await fingerprint();
+                Assert.AreEqual(before.Length, afterCount.Length);
+                for (var index = 0; index < before.Length; index++)
+                    CollectionAssert.AreEqual(before[index], afterCount[index]);
+                return new NativeFixtureJourneyProof(5, 2, new Dictionary<string, bool>
+                {
+                    ["computedCountValuesVerified"] = true, ["computedDistinctCountVerified"] = true,
+                    ["staleSnapshotExcluded"] = true, ["foreignActorRefused"] = true,
+                    ["rawSourcesPreserved"] = true, ["virtualOnlyNotImported"] = true
+                });
+            }
             var mixed=await Timed("mixed-components",()=>Task.FromResult(CosmicMixedProjectionResults.Merge(
                 query,actor,mapping.Id,materialized,projected.Result,
                 new[]{new CosmicMixedProjectionOrdering("Year",true),new CosmicMixedProjectionOrdering("Id")},0,10)));

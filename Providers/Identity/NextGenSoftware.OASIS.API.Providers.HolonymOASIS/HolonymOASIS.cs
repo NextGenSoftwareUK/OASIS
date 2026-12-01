@@ -74,6 +74,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HolonymOASIS
             ProviderName = "HolonymOASIS";
             ProviderDescription = "Human ID (Holonym) provider (on-chain Hub V3 soul-bound tokens).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.HolonymOASIS);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity));
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
 

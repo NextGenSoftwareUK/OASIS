@@ -22,8 +22,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             if (context.Path.Parent.IsRoot && !fieldName.StartsWith("__") &&
                 !ApiSurfaceAuthorization.PublicGraphQLRootFields.Contains(fieldName))
             {
-                var decision = ApiSurfaceAuthorization.RequireWizard(
-                    context.Services.GetRequiredService<IHttpContextAccessor>().HttpContext);
+                var http = context.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+                var decision = ApiSurfaceAuthorization.AvatarGraphQLRootFields.Contains(fieldName)
+                    ? ApiSurfaceAuthorization.RequireAvatar(http)
+                    : ApiSurfaceAuthorization.RequireWizard(http);
                 if (decision != ApiSurfaceAuthorization.Decision.Allowed)
                 {
                     context.ReportError(ErrorBuilder.New()

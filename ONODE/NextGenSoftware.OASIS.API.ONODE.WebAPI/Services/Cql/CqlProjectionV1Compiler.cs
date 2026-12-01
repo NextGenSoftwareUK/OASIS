@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -42,9 +43,13 @@ public static partial class CqlV1Compiler
             branchLimit == null && request.Descending,
             order == null && branchLimit == null ? request.Skip : 0, order == null ? branchLimit ?? request.Take : null, access,
             includeCloudReadProfile: true, excludedVirtualMappingId: excludedVirtualMappingId, where: request.Where);
-        var columns = request.Columns.Select(ProjectionColumn).ToArray();
+        if (request.Columns.Any(column => column?.Expression != null)
+            && (branchLimit.HasValue || request.VirtualMappingId.HasValue || request.ResultOperation != CqlProjectionV1ResultOperation.Rows))
+            throw new ArgumentException("Computed expression trees require ordinary stored row projections.");
+        var columns = request.Columns.Select(column => column?.Expression is JsonElement expression
+            ? CompileRowExpression(column, expression) : ProjectionColumn(column)).ToArray();
         if (order != null && order.Any(term => request.Columns.Any(column =>
-            column.Alias == term?.Alias && column.Function.HasValue)))
+            column.Alias == term?.Alias && (column.Function.HasValue || column.Expression.HasValue))))
         {
             if (branchLimit.HasValue)
                 throw new ArgumentException("Computed ordering requires the stored composition route.");
@@ -197,6 +202,8 @@ public static partial class CqlV1Compiler
     {
         if (column == null) throw new ArgumentException("A column is required.");
         ValidateSelectionAlias(column.Alias);
+        if (column.Expression.HasValue)
+            throw new ArgumentException("Computed expression trees require ordinary stored row projections.");
         var alias = column.Alias;
         if(column.Function!=CqlV1Function.Int32Coalesce && column.Int32Replacement.HasValue)
             throw new ArgumentException("Only Int32 coalescing accepts an integer replacement.");
@@ -311,6 +318,115 @@ public static partial class CqlV1Compiler
             "ProviderType" => MetadataSelection<ProviderType, TResult>(alias, path, nullable, consumer),
             _ => throw new ArgumentException("Unsupported exact metadata projection type.")
         };
+    }
+
+    private static readonly JsonSerializerOptions RowExpressionJson = new(JsonSerializerDefaults.Web);
+
+    private static CosmicProjectionSelection<Holon> CompileRowExpression(CqlProjectionV1Column column, JsonElement expression)
+    {
+        ValidateSelectionAlias(column.Alias);
+        if (column.Field != null || column.MetadataPath != null || column.ValueType != null || column.Nullable.HasValue
+            || column.Function.HasValue || column.NullReplacement != null || column.Int32Replacement.HasValue
+            || column.WhenTrue != null || column.WhenFalse != null)
+            throw new ArgumentException("A computed column accepts only its alias and expression.");
+
+        var row = Expression.Parameter(typeof(Holon), "h");
+        var nodes = 0;
+
+        Expression Visit(JsonElement node, int depth)
+        {
+            if (depth > 8 || ++nodes > 63 || node.ValueKind != JsonValueKind.Object)
+                throw new ArgumentException("A computed expression requires a bounded object tree of at most 63 nodes and eight levels.");
+            var fields = node.EnumerateObject().ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
+            JsonElement Require(string name) => fields.TryGetValue(name, out var found)
+                ? found : throw new ArgumentException("A computed expression is missing " + name + ".");
+            string Text(string name) => Require(name).ValueKind == JsonValueKind.String
+                ? Require(name).GetString() : throw new ArgumentException("A computed expression requires text for " + name + ".");
+            void Only(params string[] names)
+            {
+                if (fields.Keys.Any(name => name != "kind" && !names.Contains(name, StringComparer.Ordinal)))
+                    throw new ArgumentException("Unexpected computed expression property.");
+            }
+
+            switch (Text("kind"))
+            {
+                case "Path":
+                    Only("field", "metadataPath", "valueType", "nullable");
+                    T Optional<T>(string name) => fields.TryGetValue(name, out var member)
+                        ? member.Deserialize<T>(RowExpressionJson) : default;
+                    var expressionPath = new CqlProjectionV1Column
+                    {
+                        Alias = column.Alias, Field = Optional<string>("field"),
+                        MetadataPath = Optional<string[]>("metadataPath"), ValueType = Optional<string>("valueType"),
+                        Nullable = Optional<bool?>("nullable")
+                    };
+                    return CompileSelection(expressionPath, new ExpressionBodyConsumer(row));
+                case "Literal":
+                    Only("valueType", "value");
+                    var type = Text("valueType") switch
+                    {
+                        "String" => typeof(string), "Boolean" => typeof(bool), "Int32" => typeof(int),
+                        "Int64" => typeof(long), "UInt64" => typeof(ulong), "Single" => typeof(float),
+                        "Double" => typeof(double), "Decimal" => typeof(decimal), "Guid" => typeof(Guid),
+                        "DateTime" => typeof(DateTime),
+                        _ => throw new ArgumentException("Unsupported computed literal domain.")
+                    };
+                    var value = Require("value");
+                    if (value.ValueKind == JsonValueKind.Null)
+                        return Expression.Constant(null, type.IsValueType ? typeof(Nullable<>).MakeGenericType(type) : type);
+                    return Literal(value, type);
+                case "Case":
+                    Only("condition", "whenTrue", "whenFalse");
+                    var condition = Require("condition").Deserialize<CqlWhereV1Predicate>(RowExpressionJson);
+                    var filters = 0;
+                    var relationships = 0;
+                    ValidateWhere(condition, ref filters, ref relationships);
+                    if (relationships != 0)
+                        throw new ArgumentException("Computed CASE conditions require scalar predicates.");
+                    var yes = Visit(Require("whenTrue"), depth + 1);
+                    var no = Visit(Require("whenFalse"), depth + 1);
+                    if (Nullable.GetUnderlyingType(yes.Type) == no.Type) no = Expression.Convert(no, yes.Type);
+                    if (Nullable.GetUnderlyingType(no.Type) == yes.Type) yes = Expression.Convert(yes, no.Type);
+                    if (yes.Type != no.Type)
+                        throw new ArgumentException("Computed CASE branches need matching scalar domains.");
+                    return Expression.Condition(WhereExpression(condition, row, projectionCondition: true), yes, no);
+                case "Coalesce":
+                    Only("left", "right");
+                    var left = Visit(Require("left"), depth + 1);
+                    var right = Visit(Require("right"), depth + 1);
+                    var underlying = Nullable.GetUnderlyingType(left.Type);
+                    if ((left.Type.IsValueType && underlying == null)
+                        || (left.Type != right.Type && underlying != right.Type))
+                        throw new ArgumentException("Computed COALESCE requires compatible nullable or reference scalar domains.");
+                    return Expression.Coalesce(left, right);
+                default:
+                    throw new ArgumentException("Unsupported computed expression kind.");
+            }
+        }
+
+        if (expression.ValueKind != JsonValueKind.Object || !expression.TryGetProperty("kind", out var rootKind)
+            || rootKind.ValueKind != JsonValueKind.String || rootKind.GetString() is not ("Case" or "Coalesce"))
+            throw new ArgumentException("A computed column starts with CASE or COALESCE.");
+
+        try
+        {
+            return Required(CosmicProjectionSelection<Holon>.Create(column.Alias, Expression.Lambda(Visit(expression, 1), row)));
+        }
+        catch (JsonException error)
+        {
+            throw new ArgumentException("Invalid typed computed expression.", error);
+        }
+    }
+
+    private sealed class ExpressionBodyConsumer(ParameterExpression row) : ISelectionConsumer<Expression>
+    {
+        public Expression Bind<TValue>(string alias, Expression<Func<Holon, TValue>> selector)
+            => new RebindSelector(selector.Parameters[0], row).Visit(selector.Body);
+    }
+
+    private sealed class RebindSelector(ParameterExpression source, ParameterExpression target) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == source ? target : node;
     }
 
     internal static void ValidateSelectionAlias(string alias)

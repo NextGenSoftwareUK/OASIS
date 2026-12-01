@@ -24,14 +24,20 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         private readonly HttpClient _content;
         private bool _isActivated;
 
-        public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org")
+        public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org") : this(catalystUrl, null) { }
+
+        /// <summary>Test seam: the catalyst behind a caller-supplied handler (for example a request guard).</summary>
+        internal DecentralandOASIS(string catalystUrl, HttpMessageHandler handler)
         {
-            _catalyst = new HttpClient { BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/") };
-            _content = new HttpClient { BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/content/") };
+            _catalyst = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            _catalyst.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/");
+            _content = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            _content.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/content/");
             ProviderName = "DecentralandOASIS";
             ProviderDescription = "Decentraland Catalyst API: avatar profiles and world scene content provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DecentralandOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Spatial);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Spatial));
         }
 
         private async Task<JToken> GetCatalystAsync(string path)
@@ -64,9 +70,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
         {
+            // The HTTP clients live as long as the provider, so it can be activated again after deactivation.
             _isActivated = false;
-            _catalyst.Dispose();
-            _content.Dispose();
             return new OASISResult<bool> { Result = true };
         }
 

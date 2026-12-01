@@ -481,7 +481,13 @@ namespace NextGenSoftware.OASIS.Edge.Runtime
             try { await _localReplicationTask.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             await _runGate.WaitAsync().ConfigureAwait(false);
-            try { LocalStore.Dispose(); }
+            // Mutations, reads and replication passes started by callers may still be running; wait for them so the
+            // database file is free once this returns.
+            try
+            {
+                if (!await LocalStore.CloseAsync(EdgeSQLiteSyncStateStore.CloseTimeout).ConfigureAwait(false))
+                    Status.LastErrorCode = "EDGE_STORE_CLOSE_TIMEOUT";
+            }
             finally
             {
                 _runGate.Release();

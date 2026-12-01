@@ -20,14 +20,21 @@ public partial class HolonRepository
         try
         {
             token.ThrowIfCancellationRequested();
-            var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(original,ProviderType.SQLLiteDBOASIS);
+            ArgumentNullException.ThrowIfNull(original);
+            if(original.SourceConcreteTypes!=null&&expectedStorage==null)
+                throw new InvalidDataException("Tagged initialization recovery requires the explicit reviewed target binding.");
             var settings=new SqliteConnectionStringBuilder(_dbContext.Database.GetDbConnection().ConnectionString);
             if(settings.Mode==SqliteOpenMode.Memory || settings.DataSource==":memory:")throw new InvalidOperationException("Durable receipt recovery requires a file-backed authority.");
             settings.Mode=SqliteOpenMode.ReadOnly;settings.Pooling=false;
             using var connection=new SqliteConnection(settings.ToString());connection.Open();
             using var transaction=connection.BeginTransaction(deferred:true);
-            if(expectedStorage!=null && SqliteStorageIdentity.Read(connection,transaction).BindingFingerprint!=expectedStorage.BindingFingerprint)
+            using var budget=new SqliteCqlReadBudget(connection,token);
+            var actual=expectedStorage==null?null:SqliteStorageIdentity.Read(connection,transaction);
+            if(expectedStorage!=null && actual.BindingFingerprint!=expectedStorage.BindingFingerprint)
                 throw new InvalidDataException("The initialization receipt store differs from the reviewed native target.");
+            var target=ReadConcreteReplicaTargetCapture(connection,transaction,original,actual,budget.Check);
+            var plan=target==null?CommittedHolonReplicaPlan.CreateInitialBaseline(original,ProviderType.SQLLiteDBOASIS)
+                :CommittedHolonReplicaPlan.CreateInitialBaseline(original,ProviderType.SQLLiteDBOASIS,null,target);
             using var command=connection.CreateCommand();
             command.Transaction=transaction;
             command.CommandText="SELECT RequestHash,ResultJson FROM CosmicWriteReceipt WHERE OperationId=$id LIMIT 2";

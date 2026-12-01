@@ -29,11 +29,15 @@ public partial class HolonRepository
                 SqliteCqlContract.Capabilities,SQLLiteDBOASIS.CqlProjectionCapabilities,maximumRows,maximumPayloadBytes);
             if(admitted.IsError)
                 return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool,CosmicKeyedEntityBatch>(admitted);
+            RequireTypeFragmentSource(plan.Query);
             var translator=new CqlSqlTranslator(plan.Query.ReadAccess);
             var predicate=translator.TranslateSource(plan.Query.Predicates);
             var source=CompileKeyedSourceSql(translator,plan.Query,keys,Array.Empty<CosmicQueryPath>(),
                 maximumRows,predicate,"keyedEntity");
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(plan.Query.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive=_dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection=(SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened=connection.State!=ConnectionState.Open;
@@ -73,7 +77,7 @@ public partial class HolonRepository
                     {
                         var command=connection.CreateCommand();
                         command.Transaction=_dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText=sql;
+                        command.CommandText=ConcreteSql(sql);
                         foreach(var parameter in translator.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName,parameter.SqliteType){Value=parameter.Value});
                         return command;
@@ -100,7 +104,7 @@ public partial class HolonRepository
         if(identities.Count==0){check();return byId;}
         long measured=0;
         var storageKeys=identities.Select(id=>sourceKeys[id]).ToArray();
-        var records=_dbContext.Holons.AsNoTracking().Where(row=>storageKeys.Contains(row.Id));
+        var records=concreteQuerySource.Rows.AsNoTracking().Where(row=>storageKeys.Contains(row.Id));
         await foreach(var record in records.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             check();

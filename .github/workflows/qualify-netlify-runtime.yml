@@ -1,0 +1,22 @@
+name: Qualify Netlify explicit runtime transport
+on:
+  push:
+    branches: [work/gpt-netlify-blobs-native]
+    paths:
+      - .github/workflows/qualify-netlify-runtime.yml
+      - .github/workflows/netlify-native-storage.yml
+      - Scripts/TestHosts/run_netlify_native.py
+      - Scripts/TestHosts/netlify_native_server.mjs
+      - Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/**
+      - Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/**
+permissions:
+  contents: read
+concurrency:
+  group: netlify-runtime-native
+  cancel-in-progress: true
+jobs:
+  native:
+    uses: ./.github/workflows/netlify-native-storage.yml
+    with:
+      source: ${{ github.sha }}
+    secrets: inherit

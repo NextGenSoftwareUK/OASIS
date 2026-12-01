@@ -24,10 +24,13 @@
   <ItemGroup>
     <Compile Include="..\..\..\Shared\TestSupport\CoreStorageConformance.cs" Link="Shared\CoreStorageConformance.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.HoloOASIS\NextGenSoftware.OASIS.API.Providers.HoloOASIS.csproj" />
-    <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.csproj" />
+    <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop.csproj" Condition="'$(HoloUnityTests)' != 'true'" />
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="HoloOASISIntegrationTests.cs;HoloOASISDesktopNativeStorageConformanceTests.cs" Condition="'$(HoloUnityTests)' == 'true'" />
+    <Compile Remove="HoloUnityNativeStorageConformanceTests.cs" Condition="'$(HoloUnityTests)' != 'true'" />
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.csproj" Condition="'$(HoloUnityTests)' == 'true'" />
     <Compile Remove="HoloNativeRoutingTests.cs" Condition="'$(HoloRoutingTests)' != 'true'" />
     <Compile Remove="HoloNativeEdgeReplicationTests.cs" Condition="'$(HoloEdgeReplicationTests)' != 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge.csproj" Condition="'$(HoloEdgeReplicationTests)' == 'true'" />

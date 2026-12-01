@@ -151,34 +151,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> result =
                     await WalletManager.LoadProviderWalletsForAvatarByIdAsync(id, showOnlyDefault, decryptPrivateKeys, false, ProviderType.All, providerType);
 
-                // Return test data if setting is enabled and result is null, has error, or result is null
-                if (UseTestDataWhenLiveDataNotAvailable && (result == null || result.IsError || result.Result == null))
-                {
+                if (result == null || (!result.IsError && result.Result == null))
                     return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
                     {
-                        Result = new Dictionary<ProviderType, List<IProviderWallet>>(),
-                        IsError = false,
-                        Message = "Wallets loaded successfully (using test data)"
+                        IsError = true, ErrorCount = 1, ErrorCode = "WALLET_READ_NO_RESULT",
+                        Message = "The wallet storage provider returned no wallet catalogue."
                     };
-                }
 
                 return result;
             }
             catch (Exception ex)
             {
-                // Return test data if setting is enabled, otherwise return error
-                if (UseTestDataWhenLiveDataNotAvailable)
-                {
-                    return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
-                    {
-                        Result = new Dictionary<ProviderType, List<IProviderWallet>>(),
-                        IsError = false,
-                        Message = "Wallets loaded successfully (using test data)"
-                    };
-                }
                 return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
                 {
-                    IsError = true,
+                    IsError = true, ErrorCount = 1, ErrorCode = "WALLET_READ_FAILED",
                     Message = $"Error loading wallets: {ex.Message}",
                     Exception = ex
                 };

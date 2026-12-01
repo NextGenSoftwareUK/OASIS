@@ -44,11 +44,11 @@ namespace NextGenSoftware.OASIS.API.Providers.SubqueryOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GraphQLAsync("{_metadata{lastProcessedHeight}}"); r.Result = res["data"] != null; r.Message = "SubqueryOASIS activated"; }
+            try { var res = await GraphQLAsync("{_metadata{lastProcessedHeight}}"); if (res["errors"] != null || res["data"]?.SelectToken("_metadata.lastProcessedHeight") == null) { OASISErrorHandling.HandleError(ref r, "SubqueryOASIS: the endpoint did not answer the _metadata query: " + res.ToString(Newtonsoft.Json.Formatting.None)); return r; } IsProviderActivated = true; r.Result = true; r.Message = "SubqueryOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"SubQuery activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

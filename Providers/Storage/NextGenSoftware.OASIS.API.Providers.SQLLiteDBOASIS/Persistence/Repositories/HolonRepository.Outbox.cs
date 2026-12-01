@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -8,6 +9,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -37,7 +39,8 @@ public partial class HolonRepository
         var payload=CommittedHolonReplicaPayload.Capture(new CommittedHolonReplicaRequest(request.Write.OperationId,
             enrollment.SourceId,ProviderType.SQLLiteDBOASIS,request.Write.ActorId,request.Operation,acknowledged,
             request.SaveChildren,request.Recursive,request.MaxChildDepth,
-            enrollment.NativeRoutes.Count == 0 ? null : enrollment.NativeRoutes));
+            enrollment.NativeRoutes.Count == 0 ? null : enrollment.NativeRoutes,
+            CosmicConcreteTypeReplicaBinding.FromCapture(request.Write.ConcreteTypes,request.Write.Conditions.Select(condition=>condition.HolonId))));
         var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
         foreach(var target in enrollment.TargetIds)
         {

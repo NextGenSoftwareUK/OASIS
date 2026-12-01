@@ -385,6 +385,8 @@ Run a SkillOpt epoch — the optimiser model proposes bounded edits to the skill
 
 ### Publishing unit prices (audio, image, video, speech)
 
+On HyperDrive v2, WEB6 publishes the active catalogue and its immutable version together. New metered operations capture the active document from the publication authority and retain that version through model selection, reservation and receipts. If the authority cannot be read, the catalogue GET and pricing admission return HTTP 503 with code `PRICING_UNAVAILABLE`. Recovery reads the version recorded by the operation.
+
 Token prices come from each model entry. Every **unit-metered** call needs a contracted price in the catalogue's `unitPrices`, or WEB6 refuses it before anything is reserved: transcription (`audio_ms`), image generation (`image`), video (`video_generation`) and speech synthesis (`utf16_character`). Publish a new catalogue version with `POST /v1/admin/config/catalogue/publish` (admin):
 
 ```json

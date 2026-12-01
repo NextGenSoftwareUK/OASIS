@@ -1,0 +1,10 @@
+# Fastly Compute package manifest for the OASIS KV Compute service (see src/index.js).
+# Production: link a KV store named "oasis_kv" and a secret store named "oasis_secrets" (secret "service_token")
+# to the service. Local: Viceroy reads the [local_server] tables of a fixture copy of this file (see README.md);
+# no local_server tables are committed so no token is ever stored in the repository.
+manifest_version = 3
+name = "oasis-kv-compute-service"
+language = "javascript"
+
+[scripts]
+build = "npm run build"

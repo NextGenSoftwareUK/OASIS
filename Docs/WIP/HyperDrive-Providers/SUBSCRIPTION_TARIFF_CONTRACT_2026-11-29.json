@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "source": "4596dffbcca00e9180a7645fed50674e7be1d2e8",
+  "core": "6ca5ce742569274842e306f401c62421a194906a",
+  "run": 46212056512,
+  "job": 141187741852,
+  "artifact": {
+    "id": 15290276706,
+    "bytes": 397,
+    "sha256": "dceda77455bfae9ed27928c8b5a147fbd8d07abf6390c93ad535e029c2131c1c"
+  },
+  "failure": {
+    "run": 46210869769,
+    "failed": 3,
+    "sdkPassed": 442,
+    "reason": "Stale27row test assertion after legitimate14operation explicit tariff registry produced42rows"
+  },
+  "acceptance": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "modes": [
+      "complete",
+      "duplicate",
+      "unknown"
+    ],
+    "assertions": "Exact14supportedoperations,3provider42rowmatrix,validmatrixaccepted,duplicateandunknownrejected"
+  },
+  "scope": "Test-only correction. Productiontariffs,prices,billingpolicy,DNAunchanged;acceptedtestsnotreplayed.",
+  "receipt": {
+    "source": "4596dffbcca00e9180a7645fed50674e7be1d2e8",
+    "mcpCompilerPassed": false,
+    "starApiCompilerPassed": false,
+    "walletKeyContractsPassed": false,
+    "tariffMatrixThreeCasesPassed": true,
+    "ownedIgnoredOutputsCleaned": true,
+    "ownedCacheAbsent": true,
+    "backendCalls": 0,
+    "nativeTransportAcceptance": false,
+    "hostedAcceptance": false
+  },
+  "jobLogSha256": "837da13684e9c99351c476cd6aa055206dd5963da7a39b4d4ed9981cd044407a",
+  "cleanup": {
+    "localRuntimeCreated": false,
+    "localDownloadCreated": false,
+    "ownedCIResultsAndCachesRemoved": true,
+    "ownedCIIgnoredOutputsCleaned": true,
+    "compactArtifactRetained": true
+  }
+}

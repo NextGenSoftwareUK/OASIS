@@ -23,12 +23,23 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
 
         private string DbPath = "";
         private string _connectionString = "";
+        private readonly bool _heldNativeTransactionOwner;
+
+        /// <summary>A context dedicated to one explicitly held COSMIC native transaction. Its
+        /// connection is bound to that SQLite transaction; an ambient System.Transactions scope is
+        /// bridged only by the COSMIC session enlistment (O06), never by this connection.</summary>
+        internal static DataContext ForHeldNativeTransaction(string connectionString)
+            => new DataContext(connectionString, true);
+
+        private DataContext(string connectionString, bool heldNativeTransactionOwner) : this(connectionString)
+            => _heldNativeTransactionOwner = heldNativeTransactionOwner;
 
         public DataContext(string connectionString)
         {
             _connectionString = connectionString;
             var folder = Environment.SpecialFolder.LocalApplicationData;
-            var path = Environment.GetFolderPath(folder);
+            // Create: on Linux the folder may not exist yet, and without it GetFolderPath returns an empty string.
+            var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create);
 
             //Default DB Path if no connectionstring is passed in.
             DbPath = $"{path}{System.IO.Path.DirectorySeparatorChar}Database{System.IO.Path.DirectorySeparatorChar}OASISSqlLiteDb.sqlite";
@@ -38,15 +49,38 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
         {
             // connect to sqlite database
             if (string.IsNullOrEmpty(_connectionString))
+            {
+                // SQLite creates the database file but not its directory.
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(DbPath)!);
                 options.UseSqlite($"Data Source={DbPath}");
+            }
             else
+            {
+                CreateDatabaseDirectory(_connectionString);
                 options.UseSqlite(_connectionString);
+            }
+            if (_heldNativeTransactionOwner)
+                options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning));
         }
 
         //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         //{
         //    optionsBuilder.UseSqlite(GetDefaultDbConnectionString());
         //}
+
+        /// <summary>SQLite creates a database file but not its directory, so a configured path such as /data/oasis.db
+        /// fails with "unable to open database file" until the directory exists.</summary>
+        private static void CreateDatabaseDirectory(string connectionString)
+        {
+            var settings = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
+            var file = settings.DataSource;
+            if (string.IsNullOrEmpty(file) || file == ":memory:" || file.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
+                || settings.Mode is Microsoft.Data.Sqlite.SqliteOpenMode.Memory or Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly
+                    or Microsoft.Data.Sqlite.SqliteOpenMode.ReadWrite)
+                return;
+            var directory = Path.GetDirectoryName(Path.GetFullPath(file));
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

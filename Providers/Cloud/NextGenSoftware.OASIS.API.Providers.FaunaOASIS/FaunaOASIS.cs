@@ -15,6 +15,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 
@@ -56,23 +57,24 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
             _http = new HttpClient();
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secretKey);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            _http.DefaultRequestHeaders.Add("X-Format", "simple");
             ProviderName = "FaunaOASIS";
             ProviderDescription = "Fauna provider (serverless document+relational database via FQL v10 HTTP API)";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.FaunaOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }
 
-        private static string Ser(object o) => JsonSerializer.Serialize(o, _jsonOpts);
-        private static T? Des<T>(string? json) => json == null ? default : JsonSerializer.Deserialize<T>(json, _jsonOpts);
+        private static string Ser<T>(T value) => StoredRecordJson.Serialize(value);
+        private static T? Des<T>(string? json) => json == null ? default : StoredRecordJson.DeserializeStored<T>(json);
 
         // ─── FQL helper ───────────────────────────────────────────────────────────
 
         private async Task<JsonElement> FqlAsync(string fql)
         {
             var body = new { query = fql };
-            var content = new StringContent(Ser(body), Encoding.UTF8, "application/json");
-            var response = await _http.PostAsync($"{_endpoint}/query/1", content);
-            var raw = await response.Content.ReadAsStringAsync();
+            using var content = new StringContent(JsonSerializer.Serialize(body, _jsonOpts), Encoding.UTF8, "application/json");
+            using var response = await _http.PostAsync($"{_endpoint}/query/1", content).ConfigureAwait(false);
+            var raw = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new Exception($"Fauna HTTP {(int)response.StatusCode}: {raw}");
             using var doc = JsonDocument.Parse(raw);
             var root = doc.RootElement;
@@ -81,11 +83,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
         }
 
         // Escape a string for inline FQL embedding
-        private static string FqlStr(string? s)
-        {
-            if (s == null) return "null";
-            return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r") + "\"";
-        }
+        private static string FqlStr(string? s) => JsonSerializer.Serialize(s);
 
         // Parse results from a Fauna Set page
         private static List<Dictionary<string, JsonElement>> ParsePage(JsonElement root)
@@ -112,6 +110,13 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
         private string? GetStr(Dictionary<string, JsonElement> d, string key) => d.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         private bool GetBool(Dictionary<string, JsonElement> d, string key) => d.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.True;
         private int GetInt(Dictionary<string, JsonElement> d, string key) => d.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+
+        private void RequireWrite(JsonElement data, Guid id, string payload)
+        {
+            var rows = ParsePage(data);
+            if (rows.Count != 1 || GetStr(rows[0], "id_field") != id.ToString() || GetStr(rows[0], "data_json") != payload)
+                throw new InvalidOperationException("Fauna did not acknowledge the requested document write.");
+        }
 
         // ─── Activation — ensure collections exist ────────────────────────────────
 
@@ -144,7 +149,6 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
                 if (avatar.Id == Guid.Empty) avatar.Id = Guid.NewGuid();
                 if (avatar.ProviderUniqueStorageKey == null) avatar.ProviderUniqueStorageKey = new Dictionary<Core.Enums.ProviderType, string>();
                 avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.FaunaOASIS] = avatar.Id.ToString();
-                var dataJson = Ser(avatar).Replace("\"", "\\\"");
                 var fql = $@"
 let existing = oasis_avatars.where(.id_field == {FqlStr(avatar.Id.ToString())}).first()
 if (existing != null) {{
@@ -152,7 +156,8 @@ if (existing != null) {{
 }} else {{
   oasis_avatars.create({{ id_field: {FqlStr(avatar.Id.ToString())}, username: {FqlStr(avatar.Username)}, email: {FqlStr(avatar.Email)}, is_deleted: false, data_json: {FqlStr(Ser(avatar))} }})
 }}";
-                await FqlAsync(fql);
+                RequireWrite(await FqlAsync(fql).ConfigureAwait(false), avatar.Id, Ser(avatar));
+                result.IsSaved = true; result.SavedCount = 1;
                 result.Result = avatar; result.IsError = false; result.Message = $"FaunaOASIS: Avatar '{avatar.Username}' saved.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
@@ -177,8 +182,8 @@ if (existing != null) {{
             try
             {
                 var avatar = await QueryAvatarAsync($"oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()");
-                if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for ID '{id}'."); return result; }
-                result.Result = avatar; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
+                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for ID '{id}'."); return result; }
+                result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -192,8 +197,8 @@ if (existing != null) {{
             try
             {
                 var avatar = await QueryAvatarAsync($"oasis_avatars.where(.username == {FqlStr(username)} && .is_deleted == false).first()");
-                if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for username '{username}'."); return result; }
-                result.Result = avatar; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
+                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for username '{username}'."); return result; }
+                result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -207,8 +212,8 @@ if (existing != null) {{
             try
             {
                 var avatar = await QueryAvatarAsync($"oasis_avatars.where(.email == {FqlStr(email)} && .is_deleted == false).first()");
-                if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for email '{email}'."); return result; }
-                result.Result = avatar; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
+                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for email '{email}'."); return result; }
+                result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -226,7 +231,7 @@ if (existing != null) {{
                 var data = await FqlAsync("oasis_avatars.where(.is_deleted == false).toArray()");
                 var rows = ParsePage(data);
                 var avatars = rows.Select(r => Des<Avatar>(GetStr(r, "data_json"))).Where(a => a != null).Cast<IAvatar>().ToList();
-                result.Result = avatars; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {avatars.Count} avatar(s).";
+                result.Result = avatars; result.IsLoaded = true; result.LoadedCount = avatars.Count; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {avatars.Count} avatar(s).";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -243,12 +248,23 @@ if (existing != null) {{
             {
                 if (softDelete)
                 {
-                    var loaded = await LoadAvatarAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: Avatar '{id}' not found."); return result; }
-                    var av = (Avatar)loaded.Result; av.DeletedDate = DateTime.UtcNow;
-                    await FqlAsync($"oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(av))} }})");
+                    var loaded = await LoadAvatarAsync(id).ConfigureAwait(false);
+                    if (loaded.IsError || loaded.Result == null) { result.IsError = true; result.ErrorCode = loaded.ErrorCode; result.Message = loaded.Message; return result; }
+                    var av = loaded.Result; av.DeletedDate = DateTime.UtcNow;
+                    RequireWrite(await FqlAsync($"oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(av))} }})").ConfigureAwait(false), id, Ser(av));
                 }
-                else { await FqlAsync($"oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()?.delete()"); }
-                result.Result = true; result.IsError = false; result.Message = $"FaunaOASIS: Avatar '{id}' deleted.";
+                else
+                {
+                    var deleted = await FqlAsync($@"let avatar = oasis_avatars.where(.id_field == {FqlStr(id.ToString())}).first()
+if (avatar == null) {{ false }} else {{
+  let detail = oasis_avatar_details.where(.id_field == {FqlStr(id.ToString())}).first()
+  if (detail != null) {{ detail.delete() }}
+  avatar.delete()
+  true
+}}").ConfigureAwait(false);
+                    if (deleted.ValueKind != JsonValueKind.True) { result.IsError = true; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.Message = "FaunaOASIS: Avatar not found."; return result; }
+                }
+                result.Result = true; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"FaunaOASIS: Avatar '{id}' deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -278,7 +294,8 @@ if (existing != null) {{
 }} else {{
   oasis_avatar_details.create({{ id_field: {FqlStr(d.Id.ToString())}, username: {FqlStr(d.Username)}, email: {FqlStr(d.Email)}, data_json: {FqlStr(Ser(d))} }})
 }}";
-                await FqlAsync(fql);
+                RequireWrite(await FqlAsync(fql).ConfigureAwait(false), d.Id, Ser(d));
+                result.IsSaved = true; result.SavedCount = 1;
                 result.Result = d; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail saved.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
@@ -292,7 +309,7 @@ if (existing != null) {{
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.id_field == {FqlStr(id.ToString())}).first()"); if (d == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for ID '{id}'."); return result; } result.Result = d; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
+            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.id_field == {FqlStr(id.ToString())}).first()"); if (d == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for ID '{id}'."); return result; } result.Result = d; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
         }
@@ -302,7 +319,7 @@ if (existing != null) {{
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.username == {FqlStr(u)}).first()"); if (d == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for username '{u}'."); return result; } result.Result = d; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
+            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.username == {FqlStr(u)}).first()"); if (d == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for username '{u}'."); return result; } result.Result = d; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
         }
@@ -312,7 +329,7 @@ if (existing != null) {{
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.email == {FqlStr(e)}).first()"); if (d == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for email '{e}'."); return result; } result.Result = d; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
+            try { var d = await QueryDetailAsync($"oasis_avatar_details.where(.email == {FqlStr(e)}).first()"); if (d == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No detail for email '{e}'."); return result; } result.Result = d; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: AvatarDetail loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
         }
@@ -322,7 +339,7 @@ if (existing != null) {{
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         {
             var result = new OASISResult<IEnumerable<IAvatarDetail>>();
-            try { var data = await FqlAsync("oasis_avatar_details.all().toArray()"); var rows = ParsePage(data); var details = rows.Select(r => Des<AvatarDetail>(GetStr(r, "data_json"))).Where(d => d != null).Cast<IAvatarDetail>().ToList(); result.Result = details; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {details.Count} detail(s)."; }
+            try { var data = await FqlAsync("oasis_avatar_details.all().toArray()"); var rows = ParsePage(data); var details = rows.Select(r => Des<AvatarDetail>(GetStr(r, "data_json"))).Where(d => d != null).Cast<IAvatarDetail>().ToList(); result.Result = details; result.IsLoaded = true; result.LoadedCount = details.Count; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {details.Count} detail(s)."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
         }
@@ -346,8 +363,19 @@ if (existing != null) {{
 }} else {{
   oasis_holons.create({{ id_field: {FqlStr(holon.Id.ToString())}, parent_holon_id: {FqlStr(holon.ParentHolonId.ToString())}, holon_type: {(int)holon.HolonType}, is_deleted: false, data_json: {FqlStr(Ser(holon))} }})
 }}";
-                await FqlAsync(fql);
-                result.Result = holon; result.IsError = false; result.Message = $"FaunaOASIS: Holon '{holon.Name}' saved.";
+                RequireWrite(await FqlAsync(fql).ConfigureAwait(false), holon.Id, Ser(holon));
+                result.IsSaved = true; result.SavedCount = 1;
+                if (saveChildren && holon.Children != null)
+                {
+                    foreach (var child in holon.Children)
+                    {
+                        child.ParentHolonId = holon.Id;
+                        var childResult = await SaveHolonAsync(child, recursive && (maxChildDepth == 0 || maxChildDepth > 1), recursive, maxChildDepth > 0 ? maxChildDepth - 1 : 0, continueOnError, saveChildrenOnProvider).ConfigureAwait(false);
+                        result.SavedCount += childResult.SavedCount;
+                        if (childResult.IsError) { result.IsError = true; result.Message = childResult.Message; result.Exception = childResult.Exception; if (!continueOnError) break; }
+                    }
+                }
+                result.Result = holon; if (!result.IsError) result.Message = $"FaunaOASIS: Holon '{holon.Name}' saved.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -359,8 +387,14 @@ if (existing != null) {{
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
             var saved = new List<IHolon>(); var errors = new List<string>();
-            foreach (var h in holons) { var r = await SaveHolonAsync(h, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider); if (r.IsError) errors.Add(r.Message ?? ""); else if (r.Result != null) saved.Add(r.Result); }
-            result.Result = saved; result.IsError = errors.Count > 0; result.Message = errors.Count > 0 ? string.Join("; ", errors) : $"FaunaOASIS: {saved.Count} holon(s) saved.";
+            foreach (var h in holons)
+            {
+                var r = await SaveHolonAsync(h, saveChildren && (maxChildDepth == 0 || curentChildDepth < maxChildDepth), recursive, maxChildDepth == 0 ? 0 : Math.Max(1, maxChildDepth - curentChildDepth), continueOnError, saveChildrenOnProvider).ConfigureAwait(false);
+                result.SavedCount += r.SavedCount;
+                if (r.IsError) { errors.Add(r.Message ?? "Fauna save failed."); if (!continueOnError) break; }
+                else if (r.Result != null) saved.Add(r.Result);
+            }
+            result.Result = saved; result.IsSaved = result.SavedCount > 0; result.IsError = errors.Count > 0; result.Message = errors.Count > 0 ? string.Join("; ", errors) : $"FaunaOASIS: {result.SavedCount} holon(s) saved.";
             return result;
         }
 
@@ -373,7 +407,7 @@ if (existing != null) {{
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
             var result = new OASISResult<IHolon>();
-            try { var h = await QueryHolonAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()"); if (h == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No holon for ID '{id}'."); return result; } result.Result = h; result.IsError = false; result.Message = "FaunaOASIS: Holon loaded."; }
+            try { var h = await QueryHolonAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()"); if (h == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No holon for ID '{id}'."); return result; } result.Result = h; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Holon loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
         }
@@ -391,7 +425,7 @@ if (existing != null) {{
                 var data = await FqlAsync(fql);
                 var rows = ParsePage(data);
                 var holons = rows.Select(r => Des<Holon>(GetStr(r, "data_json"))).Where(h => h != null).Cast<IHolon>().ToList();
-                result.Result = holons; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {holons.Count} holon(s).";
+                result.Result = holons; result.IsLoaded = true; result.LoadedCount = holons.Count; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {holons.Count} holon(s).";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -408,7 +442,7 @@ if (existing != null) {{
                 var data = await FqlAsync(fql);
                 var rows = ParsePage(data);
                 var holons = rows.Select(r => Des<Holon>(GetStr(r, "data_json"))).Where(h => h != null).Cast<IHolon>().ToList();
-                result.Result = holons; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {holons.Count} holon(s) for parent '{id}'.";
+                result.Result = holons; result.IsLoaded = true; result.LoadedCount = holons.Count; result.IsError = false; result.Message = $"FaunaOASIS: Loaded {holons.Count} holon(s) for parent '{id}'.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -427,8 +461,8 @@ if (existing != null) {{
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: Holon '{id}' not found."); return result; }
                 var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
-                await FqlAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(holon))} }})");
-                result.Result = holon; result.IsError = false; result.Message = $"FaunaOASIS: Holon '{id}' soft-deleted.";
+                RequireWrite(await FqlAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(holon))} }})").ConfigureAwait(false), id, Ser(holon));
+                result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.IsError = false; result.Message = $"FaunaOASIS: Holon '{id}' soft-deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
             return result;
@@ -443,7 +477,7 @@ if (existing != null) {{
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
         {
             var result = new OASISResult<ISearchResults>();
-            try { string? q = searchParams.SearchGroups?.OfType<SearchTextGroup>().FirstOrDefault()?.SearchQuery?.ToLower(); var all = await LoadAllHolonsAsync(); var holons = all.Result?.ToList() ?? new List<IHolon>(); if (!string.IsNullOrEmpty(q)) holons = holons.Where(h => h.Name?.ToLower().Contains(q) == true || h.Description?.ToLower().Contains(q) == true).ToList(); result.Result = new SearchResults { SearchResultHolons = holons, NumberOfResults = holons.Count }; result.IsError = false; result.Message = $"FaunaOASIS: Found {holons.Count} result(s)."; }
+            try { string? q = searchParams.SearchGroups?.OfType<SearchTextGroup>().FirstOrDefault()?.SearchQuery?.ToLower(); var all = await LoadAllHolonsAsync(); if (all.IsError) { result.IsError = true; result.ErrorCode = all.ErrorCode; result.Exception = all.Exception; result.Message = all.Message; return result; } var holons = all.Result?.ToList() ?? new List<IHolon>(); if (!string.IsNullOrEmpty(q)) holons = holons.Where(h => h.Name?.ToLower().Contains(q) == true || h.Description?.ToLower().Contains(q) == true).ToList(); result.Result = new SearchResults { SearchResultHolons = holons, NumberOfResults = holons.Count }; result.IsError = false; result.Message = $"FaunaOASIS: Found {holons.Count} result(s)."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
             return result;
         }
@@ -451,22 +485,22 @@ if (existing != null) {{
         public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        { var all = await LoadAllHolonsAsync(type); var holons = all.Result?.Where(h => h.MetaData != null && h.MetaData.TryGetValue(metaKey, out var v) && v?.ToString() == metaValue).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = holons, IsError = false, Message = $"FaunaOASIS: {holons.Count} holon(s)." }; }
+        { var all = await LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).ConfigureAwait(false); if (all.IsError) return all; var holons = all.Result?.Where(h => h.MetaData != null && h.MetaData.TryGetValue(metaKey, out var v) && v?.ToString() == metaValue).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = holons, IsLoaded = true, LoadedCount = holons.Count, IsError = false, Message = $"FaunaOASIS: {holons.Count} holon(s)." }; }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => LoadHolonsByMetaDataAsync(metaKey, metaValue, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> metaKvp, MetaKeyValuePairMatchMode mode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        { var all = await LoadAllHolonsAsync(type); bool IsMatch(IHolon h) { if (h.MetaData == null) return false; var checks = metaKvp.Select(kvp => h.MetaData.TryGetValue(kvp.Key, out var v) && v?.ToString() == kvp.Value); return mode == MetaKeyValuePairMatchMode.Any ? checks.Any(c => c) : checks.All(c => c); } var holons = all.Result?.Where(IsMatch).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = holons, IsError = false, Message = $"FaunaOASIS: {holons.Count} holon(s)." }; }
+        { var all = await LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).ConfigureAwait(false); if (all.IsError) return all; bool IsMatch(IHolon h) { if (h.MetaData == null) return false; var checks = metaKvp.Select(kvp => h.MetaData.TryGetValue(kvp.Key, out var v) && v?.ToString() == kvp.Value); return mode == MetaKeyValuePairMatchMode.Any ? checks.Any(c => c) : checks.All(c => c); } var holons = all.Result?.Where(IsMatch).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = holons, IsLoaded = true, LoadedCount = holons.Count, IsError = false, Message = $"FaunaOASIS: {holons.Count} holon(s)." }; }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKvp, MetaKeyValuePairMatchMode mode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => LoadHolonsByMetaDataAsync(metaKvp, mode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
         // ─── Import / Export ──────────────────────────────────────────────────────
 
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) { var s = await SaveHolonsAsync(holons); return new OASISResult<bool> { Result = !s.IsError, IsError = s.IsError, Message = s.Message }; }
+        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) { var s = await SaveHolonsAsync(holons); return new OASISResult<bool> { Result = !s.IsError, IsError = s.IsError, IsSaved = s.IsSaved, SavedCount = s.SavedCount, Message = s.Message, Exception = s.Exception }; }
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) => await LoadAllHolonsAsync();
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) { var all = await LoadAllHolonsAsync(); var h = all.Result?.Where(x => x.CreatedByAvatarId == avatarId).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = h, IsError = false, Message = $"FaunaOASIS: {h.Count} holon(s)." }; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) { var all = await LoadAllHolonsAsync(version: version).ConfigureAwait(false); if (all.IsError) return all; var h = all.Result?.Where(x => x.CreatedByAvatarId == avatarId).ToList() ?? new List<IHolon>(); return new OASISResult<IEnumerable<IHolon>> { Result = h, IsLoaded = true, LoadedCount = h.Count, IsError = false, Message = $"FaunaOASIS: {h.Count} holon(s)." }; }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string u, int version = 0) { var a = await LoadAvatarByUsernameAsync(u); if (a.IsError || a.Result == null) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "Not found."); return r; } return await ExportAllDataForAvatarByIdAsync(a.Result.Id, version); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string u, int version = 0) => ExportAllDataForAvatarByUsernameAsync(u, version).Result;

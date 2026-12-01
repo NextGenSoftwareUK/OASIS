@@ -114,6 +114,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 while (true)
                 {
                     await Task.Delay(TimeSpan.FromMinutes(5), cancellationToken).ConfigureAwait(false);
+                    await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(cancellationToken);
                     try { await PublishFullCapabilitiesAsync(cancellationToken).ConfigureAwait(false); }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
                     catch (Exception ex) { _logger.LogError(ex, "Full ONODE capability renewal failed; the current lease will expire unless a later renewal succeeds."); }
@@ -129,6 +130,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             {
                 while (true)
                 {
+                    await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(cancellationToken);
                     var reconciled = await reconciler.ReconcileAsync(cancellationToken).ConfigureAwait(false);
                     if (reconciled == null || reconciled.IsError)
                         _logger.LogError("ONET capability registry reconciliation failed: {Message}", reconciled?.Message);

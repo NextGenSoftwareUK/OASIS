@@ -68,6 +68,12 @@ public partial class SolanaOASIS
 
         OASISResult<IWeb3NFTTransactionResponse> result = new();
 
+        if (_solanaService == null)
+        {
+            OASISErrorHandling.HandleError(ref result, "SolanaOASIS is not activated; ActivateProvider must succeed before minting.");
+            return result;
+        }
+
         try
         {
             OASISResult<MintNftResult> solanaNftTransactionResult

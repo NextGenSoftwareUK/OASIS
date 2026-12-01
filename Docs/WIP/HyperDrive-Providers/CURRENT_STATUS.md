@@ -97,20 +97,116 @@ BlockStackOASIS namespace (left as is: renaming a public type breaks callers). N
 PineconeOASIS reads a serverless index's namespaces and vector metadata (run 46515622649, Pinecone Local; not Pinecone
 itself). No DNA change.
 
+## 2026-11-30 - OPORTAL isolated follow-up
+
+Subscription Admin Analytics returned fresh WEB4 data after an interrupted refresh and tab revisit in run 46520043098. OAPP Map filter run 46517027733 preserved the saved parent and edge; renewal run 46518706892 rendered from the second actual WEB5 read. All three cleanup receipts passed. Hosted acceptance remains open. Windows disk cleanup separately restored observed free space from 11.50 GiB to 37.26 GiB.
+
+## 2026-11-30 - Avatar Search and Karma Ledger renewal
+
+Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+
+## 2026-12-01 - OPORTAL roadmap and startup request order
+
+The [OPORTAL roadmap](OPORTAL_ROADMAP.md) consolidates the release-facing work. Isolated browser run 46556967910 verified that the Eggs deep-link fragment was requested first, the leaderboard opened through real WEB4 and startup omitted the WEB6 SDK.
+
+## 2026-12-01 - Sign-in while the side menu loads
+
+Isolated run 46554995863 completed real WEB4 sign-in before the held side-menu response was released. The menu and dashboard displayed afterwards. [Evidence](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md). Hosted timing remains open.
+
+## 2026-12-01 - Subscription plan readiness
+
+Isolated work verified that the plan tile waits for real WEB4 authentication and shows the current plan from one authorized read (46553972569). [Evidence](OPORTAL_PLAN_READINESS_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - HyperDrive Overview renewal
+
+Isolated run 46552469515 verified real WEB4 status and metrics responses across renewal, one read each. [Evidence](OPORTAL_HYPERDRIVE_OVERVIEW_RENEWAL_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - HyperDrive tab links
+
+Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. Run 46550124538 verified one exact owned Sync deliveries response through token renewal. [Evidence](OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - OAPP Launcher and dependency map links
+
+Isolated browser run 46547434904 verified the exact app both through a direct Launcher permalink and from its dependency map link, with WEB5 readback. Run 46548443353 verified one WEB5 detail response across real token renewal. [Evidence](OPORTAL_LAUNCHER_PERMALINK_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - Quests, Missions and Eggs tab links
+
+Isolated browser run 46546903677 opened the expected non-default tabs through real WEB4 and WEB5. The Eggs tab also survived reload and browser Back and Forward. [Evidence](OPORTAL_CATALOGUE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - My Missions grouped menu
+
+The grouped navigation opened the exact owned WEB5 mission through My Missions and closed normally in the isolated browser run (46544835530). [Evidence](OPORTAL_MY_MISSIONS_MENU_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - Gifts and subscription renewal
+
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
+
+## 2026-11-30 - Files, app storage, Global Search and avatar portraits
+
+Isolated browser runs verified exact binary Files upload/download/delete across renewal (46536536006), app storage override and reset with independent WEB4 readback (46536358464), native WEB4/WEB5 Global Search during renewal (46537740380), and one shared Home/My Avatar portrait read (46537371315). [Files and storage evidence](OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). [Search and portrait evidence](OPORTAL_SEARCH_AND_PORTRAIT_2026-11-30.md). Hosted verification remains open.
+
+## 2026-11-30 - Provider Migration renewal
+
+Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
+
+## 2026-11-30 - HyperDrive Storage renewal
+
+Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. Hosted policy verification remains open.
+
+## 2026-11-30 - HyperDrive settings renewal
+
+Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
+
+## 2026-11-30 - Checkout recovery renewal
+
+Isolated browser run 46530811894 retained the original pending checkout and displayed the provider-unavailable response after renewal, with one reconciliation and no replacement payment. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted paid verification remains open.
+
+## 2026-11-30 - Manage billing renewal
+
+Isolated browser run 46527314849 showed the real WEB4 503 notice after token renewal with one POST and no redirect. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted Stripe remains open.
+
+## 2026-11-30 - Subscription retry fixes
+
+OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed refresh. The focused Analytics check failed on the preceding revision and passed on the fix. OPORTAL dev d53d6c18 preserves the overage request ID and month on retry after token renewal. The focused billing handler check contacted no payment provider. Browser acceptance for the overage retry and hosted paid billing remain open.
+
+## 2026-11-30 - OAPP Map
+
+Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Hosted acceptance remains open.
+
 ## 2026-11-30 - Native data import for Upstash and Tigris
 
 Upstash reads over its REST API (run 46509971614, through the serverless-redis-http proxy); Tigris delegates to the shared
 S3 reader (run 46510812705, MinIO). Neither service itself has been exercised. No DNA change.
+
+## 2026-11-30 - Social Graph session renewal
+
+Isolated browser run 46511692106 proved one owned contact rendered from the renewed WEB4 read and normal popup closure. Related layout measurements are in [the Social Graph evidence](OPORTAL_SOCIAL_GRAPH_2026-11-30.md).
+
+## 2026-11-30 - Manage billing and Plans pricing error
+
+Isolated WEB4 browser checks passed for the billing unavailable notice without redirect (46507951445) and keyboard navigation from the pricing error to My Subscriptions (46506231276). Hosted Stripe remains open.
+
+## 2026-11-30 - Free activation after renewal
+
+Isolated browser run 46502374413 verified one Free activation, real session renewal, saved active-plan readback, confirmation and return to Home. Exact runtime and all owned cleanup confirmed in artifact 15420770273.
 
 ## 2026-11-30 - Native data import for ArcadeDB
 
 ArcadeDBOASIS reads a caller's ArcadeDB types through the read-only query endpoint (run 46499856595, ArcadeDB 25.10.1).
 No DNA change.
 
+## 2026-11-30 - Mission creation and signed-out checkout return
+
+Isolated OPORTAL Missions passed create without optional options, exact detail, Back and Close (46497644307). A protected checkout return resumed with its original identity after Beam In (46498672831). Hosted acceptance remains open.
+
 ## 2026-11-30 - Native data import for PouchDB Server
 
 PouchDBOASIS shares the CouchDB reader (run 46495502898, pouchdb-server 4.2.0). The CouchDB reader now accepts http only
 where private addresses are allowed. No DNA change.
+
+## 2026-11-30 - OPORTAL checkout renewal and populated Quests
+
+Isolated shipping API browser checks passed for checkout renewal (46493634020) and owned Quest creation, exact detail, Back and Close (46493337871). Free activation persisted and showed confirmation after session renewal; dismissal remains open. See [the browser evidence](OPORTAL_FREE_ACTIVATION_2026-11-30.md).
 
 ## 2026-11-30 - Native data import for AWS S3, AWSOASIS, Milvus and Zilliz Cloud
 
@@ -150,10 +246,46 @@ Reads a caller's collections with a superuser sign-in and GET requests only; pas
 Reads a caller's bucket with read-only Flux queries; each point is identified by its time and tags. Passed against
 InfluxDB 2.7 in CI (run 46444515941). No DNA change.
 
+## 2026-11-30 — Holon Diff unsealed status
+
+- [Browser run 46441012499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441012499) published one owned WEB5 version, matched the stored ID in the actual WEB4 seal result and displayed Unsealed in Holon Diff. Diagnostic run `46440043328` established that the node with default settings returned Unavailable for the same ID. An ephemeral key enabled verification only in the isolated fixture, with no owner or app switch enabled. Actual sealing and hosted acceptance remain open.
+
+## 2026-11-30 — Required fields and popup cache URLs
+
+- [Holon Designer browser run 46441291975](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46441291975) exported a required custom Guid field in the actual downloaded JSON, kept built-in Id required, and let the user remove the custom field and close. All five cleanup checks passed.
+- OPORTAL dev `7b35d8c390fd1bc8f7f8f418da444e1830bbe13c` references fresh markup URLs for Subscription, Subscription Admin, HyperDrive, Chain Explorer and Holon Designer. [Preview deployment 8168916993](https://oportal-nnxanuzu0-oasis-team.vercel.app) served the exact loader script and all five markup files from those URLs. The preview rewrote two unrelated billing-script query strings to their content hashes.
+
+
 ## 2026-11-30 - Native data import for MySQL and MariaDB
 
 PlanetScaleOASIS reads a caller's tables over the MySQL protocol in a read-only session; passed on MySQL 8.4 and
 MariaDB 11.4 in CI (run 46440702312). Not yet tried against hosted PlanetScale. No DNA change.
+
+## 2026-11-30 — Karma refresh request count
+
+- OPORTAL dev `3f31e89e9545c7a5c247425ea5f3bad8389ef6ce` prevents overlapping refreshes. Focused checks verified a burst produced one set of three reads and a later refresh remained available. [Vercel Preview](https://oportal-g6mjlw0tp-oasis-team.vercel.app) deployment `8168671107` served matching script bytes. Hosted timing remains open.
+
+## 2026-11-30 — Active billing action and free-plan route
+
+- OPORTAL dev `deec17b6610ad96193c00fbbb9909f2e614ab25f` scopes pending checkout and billing redirects to the originating portal session. Free activation now confirms the plan after the portal changes to My Subscription. The privacy suite at `9404f4e0a228db2278620a9dc18a931ace752b2f` passed same-token session replacement for both redirects and the free activation route change. [Vercel Preview](https://oportal-dtf5gk7v2-oasis-team.vercel.app) deployment `8168593046` served the exact changed script. Hosted Stripe and real free-plan confirmation UI remain open.
+
+## 2026-11-30 — Account deletion requirements
+
+- [Isolated browser run 46437726121](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46437726121) verified the read-only assessment through real isolated WEB4 in OPORTAL Security. The eligible owned fixture reported no billing or ownership requirements. The browser observed no account or billing writes and closed normally. All five cleanup flags passed. Hosted review and permanent account deletion remain open.
+
+## 2026-11-30 — Subscription catalogue retry and OAPP Launcher reads
+
+- OPORTAL dev `0282e6304b38485842620916ed3523043fcf0c51` uses the existing Plans retry control for an empty catalogue. The targeted regression loaded an empty result, clicked Retry and rendered an available plan. [Vercel Preview](https://oportal-7w46jn3ou-oasis-team.vercel.app) deployment `8168249680` served the matching script. The isolated WEB4 image has no Stripe catalogue and already has a real 503 error-path receipt. Recovery from an empty hosted catalogue and the paid lifecycle remain open.
+- OPORTAL dev `42b2799484035f788525575e3440fb727de2082f` coalesces repeated Launcher reads for the same selection. Focused checks confirmed one pending request for repeated Refresh clicks, a new details request for a new selection and explicit retry on failure. [Published target browser run 46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) passed against real WEB5. It published one owned OAPP, read the persisted HTTP target by STARNET ID, loaded that controlled target in a separate browser tab without an opener and closed both views. WEB5 exited normally and all owned cleanup checks passed. Hosted execution and device verification remain open.
+
+## 2026-11-30 — Binary Files browser acceptance
+
+- [Isolated browser run 46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) verified the empty-file guard before dispatch, an owned octet-stream upload and download with exact filename and bytes, delete, an empty list and normal close. WEB4 and MongoDB were real isolated fixtures. All five cleanup checks passed. Large-file behavior and hosted acceptance remain open.
+
+## 2026-11-30 — Older Chain Explorer activity
+
+- [Isolated browser run 46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) wrote 51 owned records through WEB4 and verified that OPORTAL loaded the first 50, requested offset 50 on demand, filtered the oldest record into view and closed. Portal `90bc0842f7be6cc5893e6f71c896593937e89ace`, verifier `7201235aab9e8bcf606e7cac854347317a198118`. All five cleanup checks passed. Hosted acceptance remains open.
+
 
 ## 2026-11-30 - Native data import for Firebase and Supabase; chain provider unit tests repaired
 
@@ -162,15 +294,69 @@ Both read a caller's project with GET only and passed in CI: Firebase Realtime D
 project). The Optimism, Scroll, Base, Avalanche, Linea and Fantom unit test projects no longer compiled against their
 providers; each now checks identity and honest activation failure offline (2/2 each, local).
 
+## 2026-11-30 — Standalone password reset recovery link
+
+- OPORTAL dev `5a839c385ca13bedc8b9b4c38b291390044f0a02` keeps submission disabled when the token is missing and links directly to Forgot Password. [Vercel Preview](https://oportal-p92wo5szn-oasis-team.vercel.app/reset-password.html) deployment `8167632091` served the exact changed page and the existing `/forgot` rewrite and form. [Expired-link browser run 46432900418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46432900418) passed on real isolated WEB4. It rejected the expired link, confirmed the original password still worked and opened Forgot Password. Hosted email and remaining invalid-link cases stay open.
+
+## 2026-11-30 — Subscription Admin read retries
+
+- OPORTAL dev `ba6bf6b045510f083f311056357946c8035481ac` offers a retry for failed reads in the active admin tab. Pagination regression `4222292e5e39277f7c7a2e33a5b1b328ea214df3` retained accepted rows, retried the exact continuation and suppressed a retained callback after close. [Vercel Preview](https://oportal-17l867z78-oasis-team.vercel.app) deployment `8167030818` served matching JavaScript and HTML. The first browser run `46428809738` bypassed the isolated proxy on retry and received a hosted 401. The [corrected isolated WEB4 browser check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46429424803) passed: ordinary access was denied, the Wizard retried one interrupted invoice GET, rendered the real result and closed. All five cleanup flags passed in artifact `15385216244`. Hosted admin verification remains open.
+
+## 2026-11-30 — Checkout confirmation account isolation
+
+- OPORTAL dev `9933a2979a3c2754337430f7c681073acfe8a48b` keeps confirmation scoped to the active session, including replacement events that preserve the token string. The existing privacy suite at `aa49eb37d108c6c60290fb3d6f0849d2d9fee4b4` passed both the stale-response case and the current-session subscription readback. [Vercel Preview](https://oportal-oeogwltoc-oasis-team.vercel.app) deployment `8166964680` served the exact JavaScript (SHA-256 `e98b5e25dce4416bfc6ab238acd7ce04f8061219841a0ed32f3d599d17941274`). Live Stripe lifecycle verification remains open.
+
+## 2026-11-30 — Subscription usage summary account isolation
+
+- OPORTAL dev `ab53fe641c7533d9a535dc3313c5467f700ebb85` invalidates the summary on account transitions and checks the current client and token before displaying usage. The session-privacy regression verified that a late response cannot restore prior usage after sign-out, an account switch during readiness cannot dispatch the old summary read, and a fresh account shows its own totals. Vercel Preview `8166899807` served matching JavaScript bytes, SHA-256 `c15b3ed86e7bd932d430fb285fa2dcb44956695c4c7f0ab6544e3d1d4e64350e`. Authenticated hosted verification remains open.
+
+## 2026-11-30 — Populated Sync Delivery History
+
+- [Isolated OPORTAL browser run 46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) verified completed Upsert and Delete entries in order, with their state and attempts, through real WEB4 and owned MongoDB. It excluded a completed entry for a different avatar and verified the dedicated Refresh and Close controls. The fixture paused its worker. Artifact `15381082533` recorded all five cleanup checks passing. Hosted acceptance remains open.
+
+## 2026-11-30 — Subscription and HyperDrive tab accessibility
+
+- OPORTAL dev `38b50e54f506002491c39dfcd535c86cd5bc6013` and `6798cb676e295e1850f30a49b6ed29a745f3c69c` add selected-tab semantics and manual keyboard activation in HyperDrive and Subscription. Direct checks exercised arrow wrapping, Home and End, selection and focus restoration. Arrow navigation left the active panel and requests alone. Activating Orders emitted its route event and started one load. Vercel Preview `8166799416` served all four JavaScript and HTML assets with SHA-256 hashes identical to the committed bytes. Authenticated hosted keyboard and screen-reader verification remain open. [Vercel Preview](https://oportal-44zm3odcj-oasis-team.vercel.app)
+
+## 2026-11-30 — My Subscription schedule
+
+- [Isolated OPORTAL browser run 46423812923](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423812923) verified the renewal date and scheduled end in My Subscription against the same owned WEB4 subscription in both states. Manage billing remained visible. The run did not open the billing provider or charge a payment method. Artifact `15380525987` records successful owned cleanup. Hosted paid lifecycle acceptance remains open.
+
+
 ## 2026-11-30 - Native data import for Cassandra and ScyllaDB
 
 One shared reader over a supplied connection; both passed against real servers in CI (run 46424024178). Node addresses the
 cluster reports are translated back to the checked host. No DNA change.
 
+## 2026-11-30 — OPORTAL startup order and recovery-code acceptance
+
+- Portal `1263cf759c1dc06cc28f405c1592b73eb914a78d` starts 7 fragment requests before sign-in readiness instead of 21. [Isolated browser run 46420567725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420567725) measured 441 ms to sign-in readiness and 659 ms to all components, with 0 of 39 feature requests before sign-in readiness. Real WEB4 sign-in opened the protected Orders tab. Vercel Preview `8165942750` served the matching asset. Cleanup passed. This is one isolated timing observation; hosted latency and the speedup size remain open.
+- [MFA recovery-code browser run 46419428676](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46419428676) used a real owned WEB4 account. One code was consumed, the count fell by one, a fresh challenge refused reuse and the portal cleared the sign-in credential entry. Artifact `15377029447`; all five cleanup checks passed. Hosted MFA remains open.
+- [Personal Usage warnings passed in 46421724965](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46421724965), artifact `15379017920`. One acknowledged save persisted the exact thresholds and preferences. A fresh reload independently read and displayed them. Email stayed off and owned cleanup passed.
+- [No-charge billing passed in 46421487985](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46421487985), artifact `15380350189`. Real WEB4 found no charges. Usage displayed that result and no statement was created. Stripe was unavailable and owned cleanup passed.
+- OPORTAL dev `a9a1bd6d75a6c2748976dcef66f9b6cc9e70f8a7` scopes service-worker updates to OPORTAL caches and excludes API, authenticated and private responses from storage. Focused checks passed. Vercel Preview `8166234778` served matching worker bytes (SHA-256 `afb35bd433589dcfa65ebb65c7904449f6e2465ed89aabcf18b7d5abe2485b8a`). [Installed Chrome qualification 46423322547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46423322547) passed. Unrelated caches survived; API and private responses stayed out of the cache; known assets and exact portal HTML were served with the test origin unreachable. Browser outputs were removed. Device and hosted authenticated acceptance remain open.
+
+## 2026-11-30 — Isolated OPORTAL billing and Fastly registry update
+
+Usage opt-out persisted through WEB4 even with pricing unavailable ([46414700589](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414700589)). Orders displayed the exact open and credited invoices and kept the invalid-link row visible ([46414689414](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46414689414)). Usage statements kept both rows and retry controls visible and exposed only the valid invoice link ([46417080212](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46417080212)). The OPORTAL dev preview served the matching billing asset bytes for portal `6e57383fdc2d733bc3ec6b172243fd8fba414d6f`. Hosted authenticated and paid Stripe behavior remain open.
+
+Cross-Game Quests passed with two real owned records and only the marked row rendered ([46412476785](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412476785)). HyperDrive routing-tab Refresh passed on shipping WEB4 ([46410806605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410806605)). The shared fixture removes unreachable byte-identical copies of four scenarios while retaining their active definitions.
+
+Fastly's official local Viceroy backend adds one scoped native registry row, increasing the register to 134/163 with 29 eligibility rows. [Existing Fastly CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051/job/141727097620) required 26 async and 26 sync checks plus cleanup. Managed Fastly KV remains open.
+
 ## 2026-11-30 - Native data import for DynamoDB
 
 Reads a caller's tables with the keys the caller supplies, never the server's own; passed against DynamoDB Local in CI
 (run 46416141995). Not yet tried against real AWS. No DNA change.
+
+## 2026-11-30 — Fastly KV native accepted (local Viceroy)
+
+FastlyOASIS passes the shared core-storage suite 26/26 in both sync and async on Fastly's official local runtime,
+Viceroy 0.22.0: [CI 46383230051](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46383230051), source d1afe6d5.
+The provider's hosted management API has no local server, so a pinned Fastly Compute app (`ComputeService/`,
+@fastly/js-compute 4.4.1) serves the KV store through Fastly's in-Compute KV API; the same package runs on Fastly.
+Scoped local-runtime evidence only (Viceroy KV is in memory): managed Fastly KV acceptance stays open. Details:
+`FASTLY_KV_NATIVE_2026-11-30.md`. BigQuery stays blocked (the goccy emulator reports no DML row counts).
 
 ## 2026-11-30 - Redis import no longer writes to the source; partial batch results for Typesense, Solr and Qdrant
 
@@ -185,6 +371,14 @@ Each reads a caller-supplied connection, read-only, and passed against a real se
 (run 46386812840), Redis (46386811180), ArangoDB (46386812368), Elasticsearch and OpenSearch (46386813087). None has a
 configured demo store, so no DNA change. Meilisearch native storage also passed on the save fix (46387637749).
 Still open: dev deployment check and the import form on the sandbox website.
+
+## 2026-11-30 - Meilisearch save results and stale storage workflows
+
+A failed Meilisearch holon save dropped the cause (including the task to reconcile), and a partly saved batch reported
+nothing saved. Both fixed; the 39 unit tests pass locally (11 failed before). Eight native-storage workflows only ran from
+an old work branch, four of them copying its files over Development; all now run on Development as it is, and the
+Meilisearch, OpenSearch, Solr and Weaviate ones also run their unit tests. A stale Weaviate unit test project that
+no longer compiled is repaired. Native Meilisearch run: to be confirmed.
 
 ## 2026-11-30 - Fail-over, replication and balancing pass on real MongoDB, SQLite and SQL Server
 
@@ -206,11 +400,39 @@ are now the baseline and a runtime update still wins (Core fa484ed7a2). The test
 and passed with it (run 46338811815). No configured costs means unchanged behaviour. Dev configures costs, so cost-based
 and automatic routing there can now choose differently. No DNA key or value changes. Real-backend routing acceptance stays open.
 
+## 2026-11-29 - Weighted round-robin rotates request/avatar-scoped candidates
+
+Weighted round-robin deleted the rotation counts of candidates that were not on the node-wide load-balance list, so a
+request or avatar list always selected the same provider. Fixed in Core ec1e1f1fb6. The new test failed without the fix
+(run 46321624405) and passed with it (run 46321761438). This is selection logic only; global routing, failover and
+replication acceptance on real backends remain open. No DNA or setting changes.
+
 ## 2026-11-29 - Farcaster and Loom no longer advertised as storage
 
 Both were already classified as non-record-stores. Their `ProviderCategory` is now `Social` (Network stays a capability),
 so they are no longer offered as storage. Both providers build; 3/3 identity unit tests pass for each, now asserting the
 exact category. No native storage credit; the baseline is unchanged. No DNA, deployment or hosted calls.
+
+## 2026-11-29 - Places development composition qualified
+
+Places is qualified on the COSMIC M21 Development composition be8206fa2a. The parent retains fc3fe43345 and pairs Core 4f2fcd877e and WEB6 a942e945a8 with the deployment manifest. Exact WEB4 image build 46275795357 and isolated runtime 46276930844 passed. Signed-in GraphQL and gRPC, anonymous rejection and REST readback succeeded with real Overpass and owned Mongo. Archive 15315969450 verified in RAM (3925 bytes, SHA256 1821e066d132dc9bcd948756faed900334a4f8c2bb19673af02822261e5b3aab). All five cleanup flags passed. The focused tariff matrix passed 3/3 in 46275674385. Prior isolated WEB6 MCP 46275212349 passed all four settled operations. GraphQL POST catalogue metering, public catalogue, Unity/device, and hosted rollout verification remain open. OPORTAL remains 26/26 selected journeys across 45 inventoried surfaces. Native provider matrix remains 133/163.
+
+
+## 2026-11-29: Exact SQLite temporal metadata
+
+The SQLite metadata codec rollout exposed decimal narrowing in a conditional write receipt, caught by native Q30. SQLite now uses Core's exact metadata reader for standalone payloads and keeps the restricted type binder. [Native temporal retest](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260399647) passed 3/3 across MongoDB, SQLite and Neo4j. [SQLite restart regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46260474274) passed 1/1, including exact decimal, exact integer and nested metadata. Both used owned fixtures; no shared Atlas access or DNA changes.
+
+## 2026-11-29: Search CI contract synchronization
+
+The exact ordinary tariff matrix now lists Search. [Focused CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46259816612) passed 3/3 with zero skips for complete, duplicate and unknown rows. Both WEB6 MCP catalogues reproduce the 511-tool generator output, and the root WEB6 tool reference matches the new Search entry. Both packaged catalogues match the server copies, and the npm dry run includes all required release files. No tarball was created or published; the temporary fixture and cache were removed. No prices or deployment DNA changed.
+
+## 2026-11-29: Nearby place polygon preservation
+
+WEB4 preserves outer and inner rings when projecting nearby place results. The focused offline geometry check passed 1/1 with zero skips. [Scope and evidence](PLACE_VISITS_WEB4_2026-11-29.md). Live catalogue and cross-app attribution remain open.
+
+## 2026-11-29: SQLite canonical holon metadata
+
+Native [CI 46258304181](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46258304181) passed 1/1 with zero skips on the current Core pin. A fresh SQLite provider instance read the exact 64-bit scalar and typed nested metadata after restart. Railway commit statuses reported success for all seven Development services at `9862e2ce0d668ef230ab76a8cef01524c0cf82c1`. This verifies the deployment statuses. Hosted data behavior and place attribution still require separate evidence.
 
 ## 2026-11-29 — Data detail clipboard and JSON download accepted
 
@@ -353,3 +575,27 @@ Previous status entries are preserved verbatim in [29November checkpoint](Archiv
 - 2026-11-30: Civic, Self Protocol and Reclaim pass capability-v1 5/5 (run 46339635703). Reclaim could never activate before (403 without a User-Agent).
 
 - 2026-11-30: Provider lifecycle sweep (Development ae5d2795, plus Goldsky/SubQuery 8eef4044): 14 providers can be reactivated after deactivation, and activation now fails on error responses where it reported success. Build-verified; these providers need accounts or user projects for live runs.
+
+OPORTAL positive sealing passed isolated run 46448456154 on candidate 85d41ba799643d18dfaa9cf37343d6912069f531, exact image digest sha256:2b64988aade9e22b5ac981bf78c3d2527697a7f292f05a37242bf0fa4b28023e and portal baf6d1da. The acknowledged Settings opt-in and Data save yielded Verified for the exact owned ID, one signed MongoDB version, zero unsealed versions and no broken link. Receipt 15392571735. Hosted and WEB5 publication evidence remain open.
+
+Global Search keyboard journey passed on OPORTAL dev baf6d1daf442a317440bfbd73e98da28e0094840 against the qualified isolated WEB4 package. Run 46447003014 verified keyboard open, a real directory read and Escape close using the fixed shared handler (receipt 15391104991). The named conversation handoff has a separate browser run and remains open.
+
+Global Search messaging passed isolated browser run 46450880811 on portal 4245287c: real directory ID, exact displayed recipient name, blank composer, zero send requests, normal Close. The hosted WebSocket was explicitly excluded. Receipt 15395050068.
+
+OPORTAL Orders PDF passed isolated run 46455179188 on portal ac6475ea and verifier d290c864. Real WEB4 supplied the stored order. One click downloaded the expected filename and exact 327 bytes from owned HTTPS, and the modal closed. Receipt 15396396419. Checkout recovery fix 6b8ef925 and regression 9368bf35 passed focused checks, and preview 8170920130 served the exact script. Hosted Stripe PDF delivery and lifecycle remain open.
+
+OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invoice by keyboard after one interrupted GET, preserved focus and closed normally (15398770296). Security reload 46461230550 recovered the saved sealing and retention preferences after two interrupted reads, issued only GET requests, re-enabled controls and closed (15399605640). Hosted rollout and purge execution remain open.
+
+### 30 November OPORTAL verification
+
+- Isolated test runs 46476603864 (Orders), 46478322683 (My Subscriptions) and 46479067917 (Usage) rendered real WEB4 data after renewing while each first read was held. The disposable account activated Free through the API. Plans-to-Free activation, hosted renewal and paid settlement remain open.
+- Isolated Chain Explorer run 46478811728 fetched fresh data after Escape and reopened with three owned records. Child detail run 46471609283 rendered the saved child and passed Back and Close. Hosted coverage remains open.
+- WEB4 scheduled retention passed isolated run 46475555413 and integrated in Development 0be6b3af. The stored audit, purged target and preserved live control were verified. Hosted rollout remains open.
+- Provider Health dev 54c7c722 passed the focused hidden-tab regression. Preview 8173973622 served the committed script. Real browser background behavior remains open.
+
+### 30 November OPORTAL and hosted-source readback
+
+- Developer Portal keyboard focus passed isolated run 46482697004. The loaded fragment inherited Close focus and Enter returned to the portal.
+- The dev preview served the committed avatar-switch fixes for Inventory (14336701), Missions and Quests (e7f50519). Owned WEB5 popup verification remains open.
+- Checkout-return token renewal passed its focused regression on OPORTAL dev fd079db2. Preview 8174921510 served the matching asset. Live Stripe checkout and paid activation remain open.
+- Successful Railway dev deployments included the WEB4 retention and WEB6 catalogue revisions. Hosted purge behavior and effective pricing activation remain open. No shared data was queried.

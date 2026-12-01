@@ -1,0 +1,59 @@
+name: Probe COSMIC Weaviate filter semantics (phase 2b)
+
+# Records how Weaviate text filters, wildcards, missing values and sorting behave, so the CQL compiler
+# admits only operators whose semantics match CLR ordinal strings. Read-only against an owned container.
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public]
+    paths:
+      - ".github/workflows/probe-cosmic-weaviate-semantics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Probe an owned Weaviate
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-weaviate-probe -p 127.0.0.1:18090:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true \
+            -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
+          for attempt in $(seq 1 60); do curl -fsS http://127.0.0.1:18090/v1/.well-known/ready >/dev/null 2>&1 && break; [[ "$attempt" != 60 ]]; sleep 2; done
+          W=http://127.0.0.1:18090
+          curl -fsS -X POST $W/v1/schema -H 'content-type: application/json' -d '{"class":"Probe","vectorizer":"none","properties":[
+            {"name":"cqlName","dataType":["text"],"tokenization":"field","indexFilterable":true,"indexSearchable":false},
+            {"name":"cqlKey","dataType":["text"],"tokenization":"field"}],"invertedIndexConfig":{"indexNullState":true}}' >/dev/null
+          i=0
+          for name in Apple Banana Cherry apple Damson "a*b" "a?b" "Ünïcode" "" "__NULL__"; do
+            i=$((i+1))
+            if [[ "$name" == "__NULL__" ]]; then body="{\"class\":\"Probe\",\"properties\":{\"cqlKey\":\"k$i\"}}"
+            else body="$(python3 -c 'import json,sys; print(json.dumps({"class":"Probe","properties":{"cqlName":sys.argv[1],"cqlKey":"k"+sys.argv[2]}}))' "$name" "$i")"; fi
+            curl -fsS -X POST $W/v1/objects -H 'content-type: application/json' -d "$body" >/dev/null
+          done
+          q() {
+            echo "== $1"
+            python3 - "$2" <<'PY' | curl -sS -X POST http://127.0.0.1:18090/v1/graphql -H 'content-type: application/json' -d @- | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("errors") or [o.get("cqlName") for o in d["data"]["Get"]["Probe"]])'
+          import json,sys; print(json.dumps({"query":"{ Get { Probe(limit: 50, "+sys.argv[1]+") { cqlName } } }"}))
+          PY
+          }
+          q "Equal Apple" 'where:{path:["cqlName"],operator:Equal,valueText:"Apple"}'
+          q "Equal empty" 'where:{path:["cqlName"],operator:Equal,valueText:""}'
+          q "NotEqual Apple (missing included?)" 'where:{path:["cqlName"],operator:NotEqual,valueText:"Apple"}'
+          q "Not(Equal Apple)" 'where:{operator:Not,operands:[{path:["cqlName"],operator:Equal,valueText:"Apple"}]}'
+          q "IsNull true" 'where:{path:["cqlName"],operator:IsNull,valueBoolean:true}'
+          q "GreaterThan Banana" 'where:{path:["cqlName"],operator:GreaterThan,valueText:"Banana"}'
+          q "LessThan a" 'where:{path:["cqlName"],operator:LessThan,valueText:"a"}'
+          q "Like Ap*" 'where:{path:["cqlName"],operator:Like,valueText:"Ap*"}'
+          q "Like *an*" 'where:{path:["cqlName"],operator:Like,valueText:"*an*"}'
+          q "Like a\\*b (escape?)" 'where:{path:["cqlName"],operator:Like,valueText:"a\\\\*b"}'
+          q "Sort asc" 'sort:[{path:["cqlName"],order:asc}]'
+          q "Sort desc" 'sort:[{path:["cqlName"],order:desc}]'
+          q "Sort asc offset 1 limit 2" 'sort:[{path:["cqlName"],order:asc}], offset: 1'
+      - name: Remove owned Weaviate
+        if: always()
+        run: docker rm -f -v cosmic-weaviate-probe || true

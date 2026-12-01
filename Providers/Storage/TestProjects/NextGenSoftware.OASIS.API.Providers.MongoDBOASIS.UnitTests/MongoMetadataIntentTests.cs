@@ -17,9 +17,9 @@ public class MongoMetadataIntentTests
         protected override object? Invoke(MethodInfo? method,object?[]? args)=>Call(method!,args);
         public static T Wrap<T>(Func<MethodInfo,object?[]?,object?> call)where T:class{var proxy=Create<T,Boundary>();((Boundary)(object)proxy).Call=call;return proxy;}
     }
-    private sealed class EmptyCursor:IAsyncCursor<NativeHolon>
+    private sealed class EmptyCursor<T>:IAsyncCursor<T>
     {
-        public IEnumerable<NativeHolon> Current=>Array.Empty<NativeHolon>();
+        public IEnumerable<T> Current=>Array.Empty<T>();
         public bool MoveNext(CancellationToken token=default)=>false;
         public Task<bool> MoveNextAsync(CancellationToken token=default)=>Task.FromResult(false);
         public void Dispose(){}
@@ -30,30 +30,37 @@ public class MongoMetadataIntentTests
     {
         var provider=new MongoDBOASIS("mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=1","metadata-intent-controls");
         var context=new MongoDbContext(provider.ConnectionString,provider.DBName);var native=context.Holon;
+        var nativeCatalogue=context.MongoDB.GetCollection<BsonDocument>("CosmicConcreteTypeCatalog");
         var pairs=new Dictionary<string,string>{{"tag","original"},{"other","keep"}};
         var expected=(HolonRepository.BuildHolonTypeFilter(HolonType.All)&HolonRepository.BuildMetaDataMultiFilter(pairs,mode))
             .Render(new RenderArgs<NativeHolon>(native.DocumentSerializer,native.Settings.SerializerRegistry)).ToJson();
         string? observed=null;var reads=0;
+        void Mutate(){if(edit==0)pairs["tag"]="changed";else if(edit==1)pairs.Remove("tag");else if(edit==2)pairs.Clear();else pairs.Add("new","changed");}
+        IMongoDatabase database=null!;
+        // The unenrolled-catalogue check is the first native await of a read, so the
+        // caller's dictionary is edited there, before the predicate is dispatched.
+        async Task<IAsyncCursor<BsonDocument>> EmptyCatalogue(){await Task.Yield();Mutate();return new EmptyCursor<BsonDocument>();}
+        var catalogue=Boundary.Wrap<IMongoCollection<BsonDocument>>((method,args)=>
+            method.Name=="FindAsync"?EmptyCatalogue():method.Invoke(nativeCatalogue,args));
         var collection=Boundary.Wrap<IMongoCollection<NativeHolon>>((method,args)=>{
-            if(method.Name is "FindSync" or "FindAsync"){
-                reads++;var filter=args!.OfType<FilterDefinition<NativeHolon>>().Single();
-                observed=filter.Render(new RenderArgs<NativeHolon>(native.DocumentSerializer,native.Settings.SerializerRegistry)).ToJson();
-                IAsyncCursor<NativeHolon> cursor=new EmptyCursor();return method.Name=="FindSync"?cursor:Task.FromResult(cursor);
+            if(method.Name=="get_Database")return database;
+            if(method.Name=="AggregateAsync"){
+                reads++;var pipeline=args!.OfType<PipelineDefinition<NativeHolon,BsonDocument>>().Single()
+                    .Render(new RenderArgs<NativeHolon>(native.DocumentSerializer,native.Settings.SerializerRegistry));
+                observed=pipeline.Documents[0]["$match"].ToJson();
+                return Task.FromResult<IAsyncCursor<BsonDocument>>(new EmptyCursor<BsonDocument>());
             }
             return method.Invoke(native,args);
         });
-        context.MongoDB=Boundary.Wrap<IMongoDatabase>((method,args)=>method.Name=="GetCollection"?collection:throw new InvalidOperationException("Unexpected database I/O."));
-        var session=Boundary.Wrap<IClientSessionHandle>((method,args)=>method.Name=="Dispose"?null:throw new InvalidOperationException("Unexpected session I/O."));
-        void Mutate(){if(edit==0)pairs["tag"]="changed";else if(edit==1)pairs.Remove("tag");else if(edit==2)pairs.Clear();else pairs.Add("new","changed");}
-        async Task<IClientSessionHandle> Start(){await Task.Yield();Mutate();return session;}
-        context.MongoClient=Boundary.Wrap<IMongoClient>((method,args)=>{
-            if(method.Name=="StartSessionAsync")return Start();
-            if(method.Name=="StartSession"){Mutate();return session;}
-            throw new InvalidOperationException("Unexpected client I/O.");
-        });
+        database=Boundary.Wrap<IMongoDatabase>((method,args)=>method.Name!="GetCollection"?throw new InvalidOperationException("Unexpected database I/O.")
+            :method.GetGenericArguments()[0]==typeof(BsonDocument)?catalogue:(object)collection);
+        context.MongoDB=database;
+        context.MongoClient=Boundary.Wrap<IMongoClient>((method,args)=>throw new InvalidOperationException("An unenrolled read must not use the client."));
         provider.Database=context;
+        typeof(MongoDBOASIS).GetField("_holonRepository",BindingFlags.Instance|BindingFlags.NonPublic)!
+            .SetValue(provider,new HolonRepository(context));
         var result=synchronous?provider.LoadHolonsByMetaData(pairs,mode,loadChildrenFromProvider:true):await provider.LoadHolonsByMetaDataAsync(pairs,mode,loadChildrenFromProvider:true);
         Assert.IsFalse(result.IsError,result.Message+result.Exception);Assert.IsTrue(result.IsLoaded);Assert.AreEqual(0,result.LoadedCount);Assert.AreEqual(1,reads);
-        Assert.AreEqual(expected,observed,"Session-boundary edits must not change the original metadata predicate.");
+        Assert.AreEqual(expected,observed,"Edits made during the first native await must not change the original metadata predicate.");
     }
 }

@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -43,6 +44,8 @@ public partial class HolonRepository
             using var mapper = new DataContext(settings.ToString());
             mapper.Database.SetDbConnection(connection, contextOwnsConnection: false);
             mapper.Database.UseTransaction(transaction);
+            using var budget=new SqliteCqlReadBudget(connection,token);
+            SqliteConcreteTypeStorage concreteStorage=null;CosmicConcreteTypeCatalog concreteCatalog=null;
             var rows = new List<HolonReplicaHeadObservation>();
             foreach (var id in request.HolonIds)
             {
@@ -66,6 +69,24 @@ public partial class HolonRepository
                 var key = id.ToString("D");
                 var current = mapper.Holons.AsNoTracking().Where(row => row.Id == key).Take(2).ToList();
                 if (current.Count > 1) throw new InvalidDataException("Current record identity is not unique.");
+                if(current.Count==1)
+                {
+                    var marker=CosmicConcreteTypeRoute.ReadFrom(GetHolonFromEntity(current[0]));
+                    if(marker.IsError)throw new InvalidDataException(marker.Message,marker.Exception);
+                    if(marker.Result!=null)
+                    {
+                        concreteStorage??=new SqliteConcreteTypeStorage(connection,transaction,actual,budget.Check);
+                        concreteCatalog??=concreteStorage.ReadCatalog();
+                        var route=concreteCatalog.Resolve(marker.Result);
+                        concreteStorage.ValidateIntegrity(concreteCatalog,new[]{id});
+                        var full=mapper.Holons.FromSqlRaw(concreteStorage.PointSelect(concreteCatalog,route),key)
+                            .AsNoTracking().SingleOrDefault();
+                        if(full==null||full.ProviderRevisionId!=current[0].ProviderRevisionId)
+                            throw new InvalidDataException("The current replica locator and full native payload do not share one revision.");
+                        current[0]=full;
+                    }
+                }
+                budget.Check();
                 var exists = current.Count == 1;
                 if (head != null) HolonReplicaHeadRecord.ValidateCurrent(id, ProviderType.SQLLiteDBOASIS,
                     exists ? GetHolonFromEntity(current[0]) : null, head);

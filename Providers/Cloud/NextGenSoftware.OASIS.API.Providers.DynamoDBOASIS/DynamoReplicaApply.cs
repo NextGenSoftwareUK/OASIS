@@ -131,6 +131,7 @@ public partial class DynamoDBOASIS : IBoundCommittedHolonReplicaStorageProvider
                     item["parentHolonId"] = new() { S = stored.ParentHolonId.ToString("D") };
                     item["holon_type"] = new() { N = ((int)stored.HolonType).ToString(System.Globalization.CultureInfo.InvariantCulture) };
                     item["is_deleted"] = new() { BOOL = stored.IsDeleted };
+                    DynamoCqlContent.Apply(item);
                     bytes += Math.Max(MeasureGraphItem(item), current == null ? 0 : MeasureGraphItem(currentItem!));
                     writes.Add(new() { Put = new Put { TableName = "OasisHolons", Item = item,
                         ConditionExpression = currentCondition, ExpressionAttributeNames = currentNames, ExpressionAttributeValues = currentValues } });

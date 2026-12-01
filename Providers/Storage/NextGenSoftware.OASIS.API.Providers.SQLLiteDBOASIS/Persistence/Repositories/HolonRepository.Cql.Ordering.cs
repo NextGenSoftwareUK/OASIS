@@ -26,10 +26,10 @@ public partial class HolonRepository
                     // Missing, explicit null, valid scalar, invalid domain. Invalid
                     // data never participates through a coerced scalar sort key.
                     var prefix="cqlsort"+index;
-                    var rank="COALESCE(("+MetadataSubquery(path.Segments,alias=>
+                    var rank="COALESCE(("+MetadataSubquery(path,alias=>
                         "CASE WHEN "+alias+".type = 'null' THEN 1 WHEN "+MetadataTypeGuard(path.ValueType,alias)+" THEN 2 ELSE 3 END",
                         _=>"1",prefix+"r")+" LIMIT 1),0)";
-                    var value="("+MetadataSubquery(path.Segments,alias=>
+                    var value="("+MetadataSubquery(path,alias=>
                         "CASE WHEN "+MetadataTypeGuard(path.ValueType,alias)+" THEN "+OrderingMetadataValue(alias,path.ValueType)+" ELSE NULL END",
                         _=>"1",prefix+"v")+" LIMIT 1)";
                     keys.Add(rank+direction);keys.Add(value+direction);

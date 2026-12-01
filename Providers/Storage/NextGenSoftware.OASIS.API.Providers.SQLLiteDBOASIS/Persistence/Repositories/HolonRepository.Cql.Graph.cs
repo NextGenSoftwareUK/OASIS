@@ -43,7 +43,7 @@ public partial class HolonRepository
             var predicate = string.Join(" AND ", query.Result.Predicates.Select(translator.Translate));
             translator.Parameters.Add(new SqliteParameter("$graphLimit", selection.MaximumNodes - rows.Count + 1));
             var native = _dbContext.Holons.FromSqlRaw(
-                "SELECT * FROM Holon WHERE " + predicate + " ORDER BY lower(Id) LIMIT $graphLimit",
+                ConcreteSql("SELECT * FROM Holon WHERE " + predicate + " ORDER BY lower(Id) LIMIT $graphLimit"),
                 translator.Parameters.Cast<object>().ToArray()).AsNoTracking();
             await foreach (var row in native.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
             {

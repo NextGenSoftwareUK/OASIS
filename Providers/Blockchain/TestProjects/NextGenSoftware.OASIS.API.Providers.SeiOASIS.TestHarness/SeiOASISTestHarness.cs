@@ -12,6 +12,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SeiOASIS.TestHarness
     {
         public static async Task Main()
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("SeiOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.SeiOASIS.SeiOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("SeiOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
 

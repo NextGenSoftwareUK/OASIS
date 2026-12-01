@@ -23,6 +23,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             {
                 try
                 {
+                    await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                     int count = await _repository.ExpireAsync(DateTime.UtcNow, 500, stoppingToken);
                     if (count > 0)
                     {

@@ -1,0 +1,14 @@
+{
+  "source": "93c5e412cb5a581ea07cfbaccbf041a421db12f9",
+  "core": "685be92135e266268875edd8163b9caacea697c4",
+  "qualificationSource": "fc4f9b9934a699f4ad3927e26bfb8d1d62d0f37f",
+  "runtimeUnchangedFromQualification": true,
+  "deployment": {
+    "id": "520720d4-f491-4872-9b7e-8030cebd299a",
+    "status": "SUCCESS",
+    "commit": "93c5e412cb5a581ea07cfbaccbf041a421db12f9",
+    "createdAt": "2026-11-29T04:30:35.260Z"
+  },
+  "browserWalkthroughAccepted": false,
+  "dataQueries": 0
+}

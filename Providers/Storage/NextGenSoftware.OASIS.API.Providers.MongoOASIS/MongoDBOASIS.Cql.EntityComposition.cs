@@ -14,8 +14,11 @@ public partial class MongoDBOASIS : ICosmicQueryEntityCountStorageProvider
 {
     public bool SupportsEntityCount => true;
 
-    public async Task<OASISResult<long>> ExecuteCosmicEntityCountAsync<T>(CosmicEntityCompositionPlan<T> plan,
+    public Task<OASISResult<long>> ExecuteCosmicEntityCountAsync<T>(CosmicEntityCompositionPlan<T> plan,
         CancellationToken cancellationToken=default) where T:IHolon
+        =>ExecuteCqlEntityCountAsync(plan,cancellationToken);
+    private async Task<OASISResult<long>> ExecuteCqlEntityCountAsync<T>(CosmicEntityCompositionPlan<T> plan,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
@@ -29,7 +32,8 @@ public partial class MongoDBOASIS : ICosmicQueryEntityCountStorageProvider
             var command=new MongoCqlTranslator().CompileEntityCount(plan);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ScalarCqlFailure<long>("CQL_PROVIDER_NOT_READY","Activate MongoDB before native entity count.");
-            var count=await repository.ExecuteNativeCqlCountAsync(command,cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))return ScalarCqlFailure<long>("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var count=await repository.ExecuteNativeCqlCountAsync(command,cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<long>(count){IsLoaded=true};
         }
         catch(System.IO.InvalidDataException cause){return ScalarCqlFailure<long>("CQL_DATA_INVALID",cause.Message,cause);}

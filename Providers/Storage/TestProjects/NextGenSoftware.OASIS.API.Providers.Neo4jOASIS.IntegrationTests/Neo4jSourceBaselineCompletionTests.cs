@@ -6,6 +6,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.OASIS.API.Core.Configuration;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive;
 using Provider=NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Neo4jOASIS;
@@ -24,8 +25,13 @@ public partial class Neo4jNativeAvatarTests
     public Task NativeNeoReviewedRepairCommandUsesConfiguredSourceAndPreservesOriginalBinding()
         =>RunSourceCompletionScenario(true,true);
 
-    private async Task RunSourceCompletionScenario(bool durableApplication,bool reviewedHost)
+    [TestMethod]
+    public Task NativeNeoConcreteBaselineCompletesHeldSourceDelivery()
+        =>RunSourceCompletionScenario(true,false,concrete:true);
+
+    private async Task RunSourceCompletionScenario(bool durableApplication,bool reviewedHost,bool concrete=false)
     {
+        if (concrete) Assert.AreEqual("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         const string uri="bolt://127.0.0.1:17687";
         Assert.AreEqual(uri,Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
         var work=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_WORK")!);
@@ -37,7 +43,7 @@ public partial class Neo4jNativeAvatarTests
             Assert.IsFalse(File.Exists(path),"Preserve unresolved original fixture: "+path);
         using var driver=GraphDatabase.Driver(uri,AuthTokens.Basic("neo4j","oasis-local-test-only"));
         using var inspect=driver.AsyncSession();
-        const string ownedMatch="MATCH (n) WHERE (n:Holon AND n.Id=$id) OR (n:CosmicReplicaHead AND n.HolonId=$id) "
+        const string ownedMatch="MATCH (n) WHERE (n:Holon AND n.Id=$id) OR (n:CosmicReplicaHead AND n.HolonId=$id) OR ($partition IS NOT NULL AND $partition IN labels(n) AND n.Id=$id) "
             +"OR (n:OasisRecordVersion AND n.Kind='Holon' AND n.RecordId=$id) "
             +"OR ((n:CosmicWriteReceipt OR n:CosmicHolonOutbox) AND n.OperationId IN $operations) ";
         if(File.Exists(manifest))
@@ -45,17 +51,19 @@ public partial class Neo4jNativeAvatarTests
             using var previous=JsonDocument.Parse(await File.ReadAllTextAsync(manifest));
             Assert.IsTrue(previous.RootElement.GetProperty("cleaned").GetBoolean(),"Preserve original unresolved native state.");
             var priorId=previous.RootElement.GetProperty("id").GetString();
+            var priorPartition=previous.RootElement.TryGetProperty("partition",out var value) ? value.GetString() : null;
             var priorOperations=previous.RootElement.GetProperty("operations").EnumerateArray().Select(row=>row.GetString()!).ToArray();
-            var remains=await(await inspect.RunAsync(ownedMatch+"RETURN count(n) AS count",new{id=priorId,operations=priorOperations})).SingleAsync();
+            var remains=await(await inspect.RunAsync(ownedMatch+"RETURN count(n) AS count",new{id=priorId,operations=priorOperations,partition=priorPartition})).SingleAsync();
             Assert.AreEqual(0L,remains["count"].As<long>(),"Prior cleanup must remain true before journal reuse.");
         }
         var id=Guid.NewGuid();var actor=Guid.NewGuid();var initialization=Guid.NewGuid();var operations=new List<string>();
         var sourceId=reviewedHost ? HolonReplicationRoutes.SourceId(ProviderType.Neo4jOASIS):"neo-completion-source";
         var targetId=reviewedHost ? HolonReplicationRoutes.TargetId(ProviderType.SQLLiteDBOASIS):"sqlite-completion-target";
         var complete=false;
+        string? partition=null;
         void Journal(bool cleaned=false)
         {
-            var bytes=JsonSerializer.SerializeToUtf8Bytes(new{owner="cosmic-neo-source-completion-v1",id,actor,initialization,operations,targetPath,cleaned});
+            var bytes=JsonSerializer.SerializeToUtf8Bytes(new{owner="cosmic-neo-source-completion-v1",id,actor,initialization,operations,targetPath,partition,cleaned});
             using(var file=new FileStream(manifest+".tmp",FileMode.CreateNew,FileAccess.Write,FileShare.None)){file.Write(bytes);file.Flush(true);}
             File.Move(manifest+".tmp",manifest,true);
         }
@@ -71,14 +79,43 @@ public partial class Neo4jNativeAvatarTests
             var outbox=(Outbox)source.GetHolonReplicationOutbox().Result;
             Assert.IsNull((await outbox.PeekNextAsync(targetId)).Result,"Never claim or alter an unrelated target obligation.");
             IHolon current=new Holon{Id=id,Name="owned Neo source completion"};
+            HolonReplicationRouteBinding? nativeRoute = null;
+            CosmicConcreteTypeWriteCapture? capture = null;
+            var replicationPolicy = new HolonReplicationActorGrant(new[] { actor }, DateTime.UtcNow.AddMinutes(15));
+            if (concrete)
+            {
+                var builder = new CosmicModelBuilder();
+                builder.UseTablePerConcreteType<CompletionRoot>("completion_kind")
+                    .HasValue<CompletionRecord>("record");
+                var model = builder.Build();
+                Assert.IsFalse(model.IsError, model.Message + model.Exception);
+                var concreteManifest = model.Result.ConcreteTypeHierarchies.Single().Manifest;
+                var sourceEnrollment = await ((ICosmicConcreteTypeStorageProvider)source).RegisterConcreteTypeManifestAsync(concreteManifest);
+                var targetEnrollment = await ((ICosmicConcreteTypeStorageProvider)target).RegisterConcreteTypeManifestAsync(concreteManifest);
+                Assert.IsFalse(sourceEnrollment.IsError, sourceEnrollment.Message + sourceEnrollment.Exception);
+                Assert.IsFalse(targetEnrollment.IsError, targetEnrollment.Message + targetEnrollment.Exception);
+                var catalog = sourceEnrollment.Result.Catalog;
+                var route = catalog.Routes.Single(value => value.ManifestFingerprint == concreteManifest.Fingerprint);
+                nativeRoute = new HolonReplicationRouteBinding(catalog.StorageIdentity, targetEnrollment.Result.Catalog.StorageIdentity, replicationPolicy.BindingIdentity);
+                partition = route.PartitionName;
+                Journal();
+                sourceId = nativeRoute.SourceId;
+                targetId = nativeRoute.TargetId;
+                Assert.IsNull((await outbox.PeekNextAsync(targetId)).Result);
+                current.MetaData[concreteManifest.DiscriminatorMetadataKey] = "record";
+                current.MetaData[CosmicConcreteTypeRoute.MetadataKey] = route.ToMetadataValue();
+                capture = new CosmicConcreteTypeWriteCapture(catalog, new Dictionary<Guid,CosmicConcreteTypeRoute> { [id] = route });
+            }
             async Task Save(int version)
             {
                 var operation=Guid.NewGuid();operations.Add(operation.ToString("D"));Journal();
                 var request=new ConditionalHolonWriteRequest(new ConditionalHolonWrite(operation,actor,ProviderType.Neo4jOASIS,
-                    new[]{new HolonWriteCondition(id,CosmicConcurrency.GetProviderRevisionId(current,ProviderType.Neo4jOASIS))}),
+                    new[]{new HolonWriteCondition(id,CosmicConcurrency.GetProviderRevisionId(current,ProviderType.Neo4jOASIS))}, null, capture),
                     ConditionalHolonOperation.Save,new[]{current},saveChildren:false);
                 var saved=version<4 ? await source.ExecuteConditionalHolonWriteAsync(request)
-                    :await source.ExecuteReplicatingHolonWriteAsync(request,new HolonReplicationEnrollment(sourceId,new[]{targetId}));
+                    :await source.ExecuteReplicatingHolonWriteAsync(request,nativeRoute == null
+                        ? new HolonReplicationEnrollment(sourceId,new[]{targetId})
+                        : new HolonReplicationEnrollment(sourceId,new[]{targetId},nativeRoute.SourceStorage,new[]{nativeRoute}));
                 Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);current=saved.Result.Single();Assert.AreEqual(version,current.Version);
             }
             async Task<string> Snapshot()
@@ -88,21 +125,27 @@ public partial class Neo4jNativeAvatarTests
                 return JsonSerializer.Serialize(rows["row"].As<Neo4j.Driver.INode>().Properties.OrderBy(pair=>pair.Key).ToDictionary(pair=>pair.Key,pair=>pair.Value));
             }
             for(var version=1;version<=4;version++)await Save(version);
-            var dispatcher=new HolonOutboxDispatcher(outbox,new[]{new CommittedHolonReplicaTarget(targetId,target,
-                ProviderType.SQLLiteDBOASIS,sourceId,ProviderType.Neo4jOASIS)},"owned-neo-completion-worker");
+            var receiver = nativeRoute == null
+                ? new CommittedHolonReplicaTarget(targetId,target,ProviderType.SQLLiteDBOASIS,sourceId,ProviderType.Neo4jOASIS)
+                : new CommittedHolonReplicaTarget(targetId,target,ProviderType.SQLLiteDBOASIS,sourceId,ProviderType.Neo4jOASIS,
+                    replicationPolicy,"owned-neo-concrete-completion",Guid.NewGuid(),replicationPolicy.BindingIdentity,nativeRoute.TargetStorage);
+            var dispatcher = new HolonOutboxDispatcher(outbox,new[]{receiver},"owned-neo-completion-worker");
             Assert.AreEqual(1,(await dispatcher.DispatchOnceAsync(targetId)).Result.ReconciliationCount);
             var held=(await outbox.PeekNextAsync(targetId)).Result;
+            if (concrete) Assert.AreEqual("COSMIC_REPLICA_LINEAGE_CONFLICT",held.ErrorCode,held.Message);
             var reviewed=new ReplicaBaselineRepairCommand.Request(actor,initialization,Guid.NewGuid(),held.Sequence,held.OperationId,
                 actor,id,(await outbox.ReadObligationAsync(held.Sequence)).Result.PayloadDigest,
                 ReplicaBaselineRepairCommand.NeoStoreIdentity(uri,"neo4j"),targetPath,"Neo4jOASIS");
             var preparation=reviewedHost ? ReplicaBaselineRepairCommand.Preparation(reviewed,ProviderType.Neo4jOASIS,outbox,targetPath)
                 :new HolonReplicaInitializationPreparation("neo-source-completion",Guid.NewGuid(),sourceId,"owned-neo-service",
-                    ProviderType.Neo4jOASIS,outbox,targetId,targetPath,ProviderType.SQLLiteDBOASIS,new SourceCompletionPolicy(actor,id,targetPath));
+                    ProviderType.Neo4jOASIS,outbox,targetId,targetPath,ProviderType.SQLLiteDBOASIS,new SourceCompletionPolicy(actor,id,targetPath,sourceId,targetId));
             var prepared=await preparation.PrepareAsync(actor,held.Sequence,initialization);Assert.IsFalse(prepared.IsError,prepared.Message+prepared.Exception);
             var intent=prepared.Result;var original=CommittedHolonReplicaPayload.Read((await outbox.ReadObligationAsync(held.Sequence)).Result.PayloadJson);
-            var baseline=new CommittedHolonReplicaRequest(initialization,original.SourceId,original.SourceAuthority,original.ActorId,
-                original.Operation,original.Roots,original.SaveChildren,original.Recursive,original.MaxChildDepth);
-            Assert.IsTrue((await outbox.CompleteInitializedBaselineAsync(intent,(await target.ReadReplicaInitializationOutcomeAsync(baseline)).Result)).IsError);
+            var baseline=CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,initialization,targetId);
+            Task<NextGenSoftware.OASIS.Common.OASISResult<HolonReplicaInitializationOutcome>> ReadOutcome() => nativeRoute == null
+                ? target.ReadReplicaInitializationOutcomeAsync(baseline)
+                : target.ReadBoundReplicaInitializationOutcomeAsync(baseline,nativeRoute.TargetStorage);
+            Assert.IsTrue((await outbox.CompleteInitializedBaselineAsync(intent,(await ReadOutcome()).Result)).IsError);
             if(reviewedHost)
             {
                 var dna=new OASISDNA {OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS {
@@ -122,14 +165,16 @@ public partial class Neo4jNativeAvatarTests
             }
             else if(durableApplication)
             {
-                var application=new HolonReplicaInitializationApplication(preparation,target,outbox.CompleteInitializedBaselineAsync);
+                var application=nativeRoute == null
+                    ? new HolonReplicaInitializationApplication(preparation,target,outbox.CompleteInitializedBaselineAsync)
+                    : new HolonReplicaInitializationApplication(preparation,target,nativeRoute.TargetStorage,outbox.CompleteInitializedBaselineAsync);
                 var applied=await application.ExecuteAsync(actor,held.Sequence,initialization,applicationJournal);Assert.IsFalse(applied.IsError,applied.Message+applied.Exception);
                 var bytes=await File.ReadAllBytesAsync(applicationJournal);
                 Assert.IsTrue((await application.ExecuteAsync(actor,held.Sequence,initialization,applicationJournal)).Result);
                 CollectionAssert.AreEqual(bytes,await File.ReadAllBytesAsync(applicationJournal));
             }
             else Assert.IsFalse((await target.InitializeCommittedHolonReplicaAsync(baseline)).IsError);
-            var receipt=(await target.ReadReplicaInitializationOutcomeAsync(baseline)).Result;
+            var receipt=(await ReadOutcome()).Result;
             if(!durableApplication)
             {
                 await(await inspect.RunAsync("MATCH (o:CosmicHolonOutbox {Sequence:$sequence}) SET o.AttemptCount=$attempt",
@@ -165,8 +210,8 @@ public partial class Neo4jNativeAvatarTests
             target.Dispose();await source.DeActivateProviderAsync();
             if(complete)
             {
-                await(await inspect.RunAsync(ownedMatch+"DETACH DELETE n",new{id=id.ToString("D"),operations})).ConsumeAsync();
-                var remains=await(await inspect.RunAsync(ownedMatch+"RETURN count(n) AS count",new{id=id.ToString("D"),operations})).SingleAsync();
+                await(await inspect.RunAsync(ownedMatch+"DETACH DELETE n",new{id=id.ToString("D"),operations,partition})).ConsumeAsync();
+                var remains=await(await inspect.RunAsync(ownedMatch+"RETURN count(n) AS count",new{id=id.ToString("D"),operations,partition})).SingleAsync();
                 Assert.AreEqual(0L,remains["count"].As<long>());
                 foreach(var path in new[]{targetPath,targetPath+"-wal",targetPath+"-shm",applicationJournal,applicationJournal+".lock",applicationJournal+".tmp"})
                     if(File.Exists(path))File.Delete(path);
@@ -175,13 +220,16 @@ public partial class Neo4jNativeAvatarTests
         }
     }
 
-    private sealed class SourceCompletionPolicy(Guid actor,Guid root,string target) : IHolonReplicaInitializationPolicy
+    private abstract class CompletionRoot : Holon { }
+    private sealed class CompletionRecord : CompletionRoot { }
+
+    private sealed class SourceCompletionPolicy(Guid actor,Guid root,string target,string sourceId,string targetId) : IHolonReplicaInitializationPolicy
     {
         public string BindingIdentity=>"owned-neo-source-completion-policy-v1";
         public Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> AuthorizeAsync(HolonReplicaInitializationAuthorizationContext context,CancellationToken token)
             =>Task.FromResult(new NextGenSoftware.OASIS.Common.OASISResult<bool>(context.OperatorId==actor
-                && context.SourceId=="neo-completion-source" && context.SourceAuthority==ProviderType.Neo4jOASIS
-                && context.SourceStoreIdentity=="owned-neo-service" && context.TargetId=="sqlite-completion-target"
+                && context.SourceId==sourceId && context.SourceAuthority==ProviderType.Neo4jOASIS
+                && context.SourceStoreIdentity=="owned-neo-service" && context.TargetId==targetId
                 && context.TargetAuthority==ProviderType.SQLLiteDBOASIS && context.TargetEndpointIdentity==target
                 && (context.Mutation==null || context.Mutation.ActorId==actor && context.Mutation.Roots.Single().Id==root)));
     }

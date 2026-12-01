@@ -28,14 +28,27 @@ public sealed class SubscriptionAppOwnerController(MongoSubscriptionUsageReposit
     }
 
     [HttpGet("{appId}/settings")]
-    public Task<IActionResult> Settings(string appId)
+    public Task<IActionResult> Settings(string appId, [FromServices] Services.Seal.HolonSealPolicy sealPolicy,
+        [FromServices] Services.Purge.HolonPurgePolicy purgePolicy)
     {
         return Run(async actor =>
         {
             var app = await repository.GetAppForOwnerAsync(appId, actor, IsAdministrator(actor), HttpContext.RequestAborted);
-            return new { app.AppId, overrides = app.Overrides ?? new AppUsageOverrides(),
-                nodeDefaults = new { ownerViewEnabled = Defaults.OwnerViewEnabled, warningsEnabled = Defaults.WarningsEnabled,
-                    accessLogEnabled = OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog?.Enabled ?? false } };
+            var purgeSettings = purgePolicy.Settings;
+            return new
+            {
+                app.AppId,
+                overrides = app.Overrides ?? new AppUsageOverrides(),
+                nodeDefaults = new
+                {
+                    ownerViewEnabled = Defaults.OwnerViewEnabled,
+                    warningsEnabled = Defaults.WarningsEnabled,
+                    accessLogEnabled = OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.AccessLog?.Enabled ?? false,
+                    sealedHistoryAvailable = sealPolicy.IsAvailable,
+                    versionPurgeAvailable = purgeSettings.Enabled,
+                    versionPurgeAfterDays = Math.Max(0, purgeSettings.PurgeAfterDays)
+                }
+            };
         });
     }
 

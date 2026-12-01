@@ -54,6 +54,9 @@
 
 	<ItemGroup>
 		<None Include="..\..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\"/>
+		<!-- ApolloServer starts the Node server from the application folder. -->
+		<None Include="server\**\*" Exclude="server\**
+ode_modules\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
   <ItemGroup>

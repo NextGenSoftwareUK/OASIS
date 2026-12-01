@@ -70,7 +70,7 @@ public sealed class CqlV1DescendantExists
 public enum CqlV1Scalar { String, Integer, Boolean, Guid, DateTime, UInt64, Decimal, Double, Single, Int32 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<CqlV1Operator>))]
-public enum CqlV1Operator { Equal, NotEqual, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, Contains, StartsWith, EndsWith, Exists, IsNull, In, IsMissing, IsNotNull, NotContains, NotStartsWith, NotEndsWith }
+public enum CqlV1Operator { Equal, NotEqual, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, Contains, StartsWith, EndsWith, Exists, IsNull, In, IsMissing, IsNotNull, NotContains, NotStartsWith, NotEndsWith, Like, NotLike }
 
 [JsonConverter(typeof(JsonStringEnumConverter<CqlV1Function>))]
 public enum CqlV1Function { Utf16Length, TextCoalesce, BooleanTextCase, Int32Coalesce, UtcYear, UtcMonth, UtcDay, UtcDayOfYear, UtcHour, UtcMinute, UtcSecond }

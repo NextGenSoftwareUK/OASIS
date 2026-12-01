@@ -12,6 +12,30 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 internal static class NeoCqlProjection
 {
     internal const long SchemaVersion = 3;
+
+    // A holon owns its CQL projection on its own Holon node, unless it was moved to a concrete
+    // partition: then the Holon node is a locator (ConcreteRoute set, SnapshotJson cleared) and the
+    // projection lives on the single HAS_CONCRETE_PAYLOAD node (NeoConcreteTypeStorage.MoveWrittenPayloadAsync).
+    // Both clauses end in WITH h so callers append RETURN; both take $schema.
+
+    /// <summary>Ordinary holons whose own projection is missing, duplicated, stale or for another revision.</summary>
+    internal const string InvalidOrdinaryProjection =
+        "MATCH (h:Holon) WHERE h.ConcreteRoute IS NULL OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
+        + "WITH h,collect(p) AS projections WHERE size(projections)<>1 "
+        + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
+        + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) WITH h ";
+
+    /// <summary>Concrete locators that own a projection themselves, or whose single payload node does not
+    /// carry exactly one current projection for the locator's revision.</summary>
+    internal const string InvalidConcreteLocator =
+        "MATCH (h:Holon) WHERE h.ConcreteRoute IS NOT NULL "
+        + "OPTIONAL MATCH (h)-[own:HAS_CQL_PROJECTION]->(h) "
+        + "OPTIONAL MATCH (h)-[:" + NeoConcreteTypeStorage.PayloadRelationship + "]->(v) "
+        + "OPTIONAL MATCH (v)-[p:HAS_CQL_PROJECTION]->(v) "
+        + "WITH h,collect(DISTINCT own) AS owned,collect(DISTINCT v) AS payloads,collect(DISTINCT p) AS projections "
+        + "WHERE size(owned)<>0 OR size(payloads)<>1 OR size(projections)<>1 "
+        + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
+        + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) WITH h ";
     internal const string GuidTextPattern = @"\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z";
 
     internal static string PathKey(IReadOnlyList<string> segments)
@@ -61,6 +85,13 @@ internal static class NeoCqlProjection
                     { result[key + "_kind"] = "integer"; result[key + "_value"] = integer; }
                     else { result[key + "_kind"] = "number"; result[key + "_value"] = raw; }
                     break;
+                case JsonValueKind.Object when value.TryGetProperty("$values", out var wrapped) && wrapped.ValueKind == JsonValueKind.Array
+                    && value.EnumerateObject().All(member => member.Name is "$type" or "$values"):
+                    // Canonical record JSON wraps typed collections; project them as the array they are.
+                    result[key + "_kind"] = "array";
+                    result[key + "_strings"] = wrapped.EnumerateArray().Where(element => element.ValueKind == JsonValueKind.String)
+                        .Select(element => element.GetString()).ToArray();
+                    break;
                 case JsonValueKind.Object:
                     result[key + "_kind"] = "object";
                     foreach (var child in value.EnumerateObject())
@@ -69,7 +100,12 @@ internal static class NeoCqlProjection
                         pending.Push((child.Value, nested));
                     }
                     break;
-                case JsonValueKind.Array: result[key + "_kind"] = "array"; break;
+                case JsonValueKind.Array:
+                    result[key + "_kind"] = "array";
+                    // String elements as a native list property for collection membership (M15).
+                    result[key + "_strings"] = value.EnumerateArray().Where(element => element.ValueKind == JsonValueKind.String)
+                        .Select(element => element.GetString()).ToArray();
+                    break;
                 default: throw new System.IO.InvalidDataException("Unsupported Neo4j CQL metadata value.");
             }
         }

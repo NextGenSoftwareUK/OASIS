@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Adds `OASISEdgeUnityMessaging` with the Edge.Messaging and Edge.NearbySync assemblies: offline-first messaging for Unity games.
+
+## Unreleased
+
 - Added complete durable Our World inventory grant and update payloads, retaining value, thumbnail URL and custom
   properties across the Edge journal, optimistic projection, hosted commit and authoritative synchronization.
 - Added offline inventory-stat aggregation from the authoritative avatar-detail projection so Edge-enabled clients

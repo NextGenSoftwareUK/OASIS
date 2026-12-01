@@ -120,4 +120,63 @@ public class Neo4jReadActivationNativeTests
             Assert.AreEqual(0L, remaining["count"].As<long>());
         }
     }
+
+    /// <summary>A holon moved to a concrete partition keeps a locator Holon node with no projection of its own;
+    /// its projection lives on the one HAS_CONCRETE_PAYLOAD partition node. Read-only activation must accept
+    /// that layout, and still refuse a locator whose payload projection is missing or that kept its own.</summary>
+    [TestMethod]
+    public async Task ConcreteLocatorsAreVerifiedThroughTheirPayloadProjection()
+    {
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var endpoint = Environment.GetEnvironmentVariable("OASIS_NEO4J_READ_ACTIVATION_URI");
+        Assert.IsTrue(Uri.TryCreate(endpoint, UriKind.Absolute, out var uri));
+        Assert.AreEqual("127.0.0.1", uri!.Host);
+        const string password = "oasis-fixture-only";
+        const string partition = "CosmicConcreteReadActivationFixture";
+        var ordinary = Guid.NewGuid();
+        var moved = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var writer = new Provider(endpoint!, "neo4j", password);
+        var reader = new Provider(endpoint!, "neo4j", password);
+        using var observer = GraphDatabase.Driver(uri, AuthTokens.Basic("neo4j", password));
+        using var observation = observer.AsyncSession();
+        async Task Run(string cypher) => await (await observation.RunAsync(cypher, new { id = moved.ToString() })).ConsumeAsync();
+        try
+        {
+            var initial = await (await observation.RunAsync("MATCH (h:Holon) RETURN count(h) AS count")).SingleAsync();
+            Assert.AreEqual(0L, initial["count"].As<long>(), "Only a fresh isolated CI service is admitted.");
+            Assert.IsFalse((await writer.ActivateProviderAsync()).IsError);
+            foreach (var id in new[] { ordinary, moved })
+                Assert.IsFalse((await writer.SaveHolonAsync(new Holon {
+                    Id = id, Name = "concrete locator fixture", CreatedByAvatarId = actor, IsActive = true }, saveChildren: false)).IsError);
+            Assert.IsFalse((await writer.DeActivateProviderAsync()).IsError);
+
+            // The same native layout NeoConcreteTypeStorage.MoveWrittenPayloadAsync produces.
+            await Run("MATCH (g:Holon {Id:$id})-[p:HAS_CQL_PROJECTION]->(g) "
+                + "MERGE (v:" + partition + " {Id:$id}) SET v=properties(g),v.ConcreteRoute='route-1' "
+                + "CREATE (v)-[vp:HAS_CQL_PROJECTION]->(v) SET vp=properties(p) "
+                + "MERGE (g)-[:HAS_CONCRETE_PAYLOAD]->(v) "
+                + "SET g={Id:g.Id,ProviderKey:g.ProviderKey,ProviderRevisionId:g.ProviderRevisionId,ConcreteRoute:'route-1'} DELETE p");
+
+            var accepted = await reader.ActivateQuerySourceAsync();
+            Assert.IsFalse(accepted.IsError, accepted.ErrorCode + " " + accepted.Message);
+            Assert.IsTrue(reader.IsQuerySourceActivated);
+
+            await Run("MATCH (v:" + partition + " {Id:$id})-[vp:HAS_CQL_PROJECTION]->(v) DELETE vp");
+            var missing = await reader.ActivateQuerySourceAsync();
+            Assert.AreEqual("CQL_SCHEMA_UPGRADE_REQUIRED", missing.ErrorCode, "A locator without a payload projection is not query-ready.");
+
+            await Run("MATCH (v:" + partition + " {Id:$id}) CREATE (v)-[vp:HAS_CQL_PROJECTION]->(v) "
+                + "SET vp.SchemaVersion=3,vp.ProviderRevisionId=v.ProviderRevisionId "
+                + "WITH v MATCH (g:Holon {Id:$id}) CREATE (g)-[:HAS_CQL_PROJECTION]->(g)");
+            var duplicated = await reader.ActivateQuerySourceAsync();
+            Assert.AreEqual("CQL_SCHEMA_UPGRADE_REQUIRED", duplicated.ErrorCode, "A locator must not also own a projection.");
+        }
+        finally
+        {
+            Assert.IsFalse((await reader.DeActivateProviderAsync()).IsError);
+            await (await observation.RunAsync("MATCH (n) WHERE (n:Holon OR n:" + partition + ") AND n.Id IN $ids DETACH DELETE n",
+                new { ids = new[] { ordinary.ToString(), moved.ToString() } })).ConsumeAsync();
+        }
+    }
 }

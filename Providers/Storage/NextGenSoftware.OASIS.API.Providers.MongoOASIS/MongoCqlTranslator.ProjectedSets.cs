@@ -8,31 +8,70 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 internal sealed class MongoCqlProjectedSetCommand
 {
     internal MongoCqlCompositionCommand Left,Right;
+    internal MongoCqlSetProjectionCompositionCommand LeftIdentity,RightIdentity;
+    internal MongoCqlProjectedSetCommand LeftSet,RightSet;
+    internal BsonDocument[] Rows;
     internal BsonDocument[] Members;
     internal BsonDocument[][] Stages;
 }
 internal sealed partial class MongoCqlTranslator
 {
+    internal static BsonDocument[] CompileProjectedSetCount(BsonDocument[] input)
+    {
+        var stages=input.Select(stage=>(BsonDocument)stage.DeepClone()).ToList();
+        stages.Add(new("$facet",new BsonDocument("count",new BsonArray{new BsonDocument("$count","value")})));
+        stages.Add(new("$project",new BsonDocument{{"_id",0},{"nativeCount",new BsonDocument("$ifNull",new BsonArray{
+            new BsonDocument("$arrayElemAt",new BsonArray{"$count.value",0}),0L})}}));
+        ValidatePipeline(stages);return stages.ToArray();
+    }
+    internal BsonDocument[] CompileProjectedSetNumeric(BsonDocument[] input,CosmicProjectedNumericIntent intent)
+    {
+        var rows=input.Select(stage=>(BsonDocument)stage.DeepClone()).ToList();
+        rows.Add(new("$project",new BsonDocument{{"_id",0},{"rank",1},{"values",new BsonArray(
+            Enumerable.Range(0,intent.ColumnIndex+1).Select(index=>(BsonValue)("$v"+index)))}}));
+        return SelectedIntegerReduction(rows,intent);
+    }
+    internal static CosmicProjectionCompositionExecutionLimits ProjectedSetInputLimits(CosmicProjectionCompositionOptions options)
+        =>new(options.MaximumInputRows,options.MaximumInputPayloadBytes,options.MaximumStageRows,
+            options.MaximumProofPayloadBytes,10000,options.MaximumInputPayloadBytes);
     internal MongoCqlProjectedSetCommand CompileProjectedSet<T,TResult>(CosmicProjectedSetPlan<T,TResult> plan,
         CosmicProjectionCompositionExecutionLimits leftLimits,CosmicProjectionCompositionExecutionLimits rightLimits,
         string collection) where T:IHolon
     {
-        var left=CompileSelected(plan.Query.Left,leftLimits);
-        var right=CompileSelected(plan.Query.Right,rightLimits);
-        List<BsonDocument> Input(MongoCqlCompositionCommand command,CosmicProjectionQuery<T,TResult> query,int side)
+        var leftIdentity=plan.LeftIdentity==null?null:CompileSetProjectionComposition(plan.LeftIdentity,leftLimits,terminalSource:true);
+        var rightIdentity=plan.RightIdentity==null?null:CompileSetProjectionComposition(plan.RightIdentity,rightLimits,terminalSource:true);
+        var left=plan.LeftSet==null&&leftIdentity==null?CompileSelected(plan.Query.Left,leftLimits,entity:plan.Left.EntitySource):null;
+        var right=plan.RightSet==null&&rightIdentity==null?CompileSelected(plan.Query.Right,rightLimits,entity:plan.Right.EntitySource):null;
+        MongoCqlProjectedSetCommand Child(CosmicProjectedSetPlan<T,TResult> child)
+            =>child==null?null:CompileProjectedSet(child,ProjectedSetInputLimits(child.LeftInputOptions),
+                ProjectedSetInputLimits(child.RightInputOptions),collection);
+        var leftSet=Child(plan.LeftSet);var rightSet=Child(plan.RightSet);
+        List<BsonDocument> Input(BsonDocument[] pipeline,CosmicProjectionQuery<T,TResult> query,int side,bool subtree)
         {
-            var rows=command.Rows.Select(stage=>(BsonDocument)stage.DeepClone()).ToList();
+            var rows=pipeline.Select(stage=>(BsonDocument)stage.DeepClone()).ToList();
             rows.Add(new("$setWindowFields",new BsonDocument{{"sortBy",new BsonDocument("rank",1)},
                 {"output",new BsonDocument("occurrence",CompositionRank())}}));
             var fields=new BsonDocument{{"_id",0},{"side",Literal(side)},
                 {"index",new BsonDocument("$subtract",new BsonArray{"$occurrence",1L})}};
             for(var index=0;index<query.OutputColumnIndices.Count;index++)
-                fields.Add("k"+index,"$k"+query.OutputColumnIndices[index]);
+            {
+                var original=query.OutputColumnIndices[index];
+                fields.Add("k"+index,"$k"+original);
+                fields.Add("v"+index,subtree?(BsonValue)("$v"+original)
+                    :new BsonDocument("$arrayElemAt",new BsonArray{"$values",original}));
+            }
             rows.Add(new("$project",fields));return rows;
         }
-        var current=Input(left,plan.Query.Left,0);
-        current.Add(new("$unionWith",new BsonDocument{{"coll",collection},
-            {"pipeline",new BsonArray(Input(right,plan.Query.Right,1))}}));
+        // Keep both complete selected operands inside the same native transaction owner.
+        // An empty physical collection implies both operands are empty.
+        var current=new List<BsonDocument>{
+            new("$limit",1),
+            new("$project",new BsonDocument{{"_id",0},{"__cosmicSelectedSeed",Literal(1)}}),
+            new("$lookup",new BsonDocument{{"from",collection},{"pipeline",new BsonArray(Input(leftSet?.Rows??leftIdentity?.Rows??left.Rows,plan.Query.LeftInput.Anchor,0,leftSet!=null))},{"as","__cosmicSelectedLeft"}}),
+            new("$lookup",new BsonDocument{{"from",collection},{"pipeline",new BsonArray(Input(rightSet?.Rows??rightIdentity?.Rows??right.Rows,plan.Query.RightInput.Anchor,1,rightSet!=null))},{"as","__cosmicSelectedRight"}}),
+            new("$project",new BsonDocument{{"_id",0},{"occurrence",new BsonDocument("$concatArrays",new BsonArray{"$__cosmicSelectedLeft","$__cosmicSelectedRight"})}}),
+            new("$unwind","$occurrence"),
+            new("$replaceRoot",new BsonDocument("newRoot","$occurrence"))};
         if(plan.Query.Kind!=CosmicSetQueryKind.Concat)
         {
             var tuple=new BsonDocument();
@@ -58,6 +97,8 @@ internal sealed partial class MongoCqlTranslator
         members.Add(new("$project",new BsonDocument{{"_id",0},{"side",1},{"index",1},{"rank",1},{"stageCount",1}}));
         ValidatePipeline(members);
         var stages=CompileSelectedStages(plan.Query.Output,current,occurrences:true);
-        return new(){Left=left,Right=right,Members=members.ToArray(),Stages=stages};
+        var rawRows=current.Select(stage=>(BsonDocument)stage.DeepClone()).ToArray();
+        ValidatePipeline(current);
+        return new(){Left=left,Right=right,LeftIdentity=leftIdentity,RightIdentity=rightIdentity,LeftSet=leftSet,RightSet=rightSet,Rows=rawRows,Members=members.ToArray(),Stages=stages};
     }
 }

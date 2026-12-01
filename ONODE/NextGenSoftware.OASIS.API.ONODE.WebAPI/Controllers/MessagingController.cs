@@ -128,6 +128,31 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
+        /// Publishes this device's public key for end-to-end encrypted messaging (ECDH P-256, base64
+        /// SubjectPublicKeyInfo). Idempotent for the same device and key.
+        /// </summary>
+        [Authorize]
+        [HttpPost("device-keys")]
+        public async Task<OASISResult<MessagingDeviceKey>> PublishDeviceKey([FromBody] PublishDeviceKeyRequest request)
+        {
+            if (request == null)
+                return new OASISResult<MessagingDeviceKey> { IsError = true, Message = "The request body is required." };
+            return await MessagingManager.Instance.PublishDeviceKeyAsync(Avatar.Id, request);
+        }
+
+        /// <summary>Active public device keys of an avatar, used to encrypt messages to them.</summary>
+        [Authorize]
+        [HttpGet("device-keys/{avatarId}")]
+        public Task<OASISResult<List<MessagingDeviceKey>>> GetDeviceKeys(Guid avatarId) =>
+            MessagingManager.Instance.GetDeviceKeysAsync(avatarId);
+
+        /// <summary>Revokes one of the current avatar's devices so nothing new is encrypted for it.</summary>
+        [Authorize]
+        [HttpPost("device-keys/{deviceId}/revoke")]
+        public Task<OASISResult<bool>> RevokeDeviceKey(Guid deviceId) =>
+            MessagingManager.Instance.RevokeDeviceKeyAsync(Avatar.Id, deviceId);
+
+        /// <summary>
         /// Marks messages addressed to the current avatar as delivered.
         /// </summary>
         [Authorize]

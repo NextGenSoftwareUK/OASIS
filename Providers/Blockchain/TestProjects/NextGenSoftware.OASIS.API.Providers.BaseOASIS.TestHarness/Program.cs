@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Holons;
 using System.Numerics;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -258,6 +259,10 @@ namespace NextGenSoftware.OASIS.API.Providers.BaseOASIS.TestHarness
 
         private static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("BaseOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.BaseOASIS.BaseOASIS(rpc, key, chain, contract)))
+                return;
+
             Console.WriteLine("╔═══════════════════════════════════════════════════════════╗");
             Console.WriteLine("║      🔵 Base OASIS Provider - TEST HARNESS v1.0 🔵       ║");
             Console.WriteLine("║           Powered by Coinbase - Built on Optimism        ║");

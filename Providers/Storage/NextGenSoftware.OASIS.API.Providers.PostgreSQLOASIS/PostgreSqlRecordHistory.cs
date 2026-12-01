@@ -71,7 +71,7 @@ public partial class PostgreSQLOASIS
     {
         if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
         var rows=new List<IHolon>();
-        await using var connection=new NpgsqlConnection(_connectionString);await connection.OpenAsync();
+        await using var connection=CreateConnection();await connection.OpenAsync();
         await using var command=new NpgsqlCommand("SELECT id,data_json FROM oasis_holons WHERE is_deleted=FALSE",connection);
         await using var reader=await command.ExecuteReaderAsync();
         while(await reader.ReadAsync()){var row=await ReadKeyedStoredRecordAsync<Holon>(reader.GetGuid(0),reader.GetString(1),version);if(row!=null)rows.Add(row);}

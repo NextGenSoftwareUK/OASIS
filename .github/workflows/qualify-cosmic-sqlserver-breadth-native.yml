@@ -1,0 +1,83 @@
+name: Qualify COSMIC SQL Server CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/SqlServerCqlBreadthNativeTests.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/SqlServerReplicationStatusNativeTests.cs"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - ".github/workflows/qualify-cosmic-sqlserver-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlserver-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify SQL Server CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=mcr.microsoft.com/mssql/server@sha256:46e454273ee7f971f804cfc367b2f0aeaafd258f65b77d34ac6acca85fcb8bc9
+          password="Aa9!$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          container="$(docker run --detach --name cosmic-sqlserver-breadth --publish 127.0.0.1:11434:1433 --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD="$password" "$image")"
+          sql() { SQLCMDPASSWORD="$password" docker exec -i --env SQLCMDPASSWORD "$container" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -l 3 "$@"; }
+          for attempt in $(seq 1 45); do
+            if sql -Q "SELECT 1" >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 45 ]]; sleep 2
+          done
+          sql -Q "CREATE DATABASE oasis_cql_breadth;"
+          export OASIS_SQLSERVER_CQL_BREADTH_CONNECTION="Server=127.0.0.1,11434;Database=oasis_cql_breadth;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True"
+          mkdir -p TestResults/SqlServerBreadth
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqlServerCqlBreadthNativeTests|FullyQualifiedName~SqlServerReplicationStatusNativeTests' --results-directory TestResults/SqlServerBreadth --logger 'trx;LogFileName=sqlserver-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/SqlServerBreadth/sqlserver-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Remove owned SQL Server
+        if: always()
+        run: docker rm -f -v cosmic-sqlserver-breadth || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-sqlserver-breadth-native
+          path: OASIS/TestResults/SqlServerBreadth/sqlserver-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2

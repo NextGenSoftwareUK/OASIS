@@ -65,3 +65,6 @@ Examples/CosmicCqlDemo/
 Providers/Identity/TestProjects/zkPassOASIS.LiveVerification/
 # Standalone ABI probe host that the AWS scripts build and run on their own; it is not part of any product solution.
 Scripts/TestHosts/AwsSdkAbiProbe/
+
+# Android and iOS Bluetooth ports: need the .NET android and ios workloads, which solution builds do not assume.
+NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj

@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.Common;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MongoDB.Bson;
+using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.DNA;
+using MongoProvider=NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS;
+namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
+public sealed partial class CqlV1Web4NativeTests
+{
+    public sealed class MetadataIndexHolon:Holon
+    {
+        public string Label {get;set;}="";
+        public long Rank {get;set;}
+        public bool? Enabled {get;set;}
+        public decimal Unsupported {get;set;}
+        public string Unmapped {get;set;}="";
+    }
+    public sealed class MetadataAlternateKindHolon:Holon {public long Label {get;set;}}
+    private sealed class MetadataIndexSpecificationProbe:ICosmicNativeIndexSchemaProvider
+    {
+        public ProviderType NativeIndexProviderType {get;}
+        public CosmicNativeIndexSpecification? Captured {get;private set;}
+        public MetadataIndexSpecificationProbe(ProviderType provider){NativeIndexProviderType=provider;}
+        public Task<OASISResult<CosmicNativeIndexReceipt>> ExecuteNativeModelIndexAsync(CosmicNativeIndexSpecification specification,
+            CosmicNativeIndexOperation operation,CancellationToken cancellationToken=default)
+        {Captured=specification;return Task.FromResult(new OASISResult<CosmicNativeIndexReceipt>(new(specification,false,"Absent",false)));}
+    }
+    private static CosmicModelBuilder MetadataIndexModel(bool includeBoolean=false)
+    {
+        var builder=new CosmicModelBuilder();
+        builder.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("metadata_label");
+        builder.Entity<MetadataIndexHolon>().Property(row=>row.Rank).HasMetadataKey("metadata_rank");
+        if(includeBoolean)
+        {
+            builder.Entity<MetadataIndexHolon>().Property(row=>row.Enabled).HasMetadataKey("metadata_enabled");
+            builder.Entity<MetadataIndexHolon>().HasIndex("mapped_scalar_index",row=>row.Label,row=>row.Rank,row=>row.Enabled);
+        }
+        else builder.Entity<MetadataIndexHolon>().HasIndex("mapped_scalar_index",row=>row.Label,row=>row.Rank);
+        return builder;
+    }
+    [TestMethod]
+    public async Task MetadataModelIndexesFreezeAliasesTypesAndRefuseUnsupportedBindings()
+    {
+        var builder=MetadataIndexModel(true);var first=builder.Build();Assert.IsFalse(first.IsError,first.Message+first.Exception);
+        var fields=first.Result.Indexes.Single().Bindings;
+        CollectionAssert.AreEqual(new[]{"metadata_label","metadata_rank","metadata_enabled"},fields.Select(field=>field.StorageName).ToArray());
+        CollectionAssert.AreEqual(new[]{CosmicModelIndexFieldKind.String,CosmicModelIndexFieldKind.Int64,CosmicModelIndexFieldKind.Boolean},fields.Select(field=>field.Kind).ToArray());
+        Assert.IsTrue(fields.All(field=>field.IsMetadata));Assert.AreEqual(typeof(bool?),fields[2].ValueType);
+        builder.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("metadata_label_next");
+        var second=builder.Build();Assert.IsFalse(second.IsError,second.Message+second.Exception);
+        Assert.AreEqual("metadata_label",first.Result.Indexes.Single().Bindings[0].StorageName);
+        Assert.AreEqual("metadata_label_next",second.Result.Indexes.Single().Bindings[0].StorageName);
+        var unsafeAlias=MetadataIndexModel();unsafeAlias.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("unsafe.alias");
+        Assert.IsTrue(unsafeAlias.Build().IsError);
+        var dollarAlias=MetadataIndexModel();dollarAlias.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("$metadata_label");
+        Assert.IsTrue(dollarAlias.Build().IsError);
+        var ordinary=new CosmicModelBuilder();ordinary.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("$raw.name");
+        Assert.IsFalse(ordinary.Build().IsError,"Literal dot/dollar aliases remain valid for ordinary model queries; only this index profile refuses them.");
+        Assert.ThrowsException<ArgumentException>(()=>builder.Entity<MetadataIndexHolon>().HasIndex("unmapped",row=>row.Unmapped));
+        builder.Entity<MetadataIndexHolon>().Property(row=>row.Unsupported).HasMetadataKey("unsupported_decimal");
+        Assert.ThrowsException<ArgumentException>(()=>builder.Entity<MetadataIndexHolon>().HasIndex("unsupported",row=>row.Unsupported));
+        var stringBuilder=new CosmicModelBuilder();stringBuilder.Entity<MetadataIndexHolon>().Property(row=>row.Label).HasMetadataKey("metadata_label");
+        stringBuilder.Entity<MetadataIndexHolon>().HasIndex("single",row=>row.Label);var stringModel=stringBuilder.Build().Result;
+        var longBuilder=new CosmicModelBuilder();longBuilder.Entity<MetadataAlternateKindHolon>().Property(row=>row.Label).HasMetadataKey("metadata_label");
+        longBuilder.Entity<MetadataAlternateKindHolon>().HasIndex("single",row=>row.Label);var longModel=longBuilder.Build().Result;
+        foreach(var provider in new[]{ProviderType.MongoDBOASIS,ProviderType.SQLLiteDBOASIS,ProviderType.Neo4jOASIS})
+        {
+            var probe=new MetadataIndexSpecificationProbe(provider);
+            Assert.IsFalse((await new CosmicNativeIndexOperator(stringModel,probe,new IndexHostAdmission(true))
+                .ExecuteAsync(stringModel.Indexes.Single(),CosmicNativeIndexOperation.Inspect)).IsError);
+            var stringSpec=probe.Captured!;
+            Assert.IsFalse((await new CosmicNativeIndexOperator(longModel,probe,new IndexHostAdmission(true))
+                .ExecuteAsync(longModel.Indexes.Single(),CosmicNativeIndexOperation.Inspect)).IsError);
+            var longSpec=probe.Captured!;
+            if(provider==ProviderType.Neo4jOASIS)
+            {
+                CollectionAssert.AreEqual(stringSpec.Fields.ToArray(),longSpec.Fields.ToArray());
+                Assert.AreEqual(stringSpec.NativeName,longSpec.NativeName,"One physical kind/value range index is shared across CLR kinds.");
+            }
+            else Assert.AreNotEqual(stringSpec.NativeName,longSpec.NativeName,"Typed Mongo/SQLite domain filters are different physical definitions.");
+        }
+    }
+    [DataTestMethod] [DataRow("MongoDBOASIS")] [DataRow("SQLLiteDBOASIS")] [DataRow("Neo4jOASIS")]
+    public Task NativeMappedMetadataIndexesPreserveTypedRowsAndLegacyEncoding(string providerName)
+        =>RunGroupedDistinctNativeFixture(providerName,false,nativeJourney:VerifyMetadataModelIndexes,
+            nativeJourneySuffix:"-metadata-model-index-native.json");
+
+    private static async Task<NativeFixtureJourneyProof> VerifyMetadataModelIndexes(IOASISStorageProvider provider,List<Guid> owned,Dictionary<string,long> timings)
+    {
+        var adapter=(ICosmicQueryStorageProvider)provider;var authority=adapter.QueryProviderType;
+        var dna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
+            StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
+        var registry=new ProviderManager(null,dna){IsAutoFailOverEnabled=false,IsAutoReplicationEnabled=false,IsAutoLoadBalanceEnabled=false};
+        var manager=new HolonManager(provider,dna,registry);var actor=Guid.NewGuid();
+        var access=CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
+        var built=MetadataIndexModel().Build();Assert.IsFalse(built.IsError,built.Message+built.Exception);var model=built.Result;
+        async Task<T> Timed<T>(string name,Func<Task<T>> action)
+        {var clock=Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,clock.ElapsedMilliseconds);}}
+        using var writer=CosmicSession.Create(manager,adapter,access,model).Result;
+        MetadataIndexHolon Row(string label)
+        {
+            var row=new MetadataIndexHolon{Id=Guid.NewGuid(),Name="metadata index "+label,Label=label,Rank=42L,
+                CreatedByAvatarId=actor,CreatedDate=DateTime.UtcNow,IsActive=true,IsPublic=false,IsNewHolon=true};
+            owned.Add(row.Id);Assert.IsFalse(writer.Add(row).IsError);return row;
+        }
+        var canonical=Row("compound");var mongo=provider as MongoProvider;var legacy=mongo==null?null:Row("legacy");
+        var save=await Timed("metadata-save",()=>writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
+        Assert.IsFalse(save.IsError,save.Message+save.Exception);Assert.IsTrue(save.IsSaved);
+        Assert.AreEqual("compound",canonical.MetaData["metadata_label"]);Assert.AreEqual(42L,Convert.ToInt64(canonical.MetaData["metadata_rank"]));
+        byte[]? legacyBefore=null;
+        IMongoCollection<BsonDocument>? collection=null;
+        if(mongo!=null)
+        {
+            // One owned logical-equivalent encoding fixture. New writes still use the unchanged BSON-document serializer.
+            collection=mongo.Database.MongoDB.GetCollection<BsonDocument>("Holon");
+            var filter=new BsonDocument("HolonId",legacy!.Id.ToString("D"));
+            var document=await collection.Find(filter).SingleAsync();Assert.IsTrue(document["MetaData"].IsBsonDocument);
+            var array=new BsonArray(document["MetaData"].AsBsonDocument.Elements.Select(item=>new BsonArray{item.Name,item.Value}));
+            var encoded=await collection.UpdateOneAsync(filter,Builders<BsonDocument>.Update.Set("MetaData",array));
+            Assert.AreEqual(1L,encoded.MatchedCount);Assert.AreEqual(1L,encoded.ModifiedCount);
+            var current=await collection.Find(filter).SingleAsync();Assert.IsTrue(current["MetaData"].IsBsonArray);
+            legacyBefore=new BsonDocument("metadata",current["MetaData"]).ToBson();
+        }
+        var canonicalId=canonical.Id;var legacyId=legacy?.Id??Guid.Empty;
+        async Task<IReadOnlyList<MetadataIndexHolon>> Read(CosmicQueryReadAccess policy)
+        {
+            using var reader=CosmicSession.Create(manager,adapter,policy,model).Result;
+            var query=reader.Query<MetadataIndexHolon>();Assert.IsFalse(query.IsError,query.Message);
+            var selected=query.Result.Where(row=>(row.Id==canonicalId||row.Id==legacyId)&&row.Rank==42L
+                &&(row.Label=="compound"||row.Label=="legacy"));
+            Assert.IsFalse(selected.IsError,selected.Message);
+            var rows=await reader.ReadAsync(selected.Result,trackResults:false);Assert.IsFalse(rows.IsError,rows.Message+rows.Exception);
+            return rows.Result;
+        }
+        var before=await Timed("metadata-owner-before",()=>Read(access));Assert.AreEqual(mongo==null?1:2,before.Count);
+        var revisions=before.ToDictionary(row=>row.Id,row=>CosmicConcurrency.GetProviderRevisionId(row,authority));
+        Assert.IsTrue(revisions.Values.All(value=>value.HasValue));
+        var foreign=CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result;
+        Assert.AreEqual(0,(await Timed("metadata-foreign-before",()=>Read(foreign))).Count);
+        var schema=new CosmicNativeIndexOperator(model,(ICosmicNativeIndexSchemaProvider)provider,new IndexHostAdmission(true));
+        var declaration=model.Indexes.Single();
+        try
+        {
+            var absent=await Timed("metadata-index-before",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(absent.IsError,absent.Message+absent.Exception);Assert.IsFalse(absent.Result.Exists);
+            var create=await Timed("metadata-create",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Create));
+            Assert.IsFalse(create.IsError,create.Message+create.Exception);Assert.IsTrue(create.Result.Exists);Assert.IsTrue(create.Result.SchemaChanged);
+            Assert.IsTrue(create.Result.Specification.HasMetadata);Assert.IsFalse(create.Result.Specification.OptimizerUsageProven);
+            CollectionAssert.AreEqual(new[]{"metadata_label","metadata_rank"},create.Result.Specification.Bindings.Select(field=>field.StorageName).ToArray());
+            var inspected=await Timed("metadata-inspect",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(inspected.IsError,inspected.Message+inspected.Exception);Assert.IsTrue(inspected.Result.Exists);
+            var after=await Timed("metadata-owner-after",()=>Read(access));Assert.AreEqual(before.Count,after.Count);
+            foreach(var row in after)
+            {
+                Assert.AreEqual(revisions[row.Id],CosmicConcurrency.GetProviderRevisionId(row,authority));
+                Assert.AreEqual(42L,row.Rank);Assert.IsTrue(row.Label is "compound" or "legacy");
+            }
+            Assert.AreEqual(CosmicEntityState.Unchanged,writer.State(canonical).Result);
+            Assert.AreEqual(0,(await Timed("metadata-foreign-after",()=>Read(foreign))).Count);
+            var drop=await Timed("metadata-drop",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Drop));
+            Assert.IsFalse(drop.IsError,drop.Message+drop.Exception);Assert.IsFalse(drop.Result.Exists);
+            var removed=await Timed("metadata-index-removed",()=>schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect));
+            Assert.IsFalse(removed.IsError,removed.Message+removed.Exception);Assert.IsFalse(removed.Result.Exists);
+            if(collection!=null)
+            {
+                var current=await collection.Find(new BsonDocument("HolonId",legacy!.Id.ToString("D"))).SingleAsync();
+                Assert.IsTrue(current["MetaData"].IsBsonArray);
+                CollectionAssert.AreEqual(legacyBefore!,new BsonDocument("metadata",current["MetaData"]).ToBson());
+            }
+        }
+        finally
+        {
+            var current=await schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Inspect);Assert.IsFalse(current.IsError,current.Message+current.Exception);
+            if(current.Result.Exists){var cleanup=await schema.ExecuteAsync(declaration,CosmicNativeIndexOperation.Drop);Assert.IsFalse(cleanup.IsError,cleanup.Message+cleanup.Exception);Assert.IsFalse(cleanup.Result.Exists);}
+        }
+        var evidence=new Dictionary<string,bool>{["immutableMappedAliasAndTypeBinding"]=true,["realCompoundMetadataIndexCatalog"]=true,
+            ["normalMappedSessionSaveAndNativeRead"]=true,["exactOwnedIndexRemoved"]=true,["persistentRevisionAndSessionStateUnchanged"]=true,
+            ["actorVisibilityUnchanged"]=true,["existingStoredOperandsReused"]=true,["optimizerUsageNotClaimed"]=true};
+        if(mongo!=null)evidence.Add("legacyMongoArrayEncodingReadAndPreserved",true);
+        return new NativeFixtureJourneyProof(6,mongo==null?1:2,evidence);
+    }
+}

@@ -10,6 +10,7 @@ public partial class HolonRepository
     // Reuse the canonical SQLite AST translator; index capability admission restricts its surface.
     internal static (string Predicate,string Ordering,List<SqliteParameter> Parameters) CompileChainIndexRows<T>(CosmicQuery<T> query) where T:IHolon
     {
+        if(query.Model?.UsesTypeFragments==true)throw new System.NotSupportedException("SQLite indexed type fragments require separate native enrollment.");
         var translator=new CqlSqlTranslator(query.ReadAccess);
         return (translator.TranslateSource(query.Predicates),translator.TranslateOrdering(query.Orderings),translator.Parameters);
     }

@@ -1,3 +1,6 @@
+using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using System.Collections.Generic;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Providers.FantomOASIS;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -15,6 +18,10 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("FantomOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.FantomOASIS.FantomOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("🚀 Fantom OASIS Provider Test Harness");
             Console.WriteLine("======================================");
             Console.WriteLine();
@@ -28,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
                 Console.WriteLine($"Provider Name: {provider.ProviderName}");
                 Console.WriteLine($"Provider Description: {provider.ProviderDescription}");
                 Console.WriteLine($"Provider Category: {provider.ProviderCategory}");
-                Console.WriteLine($"Provider Version: {provider.ProviderVersion}");
+                Console.WriteLine($"Provider Version: {provider.GetType().Assembly.GetName().Version}");
                 Console.WriteLine();
 
                 // Test provider activation
@@ -104,7 +111,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
 
                 // Test avatar search
                 Console.WriteLine("  Searching avatars...");
-                var searchResult = await provider.SearchAvatarsAsync("testuser_fantom");
+                var searchResult = await provider.SearchAsync(new SearchParams { SearchOnlyForCurrentAvatar = false, SearchGroups = new List<ISearchGroupBase> { new SearchTextGroup { SearchQuery = "testuser_fantom", SearchAvatars = true, SearchHolons = false } } });
                 if (searchResult.IsError)
                 {
                     Console.WriteLine($"    ❌ Avatar search failed: {searchResult.Message}");
@@ -128,7 +135,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
                 {
                     Name = "Test Holon Fantom",
                     Description = "A test holon for Fantom provider",
-                    HolonType = HolonType.Generic
+                    HolonType = HolonType.Holon
                 };
 
                 var saveResult = await provider.SaveHolonAsync(holon);
@@ -151,7 +158,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
 
                 // Test holon search
                 Console.WriteLine("  Searching holons...");
-                var searchResult = await provider.SearchHolonsAsync("Test Holon Fantom");
+                var searchResult = await provider.SearchAsync(new SearchParams { SearchOnlyForCurrentAvatar = false, SearchGroups = new List<ISearchGroupBase> { new SearchTextGroup { SearchQuery = "Test Holon Fantom", SearchAvatars = false, SearchHolons = true } } });
                 if (searchResult.IsError)
                 {
                     Console.WriteLine($"    ❌ Holon search failed: {searchResult.Message}");
@@ -171,7 +178,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
             {
                 // Test blockchain connection
                 Console.WriteLine("  Testing blockchain connection...");
-                var connectionResult = await provider.ConnectAsync();
+                var connectionResult = await provider.ActivateProviderAsync();
                 if (connectionResult.IsError)
                 {
                     Console.WriteLine($"    ❌ Blockchain connection failed: {connectionResult.Message}");

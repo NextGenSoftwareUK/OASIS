@@ -24,6 +24,8 @@ public partial class HolonRepository
         CosmicJoinSelection<TLeft, TRight, TKey, TResult> selection, CosmicJoinExecutionLimits limits)
         where TLeft : IHolon where TRight : IHolon
     {
+        var fragments=RequireTypeFragmentSource(selection.Join.Left) | RequireTypeFragmentSource(selection.Join.Right);
+        if(fragments && selection.Join.RestrictsRightToLeftParents)throw new NotSupportedException("Fragment relationship joins require separate enrollment.");
         var parameters = new List<SqliteParameter>();
         var left = new CqlSqlTranslator("Holon", parameters, selection.Join.Left.ReadAccess);
         var right = new CqlSqlTranslator("Holon", parameters, selection.Join.Right.ReadAccess);

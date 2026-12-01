@@ -129,6 +129,6 @@ jobs:
           "${compose[@]}" exec -T -e PGPASSWORD=cloud_admin compute1 psql -h 127.0.0.1 -p 55433 -U cloud_admin -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE oasis_provider_test'
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-NeonStorage -Operation {
-              dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstNeon" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstNeon|FullyQualifiedName~NeonCqlBreadthNativeTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
               if ($LASTEXITCODE -ne 0) { throw "Native Neon storage verification failed." }
             }'

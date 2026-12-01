@@ -64,6 +64,15 @@ $nativeEndpointOutput = Join-Path $repoRoot "Native EndPoint\NextGenSoftware.OAS
 Get-ChildItem -LiteralPath $nativeEndpointOutput -Filter '*.dll' -File | Copy-Item -Destination $managedRoot -Force
 Get-ChildItem -LiteralPath $buildOutput -Filter '*.dll' -File | Copy-Item -Destination $managedRoot -Force
 
+# Offline messaging and nearby (Bluetooth/LAN/mesh) sync. Their other dependencies already ship with the Edge runtime.
+$messagingProject = Join-Path $repoRoot 'OASIS Architecture\NextGenSoftware.OASIS.Edge.Messaging\NextGenSoftware.OASIS.Edge.Messaging.csproj'
+& dotnet build $messagingProject --configuration $Configuration --framework netstandard2.1 --nologo
+if ($LASTEXITCODE -ne 0) { throw "OASIS Edge Messaging build failed with exit code $LASTEXITCODE." }
+$messagingOutput = Join-Path (Split-Path $messagingProject -Parent) "bin\$Configuration\netstandard2.1"
+foreach ($assembly in @('NextGenSoftware.OASIS.Edge.Messaging.dll', 'NextGenSoftware.OASIS.Edge.NearbySync.dll')) {
+    Copy-Item -LiteralPath (Join-Path $messagingOutput $assembly) -Destination $managedRoot -Force
+}
+
 if ($Profile -eq 'HoloEnabled') {
     $holoProject = Join-Path $repoRoot 'Providers\Network\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity\NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.csproj'
     & dotnet build $holoProject --configuration $Configuration --framework netstandard2.1 --nologo

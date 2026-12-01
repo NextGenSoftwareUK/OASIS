@@ -75,7 +75,7 @@ public partial class Neo4jOASIS
         return result;
     }
 
-    private static Task<T> ReadStoredVersionAsync<T>(IAsyncSession session,string kind,T current,int version,
+    private static Task<T> ReadStoredVersionAsync<T>(IAsyncQueryRunner session,string kind,T current,int version,
         Func<string,T> readArchive) where T:class,IHolonBase
     {
         HistoryRecordKind(kind);

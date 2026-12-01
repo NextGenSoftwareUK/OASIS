@@ -1,0 +1,86 @@
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.Providers.TestSupport;
+using Provider=NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.CloudflareD1OASIS;
+
+namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests;
+
+[TestClass,DoNotParallelize]
+public sealed class CloudflareD1NativeCoreStorageConformanceTests
+{
+    [DataTestMethod,DataRow(false),DataRow(true),Timeout(180000)]
+    public async Task OfficialCloudflareD1Storage(bool synchronous)
+    {
+        Assert.AreEqual("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var fixture=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_D1_CI_FIXTURE")??throw new InvalidOperationException("Owned fixture required."));
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!),Path.GetDirectoryName(fixture));
+        StringAssert.StartsWith(Path.GetFileName(fixture),"oasis-d1-");
+        var endpoint=new Uri(Environment.GetEnvironmentVariable("OASIS_D1_NATIVE_ENDPOINT")??throw new InvalidOperationException("Owned endpoint required."));
+        Assert.IsTrue(endpoint.IsLoopback&&endpoint.Scheme=="http");
+        using var provider=Provider.FromLocalExplorer(endpoint,"oasis-ci");
+        Assert.AreEqual(ProviderType.CloudflareD1OASIS,provider.ProviderType.Value);
+        var mode=synchronous?"sync":"async";var path=Path.Combine(fixture,mode+".json");
+        Assert.IsFalse(File.Exists(path)||File.Exists(path+".next"));
+        bool identityVerified=false;
+        var report=await CoreStorageConformance.RunAsync(provider,"CloudflareD1OASIS","native",synchronous,async checkpoint=>{
+            await File.WriteAllTextAsync(path+".next",JsonSerializer.Serialize(checkpoint));File.Move(path+".next",path,overwrite:true);
+            if(!identityVerified&&checkpoint.Passed.LastOrDefault()=="graph-save"){
+                var loaded=synchronous?provider.LoadHolon(checkpoint.RootId,loadChildren:false):await provider.LoadHolonAsync(checkpoint.RootId,loadChildren:false);
+                Assert.IsFalse(loaded.IsError);Assert.IsNotNull(loaded.Result);
+                Assert.IsTrue(loaded.Result.ProviderUniqueStorageKey.TryGetValue(ProviderType.CloudflareD1OASIS,out var key));
+                using var reopened=Provider.FromLocalExplorer(endpoint,"oasis-ci");
+                var activated=synchronous?reopened.ActivateProvider():await reopened.ActivateProviderAsync();
+                Assert.IsFalse(activated.IsError);
+                var keyed=synchronous?reopened.LoadHolon(key!,loadChildren:false):await reopened.LoadHolonAsync(key!,loadChildren:false);
+                Assert.IsFalse(keyed.IsError);Assert.IsTrue(keyed.IsLoaded);Assert.AreEqual(checkpoint.RootId,keyed.Result.Id);
+                identityVerified=true;
+            }
+        },cleanupSoftDeletedFixture:async (id,sync)=>{
+            var cleaned=sync?provider.DeleteHolon(id,softDelete:false):await provider.DeleteHolonAsync(id,softDelete:false);
+            return new NextGenSoftware.OASIS.Common.OASISResult<bool>(!cleaned.IsError&&cleaned.IsDeleted){IsError=cleaned.IsError,IsDeleted=cleaned.IsDeleted,Message=cleaned.Message};
+        },expectedDefaultDeletion:"soft");
+        Console.WriteLine("D1_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
+        Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
+        Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
+        await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="CloudflareD1OASIS",providerKeyRoundTrip=identityVerified,transport="official-local-explorer-raw",hostedApiAccepted=false}));
+    }
+
+    [TestMethod,Timeout(60000)]
+    public async Task PopulatedLegacyRecordsArePreservedAndRejected()
+    {
+        Assert.AreEqual("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var fixture=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_D1_CI_FIXTURE")!);
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!),Path.GetDirectoryName(fixture));
+        StringAssert.StartsWith(Path.GetFileName(fixture),"oasis-d1-");
+        var origin=new Uri(Environment.GetEnvironmentVariable("OASIS_D1_NATIVE_ENDPOINT")!);
+        Assert.IsTrue(origin.IsLoopback&&origin.Scheme=="http");
+        var endpoint=new Uri(origin,"d1/database/oasis-ci/raw");
+        using var http=new System.Net.Http.HttpClient();
+        var id=Guid.NewGuid().ToString();
+        var payload=JsonSerializer.Serialize(new { id, name="owned legacy preservation fixture" });
+        async Task<JsonElement> Query(string sql,params string[] parameters)
+        {
+            using var body=new System.Net.Http.StringContent(JsonSerializer.Serialize(new{sql,@params=parameters}),System.Text.Encoding.UTF8,"application/json");
+            using var response=await http.PostAsync(endpoint,body);
+            Assert.IsTrue(response.IsSuccessStatusCode);
+            using var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.IsTrue(document.RootElement.GetProperty("success").GetBoolean());
+            return document.RootElement.Clone();
+        }
+        await Query("CREATE TABLE IF NOT EXISTS oasis_holons (id TEXT NOT NULL PRIMARY KEY,parent_holon_id TEXT,holon_type INTEGER,is_deleted INTEGER DEFAULT 0,data_json TEXT)");
+        await Query("INSERT INTO oasis_holons(id,data_json) VALUES (?,?)",id,payload);
+        try
+        {
+            using var provider=Provider.FromLocalExplorer(origin,"oasis-ci");
+            var activation=await provider.ActivateProviderAsync();
+            Assert.IsTrue(activation.IsError);
+            Assert.IsFalse(provider.IsProviderActivated);
+            StringAssert.Contains(activation.Message,"CLOUDFLARE_D1_LEGACY_MIGRATION_REQUIRED");
+            var rows=await Query("SELECT data_json FROM oasis_holons WHERE id=?",id);
+            Assert.AreEqual(payload,rows.GetProperty("result")[0].GetProperty("results").GetProperty("rows")[0][0].GetString());
+            await File.WriteAllTextAsync(Path.Combine(fixture,"legacy-preservation.json"),JsonSerializer.Serialize(new{preservedAndRejected=true,ownedRows=1,hosted=false}));
+        }
+        finally { await Query("DELETE FROM oasis_holons WHERE id=?",id); }
+    }
+}

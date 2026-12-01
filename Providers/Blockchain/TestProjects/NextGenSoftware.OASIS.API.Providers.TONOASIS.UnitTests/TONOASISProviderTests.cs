@@ -68,7 +68,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.UnitTests
         public void SupportedEvmAuthoritiesRetainTheirActualQueryCapabilities(ProviderType authority)
         {
             var provider = new NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.Web3CoreOASISBaseProvider(
-                "http://127.0.0.1:1", new string('0', 63) + "1", "0x0000000000000000000000000000000000000001")
+                "http://127.0.0.1:1", new string('0', 63) + "1", "0x0000000000000000000000000000000000000001",
+                // Without its chain identity a provider advertises no private-record queries.
+                new System.Numerics.BigInteger(authority == ProviderType.PolygonOASIS ? 137 : 42161))
                 { ProviderType = new(authority) };
             var id = Guid.NewGuid();
             var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result)

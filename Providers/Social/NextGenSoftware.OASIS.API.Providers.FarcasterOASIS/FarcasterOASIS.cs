@@ -43,7 +43,8 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
             ProviderName = "FarcasterOASIS";
             ProviderDescription = "Farcaster decentralised social protocol provider (via Neynar REST API)";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.FarcasterOASIS);
-            ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+            // Reviewed non-record store: social reads/publishing only, so it must not be offered as storage.
+            ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Social);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 

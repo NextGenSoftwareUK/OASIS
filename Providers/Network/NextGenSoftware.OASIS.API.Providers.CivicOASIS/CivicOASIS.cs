@@ -98,6 +98,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CivicOASIS
             ProviderName = "CivicOASIS";
             ProviderDescription = "Civic Pass provider (on-chain Gateway Protocol GatewayToken).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.CivicOASIS);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity));
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
 

@@ -1,21 +1,9 @@
 # NileOASIS
 
-Nile - serverless Postgres built for multi-tenant SaaS.
+Shared, non-tenant OASIS avatar/avatar-detail/holon storage uses the real Npgsql9.0.3 PostgreSQL client and canonical PostgreSQL CRUD/history/graph/index/acknowledgement paths. Provider storage keys carry the Nile identity.
 
-Part of the [OASIS HOT-Swappable Provider Architecture](https://oasisomniverse.one).
+Pass an explicit protected Npgsql connection string to NileOASIS(string connectionString). Authentication/TLS/database settings remain caller-owned. The adapter uses one owned data source with builtin-type loading and fresh physical sessions: the verified official Nile engine rejects default catalogue discovery and the pool-reset protocol (SQLState0A000). It does not skip reset on reused sessions or switch profile after errors. Other PostgreSQL providers retain normal connection pooling. All physical OASIS columns use builtin UUID/text/bool/int/timestamptz; application metadata stays canonical JSON.
 
-## Usage
+Deactivation releases the owned data source and permits activation again. Dispose/DisposeAsync permanently release it and reject reuse. No new DNA setting or deployed variable was introduced. Client pool throughput and managed-cloud latency are not certified by a local suite; standard native elapsed time is retained without benchmark loops.
 
-Register in your `OASIS_DNA.json`:
-
-```json
-{
-  "DefaultProviders": ["NileOASIS"]
-}
-```
-
-## Links
-
-- [OASIS Website](https://oasisomniverse.one)
-- [GitHub](https://github.com/NextGenSoftwareUK/OASIS)
-- [NuGet](https://www.nuget.org/packages/NextGenSoftware.OASIS.API.Providers.NileOASIS/)
+Official driver startup46232593279 and exact conformance-payload session comparison46234172881 passed their diagnostic scopes. A real public save/native read and serializable transaction/isolation readback/rollback passed46233678970. Native46234560520/sourceb16869c2 now passes26sync+26async plus2Nile-key modes with independent empty native tables and all owned cleanup. Ordinary suite1218ms sync/2214ms async is scoped local timing, not hosted latency; original failed/diagnostic evidence is retained. Managed account, tenant isolation, retained data, other interfaces and global HyperDrive gates remain separate. Exact frozen receipts and decisions are in Docs/WIP/HyperDrive-Providers/NILE_PROTOCOL_DIAGNOSIS_2026-11-29.md of the parent repository.

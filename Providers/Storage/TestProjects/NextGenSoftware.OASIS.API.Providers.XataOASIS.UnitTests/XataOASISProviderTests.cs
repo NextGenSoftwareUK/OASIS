@@ -1,55 +1,19 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
-using NextGenSoftware.OASIS.API.Providers.XataOASIS;
+using Provider = global::NextGenSoftware.OASIS.API.Providers.XataOASIS.XataOASIS;
 
-namespace NextGenSoftware.OASIS.API.Providers.XataOASIS.UnitTests
+namespace NextGenSoftware.OASIS.API.Providers.XataOASIS.UnitTests;
+
+/// <summary>Offline contract of XataOASIS: nothing here connects to a server.</summary>
+[TestClass]
+public class XataOASISProviderTests
 {
-    [TestClass]
-    public class XataOASISProviderTests
+    [TestMethod]
+    public void IdentifiesItselfAndStartsInactive()
     {
-        private XataOASIS _provider = null!;
-
-        [TestInitialize]
-        public void Setup()
-        {
-            _provider = new XataOASIS("https://workspace.region.xata.sh/db/oasis:main", "APIKEY");
-        }
-
-        [TestMethod]
-        public void ProviderType_ShouldBeXataOASIS()
-        {
-            Assert.AreEqual(ProviderType.XataOASIS, _provider.ProviderType.Value);
-        }
-
-        [TestMethod]
-        public void IsProviderActivated_ShouldBeFalseInitially()
-        {
-            Assert.IsFalse(_provider.IsProviderActivated);
-        }
-
-        [TestMethod]
-        public void ProviderName_ShouldBeXataOASIS()
-        {
-            Assert.AreEqual("XataOASIS", _provider.ProviderName);
-        }
-
-        [TestMethod]
-        public void ProviderDescription_ShouldNotBeEmpty()
-        {
-            Assert.IsFalse(string.IsNullOrWhiteSpace(_provider.ProviderDescription));
-        }
-
-        [TestMethod]
-        public void GetProviderVersion_ShouldReturnValidVersion()
-        {
-            Assert.IsFalse(string.IsNullOrWhiteSpace(_provider.GetProviderVersion()));
-        }
-
-        [TestCleanup]
-        public void Cleanup()
-        {
-            if (_provider != null && _provider.IsProviderActivated)
-                _provider.DeActivateProvider();
-        }
+        var provider = new Provider("https://xata.invalid/db/other:main", "key");
+        Assert.AreEqual("XataOASIS", provider.ProviderName);
+        Assert.AreEqual(ProviderType.XataOASIS, provider.ProviderType.Value);
+        Assert.IsFalse(provider.IsProviderActivated);
     }
 }

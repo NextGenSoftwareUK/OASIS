@@ -48,7 +48,8 @@ public partial class PostgreSQLOASIS : ICosmicQueryStorageProvider
 
             // One parameterized native SELECT applies selection/paging before
             // canonical JSON materialization. No managed predicate/source scan.
-            await using var connection = new Npgsql.NpgsqlConnection(_connectionString);
+            // The provider's own connection profile (e.g. Nile's builtin-type, unpooled sessions) applies to CQL too.
+            await using var connection = CreateConnection();
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             command.Connection = connection;
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

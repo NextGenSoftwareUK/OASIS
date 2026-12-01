@@ -1,0 +1,36 @@
+name: Provider source inventory (offline)
+on:
+  push:
+    branches: [work/gpt-provider-evidence-reconcile]
+    paths:
+      - .github/workflows/provider-source-inventory.yml
+      - Scripts/Providers/collect_provider_source_inventory.py
+      - Scripts/Providers/update_provider_matrix.py
+      - Scripts/Providers/test_provider_matrix.py
+      - Docs/WIP/HyperDrive-Providers/PROVIDER_INVENTORY_OVERRIDES.json
+permissions:
+  contents: read
+concurrency:
+  group: provider-source-inventory-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Collect actual tracked source and immutable receipt projection
+        run: python3 -B Scripts/Providers/collect_provider_source_inventory.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: provider-source-inventory
+          path: ${{ runner.temp }}/oasis-provider-inventory-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: false
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove owned generated inventory output
+        if: always()
+        run: python3 -B Scripts/Providers/collect_provider_source_inventory.py --cleanup

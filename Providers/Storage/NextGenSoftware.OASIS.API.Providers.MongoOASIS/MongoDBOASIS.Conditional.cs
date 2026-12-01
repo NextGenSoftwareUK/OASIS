@@ -33,22 +33,8 @@ public partial class MongoDBOASIS : IConditionalHolonPropertyStorageProvider,IBo
         ConditionalHolonWriteRequest request, CancellationToken cancellationToken = default)
         =>ExecuteConditionalCoreAsync(request,request?.Write.ReplicationEnrollment,cancellationToken);
 
-    private async Task<OASISResult<IEnumerable<IHolon>>> ExecuteConditionalCoreAsync(ConditionalHolonWriteRequest request,
-        HolonReplicationEnrollment enrollment,CancellationToken cancellationToken,ConditionalHolonPropertyWriteRequest propertyWrite=null)
-    {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var plan = propertyWrite!=null ? ConditionalHolonPlan.CreatePropertyWrite(propertyWrite,Core.Enums.ProviderType.MongoDBOASIS)
-                :enrollment==null ? ConditionalHolonPlan.Create(request, Core.Enums.ProviderType.MongoDBOASIS)
-                :ConditionalHolonPlan.CreateReplicating(request,Core.Enums.ProviderType.MongoDBOASIS,enrollment);
-            return await SaveGraphsAtomicAsync(request.Roots, request.SaveChildren, request.Recursive,
-                request.MaxChildDepth, 0, plan, request.Write.ActorId, cancellationToken, expectedStorage: enrollment?.SourceStorageIdentity).ConfigureAwait(false);
-        }
-        catch (Exception cause)
-        {
-            return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCount = 1,
-                ErrorCode = cause is OperationCanceledException ? "COSMIC_CONDITIONAL_WRITE_CANCELLED" : "COSMIC_CONDITIONAL_WRITE_INVALID", Message = "Conditional MongoDB write admission failed.", Exception = cause };
-        }
-    }
+    private Task<OASISResult<IEnumerable<IHolon>>> ExecuteConditionalCoreAsync(ConditionalHolonWriteRequest request,
+        HolonReplicationEnrollment enrollment,CancellationToken cancellationToken,ConditionalHolonPropertyWriteRequest propertyWrite=null,CosmicStorageIdentity expectedSource=null)
+        =>ExecuteConcreteConditionalOwnerAsync(request,enrollment,cancellationToken,propertyWrite,expectedSource);
+
 }

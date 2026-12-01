@@ -1,0 +1,65 @@
+name: Isolated Overpass catalogue engine
+on:
+  push:
+    branches: [work/gpt-overpass-catalogue-engine]
+    paths: ['.github/workflows/overpass-catalogue-engine.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - name: Import verified OSM data and query the isolated engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          owned=$(mktemp -d "${RUNNER_TEMP}/oasis-overpass.XXXXXXXX")
+          container=
+          cleanup() {
+            if [[ -n "$container" ]]; then
+              docker rm --force --volumes "$container" >/dev/null
+            fi
+            rm -rf -- "$owned"
+          }
+          trap cleanup EXIT
+          bzip2 -c Scripts/TestHosts/Fixtures/liechtenstein-peak.osm > "$owned/region.osm.bz2"
+          container=$(docker run --detach --network none --memory 2g --cpus 2 --health-interval 3s \
+            --health-cmd "curl --fail --silent --max-time 5 --get --data-urlencode 'data=[out:json][timeout:4];node(26863444);out;' http://127.0.0.1/api/interpreter | jq -e '.elements[0].id == 26863444'" \
+            --mount "type=bind,source=$owned,target=/input,readonly" \
+            -e OVERPASS_MODE=init -e OVERPASS_STOP_AFTER_INIT=false -e OVERPASS_USE_AREAS=false \
+            -e OVERPASS_PLANET_URL=file:///input/region.osm.bz2 \
+            wiktorn/overpass-api@sha256:ae79749727001d5e17d0789382e67f8c03a33b92a8b5598f191414ee58c0848e)
+          ready=false
+          for attempt in $(seq 1 45); do
+            if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then break; fi
+            if docker exec "$container" test -S /db/db/osm3s_osm_base; then
+              docker exec "$container" chgrp nginx /db /db/db/osm3s_osm_base
+              docker exec "$container" chmod 710 /db
+              docker exec "$container" chmod 660 /db/db/osm3s_osm_base
+            fi
+            if docker exec "$container" test -f /db/init_done && docker exec "$container" \
+              curl --silent --max-time 2 --output /dev/null http://127.0.0.1/; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            docker logs --tail 35 "$container"
+            exit 1
+          fi
+          query='[out:json][timeout:20];(nwr(around:5100,47.15,9.56)[natural=peak]; );out body geom;'
+          docker exec "$container" curl --fail --silent --show-error --max-time 25 \
+            --get --data-urlencode "data=$query" http://127.0.0.1/api/interpreter > "$owned/catalogue.json"
+          if ! jq -e '(.remark | not) and any(.elements[]; .id == 26863444 and .tags.natural == "peak")' "$owned/catalogue.json"; then
+            head -c 2048 "$owned/catalogue.json"
+            docker exec "$container" sh -c 'id nginx; id overpass; ls -ld /db /db/db; ls -l /db/db/*osm_base* /dev/shm/*osm_base*; ps -o pid,user,group,comm -e | grep -E "dispatcher|fcgiwrap"' || true
+            exit 1
+          fi
+          jq -e '[.elements[] | select(.type == "node" and .tags.natural == "peak" and (.lat|type) == "number" and (.lon|type) == "number")] | length > 0' "$owned/catalogue.json"
+          jq '{realMountainNodes: [.elements[] | select(.type == "node" and .tags.natural == "peak")] | length}' "$owned/catalogue.json"

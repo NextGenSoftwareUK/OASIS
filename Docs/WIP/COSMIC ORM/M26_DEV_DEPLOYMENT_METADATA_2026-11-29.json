@@ -1,0 +1,18 @@
+{
+  "dateUtc": "2026-11-29T10:16:48.257508+00:00",
+  "development": "a0bec2093d254a57d467691a8826ea3fa1c20a47",
+  "expectedCoreFromQualifiedSource": "23f32816daf5a25e53fe83ac65f127e05b157384",
+  "deployment": {
+    "id": "5591f4d3-deb5-4b00-93c3-4fa064c94961",
+    "status": "SUCCESS",
+    "commit": "a0bec2093d254a57d467691a8826ea3fa1c20a47",
+    "createdAt": "2026-11-29T10:00:17.890Z"
+  },
+  "metadataOnly": true,
+  "actualRuntimeAssemblyInspected": false,
+  "apiBrowserQueries": 0,
+  "sharedDatabaseCalls": 0,
+  "imageRun": 46248338920,
+  "packageRun": 46249574426,
+  "privateM21Deployed": false
+}

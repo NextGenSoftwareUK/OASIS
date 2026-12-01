@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Neo4j.Driver;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
@@ -13,14 +15,15 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 public partial class Neo4jOASIS
 {
     private static async Task WritePrimaryHolonObligationsAsync(IAsyncTransaction transaction,ConditionalHolonPlan plan,
-        Guid actor,List<IHolon> acknowledgedRoots)
+        Guid actor,List<IHolon> acknowledgedRoots,CosmicConcreteTypeWriteCapture concreteCapture)
     {
         await NeoDestinationBindings.ApproveAsync(transaction, plan.ReplicationEnrollment, plan.OperationId).ConfigureAwait(false);
         // Freeze only the verified native acknowledgement, inside its existing graph transaction.
         var payload=CommittedHolonReplicaPayload.Capture(new CommittedHolonReplicaRequest(plan.OperationId,
             plan.ReplicationEnrollment.SourceId,plan.Authority,actor,plan.Operation,acknowledgedRoots,
             plan.SaveChildren,plan.Recursive,plan.MaxChildDepth,
-            plan.ReplicationEnrollment.NativeRoutes.Count == 0 ? null : plan.ReplicationEnrollment.NativeRoutes));
+            plan.ReplicationEnrollment.NativeRoutes.Count == 0 ? null : plan.ReplicationEnrollment.NativeRoutes,
+            CosmicConcreteTypeReplicaBinding.FromCapture(concreteCapture,plan.Nodes.Select(node=>node.Snapshot.Id))));
         var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
         var count=plan.ReplicationEnrollment.TargetIds.Count;
         var row=await(await transaction.RunAsync(

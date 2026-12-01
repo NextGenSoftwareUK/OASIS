@@ -203,7 +203,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
 
                 await EnsureIndexAsync("oasis-avatars", new { username = strKw, email = strKw, isDeleted = boolProp, dataJson = new { type = "text", index = false } });
                 await EnsureIndexAsync("oasis-avatar-details", new { username = strKw, email = strKw, dataJson = new { type = "text", index = false } });
+                var cqlText = new { type = "keyword", ignore_above = ElasticsearchCqlCompiler.MaximumIndexedTextLength };
                 await EnsureIndexAsync("oasis-holons", new { parentHolonId = strKw, holonType = intProp, isDeleted = boolProp, dataJson = new { type = "text", index = false } });
+                // CQL content fields are additive; documents written before them stay excluded from content queries.
+                await EsPutAsync("/oasis-holons/_mapping", new { properties = new { holonId = strKw, name = cqlText, description = cqlText,
+                    cqlContentVersion = intProp, cqlTextTruncated = boolProp } });
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "ElasticsearchOASIS activated — indices ready.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }
@@ -475,7 +479,12 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
                 ["parentHolonId"] = snapshot.ParentHolonId.ToString("D"),
                 ["holonType"] = (int)snapshot.HolonType,
                 ["isDeleted"] = snapshot.IsDeleted,
-                ["dataJson"] = payload.ToJsonString()
+                ["dataJson"] = payload.ToJsonString(),
+                ["holonId"] = key,
+                ["name"] = snapshot.Name,
+                ["description"] = snapshot.Description,
+                ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(snapshot.Name, snapshot.Description),
+                ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion
             });
             node.Source.Id = snapshot.Id;
             node.Source.ParentHolonId = snapshot.ParentHolonId;
@@ -574,7 +583,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: Holon '{id}' not found."); return result; }
                 var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
-                await UpsertDocAsync("oasis-holons", id.ToString(), new Dictionary<string, object?> { ["parentHolonId"] = holon.ParentHolonId.ToString(), ["holonType"] = (int)holon.HolonType, ["isDeleted"] = true, ["dataJson"] = Ser(holon) });
+                await UpsertDocAsync("oasis-holons", id.ToString(), new Dictionary<string, object?> { ["parentHolonId"] = holon.ParentHolonId.ToString(), ["holonType"] = (int)holon.HolonType, ["isDeleted"] = true, ["dataJson"] = Ser(holon),
+                    ["holonId"] = id.ToString("D"), ["name"] = holon.Name, ["description"] = holon.Description,
+                    ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(holon.Name, holon.Description), ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion });
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"ElasticsearchOASIS: Holon '{id}' soft-deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }

@@ -1,0 +1,73 @@
+name: Upstash native data import
+
+on:
+  push:
+    branches: [work/native-import-upstash, Development]
+    paths:
+      - '.github/workflows/native-import-upstash.yml'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/UpstashOASIS.NativeDataImport.cs'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests/UpstashNativeDataImportTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Import through an Upstash-compatible REST proxy over Redis
+        run: |
+          token="$(openssl rand -hex 24)"
+          echo "::add-mask::$token"
+          network="oasis-upstash-$$"
+          docker network create "$network" >/dev/null
+          redis="$(docker run -d --network "$network" --name "$network-redis" redis:7.4)"
+          proxy="$(docker run -d --network "$network" -p 127.0.0.1:18079:80 -e SRH_MODE=env -e SRH_TOKEN="$token" -e SRH_CONNECTION_STRING="redis://$network-redis:6379" hiett/serverless-redis-http:0.0.10)"
+          trap 'status=$?; (( status != 0 )) && docker logs --tail 30 "$proxy"; docker rm -fv "$proxy" "$redis" >/dev/null; docker network rm "$network" >/dev/null; exit $status' EXIT
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '["PING"]' http://127.0.0.1:18079/ >/dev/null
+          OASIS_UPSTASH_NATIVE_IMPORT_TOKEN="$token" dotnet test \
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests" \
+            --filter "FullyQualifiedName~UpstashNativeDataImportTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
+          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+      - name: The WEB4 reader registry offers Upstash
+        run: |
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \
+            --filter "FullyQualifiedName~NativeImportReadersTests" -m:2 -nr:false -p:UseSharedCompilation=false

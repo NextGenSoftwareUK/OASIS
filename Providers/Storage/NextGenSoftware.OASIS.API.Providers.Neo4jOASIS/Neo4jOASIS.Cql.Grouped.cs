@@ -82,10 +82,13 @@ public partial class Neo4jOASIS : ICosmicQueryGroupedStorageProvider
     public static CosmicGroupedCapabilities CqlGroupedCapabilities => GroupContract.Value;
     public CosmicGroupedCapabilities GroupedCapabilities => CqlGroupedCapabilities;
 
-    public async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCosmicGroupedAsync<T, TKey, TResult>(
-        CosmicGroupedPlan<T, TKey, TResult> plan, int maximumGroups = 1000,
-        int maximumPayloadBytes = CosmicProjectionResults.MaximumPayloadLimit,
-        CancellationToken cancellationToken = default) where T : IHolon
+    public Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCosmicGroupedAsync<T,TKey,TResult>(
+        CosmicGroupedPlan<T,TKey,TResult> plan,int maximumGroups=1000,int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,
+        CancellationToken cancellationToken=default) where T:IHolon
+        =>ExecuteCqlGroupedAsync(plan,maximumGroups,maximumPayloadBytes,cancellationToken);
+    private async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCqlGroupedAsync<T,TKey,TResult>(
+        CosmicGroupedPlan<T,TKey,TResult> plan,int maximumGroups,int maximumPayloadBytes,
+        CancellationToken cancellationToken,NeoHeldTransactionCommands held=null) where T:IHolon
     {
         NeoCqlReadBudget readBudget = null;
         try
@@ -101,33 +104,52 @@ public partial class Neo4jOASIS : ICosmicQueryGroupedStorageProvider
             var command = CompileCqlGrouped(plan.Query, maximumGroups, maximumPayloadBytes);
             using var budget = readBudget = new NeoCqlReadBudget(maximumPayloadBytes, cancellationToken);
             budget.Check();
+            async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ReadWithinOwner(IAsyncTransaction readTransaction, Uri endpoint)
+            {
+                budget.Check();
+                var boundQuery = command.Query;
+                var boundParameters = command.Parameters;
+                if (CqlCapabilities.SupportsConcreteTypePartitions)
+                {
+                    var concrete = await CaptureConcreteReadOwnerAsync(readTransaction, endpoint,
+                        plan.Query.Source.ConcreteTypeManifests, budget.Check, budget.Token).ConfigureAwait(false);
+                    var mutableParameters = new Dictionary<string, object>(command.Parameters);
+                    boundQuery = concrete.Bind(boundQuery, mutableParameters);
+                    boundParameters = mutableParameters;
+                }
+                var cursor = await readTransaction.RunAsync(boundQuery, boundParameters).ConfigureAwait(false);
+                var rows = new List<CosmicGroupedRow>();
+                long work = 0;
+                while (true)
+                {
+                    budget.Check();
+                    if (!await cursor.FetchAsync().ConfigureAwait(false)) break;
+                    budget.Check();
+                    var row = DecodeCqlGrouped(cursor.Current.Values, plan.Query);
+                    if (rows.Count >= maximumGroups) throw new NeoCqlLimitException("Grouping exceeds its output-group budget.");
+                    work = checked(work + row.InputCount);
+                    if (work > CosmicNumericScalarResults.MaximumParticipatingValues)
+                        throw new NeoCqlLimitException("Grouping exceeds its cumulative input-work budget.");
+                    // Two projection envelopes equal the grouped proof overhead;
+                    // keys and selected values are both charged, including repeats.
+                    budget.ReserveProjection(row.Keys);
+                    budget.ReserveProjection(row.Values);
+                    rows.Add(row);
+                }
+                budget.Check();
+                return new OASISResult<IReadOnlyList<CosmicGroupedRow>>(rows.AsReadOnly()) { IsLoaded = true };
+            }
+            if(held!=null)
+            {
+                if(!ReferenceEquals(_driver,held.Driver))return GroupedCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
+                return await ReadWithinOwner(held.Transaction, held.StorageEndpoint).ConfigureAwait(false);
+            }
             await using var readOwner = await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session = readOwner.Driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var cursor = await transaction.RunAsync(command.Query, command.Parameters).ConfigureAwait(false);
-            var rows = new List<CosmicGroupedRow>();
-            long work = 0;
-            while (true)
-            {
-                budget.Check();
-                if (!await cursor.FetchAsync().ConfigureAwait(false)) break;
-                budget.Check();
-                var row = DecodeCqlGrouped(cursor.Current.Values, plan.Query);
-                if (rows.Count >= maximumGroups) throw new NeoCqlLimitException("Grouping exceeds its output-group budget.");
-                work = checked(work + row.InputCount);
-                if (work > CosmicNumericScalarResults.MaximumParticipatingValues)
-                    throw new NeoCqlLimitException("Grouping exceeds its cumulative input-work budget.");
-                // Two projection envelopes equal the grouped proof overhead;
-                // keys and selected values are both charged, including repeats.
-                budget.ReserveProjection(row.Keys);
-                budget.ReserveProjection(row.Values);
-                rows.Add(row);
-            }
-            budget.Check();
-            await transaction.RollbackAsync().ConfigureAwait(false);
-            budget.Check();
-            return new OASISResult<IReadOnlyList<CosmicGroupedRow>>(rows.AsReadOnly()) { IsLoaded = true };
+            var result=await ReadWithinOwner(transaction, readOwner.Endpoint).ConfigureAwait(false);
+            await transaction.RollbackAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch (Exception cause) when (cancellationToken.IsCancellationRequested)
         { return GroupedCqlFailure("CQL_QUERY_CANCELLED", "Neo4j CQL read was cancelled.", cause); }

@@ -63,6 +63,14 @@ internal static partial class MongoNativeRecordWriter
                 expected=new BsonDocument {{"_id",nativeId},{"$expr",new BsonDocument("$eq",new BsonArray {
                     "$$ROOT",new BsonDocument("$literal",observed)})}};
             }
+            if(holon is Holon proposed)
+            {
+                var marker=Core.Queries.CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=proposed.HolonId,MetaData=proposed.MetaData});
+                var before=observed==null?null:BsonSerializer.Deserialize<Holon>(observed);
+                var stored=before==null?null:Core.Queries.CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=before.HolonId,MetaData=before.MetaData});
+                if(marker.IsError||stored?.IsError==true||marker.Result!=null||stored?.Result!=null)
+                    throw new StorageLifecycleConflictException("A routed holon requires its multi-document native owner; the single-document writer dispatched nothing.");
+            }
             if(!updating && holon.CreatedProviderType==null) holon.CreatedProviderType=new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
             if(childRoleWrite!=null)
             {

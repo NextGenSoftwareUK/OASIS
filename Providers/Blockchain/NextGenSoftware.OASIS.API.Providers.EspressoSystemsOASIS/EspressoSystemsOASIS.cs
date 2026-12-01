@@ -50,7 +50,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             return r;
         }
 
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true, Message = "EspressoSystemsOASIS deactivated." }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true, Message = "EspressoSystemsOASIS deactivated." }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

@@ -8,9 +8,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 {
     /// <summary>
     /// Authorization policy for the GraphQL and gRPC surfaces, whose resolvers perform no caller or ownership
-    /// checks of their own. Every operation requires a Wizard avatar except the explicit public allowlist below
-    /// (the anonymous login/registration flow). To open an operation to ordinary avatars, give it an ownership
-    /// check in its resolver first, then list it here.
+    /// checks of their own. Operations require a Wizard avatar by default. Exact exceptions allow anonymous
+    /// account operations and caller-bound operations for authenticated avatars.
     /// </summary>
     public static class ApiSurfaceAuthorization
     {
@@ -24,6 +23,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             "/oasis.web4.AvatarService/Register",
             "/oasis.web4.AvatarService/Authenticate"
         };
+
+        internal static readonly IReadOnlySet<string> AvatarGraphQLRootFields = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "placesNearby", "placesPresence", "placesVisits", "observePlace"
+        };
+
+        internal static readonly IReadOnlySet<string> AvatarGrpcMethods = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "/oasis.web4.PlacesService/Nearby",
+            "/oasis.web4.PlacesService/Presence",
+            "/oasis.web4.PlacesService/Visits",
+            "/oasis.web4.PlacesService/Observe"
+        };
+
+        internal static Decision RequireAvatar(HttpContext? context)
+            => context?.Items["Avatar"] is IAvatar avatar && avatar.Id != Guid.Empty
+                ? Decision.Allowed : Decision.Unauthenticated;
 
         public enum Decision { Allowed, Unauthenticated, Forbidden }
 

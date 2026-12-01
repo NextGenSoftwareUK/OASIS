@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities;
@@ -13,10 +14,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 public partial class HolonRepository
 {
     private Holon ReadNativeHolon(FilterDefinition<Holon> filter)
-        => ProjectNativeHolon(_dbContext.Holon.Find(filter).Limit(2).ToList());
+        => ReadNativeHolonAsync(filter).ConfigureAwait(false).GetAwaiter().GetResult();
 
     private async Task<Holon> ReadNativeHolonAsync(FilterDefinition<Holon> filter)
-        => ProjectNativeHolon(await _dbContext.Holon.Find(filter).Limit(2).ToListAsync());
+        {
+            var document=await ReadCapturedPointHolonDocumentAsync(filter).ConfigureAwait(false);
+            return document==null?null:ProjectNativeHolon(new List<Holon>{BsonSerializer.Deserialize<Holon>(document)});
+        }
 
     private static Holon ProjectNativeHolon(List<Holon> rows)
     {

@@ -8,6 +8,15 @@ on:
       - "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CqlSetCompilerTests.cs"
       - ".github/workflows/qualify-cql-set-web4.yml"
   workflow_dispatch:
+    inputs:
+      compile_only:
+        description: "Compile private COSMIC source and actual WEB4 without tests or databases"
+        type: boolean
+        default: false
+      ask_public_example:
+        description: "Verify the backend Ask public-example scope without starting databases"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +55,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Verify canonical set source DTO, capture, occurrence output and WEB4
+        if: ${{ !inputs.compile_only && !inputs.ask_public_example }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -57,10 +67,27 @@ jobs:
             dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI /m:2 /nr:false /p:UseSharedCompilation=false
             if ($LASTEXITCODE) { throw 'Actual WEB4 composition failed to compile' }
           }
+      - name: Compile private COSMIC source against actual WEB4
+        if: ${{ inputs.compile_only }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cosmic-source-compile-ci -- python3 -B Scripts/TestHosts/record_cosmic_source_compile.py --build
+      - name: Verify backend Ask public-example scope
+        if: ${{ inputs.ask_public_example }}
+        working-directory: OASIS
+        shell: bash
+        run: |
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cql-ask-public-example -- bash -e -c '
+            dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~CqlTextPublicExampleTests --results-directory TestResults/SetContract --logger "trx;LogFileName=ask-public-example.trx"
+            dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI -m:2 -nr:false -p:UseSharedCompilation=false
+          '
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cql-set-web4
-          path: OASIS/TestResults/SetContract/entry.trx
+          path: |
+            OASIS/TestResults/SetContract/entry.trx
+            OASIS/TestResults/SetContract/source-compile.json
+            OASIS/TestResults/SetContract/ask-public-example.trx
           if-no-files-found: ignore
           retention-days: 2

@@ -13,10 +13,12 @@ internal sealed class MongoCqlCommand
     internal int FetchCount { get; }
     internal bool RequiresMembership { get; }
     internal bool HasTraversalEnvelope { get; }
+    internal bool RequiresSnapshot => RequiresMembership || HasTraversalEnvelope || EntityComposition != null || ConcreteTypeManifests.Count!=0;
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal MongoCqlCommand(BsonDocument[] pipeline,int fetchCount,bool requiresMembership=false,bool hasTraversalEnvelope=false,
-        MongoCqlEntityCompositionCommand entityComposition=null)
-    {Pipeline=pipeline;FetchCount=fetchCount;RequiresMembership=requiresMembership;HasTraversalEnvelope=hasTraversalEnvelope;EntityComposition=entityComposition;}
+        MongoCqlEntityCompositionCommand entityComposition=null,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    {Pipeline=pipeline;FetchCount=fetchCount;RequiresMembership=requiresMembership;HasTraversalEnvelope=hasTraversalEnvelope;EntityComposition=entityComposition;ConcreteTypeManifests=Array.AsReadOnly((concreteTypeManifests??Array.Empty<CosmicConcreteTypeManifest>()).ToArray());}
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -40,7 +42,7 @@ internal sealed partial class MongoCqlTranslator
             var scalar=Choose(valid,type==typeof(Guid)?ComparableGuid(value):value,Literal(BsonNull.Value));
             return new BsonDocument{{"rank",rank},{"value",scalar}};
         }, prefix);
-        return path.IsMetadata?Metadata(path.Segments,Key,prefix):Key(Canonical(path));
+        return path.IsMetadata?Metadata(path,Key,prefix):Key(Canonical(path));
     }
 
     internal MongoCqlCommand CompileExecution<T>(CosmicQuery<T> query,int maximumResults,int? tailIndex = null) where T:IHolon
@@ -55,10 +57,30 @@ internal sealed partial class MongoCqlTranslator
         if(traverses)FinishDescendantEnvelope(source,pipeline);else source.AddRange(pipeline);
         pipeline=source;
         ValidatePipeline(pipeline);
-        return new MongoCqlCommand(pipeline.ToArray(),fetch,query.Predicates.Any(HasRelationships),traverses);
+        return new MongoCqlCommand(pipeline.ToArray(),fetch,query.Predicates.Any(HasRelationships),traverses,concreteTypeManifests:CapturedConcreteSourceIntent());
+    }
+    /// <summary>Q59: the visibility source stages of a plan for a native routine; traversal envelopes are refused.</summary>
+    internal IReadOnlyList<BsonDocument> CompileRoutineSource<T>(CosmicQuery<T> query) where T:IHolon
+    {
+        var source=CompileSource(query,out var traverses);
+        if(traverses)throw new NotSupportedException("Native routines cannot run inside relationship traversals or type-fragment sources.");
+        return source;
+    }
+    /// <summary>Q58: the visibility source stages of a plan, for a native read; traversal envelopes are refused.</summary>
+    internal IReadOnlyList<BsonDocument> CompileVisibleSource<T>(CosmicQuery<T> query) where T:IHolon
+    {
+        var source=CompileSource(query,out var traverses);
+        if(traverses)throw new NotSupportedException("Native reads cannot run inside relationship traversals.");
+        return source;
     }
     private List<BsonDocument> CompileSource<T>(CosmicQuery<T> query,out bool traverses) where T:IHolon
     {
+        CaptureConcreteSourceIntent(query);
+        if(query.Model?.UsesTypeFragments==true)
+        {
+            traverses=true;
+            return CompileTypeFragmentSource(query);
+        }
         if (query.Predicates.Any(NeedsComposedSource))
         {
             // Relationship-containing Boolean expressions cannot enter the scalar

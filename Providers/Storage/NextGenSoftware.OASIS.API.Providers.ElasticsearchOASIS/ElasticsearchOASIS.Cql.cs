@@ -52,11 +52,21 @@ public partial class ElasticsearchOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between 1 and 10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access only; content compiles to the search body.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var shape = ElasticsearchCqlCompiler.CompileSearch(plan.Query, QueryProviderType, Array.Empty<Guid>());
+            if (shape.IsError) return Error(shape.ErrorCode, shape.Message);
+            var catalogue = ElasticsearchCqlCompiler.Compile(scope.Result, QueryProviderType);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            // Identity-only selections keep the real-time multi-get, which also serves documents written
+            // before the CQL content fields; anything else needs the native content search.
             var selected = ElasticsearchCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured Elasticsearch indices before querying.");
+            if (selected.IsError)
+                return await ExecuteContentQueryAsync(plan, catalogue.Result, maximumResults, cancellationToken);
 
             var rows = new Dictionary<Guid, IHolon>();
             if (selected.Result.Count != 0)
@@ -108,5 +118,48 @@ public partial class ElasticsearchOASIS : ICosmicQueryStorageProvider
         { return Error("CQL_QUERY_LIMIT", "Complete native response exceeds 4 MiB.", cause); }
         catch (Exception cause)
         { return Error("CQL_QUERY_FAILED", "Native Elasticsearch query failed; no partial rows published.", cause); }
+    }
+
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan,
+        IReadOnlyList<Guid> catalogue, int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (catalogue.Count == 0) return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true };
+        // Documents written before the CQL content fields (or with unindexed text) would be silently missed: refuse.
+        using (var count = new HttpRequestMessage(HttpMethod.Post, $"{_host}/oasis-holons/_count")
+            { Content = new StringContent(ElasticsearchCqlCompiler.CompileReadinessCount(catalogue).ToJsonString(), Encoding.UTF8, "application/json") })
+        {
+            using var counted = await _http.SendAsync(count, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            counted.EnsureSuccessStatusCode();
+            using var total = await ReadNativeResponseAsync(counted, 64 * 1024, cancellationToken);
+            if (total.RootElement.GetProperty("count").GetInt64() != 0)
+                return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Some authorized holons predate the Elasticsearch CQL content fields or exceed the indexed text length; re-save them before content queries.");
+        }
+        var body = ElasticsearchCqlCompiler.CompileSearch(plan.Query, QueryProviderType, catalogue);
+        if (body.IsError) return Error(body.ErrorCode, body.Message);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_host}/oasis-holons/_search")
+            { Content = new StringContent(body.Result.ToJsonString(), Encoding.UTF8, "application/json") };
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var document = await ReadNativeResponseAsync(response, 4 * 1024 * 1024, cancellationToken);
+        var admitted = new HashSet<Guid>(catalogue);
+        var rows = new List<IHolon>();
+        foreach (var hit in document.RootElement.GetProperty("hits").GetProperty("hits").EnumerateArray())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var key = hit.GetProperty("_id").GetString();
+            if (!Guid.TryParseExact(key, "D", out var id) || key != id.ToString("D") || !admitted.Contains(id)
+                || hit.GetProperty("_index").GetString() != "oasis-holons")
+                throw new InvalidDataException("Native search returned a document outside the authorized catalogue.");
+            var stored = hit.GetProperty("_source");
+            var row = Des<Holon>(stored.GetProperty("dataJson").GetString());
+            if (row == null || row.Id != id || stored.GetProperty("isDeleted").GetBoolean() || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("Native holon differs from read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(row);
+        }
+        if (rows.Count > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
+        var page = rows.ToArray();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }

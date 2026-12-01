@@ -112,6 +112,8 @@ if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB8", storageUsagePolicy);
 
 var app = builder.Build();
+// First: a request wakes an idle host before anything else handles it.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB8 OASIS Inter-Galactic Layer API v", OASISBootLoader.WEB8APIVersion)));
@@ -165,6 +167,9 @@ app.MapGraphQL();
 app.MapGrpcService<MeshGrpcService>();
 app.MapGrpcService<ProtocolBridgeGrpcService>();
 app.MapGet("/", () => Results.Redirect("/swagger"));
+// Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
+// "/health" is already exempt from the API key middleware; no billing policy applies.
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB8 OASIS Inter-Galactic Layer API", timestamp = DateTime.UtcNow }));
 
 var dnaPath = OASISBootLoader.OASISDNAPath ?? Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");
 var admittedBoot=builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null;

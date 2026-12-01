@@ -31,10 +31,8 @@ public sealed partial class MongoHolonReplicationOutbox
             var observed = ValidateRow(row);
             ValidatePayload(row, observed.Operation);
             var original = CommittedHolonReplicaPayload.Read(row["PayloadJson"].AsString);
-            var baseline = new CommittedHolonReplicaRequest(intent.InitializationOperationId,
-                original.SourceId, original.SourceAuthority, original.ActorId, original.Operation,
-                original.Roots, original.SaveChildren, original.Recursive, original.MaxChildDepth);
-            var plan = CommittedHolonReplicaPlan.CreateInitialBaseline(baseline, outcome.TargetAuthority);
+            var baseline=CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,intent.InitializationOperationId,row["TargetId"].AsString);
+            var plan=CommittedHolonReplicaPlan.ReviewInitialBaseline(baseline,outcome.TargetAuthority);
             if (observed.Operation != intent.SourceOperationId || observed.Attempts != intent.AttemptCount
                 || row["PayloadDigest"].AsString != intent.SourcePayloadDigest
                 || plan.Fingerprint != intent.BaselineFingerprint)
@@ -60,7 +58,7 @@ public sealed partial class MongoHolonReplicationOutbox
             }
 
             if (observed.State != HolonDeliveryState.ReconciliationRequired
-                || NullableString(row, "LastErrorCode") != "COSMIC_REPLICA_LINEAGE_CONFLICT"
+                || !HolonReplicaReviewedHoldCodes.IsReviewable(NullableString(row, "LastErrorCode"))
                 || observed.Evidence == null || observed.Evidence.RequiresNativeReconciliation)
                 throw new InvalidDataException("Only the reviewed lineage conflict without unresolved execution can complete.");
             var head = await _rows.Find(session, new BsonDocument

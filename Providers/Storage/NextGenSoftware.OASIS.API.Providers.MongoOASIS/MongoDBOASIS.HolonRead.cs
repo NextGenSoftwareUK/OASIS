@@ -7,6 +7,8 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NativeHolon=NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.Holon;
@@ -25,43 +27,35 @@ public partial class MongoDBOASIS
             if(id.HasValue ? id.Value==Guid.Empty : !ObjectId.TryParse(key,out _)) throw new ArgumentException("Valid Mongo holon identity is required.");
             if(depth<0 || version<0) throw new ArgumentOutOfRangeException(nameof(depth),"Depth and version cannot be negative.");
             IHolon root;List<IHolon> records;
-            if(version>0)
+            CosmicStorageIdentity concreteSource=null;
+            if(_holonRepository is not HolonRepository concreteRepository)throw new InvalidOperationException("The captured native holon repository is unavailable.");
+            if(version>0||children&&fromProvider)
             {
-                using var session=children && fromProvider
-                    ? synchronous ? Database.MongoClient.StartSession(new ClientSessionOptions{Snapshot=true})
-                        :await Database.MongoClient.StartSessionAsync(new ClientSessionOptions{Snapshot=true}).ConfigureAwait(false)
-                    :null;
                 var nativeFilter=id.HasValue?Builders<NativeHolon>.Filter.Eq(row=>row.HolonId,id.Value):Builders<NativeHolon>.Filter.Eq(row=>row.Id,key);
-                var filter=children && fromProvider?FilterDefinition<NativeHolon>.Empty:nativeFilter;
-                var rendered=filter.Render(new RenderArgs<NativeHolon>(Database.Holon.DocumentSerializer,Database.Holon.Settings.SerializerRegistry));
-                var raw=Database.MongoDB.GetCollection<BsonDocument>(Database.Holon.CollectionNamespace.CollectionName,Database.Holon.Settings);
-                var query=session==null?raw.Find(rendered):raw.Find(session,rendered);
-                if(!(children && fromProvider))query=query.Limit(2);
-                var documents=synchronous?query.ToList():await query.ToListAsync().ConfigureAwait(false);
+                var filter=children&&fromProvider?FilterDefinition<NativeHolon>.Empty:nativeFilter;
+                List<BsonDocument> documents;
+                if(children&&fromProvider)documents=await concreteRepository.ReadCapturedHolonDocumentsAsync(filter,10000,
+                    concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                else
+                {
+                    var document=await concreteRepository.ReadCapturedPointHolonDocumentAsync(filter,
+                        concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                    documents=document==null?new List<BsonDocument>():new List<BsonDocument>{document};
+                }
                 var observations=documents.Select(document=>(Document:document,Native:BsonSerializer.Deserialize<NativeHolon>(document))).ToList();
                 if(observations.GroupBy(row=>row.Native.HolonId).Any(group=>group.Count()>1))throw new StorageIdentityAmbiguousException();
                 var selected=observations.SingleOrDefault(row=>id.HasValue?row.Native.HolonId==id.Value:row.Native.Id==key);
-                root=selected.Document==null?null:MongoNativeHolonHistory.Read(selected.Document,selectedVersion:version).SingleOrDefault();
-                records=children && fromProvider?observations.Select(row=>DataHelper.ConvertMongoEntityToOASISHolon(row.Native,false)).ToList():new List<IHolon>();
+                root=selected.Document==null?null:version>0
+                    ?MongoNativeHolonHistory.Read(selected.Document,selectedVersion:version).SingleOrDefault()
+                    :DataHelper.ConvertMongoEntityToOASISHolon(selected.Native,false);
+                records=children&&fromProvider?observations.Select(row=>DataHelper.ConvertMongoEntityToOASISHolon(row.Native,false)).ToList():new List<IHolon>();
                 if(root!=null){records.RemoveAll(row=>row.Id==root.Id);records.Add(root);}
-            }
-            else if(children && fromProvider)
-            {
-                // One native snapshot cursor supplies BOTH root and provider-linked descendants.
-                using var session=synchronous ? Database.MongoClient.StartSession(new ClientSessionOptions {Snapshot=true})
-                    :await Database.MongoClient.StartSessionAsync(new ClientSessionOptions {Snapshot=true}).ConfigureAwait(false);
-                var query=Database.Holon.Find(session,FilterDefinition<NativeHolon>.Empty);
-                var rows=synchronous ? query.ToList():await query.ToListAsync().ConfigureAwait(false);
-                records=rows.Select(row=>DataHelper.ConvertMongoEntityToOASISHolon(row,false)).ToList();
-                if(records.GroupBy(row=>row.Id).Any(group=>group.Count()>1)) throw new StorageIdentityAmbiguousException();
-                root=records.SingleOrDefault(row=>(id.HasValue ? row.Id==id.Value:row.ProviderUniqueStorageKey[Core.Enums.ProviderType.MongoDBOASIS]==key)
-                    && (version==0 || row.Version==version));
             }
             else
             {
-                var row=id.HasValue
-                    ? synchronous ? _holonRepository.GetHolon(id.Value):await _holonRepository.GetHolonAsync(id.Value).ConfigureAwait(false)
-                    : synchronous ? _holonRepository.GetHolon(key):await _holonRepository.GetHolonAsync(key).ConfigureAwait(false);
+                var filter=id.HasValue?Builders<NativeHolon>.Filter.Eq(row=>row.HolonId,id.Value):Builders<NativeHolon>.Filter.Eq(row=>row.Id,key);
+                var document=await concreteRepository.ReadCapturedPointHolonDocumentAsync(filter,concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                var row=document==null?null:BsonSerializer.Deserialize<NativeHolon>(document);
                 root=row==null || version!=0 && row.Version!=version ? null:DataHelper.ConvertMongoEntityToOASISHolon(row,children);
                 records=root==null ? new List<IHolon>():new List<IHolon> {root};
             }
@@ -69,6 +63,11 @@ public partial class MongoDBOASIS
             var project=HolonGraphProjection.Create(records,children,recursive,depth,0,fromProvider,
                 row=>OasisJson.Deserialize<Holon>(OasisJson.Serialize(row)));
             result.Result=project(root);result.IsLoaded=true;result.LoadedCount=1;
+            if(concreteSource!=null)
+            {
+                result.MetaData??=new Dictionary<string,string>();
+                result.MetaData[CosmicConcreteTypeRoute.StorageBindingResultKey]=concreteSource.BindingFingerprint;
+            }
         }
         catch(Exception cause)
         {

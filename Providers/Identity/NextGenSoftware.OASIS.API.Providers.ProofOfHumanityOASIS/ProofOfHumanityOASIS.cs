@@ -71,6 +71,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS
             ProviderName = "ProofOfHumanityOASIS";
             ProviderDescription = "Proof of Humanity v2 provider (on-chain CrossChainProofOfHumanity registry).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.ProofOfHumanityOASIS);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity));
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
 

@@ -15,10 +15,11 @@ internal sealed class MongoCqlProjectionCommand
     internal bool HasTraversalEnvelope { get; }
     internal bool IsEmpty { get; }
     internal MongoCqlEntityCompositionCommand EntityComposition { get; }
+    internal IReadOnlyList<CosmicConcreteTypeManifest> ConcreteTypeManifests { get; }
     internal int EntityOrderingKeyCount { get; }
     internal MongoCqlProjectionCommand(BsonDocument[] pipeline, bool membership, bool snapshot, bool traverses, bool empty,
-        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0)
-    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount; }
+        MongoCqlEntityCompositionCommand entityComposition=null, int entityOrderingKeyCount=0,IReadOnlyList<CosmicConcreteTypeManifest> concreteTypeManifests=null)
+    { Pipeline = pipeline; RequiresMembership = membership; RequiresSnapshot = snapshot || traverses || entityComposition != null || (concreteTypeManifests?.Count??0)>0; HasTraversalEnvelope = traverses; IsEmpty = empty; EntityComposition=entityComposition; EntityOrderingKeyCount=entityOrderingKeyCount;ConcreteTypeManifests=System.Array.AsReadOnly((concreteTypeManifests??System.Array.Empty<CosmicConcreteTypeManifest>()).ToArray()); }
 }
 
 internal sealed partial class MongoCqlTranslator
@@ -38,7 +39,7 @@ internal sealed partial class MongoCqlTranslator
             cells.Add(ProjectionCell(plan.Selection.Query.Columns[index],"cqlep"+index));
         pipeline.Add(new("$project",new BsonDocument { {"_id",0},{"cells",cells} }));
         ValidatePipeline(pipeline);
-        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition);
+        return new MongoCqlProjectionCommand(pipeline.ToArray(),entity.RequiresMembership,true,false,false,entity.EntityComposition,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     internal MongoCqlProjectionCommand CompileProjection<T, TResult>(CosmicProjectionQuery<T, TResult> query, int maximumResults) where T : IHolon
@@ -56,7 +57,7 @@ internal sealed partial class MongoCqlTranslator
         if (traverses) FinishDescendantEnvelope(source, page); else source.AddRange(page);
         ValidatePipeline(source);
         var membership = query.Source.Predicates.Any(HasRelationships);
-        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0);
+        return new MongoCqlProjectionCommand(source.ToArray(), membership, membership || query.Source.GraphOptions != null, traverses, fetch == 0,concreteTypeManifests:CapturedConcreteSourceIntent());
     }
 
     private static List<BsonDocument> SelectedWindow<T>(CosmicQuery<T> query, int? limit) where T : IHolon
@@ -116,6 +117,7 @@ internal sealed partial class MongoCqlTranslator
     private static BsonValue ProjectionCell(CosmicProjectionColumn column, string prefix)
     {
         if (column == null) throw new ArgumentNullException(nameof(column));
+        if (column.Function == CosmicProjectionFunction.TypedExpression) return TypedExpressionCell(column.Expression, prefix + "typed");
         if (column.Function == CosmicProjectionFunction.None) return ProjectionCell(column.Path, prefix);
         if (column.IsUtcDatePart)
         {
@@ -131,6 +133,127 @@ internal sealed partial class MongoCqlTranslator
 
             return SingleLet(utcName,ProjectionCell(column.Path,prefix+"utcSource"),new BsonDocument{
                 {"s",cell+".s"},{"v",Choose(Op("$eq",cell+".s",Literal(2)),UtcDatePartFromTicks(column.Function,ticks),Literal(BsonNull.Value))}});
+        }
+        if (column.Function == CosmicProjectionFunction.UserFunction)
+        {
+            if(column.UserFunction?.MongoTemplate == null)
+                throw new NotSupportedException("CQL_CAPABILITY_UNSUPPORTED: the user-defined function has no MongoDB translation.");
+            var userName = prefix + "userFunction";
+            var userCell = "$$" + userName;
+            BsonValue Bound(BsonValue node) => node switch
+            {
+                BsonString text when text.Value == "{value}" => userCell + ".v",
+                BsonString text when text.Value.Length > 2 && text.Value[0] == '{' && text.Value[^1] == '}' && int.TryParse(text.Value.Substring(1, text.Value.Length - 2), out var index)
+                    => Literal(BsonValue.Create(column.UserFunctionArguments[index])),
+                BsonDocument document => new BsonDocument(document.Elements.Select(element => new BsonElement(element.Name, Bound(element.Value)))),
+                BsonArray array => new BsonArray(array.Select(Bound)),
+                _ => node
+            };
+            BsonDocument parsed;
+            try { parsed = BsonDocument.Parse("{\"f\":" + column.UserFunction.MongoTemplate + "}"); }
+            catch (Exception cause) { throw new NotSupportedException("The MongoDB template is not an aggregation expression.", cause); }
+            var userPresent = Op("$eq", userCell + ".s", Literal(2));
+            return SingleLet(userName, ProjectionCell(column.Path, prefix + "source"), new BsonDocument {
+                {"s", userCell + ".s"},
+                {"v", Choose(userPresent, Bound(parsed["f"]), BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.Int32ToTextCase)
+        {
+            if(column.Path.ValueType != typeof(int) || column.ValueType != typeof(string) || column.Int32TextCases == null || column.Int32TextCases.Count == 0 || column.WhenFalse == null)
+                throw new NotSupportedException("Native Int32 CASE requires an exact Int32 path and captured literal branches.");
+            var integerName = prefix + "integerCase";
+            var integerPresent = Op("$eq", "$$"+integerName+".s", Literal(2));
+            var integerBranches = new BsonArray();
+            foreach (var entry in column.Int32TextCases)
+                integerBranches.Add(new BsonDocument{{"case",Op("$eq",new BsonDocument("$toLong","$$"+integerName+".v"),Literal((long)entry.Key))},{"then",Literal(entry.Value)}});
+            var integerSelected = new BsonDocument("$switch",new BsonDocument{{"branches",integerBranches},{"default",Literal(column.WhenFalse)}});
+            return SingleLet(integerName,ProjectionCell(column.Path,prefix+"source"),new BsonDocument {
+                {"s",Choose(integerPresent,Literal(2),Literal(3))},
+                {"v",Choose(integerPresent,integerSelected,BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.Int64Affine)
+        {
+            if(column.Path.ValueType != typeof(long) || column.ValueType != typeof(long) || !column.Int64Multiplier.HasValue || !column.Int64Offset.HasValue)
+                throw new NotSupportedException("Native Int64 arithmetic requires an exact Int64 path and captured coefficients.");
+            var longName = prefix + "longAffine";
+            var longCell = "$$" + longName;
+            BsonValue longComputed = Op("$add", Op("$multiply", new BsonDocument("$toLong", longCell + ".v"), Literal(column.Int64Multiplier.Value)), Literal(column.Int64Offset.Value));
+            var longPresent = Op("$eq", longCell + ".s", Literal(2));
+            // MongoDB widens an overflowing long to double; only a long result is a valid Int64 cell.
+            var longIntegral = Op("$eq", new BsonDocument("$type", longComputed), Literal("long"));
+            return SingleLet(longName, ProjectionCell(column.Path, prefix + "source"), new BsonDocument {
+                {"s", Choose(longPresent, Choose(longIntegral, Literal(2), Literal(3)), longCell + ".s")},
+                {"v", Choose(Op("$and", longPresent, longIntegral), longComputed, BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.DoubleAffine)
+        {
+            if(column.Path.ValueType != typeof(double) || column.ValueType != typeof(double) || !column.DoubleMultiplier.HasValue || !column.DoubleOffset.HasValue)
+                throw new NotSupportedException("Native Double arithmetic requires an exact Double path and captured coefficients.");
+            var doubleName = prefix + "doubleAffine";
+            var doubleCell = "$$" + doubleName;
+            BsonValue doubleComputed = Op("$add", Op("$multiply", new BsonDocument("$toDouble", doubleCell + ".v"), Literal(column.DoubleMultiplier.Value)), Literal(column.DoubleOffset.Value));
+            var doublePresent = Op("$eq", doubleCell + ".s", Literal(2));
+            // Infinity and NaN fail the magnitude test, so a non-finite result is an invalid cell.
+            // MongoDB orders NaN below every number, so NaN is excluded explicitly.
+            var doubleFinite = Op("$and", Op("$lte", new BsonDocument("$abs", doubleComputed), Literal(double.MaxValue)), Op("$ne", doubleComputed, Literal(double.NaN)));
+            return SingleLet(doubleName, ProjectionCell(column.Path, prefix + "source"), new BsonDocument {
+                {"s", Choose(doublePresent, Choose(doubleFinite, Literal(2), Literal(3)), doubleCell + ".s")},
+                {"v", Choose(Op("$and", doublePresent, doubleFinite), doubleComputed, BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.Int32Affine)
+        {
+            if(column.Path.ValueType != typeof(int) || column.ValueType != typeof(int) || !column.Int32Multiplier.HasValue || !column.Int32Offset.HasValue)
+                throw new NotSupportedException("Native Int32 arithmetic requires an exact Int32 path and captured coefficients.");
+            var arithmeticName = prefix + "affine";
+            var cell = "$$" + arithmeticName;
+            // 64-bit arithmetic, then an explicit Int32 range check: overflow is an invalid cell.
+            BsonValue computed = Op("$add", Op("$multiply", new BsonDocument("$toLong", cell + ".v"), Literal((long)column.Int32Multiplier.Value)), Literal((long)column.Int32Offset.Value));
+            // $mod keeps the dividend's sign and $trunc($divide) truncates toward zero, matching C#.
+            if (column.Int32Divisor.HasValue)
+                computed = column.Int32IsModulo ? Op("$mod", computed, Literal((long)column.Int32Divisor.Value))
+                    : new BsonDocument("$toLong", new BsonDocument("$trunc", Op("$divide", computed, Literal((long)column.Int32Divisor.Value))));
+            var present = Op("$eq", cell + ".s", Literal(2));
+            var inRange = Op("$and", Op("$gte", computed, Literal((long)int.MinValue)), Op("$lte", computed, Literal((long)int.MaxValue)));
+            return SingleLet(arithmeticName, ProjectionCell(column.Path, prefix + "source"), new BsonDocument {
+                {"s", Choose(present, Choose(inRange, Literal(2), Literal(3)), cell + ".s")},
+                {"v", Choose(Op("$and", present, inRange), new BsonDocument("$toInt", computed), BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.TextToInt32Case)
+        {
+            if(column.Path.ValueType != typeof(string) || column.ValueType != typeof(int)
+                || column.Int32Cases == null || column.Int32Cases.Count == 0 || !column.Int32Replacement.HasValue)
+                throw new NotSupportedException("Native text-to-Int32 CASE requires an exact String path and captured literal branches.");
+            var numericName = prefix + "numericCase";
+            var numericPresent = Op("$eq", "$$"+numericName+".s", Literal(2));
+            var numericBranches = new BsonArray();
+            foreach (var entry in column.Int32Cases)
+                numericBranches.Add(new BsonDocument{{"case",Op("$eq","$$"+numericName+".v",Literal(entry.Key))},{"then",Literal(entry.Value)}});
+            var numericSelected = new BsonDocument("$switch",new BsonDocument{{"branches",numericBranches},{"default",Literal(column.Int32Replacement.Value)}});
+            return SingleLet(numericName,ProjectionCell(column.Path,prefix+"source"),new BsonDocument {
+                {"s",Choose(numericPresent,Literal(2),Literal(3))},
+                {"v",Choose(numericPresent,numericSelected,BsonNull.Value)}
+            });
+        }
+        if (column.Function == CosmicProjectionFunction.TextValueCase)
+        {
+            if(column.Path.ValueType != typeof(string) || column.ValueType != typeof(string)
+                || column.TextCases == null || column.TextCases.Count == 0 || column.WhenFalse == null)
+                throw new NotSupportedException("Native multi-branch text CASE requires an exact String path and captured literal branches.");
+            var caseName = prefix + "textCase";
+            var present = Op("$eq", "$$"+caseName+".s", Literal(2));
+            var branches = new BsonArray();
+            foreach (var entry in column.TextCases)
+                branches.Add(new BsonDocument{{"case",Op("$eq","$$"+caseName+".v",Literal(entry.Key))},{"then",Literal(entry.Value)}});
+            var selected = new BsonDocument("$switch",new BsonDocument{{"branches",branches},{"default",Literal(column.WhenFalse)}});
+            return SingleLet(caseName,ProjectionCell(column.Path,prefix+"source"),new BsonDocument {
+                {"s",Choose(present,Literal(2),Literal(3))},
+                {"v",Choose(present,selected,BsonNull.Value)}
+            });
         }
         if (column.Function == CosmicProjectionFunction.BooleanTextCase)
         {
@@ -182,7 +305,7 @@ internal sealed partial class MongoCqlTranslator
                 var pointer = "/" + string.Join("/", path.Segments.Select(segment => segment.Replace("~", "~0").Replace("/", "~1")));
                 var matches = new BsonDocument("$filter", new BsonDocument
                 {
-                    { "input", Op("$ifNull", "$MetaDataExactUtcTicks", Literal(new BsonArray())) },
+                    { "input", Op("$ifNull", MetadataDocumentField(path,"MetaDataExactUtcTicks"), Literal(new BsonArray())) },
                     { "as", "cqlprojectiondates" },
                     { "cond", Op("$eq", "$$cqlprojectiondates.Path", Literal(pointer)) }
                 });
@@ -194,10 +317,10 @@ internal sealed partial class MongoCqlTranslator
                 Choose(Op("$eq", Type(raw), Literal("null")), Literal(1), Choose(valid, Literal(2), Literal(3))));
             return new BsonDocument { { "s", state }, { "v", Choose(valid, value, Literal(BsonNull.Value)) } };
         }, prefix);
-        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix) : Cell(Canonical(path));
+        return path.IsMetadata ? ProjectionMetadata(path.Segments, Cell, prefix, MetadataDocumentField(path,"MetaData")) : Cell(Canonical(path));
     }
 
-    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix)
+    private static BsonValue ProjectionMetadata(IReadOnlyList<string> segments, Func<BsonValue, BsonValue> cell, string prefix, BsonValue metadata)
     {
         if (segments.Any(segment => segment.IndexOf('\0') >= 0)) throw new NotSupportedException("MongoDB metadata paths cannot contain NUL.");
         var missing = new BsonDocument { { "s", Literal(0) }, { "v", Literal(BsonNull.Value) } };
@@ -238,7 +361,7 @@ internal sealed partial class MongoCqlTranslator
         }
         // Resolve storage shape first. The typed conversion must not inherit the nesting of the metadata walk.
         var resolved = prefix + "resolved";
-        return SingleLet(resolved, Walk("$MetaData", 0), Choose(
+        return SingleLet(resolved, Walk(metadata, 0), Choose(
             Op("$eq", "$$" + resolved + ".s", Literal(2)), cell("$$" + resolved + ".v"), "$$" + resolved));
     }
 }
