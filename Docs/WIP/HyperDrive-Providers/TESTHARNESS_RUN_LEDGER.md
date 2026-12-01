@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46639839872)
+## Counts (2026-12-01, run 46661087363)
 
-- **Full pass: 63/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 64/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 64/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 65/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -50,13 +50,14 @@ real remote service.
 - Run 46625059693: Aptos runs a real round trip on a local testnet (Weaviate moved to port 8087); 61 full passes.
 - Run 46630226211: Sui runs a real round trip on a local network (MinIO moved to 9002); the Pinot harness no longer hits MinIO and Chroma on its default ports, so its earlier 403 was not a Pinot result. 62 full passes.
 - Run 46639839872: Algorand runs a real round trip on LocalNet with its record application; 63 full passes.
+- Run 46661087363: TON saves and loads in its writable local sandbox (the harness now creates it and runs the shared round trip); 64 full passes.
 
 ## Open work, in order
 
 Local networks running in the harness run: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos,
-Sui and Algorand.
+Sui, Algorand and the TON sandbox.
 
-1. Chain providers not yet on a local network (for example Cosmos, NEAR, Cardano, Starknet, TRON, TON, Bitcoin,
+1. Chain providers not yet on a local network (for example Cosmos, NEAR, Cardano, Starknet, TRON, Bitcoin,
    Polkadot, Miden, Aztec): several have native fixtures in `.github/workflows` to reuse. Fhenix, Ronin and
    ImmutableZkEVM have no TestHarness project.
 2. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table.
@@ -69,11 +70,11 @@ Sui and Algorand.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 63 | Full pass |
+| pass | 64 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
-| crash | 3 | Non-zero exit or unhandled exception |
+| crash | 2 | Non-zero exit or unhandled exception |
 | needs-config | 32 | Stops for missing configuration or credentials |
 | needs-backend | 39 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
@@ -140,6 +141,7 @@ Sui and Algorand.
 | SuiOASIS | pass | yes | 0 |  |
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
+| TONOASIS | pass | yes | 0 |  |
 | TypesenseOASIS | pass | yes | 0 |  |
 | ValKeyOASIS | pass | yes | 0 |  |
 | WeaviateOASIS | pass | yes | 0 |  |
@@ -155,7 +157,6 @@ Sui and Algorand.
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
-| TONOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: Explicit native configuration required: TONOASIS_NODE_EXECUTABLE |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | AztecOASIS | needs-config | no | 0 | FAIL  activate: AztecOASIS could not reach its store: Aztec storage requires an explicit OasisKv contract, storage account, Kubo endpoint and record e |
