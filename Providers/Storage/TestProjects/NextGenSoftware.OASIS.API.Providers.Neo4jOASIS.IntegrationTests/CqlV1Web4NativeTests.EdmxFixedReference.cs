@@ -32,7 +32,7 @@ public sealed partial class CqlV1Web4NativeTests
     <edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
       <edmx:Runtime>
         <edmx:StorageModels>
-          <Schema Namespace="References.Store" Alias="Self" Provider="System.Data.SqlClient" ProviderManifestToken="2012" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+          <Schema Namespace="References.Store" Alias="Self" Provider="Microsoft.Data.SqlClient" ProviderManifestToken="2012" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
             <EntityType Name="OwnerRow">
               <Key><PropertyRef Name="owner_id"/></Key>
               <Property Name="owner_id" Type="uniqueidentifier" Nullable="false"/>
