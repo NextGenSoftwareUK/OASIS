@@ -108,7 +108,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
 | RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
-| pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form |
+| pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form. Also supports virtual holon mappings (equality and inequality in place, snapshot reads, typed projections) through the PostgreSQL reader |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
 | Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
