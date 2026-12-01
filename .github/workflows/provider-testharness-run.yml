@@ -115,7 +115,7 @@ jobs:
           run() { docker run -d --name "$1" "${@:2}" >/dev/null || echo "::warning::$1 did not start"; }
           run qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.12.4
           run meilisearch -p 127.0.0.1:7700:7700 -e MEILI_NO_ANALYTICS=true getmeili/meilisearch:v1.11
-          run weaviate -p 127.0.0.1:8080:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
+          run weaviate -p 127.0.0.1:8087:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
           run chroma -p 127.0.0.1:8000:8000 chromadb/chroma:1.0.15
           run typesense -p 127.0.0.1:8108:8108 typesense/typesense:27.1 --data-dir=/tmp --api-key=xyz
           run couchdb -p 127.0.0.1:5984:5984 -e COUCHDB_USER=admin -e COUCHDB_PASSWORD=password couchdb:3.4
@@ -146,7 +146,7 @@ jobs:
           run minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data
           run kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2
           run anvil -p 127.0.0.1:8545:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id 31337
-          for port in 8545 5001 6380 6381 6382 3278 9000 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          for port in 8545 5001 6380 6381 6382 3278 9000 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
@@ -288,6 +288,38 @@ jobs:
             echo "ZCASHOASIS_KUBOAPI=http://127.0.0.1:5001"
             echo "ZCASHOASIS_ENCRYPTIONKEY=$(openssl rand -base64 32)"
           } > "$RUNNER_TEMP/harness-zcash.env"
+      - name: Start a local Aptos testnet and publish the storage module
+        run: |
+          set -uo pipefail
+          # The same CLI release and publish steps the Aptos storage verification uses. Accounts exist only locally.
+          start() {
+            set -e
+            tools="$(mktemp -d "$RUNNER_TEMP/aptos-tools.XXXXXXXX")"
+            curl -fsSL -o "$tools/aptos.zip" \
+              https://github.com/aptos-labs/aptos-core/releases/download/aptos-cli-v9.6.0/aptos-cli-9.6.0-Ubuntu-24.04-x86_64.zip
+            unzip -q "$tools/aptos.zip" -d "$tools/bin"
+            aptos="$tools/bin/aptos"
+            (cd "$tools" && nohup "$aptos" node run-local-testnet --with-faucet --force-restart --assume-yes --no-txn-stream \
+              --test-dir "$tools/testnet" > "$tools/node.log" 2>&1 &)
+            ready=false
+            for attempt in $(seq 1 150); do
+              if curl -fsS http://127.0.0.1:8080/v1 >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8081/ >/dev/null 2>&1; then ready=true; break; fi
+              sleep 2
+            done
+            if [[ "$ready" != true ]]; then tail -n 30 "$tools/node.log"; return 1; fi
+            mkdir -p "$tools/account"
+            cp -r Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/contracts/. "$tools/account"/
+            cd "$tools/account"
+            "$aptos" init --profile oasis --network local --assume-yes >/dev/null
+            address="$(sed -n 's/^ *account: *//p' .aptos/config.yaml | head -1)"
+            key="$(sed -n 's/^ *private_key: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' .aptos/config.yaml | head -1)"
+            [[ -n "$address" && -n "$key" ]]
+            "$aptos" move publish --profile oasis --named-addresses oasis=oasis --assume-yes >/dev/null
+            "$aptos" move run --profile oasis --function-id "0x${address#0x}::oasis::initialize" --assume-yes >/dev/null
+            printf '%s\n' "OASIS_LOCAL_APTOS_RPC=http://127.0.0.1:8080/v1" "OASIS_LOCAL_APTOS_PRIVATE_KEY=${key#ed25519-priv-}" \
+              "OASIS_LOCAL_APTOS_CONTRACT=0x${address#0x}" > "$RUNNER_TEMP/harness-aptos.env"
+          }
+          (start) || echo "::warning::the local Aptos testnet was not set up; its harness is not configured"
       - name: Run every harness with outbound traffic blocked
         run: |
           set -euo pipefail
@@ -301,8 +333,8 @@ jobs:
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
           # Throwaway record key for this run only.
           key="$(openssl rand -base64 32)"
-          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" "$RUNNER_TEMP/harness-xrpl.env" "$RUNNER_TEMP/harness-zcash.env" 2>/dev/null)
-          "${restricted[@]}" env "${chain[@]}" PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHBASE_CONN=couchbase://127.0.0.1 CASSANDRAOASIS_CONTACTPOINTS=127.0.0.1 OASIS_BITCOIN_STORAGE_KEY="$key" OASIS_CLOUDFLARE_STORAGE_KEY="$key" OASIS_COSMOS_STORAGE_ENCRYPTION_KEY="$key" OASIS_DRAGONFLY_STORAGE_ENCRYPTION_KEY="$key" OASIS_ETHEREUM_STORAGE_ENCRYPTION_KEY="$key" OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$key" OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$key" OASIS_KEYDB_STORAGE_ENCRYPTION_KEY="$key" OASIS_MINIO_STORAGE_KEY="$key" OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$key" OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY="$key" OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$key" OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$key" OASIS_SUI_STORAGE_ENCRYPTION_KEY="$key" OASIS_THREEFOLD_STORAGE_KEY="$key" OASIS_TRON_STORAGE_ENCRYPTION_KEY="$key" OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$key" OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$key" DRAGONFLY_CONN=localhost:6380 KEYDB_CONN=localhost:6381 VALKEY_CONN=localhost:6382 COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
+          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" "$RUNNER_TEMP/harness-xrpl.env" "$RUNNER_TEMP/harness-zcash.env" "$RUNNER_TEMP/harness-aptos.env" 2>/dev/null)
+          "${restricted[@]}" env "${chain[@]}" PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHBASE_CONN=couchbase://127.0.0.1 WEAVIATE_HOST=http://localhost:8087 CASSANDRAOASIS_CONTACTPOINTS=127.0.0.1 OASIS_BITCOIN_STORAGE_KEY="$key" OASIS_CLOUDFLARE_STORAGE_KEY="$key" OASIS_COSMOS_STORAGE_ENCRYPTION_KEY="$key" OASIS_DRAGONFLY_STORAGE_ENCRYPTION_KEY="$key" OASIS_ETHEREUM_STORAGE_ENCRYPTION_KEY="$key" OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$key" OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$key" OASIS_KEYDB_STORAGE_ENCRYPTION_KEY="$key" OASIS_MINIO_STORAGE_KEY="$key" OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$key" OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY="$key" OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$key" OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$key" OASIS_SUI_STORAGE_ENCRYPTION_KEY="$key" OASIS_THREEFOLD_STORAGE_KEY="$key" OASIS_TRON_STORAGE_ENCRYPTION_KEY="$key" OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$key" OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$key" DRAGONFLY_CONN=localhost:6380 KEYDB_CONN=localhost:6381 VALKEY_CONN=localhost:6382 COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
