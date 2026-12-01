@@ -110,10 +110,20 @@ jobs:
           }
           export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \
             OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
-          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests"
+          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests&FullyQualifiedName!~FirestoreCqlNativeTests&FullyQualifiedName!~FirestoreMongoCqlNativeTests"
           # The outage test stops its own emulator, so it has one to itself.
           start_firestore 18180 demo-oasis-firestore-outage emulator-outage.log --single_project_mode --single_project_mode_error || exit 1
           FIRESTORE_EMULATOR_HOST=127.0.0.1:18180 run outage IntegrationTests "FullyQualifiedName~FirestoreSqliteOutageTests"
+          # The CQL journey expects an emulator of its own on this port.
+          start_firestore 18084 demo-oasis-firestore-cql emulator-cql.log || exit 1
+          export OASIS_FIRESTORE_CQL_STATE="$RUNNER_TEMP/firestore-cql"; mkdir -p "$OASIS_FIRESTORE_CQL_STATE"
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run cql IntegrationTests "FullyQualifiedName~FirestoreCqlNativeTests"
+          # The federation journey joins that seed with a one-node Mongo replica set.
+          docker run -d --name oasis-cql-mongo -p 27029:27029 mongo:7 --replSet oasisRecoveryRs --port 27029 --bind_ip_all || exit 1
+          for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.runCommand({ping:1}).ok" >/dev/null 2>&1 && break; sleep 2; done
+          docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "rs.initiate({_id:'oasisRecoveryRs',members:[{_id:0,host:'127.0.0.1:27029'}]})" || exit 1
+          for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.hello().isWritablePrimary" | grep -q true && break; sleep 2; done
+          OASIS_MONGO_REPLICA_SET_CONNECTION="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"             FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run federation IntegrationTests "FullyQualifiedName~FirestoreMongoCqlNativeTests"
           run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS"
           exit $status
       - name: Report every test outcome
