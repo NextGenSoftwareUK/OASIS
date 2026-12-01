@@ -1,5 +1,22 @@
 # COSMIC current status
 
+## 2026-12-01 UTC
+
+| Work | Verified | Remaining |
+| --- | --- | --- |
+| Baseline ORM parity | 158/168 native features, 9/13 extensions | Remaining checklist rows and live acceptance |
+| Concrete Holons (M21) | Signed SQL and controlled-draft Ask on MongoDB, SQLite, and Neo4j with native cleanup | Live WEB6 drafting and authenticated WEB4 Development checks. The Development Neo4j readiness implementation has its own isolated regression run. |
+| Grouped SQL, index hosting, and Ask binding | 1,470 WEB4 tests and the immutable teaching package on runtime `70fb6c1f` | Confirm Development promotion, deployment, and authenticated execution |
+| Provider breadth | 238/308 verified native features across 28 providers | Continue the provider matrix in priority order |
+| Native import and virtual reads | 63 reader registrations. Native virtual filtering verified on CouchDB and on the PlanetScale adapter using disposable MySQL and MariaDB. | Managed providers, hosted WEB4 verification, and remaining full/virtual/hybrid coverage |
+
+Working branch: `work/gpt-q50`. See the [parity checklist](CQL_PARITY_CHECKLIST.md),
+[roadmap](CQL_COMPLETION_ROADMAP.md), [demo walkthrough](CQL_DEMO_RUNTHROUGH.md),
+[Neo4j regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46560437681),
+and [combined package](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559227476).
+
+## Previous checkpoint
+
 ## Development revision confirmed — 29 November 2026 UTC
 
 Railway WEB4 dev deployment 5591f4d3-deb5-4b00-93c3-4fa064c94961 reports SUCCESS for exact source a0bec2093d254a57d467691a8826ea3fa1c20a47 (paired source Core23f32816). The qualified runtime source8713571 passed image46248338920 and immutable package46249574426; the Development candidate differs only in accepted documentation. This is selected deployment metadata confirmation, not an API/browser query or runtime assembly inspection. Shared Atlas/PIPER data calls0. Native M21 remains disabled on the separate feature source; main153/168/extensions4/13 unchanged.
