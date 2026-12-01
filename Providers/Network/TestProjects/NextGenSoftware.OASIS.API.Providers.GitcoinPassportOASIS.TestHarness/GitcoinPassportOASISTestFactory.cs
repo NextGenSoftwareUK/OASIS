@@ -50,10 +50,21 @@ namespace NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.TestHarness
             return Convert.ChangeType(value, t);
         }
 
+        private static int Supplied(System.Reflection.ConstructorInfo ctor)
+        {
+            var count = 0;
+            foreach (var p in ctor.GetParameters())
+                if (Environment.GetEnvironmentVariable($"GITCOINPASSPORTOASIS_{p.Name!.ToUpperInvariant()}") != null) count++;
+            return count;
+        }
+
         private static System.Reflection.ConstructorInfo[] SortByFewestParameters(Type t)
         {
             var ctors = t.GetConstructors();
-            Array.Sort(ctors, (a, b) => a.GetParameters().Length.CompareTo(b.GetParameters().Length));
+            // A constructor whose settings were supplied comes first; otherwise the one needing least.
+            Array.Sort(ctors, (a, b) => Supplied(b) != Supplied(a)
+                ? Supplied(b).CompareTo(Supplied(a))
+                : a.GetParameters().Length.CompareTo(b.GetParameters().Length));
             return ctors;
         }
 
