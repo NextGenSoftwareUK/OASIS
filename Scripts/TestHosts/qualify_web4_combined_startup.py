@@ -423,7 +423,7 @@ console.log(JSON.stringify(b));
             browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env)
             billing_proof = {
                 'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
-                'subscription-usage-opt-out': 'saved overage opt-out persisted on isolated WEB4 while the pricing request failed.',
+                'subscription-usage-opt-out': 'saved overage opt-out acknowledged across real token renewal and persisted on isolated WEB4.',
                 'subscription-statement-links': 'Usage kept both real statements visible and exposed only the valid invoice link.',
             }.get(popup_group)
             if billing_proof and browser.returncode == 0:
