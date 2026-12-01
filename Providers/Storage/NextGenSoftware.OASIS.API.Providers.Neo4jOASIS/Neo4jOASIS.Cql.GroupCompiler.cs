@@ -40,8 +40,8 @@ public partial class Neo4jOASIS
         var reductions = new List<string>();
         var aggregatePackets = new List<string>();
         var numericInputs = new List<string>();
-        string Invalid(CosmicQueryPath path, string state)
-            => path.ValueType.IsValueType && Nullable.GetUnderlyingType(path.ValueType) == null
+        string Invalid(Type valueType, string state)
+            => valueType.IsValueType && Nullable.GetUnderlyingType(valueType) == null
                 ? state + "<>2" : state + "=3";
 
         var normalizedInputs = new List<(CosmicQueryPath Path, string Name)>();
@@ -58,25 +58,43 @@ public partial class Neo4jOASIS
             var cell = translator.TranslateProjectionPath(path);
             input.Add(cell.State + " AS " + proposedName + "s");
             input.Add(cell.Value + " AS " + proposedName + "v");
-            bad.Add(Invalid(path, proposedName + "s"));
+            bad.Add(Invalid(path.ValueType, proposedName + "s"));
             normalizedInputs.Add((path, proposedName));
             return proposedName;
         }
 
         for (var index = 0; index < query.Grouping.Key.Columns.Count; index++)
         {
-            var path = query.Grouping.Key.Columns[index].Path;
+            var key = query.Grouping.Key.Columns[index];
             var name = "k" + index;
-            var selected = NormalizeInput(path, name);
+            var selected = name;
+            if (key.Function == CosmicProjectionFunction.None)
+                selected = NormalizeInput(key.Path, name);
+            else
+            {
+                var cell = translator.TranslateProjectionColumn(key);
+                input.Add(cell.State + " AS " + name + "s");
+                input.Add(cell.Value + " AS " + name + "v");
+                bad.Add(Invalid(key.ValueType, name + "s"));
+            }
             identities.Add("CASE WHEN " + selected + "s=2 THEN " + selected + "v ELSE null END AS " + name);
         }
         for (var index = 0; index < query.Columns.Count; index++)
         {
             var column = query.Columns[index];
-            if (column.KeyIndex >= 0 || column.Selector == null) continue;
+            if (column.KeyIndex >= 0 || column.InputValueType == null) continue;
             var name = "a" + index;
-            var selected = NormalizeInput(column.Selector, name);
-            var selectorType = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+            var selected = name;
+            if (column.InputProjection == null)
+                selected = NormalizeInput(column.Selector, name);
+            else
+            {
+                var cell = translator.TranslateProjectionColumn(column.InputProjection);
+                input.Add(cell.State + " AS " + name + "s");
+                input.Add(cell.Value + " AS " + name + "v");
+                bad.Add(Invalid(column.InputValueType, name + "s"));
+            }
+            var selectorType = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
             var identityValue = selectorType == typeof(Guid) ? "toLower(" + selected + "v)" : selected + "v";
             var selectedCount = column.Operation == CosmicScalarOperation.LongCount && column.Distinct
                 ? "count(DISTINCT CASE WHEN " + selected + "s=2 THEN " + identityValue + " ELSE null END)"
@@ -86,7 +104,7 @@ public partial class Neo4jOASIS
                 aggregatePackets.Add("{present:" + name + "n}");
             else if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
             {
-                var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                 if (type == typeof(decimal) || type == typeof(float) || type == typeof(double))
                 {
                     var width = type == typeof(decimal) ? CosmicDecimalScalarResults.LimbCount
@@ -101,7 +119,7 @@ public partial class Neo4jOASIS
                 }
                 else
                 {
-                    var parts = IntegralParts(column.Selector.ValueType, selected + "v");
+                    var parts = IntegralParts(column.InputValueType, selected + "v");
                     reductions.Add("sum(CASE WHEN " + selected + "s=2 THEN " + parts.High + " ELSE 0 END) AS " + name + "h");
                     reductions.Add("sum(CASE WHEN " + selected + "s=2 THEN " + parts.Low + " ELSE 0 END) AS " + name + "l");
                     aggregatePackets.Add("{present:" + name + "n,high:" + name + "h,low:" + name + "l}");
@@ -135,13 +153,13 @@ public partial class Neo4jOASIS
             else lowerBytes += 16;
         }
         for (var i = 0; i < query.Grouping.Key.Columns.Count; i++)
-            Charge(query.Grouping.Key.Columns[i].Path.ValueType, "keys[" + i + "].v");
+            Charge(query.Grouping.Key.Columns[i].ValueType, "keys[" + i + "].v");
         var aggregateIndex = 0;
         foreach (var column in query.Columns)
         {
             var value = column.KeyIndex >= 0 ? "keys[" + column.KeyIndex + "].v" : "aggregates[" + aggregateIndex + "].value";
             Charge(column.ValueType, value);
-            if (column.KeyIndex < 0 && column.Selector != null) aggregateIndex++;
+            if (column.KeyIndex < 0 && column.InputValueType != null) aggregateIndex++;
         }
         var byteExpression = lowerBytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + string.Concat(sizes.Select(size => "+(" + size + ")"));
@@ -162,11 +180,11 @@ public partial class Neo4jOASIS
         {
             var column = query.Columns[resultOrdering.ColumnIndex];
             if (column.KeyIndex >= 0) Sort("keys[" + column.KeyIndex + "].v", resultOrdering.Descending);
-            else if (column.Selector == null)
+            else if (column.InputValueType == null)
                 Sort("inputs", resultOrdering.Descending);
             else
             {
-                var slot = query.Columns.Take(resultOrdering.ColumnIndex).Count(item => item.KeyIndex < 0 && item.Selector != null);
+                var slot = query.Columns.Take(resultOrdering.ColumnIndex).Count(item => item.KeyIndex < 0 && item.InputValueType != null);
                 var packet = "aggregates[" + slot + "]";
                 if (column.Operation == CosmicScalarOperation.LongCount)
                     Sort(packet + ".present", resultOrdering.Descending);
@@ -176,7 +194,7 @@ public partial class Neo4jOASIS
                 {
                     // Lexicographic floor quotient/remainder is the exact total
                     // order, without recombining into an overflowing Int64 or Double.
-                    var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                    var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                     if (type == typeof(decimal) || type == typeof(float) || type == typeof(double))
                         Sort("averageKeys[" + resultOrdering.ColumnIndex + "]", resultOrdering.Descending);
                     else
@@ -194,10 +212,10 @@ public partial class Neo4jOASIS
         var meanKeys = new List<string>();
         for (var index = 0; index < query.Columns.Count; index++)
         {
-            var slot = query.Columns.Take(index).Count(item => item.KeyIndex < 0 && item.Selector != null);
+            var slot = query.Columns.Take(index).Count(item => item.KeyIndex < 0 && item.InputValueType != null);
             var packet = "aggregates[" + slot + "]";
             var column = query.Columns[index];
-            var type = column.Selector == null ? null : Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+            var type = column.InputValueType == null ? null : Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
             var numeric = column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average;
             meanKeys.Add(numeric && (type == typeof(float) || type == typeof(double))
                 ? FloatingAggregateValue(packet + ".parts", packet + ".present", column.Operation == CosmicScalarOperation.Average,
