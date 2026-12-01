@@ -38,7 +38,7 @@ The read already exists: `IHolonReplicationOperationInventoryOutbox.ReadOperatio
 ## Slices
 
 1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.
-2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes, with native CI per provider. Done: MongoDB, SQLite, Neo4j (existing), SQL Server (CI 46610418891), Oracle (CI 46615891063), DynamoDB (CI 46625670163; a per-operation index item written in the delivery transaction, so the read is by key; writes made before it report notReplicated). Remaining: Google Cloud, Supabase, IPFS.
+2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes, with native CI per provider. Done: MongoDB, SQLite, Neo4j (existing), SQL Server (CI 46610418891), Oracle (CI 46615891063), DynamoDB (CI 46625670163; a per-operation index item written in the delivery transaction, so the read is by key; writes made before it report notReplicated). Remaining: Google Cloud, Supabase, IPFS. These need native harnesses first: no CI runner sets the Supabase outbox fixture (`SupabaseSqliteHyperDriveTests` reads `OASIS_SUPABASE_ROUTING_DIRECTORY`, which no workflow provides), and Google Cloud (Firestore emulator) and IPFS (Kubo) outbox journeys have no workflow. Supabase additionally needs a new `oasis_read_outbound_operation` function in `supabase-outbound-schema.sql`, which the owner must apply to the hosted project.
 3. The `replication` request/response block on WEB4 save endpoints, then every API surface (gRPC/GraphQL where they exist, npm SDKs, MCP tool, Postman, docs).
 4. Hosted acceptance on Development once the three reference providers pass natively.
 
