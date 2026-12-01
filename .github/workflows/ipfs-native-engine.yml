@@ -59,6 +59,13 @@ jobs:
           docker run -d --name kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2
           curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:5001/api/v0/version || exit 1
           export IPFSOASIS_TEST_API=http://127.0.0.1:5001 IPFSOASIS_CONCURRENT_DNA="$state/concurrent-dna.json"
+          # A second node and a disposable repository for the suites that insist on their own endpoint.
+          docker run -d --name kubo-owned -p 127.0.0.1:18547:5001 ipfs/kubo:v0.33.2
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:18547/api/v0/version || exit 1
+          mkdir -p "$state/repo" && docker cp kubo-owned:/data/ipfs/config "$state/repo/config"
+          export IPFS_PATH="$state/repo" OASIS_IPFS_TEST_RPC=http://127.0.0.1:18547 OASIS_IPFS_TEST_DNA_PATH="$state/owned-dna.json"
+          export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
           status=0
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \

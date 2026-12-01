@@ -102,15 +102,15 @@ jobs:
           export OASIS_SUPABASE_ROUTING_DIRECTORY="$fixture"
           export OASIS_SUPABASE_LOCAL_CREDENTIAL_TEST=1 OASIS_SUPABASE_LOCAL_STORAGE_CONFORMANCE=1
           project="Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests"
-          dotnet test "$project" -p:SupabaseRoutingTests=true -m:2 -nr:false -p:UseSharedCompilation=false \
-            --filter "FullyQualifiedName~SupabaseSqliteHyperDriveTests|FullyQualifiedName~CoreStorageSuiteAgainstSupabase|FullyQualifiedName~SharedClientSendsEachCredentialOnlyToItsPostgrestService" \
-            --logger "trx;LogFileName=native.trx" --results-directory "$RUNNER_TEMP/trx"
-          # Every selected test must run and pass; a skipped or inconclusive one is not a pass.
-          python3 - <<'PY'
-          import os, xml.etree.ElementTree as ET
-          c=ET.parse(os.environ['RUNNER_TEMP']+'/trx/native.trx').getroot().find('.//{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}Counters')
-          assert int(c.get('total'))>=4 and c.get('passed')==c.get('total'), (c.get('passed'),c.get('total'))
-          PY
+          run() { # name, expected count, filter
+            dotnet test "$project" -p:SupabaseRoutingTests=true -m:2 -nr:false -p:UseSharedCompilation=false --filter "$3"               --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
+            # Every selected test must run and pass; a skipped or inconclusive one is not a pass.
+            grep -q "<Counters total=\"$2\" executed=\"$2\" passed=\"$2\"" "$RUNNER_TEMP/trx/$1.trx"
+          }
+          # The storage suite needs empty tables, so it runs before anything else writes to them.
+          run storage 2 "FullyQualifiedName~CoreStorageSuiteAgainstSupabase"
+          run routing 2 "FullyQualifiedName~SupabaseSqliteHyperDriveTests"
+          run credentials 1 "FullyQualifiedName~SharedClientSendsEachCredentialOnlyToItsPostgrestService"
           dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false \
             --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/trx"
       - name: Report every test outcome
