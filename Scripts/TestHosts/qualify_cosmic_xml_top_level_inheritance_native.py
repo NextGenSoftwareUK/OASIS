@@ -16,17 +16,15 @@ limits = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
 web4 = "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI"
 project = ("Providers/Storage/TestProjects/"
            "NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests")
-tests = {"NativeNHibernateXmlModelsRoundtripThroughSharedOwners": "nhibernate-xml-native"}
-managed = "XmlMappingsRejectUnsupportedDeclarationsAtomically"
+tests = {"NativeXmlInheritanceUsesPolymorphicProviderMappings": "xml-inheritance-native"}
 subprocess.run(["dotnet", "build", web4, *limits], cwd=root, check=True)
-filters = "|".join("FullyQualifiedName~" + name for name in (*tests, managed))
+filters = "|".join("FullyQualifiedName~" + name for name in tests)
 subprocess.run(["dotnet", "test", project, *limits, "--filter", filters, "--results-directory",
                 str(results), "--logger", "trx;LogFileName=" + report], cwd=root, check=True)
 providers = ("MongoDBOASIS", "SQLLiteDBOASIS", "Neo4jOASIS")
 trx = ET.parse(results / report)
 outcomes = trx.findall(".//{*}UnitTestResult")
-assert len(outcomes) == len(tests) * len(providers) + 1
-assert sum(managed in item.attrib["testName"] for item in outcomes) == 1
+assert len(outcomes) == len(tests) * len(providers)
 assert all(item.attrib["outcome"] == "Passed" for item in outcomes)
 receipts = {}
 for test, suffix in tests.items():
@@ -41,7 +39,7 @@ source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=Tr
 assert source == os.environ["GITHUB_SHA"]
 core = subprocess.check_output(["git", "rev-parse", "HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core"],
                                cwd=root, text=True).strip()
-payload = dict(source=source, core=core, nativePassed=len(outcomes) - 1, managedPassed=1, testReceipts=receipts,
+payload = dict(source=source, core=core, nativePassed=len(outcomes), testReceipts=receipts,
                actualWeb4Compiled=True, sharedDatabaseCalls=0)
 (results / "source-xml-top-level-inheritance.json").write_text(
     json.dumps(payload, indent=2) + "\n", encoding="utf-8")

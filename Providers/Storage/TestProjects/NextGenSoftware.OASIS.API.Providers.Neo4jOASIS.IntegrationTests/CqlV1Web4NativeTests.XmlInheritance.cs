@@ -39,7 +39,7 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(builder.ImportNHibernateXml(xml.Replace("name='Puppy'","name='Unlisted'"),contracts).IsError);
         Assert.IsTrue(builder.ImportNHibernateXml(xml.Replace("<discriminator type='string'><column name='tph_kind'/></discriminator>",""),contracts).IsError);
         Assert.IsTrue(builder.ImportNHibernateXml(xml.Replace("<discriminator type='string'><column name='tph_kind'/></discriminator>","<discriminator column='tph_kind' type='string'><column name='tph_kind'/></discriminator>"),contracts).IsError);
-        Assert.IsTrue(builder.ImportNHibernateXml(xml.Replace("column='tph_kind' type='string'","column='tph_sound' type='string'"),contracts).IsError);
+        Assert.IsTrue(builder.ImportNHibernateXml(xml.Replace("<column name='tph_kind'/>","<column name='tph_sound'/>"),contracts).IsError);
         var imported=builder.ImportNHibernateXml(xml,contracts);
         Assert.IsFalse(imported.IsError,imported.Message+imported.Exception);
         var built=builder.Build();Assert.IsFalse(built.IsError,built.Message+ built.Exception);
