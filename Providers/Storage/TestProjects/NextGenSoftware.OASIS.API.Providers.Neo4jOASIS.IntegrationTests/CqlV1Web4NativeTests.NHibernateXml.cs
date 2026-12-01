@@ -20,7 +20,7 @@ public sealed partial class CqlV1Web4NativeTests
     private const string XmlModelMapping="""
         <hibernate-mapping xmlns="urn:nhibernate-mapping-2.2">
           <class name="XmlContract" mutable="true">
-            <id name="Id" column="Id" type="Guid"><generator class="assigned"/></id>
+            <id name="Id" type="Guid"><column name="Id"/><generator class="assigned"/></id>
             <property name="Score" column="xml_score" type="Int32"/>
             <property name="Caption" type="String">
               <column name="xml_caption" not-null="true" length="12"/>
@@ -44,6 +44,11 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(builder.ImportNHibernateXml(dtd,XmlModelContracts()).IsError);
         Assert.IsTrue(builder.ImportNHibernateXml(XmlModelMapping.Replace("XmlContract","NotAllowed"),XmlModelContracts()).IsError);
         Assert.IsTrue(builder.ImportNHibernateXml(XmlModelMapping.Replace("xml_score","CreatedByAvatarId"),XmlModelContracts()).IsError);
+        Assert.IsTrue(builder.Build().IsError);
+        var duplicateColumn = XmlModelMapping.Replace("<id name=\"Id\"", "<id name=\"Id\" column=\"Id\"");
+        var wrongColumn = XmlModelMapping.Replace("<column name=\"Id\"/>", "<column name=\"OtherId\"/>");
+        Assert.IsTrue(builder.ImportNHibernateXml(duplicateColumn, XmlModelContracts()).IsError);
+        Assert.IsTrue(builder.ImportNHibernateXml(wrongColumn, XmlModelContracts()).IsError);
         Assert.IsTrue(builder.Build().IsError);
         var valid=builder.ImportNHibernateXml(XmlModelMapping,XmlModelContracts());
         Assert.IsFalse(valid.IsError,valid.Message);
