@@ -1,0 +1,32 @@
+{
+  "MongoDB": {
+    "run": 46540053376,
+    "source": "ec8fb83d0ad0b2063b8461698f87358a9476aaa9",
+    "provider": "MongoDBOASIS",
+    "conclusion": "success",
+    "artifact": 15435469192,
+    "sha256": "64e9355b12cb1c33288bedd1fce732b6e49863b2ee5fa4f810ba7d7b143c9747",
+    "nativeOutcomes": [
+      "Passed"
+    ],
+    "nativeCleanup": true,
+    "nativeProvider": true,
+    "sqlVisibilityCheckpoint": true,
+    "checkpoints": 20
+  },
+  "Neo4j": {
+    "run": 46540064487,
+    "source": "ec8fb83d0ad0b2063b8461698f87358a9476aaa9",
+    "provider": "Neo4jOASIS",
+    "conclusion": "success",
+    "artifact": 15435728279,
+    "sha256": "096caaf24af15e5731a1c10fe2e6cf0d943ee6f17a6de0bd597e7e65eae398b9",
+    "nativeOutcomes": [
+      "Passed"
+    ],
+    "nativeCleanup": true,
+    "nativeProvider": true,
+    "sqlVisibilityCheckpoint": true,
+    "checkpoints": 21
+  }
+}
