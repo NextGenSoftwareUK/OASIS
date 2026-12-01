@@ -246,3 +246,7 @@ Artifact 15436766551 was inspected in memory. All five checks confirmed cleanup 
 ### Subscription renewal, 2026-12-01
 
 Opt-out artifact 15438495174 and summary artifact 15437232895 were inspected in memory. Each confirmed all five owned Startup cleanup checks.
+
+### My Missions grouped menu, 2026-12-01
+
+Artifact 15438102731 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
