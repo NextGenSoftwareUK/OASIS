@@ -4,7 +4,7 @@ Run: python3 -m unittest discover -s Scripts/CI -p 'test_run_testharnesses.py'
 """
 import unittest
 
-from run_testharnesses import classify
+from run_testharnesses import activates, classify
 
 
 def status(output, code=0):
@@ -12,16 +12,39 @@ def status(output, code=0):
 
 
 class Passes(unittest.TestCase):
+    """A full pass is a verified save and load round trip."""
+
     def test_pass_lines(self):
         self.assertEqual('pass', status('PASS  activate\nPASS  save avatar\nPASS  load avatar\nDone.'))
         self.assertEqual('pass', status('PASS: Provider activated.\nPASS Save\nPASS Load'))
+        self.assertEqual('pass', status("PASS Save: X: Avatar 'a' saved.\nPASS Load: X: Avatar loaded."))
 
     def test_result_success_lines(self):
-        self.assertEqual('pass', status('Is Activated: False\nActivation Result: Success\nSave Result: Success'))
+        self.assertEqual('pass', status('Is Activated: False\nActivation Result: Success\nSave Result: Success\nLoad Result: Success'))
 
-    def test_summary_lines(self):
+    def test_storage_summary_line(self):
         self.assertEqual('pass', status('Neo4j V2 native avatar, holon and search checks passed.'))
-        self.assertEqual('pass', status('=== All Tests Completed Successfully! ===\nPress any key to exit...'))
+
+
+class ActivationIsNotAFullPass(unittest.TestCase):
+    def test_activation_only(self):
+        output = 'PLAN provider activated successfully: PLAN provider activated successfully'
+        self.assertEqual('no-round-trip', status(output))
+        self.assertTrue(activates(output))
+
+    def test_save_without_load(self):
+        self.assertEqual('no-round-trip', status('Activation Result: Success\nSave Result: Success'))
+
+    def test_summary_without_storage(self):
+        output = '=== All Tests Completed Successfully! ===\nPress any key to exit...'
+        self.assertEqual('no-round-trip', status(output))
+        self.assertFalse(activates(output))
+
+    def test_activates_even_when_a_later_step_fails(self):
+        self.assertTrue(activates('PASS  activate\nFAIL  save avatar'))
+
+    def test_printed_state_is_not_activation(self):
+        self.assertFalse(activates('Is Activated: False\nActivation Result: Failed'))
 
 
 class NoProofIsNotAPass(unittest.TestCase):

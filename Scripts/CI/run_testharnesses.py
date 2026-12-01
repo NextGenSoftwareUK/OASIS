@@ -3,7 +3,8 @@
 
 Intended to run inside a network namespace that only has loopback, so a harness can never reach (or write to) a
 real remote service. Harness programs print OASISResult messages and usually exit 0 even when an operation failed,
-so a pass needs all three: exit code 0, an explicit success marker, and no failure text. Anything else is not a pass.
+so a pass needs all of: exit code 0, no failure text, and a save and a load that each report success. Activation is
+counted separately, because a provider can activate without ever proving it can store anything.
 """
 import csv
 import glob
@@ -48,8 +49,22 @@ def run(dll):
 
 # What a harness prints when an operation really succeeded. Reaching the end ("Done", "Test completed") is not proof.
 SUCCESS = re.compile(r'^\s*PASS\b|\bResult: Success\b|\bchecks passed\b|\bTests Completed Successfully\b|\bactivated successfully\b', re.M)
+ACTIVATED = re.compile(r'^\s*PASS\b[:\s].*\bactivat|\bActivation Result: Success\b|\bactivated successfully\b', re.M | re.I)
+SAVED = re.compile(r'^\s*PASS\b[:\s]+save\b|\bSave Result: Success\b', re.M | re.I)
+LOADED = re.compile(r'^\s*PASS\b[:\s]+load\b|\bLoad Result: Success\b', re.M | re.I)
+# A conformance harness that reports its whole storage check in one line.
+STORAGE_CHECKS = re.compile(r'\bnative avatar, holon and search checks passed\b')
 # A caught and printed .NET exception, such as "System.FormatException: ...".
 EXCEPTION = re.compile(r'\b\w+Exception\b\s*:')
+
+
+def round_trip(output):
+    return bool(STORAGE_CHECKS.search(output) or (SAVED.search(output) and LOADED.search(output)))
+
+
+def activates(output):
+    """Activation succeeded, whatever happened afterwards."""
+    return bool(ACTIVATED.search(output)) or round_trip(output)
 
 
 def classify(code, output):
@@ -59,8 +74,10 @@ def classify(code, output):
         errors = errors[1:]
     first = errors[0] if errors else ''
     if code == 0 and not first:
-        if SUCCESS.search(output):
+        if round_trip(output):
             return 'pass', ''
+        if SUCCESS.search(output):
+            return 'no-round-trip', (output.strip().splitlines() or [''])[-1]
         if NETWORK.search(output):
             return 'needs-backend', ''
         if CONFIG.search(output):
@@ -83,22 +100,23 @@ def main(out):
     for name, dll in harnesses():
         short = name.replace('NextGenSoftware.OASIS.API.Providers.', '').replace('.TestHarness', '')
         if dll is None:
-            rows.append((short, 'not-built', '', ''))
+            rows.append((short, 'not-built', '', '', 'no'))
             continue
         code, output = run(dll)
         status, detail = classify(code, output)
         with open(os.path.join(out, 'logs', short + '.log'), 'w', encoding='utf-8') as log:
             log.write(output if len(output) <= 20000 else output[:10000] + '\n...\n' + output[-10000:])
-        rows.append((short, status, str(code), detail[:240]))
+        rows.append((short, status, str(code), detail[:240], 'yes' if activates(output) else 'no'))
         print('%-45s %-16s %s' % (short, status, detail[:160]), flush=True)
     with open(os.path.join(out, 'results.csv'), 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
-        writer.writerow(('harness', 'status', 'exit', 'first_error'))
+        writer.writerow(('harness', 'status', 'exit', 'first_error', 'activates'))
         writer.writerows(rows)
     counts = {}
     for row in rows:
         counts[row[1]] = counts.get(row[1], 0) + 1
-    print('\nTOTAL %d: %s' % (len(rows), ', '.join('%s=%d' % kv for kv in sorted(counts.items()))))
+    print('\nFULL PASS %d, ACTIVATES %d' % (counts.get('pass', 0), sum(1 for row in rows if row[4] == 'yes')))
+    print('TOTAL %d: %s' % (len(rows), ', '.join('%s=%d' % kv for kv in sorted(counts.items()))))
 
 
 if __name__ == '__main__':
