@@ -510,7 +510,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
 - `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
+
 ## Couchbase (`CouchbaseOASIS.NativeDataImport.cs`)
+
 - Each collection is a source (`scope.collection`) and each document a record keyed by its document key, paged in key
   order with read-only statements. The `oasis` bucket is never read.
 - Without an index this uses sequential scans (Couchbase 7.6+); the account needs permission for them.
