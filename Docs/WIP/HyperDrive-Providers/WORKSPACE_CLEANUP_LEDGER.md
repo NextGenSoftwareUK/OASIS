@@ -254,3 +254,7 @@ Artifact 15438102731 was inspected in memory. All five checks confirmed cleanup 
 ### Catalogue tab links, 2026-12-01
 
 Artifact 15439143741 was inspected in memory. All five owned Startup cleanup checks passed.
+
+### OAPP Launcher permalink and graph handoff, 2026-12-01
+
+Artifact 15440056220 was inspected in memory. All five owned Startup cleanup checks passed.
