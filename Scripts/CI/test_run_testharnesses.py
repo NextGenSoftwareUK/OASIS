@@ -4,7 +4,7 @@ Run: python3 -m unittest discover -s Scripts/CI -p 'test_run_testharnesses.py'
 """
 import unittest
 
-from run_testharnesses import activates, classify
+from run_testharnesses import activates, classify, not_applicable
 
 
 def status(output, code=0):
@@ -99,6 +99,16 @@ class Reasons(unittest.TestCase):
 
     def test_missing_configuration(self):
         self.assertEqual('needs-config', status('FAIL  activate: Nostr storage requires explicit relays'))
+
+
+class Applicability(unittest.TestCase):
+    def test_only_non_storage_rows_and_non_providers_are_excluded(self):
+        matrix = ('| [WakuOASIS](../Waku.csproj) | Non-storage | Yes |\n'
+                  '| [RedisOASIS](../Redis.csproj) | Storage | Yes |\n')
+        excluded = not_applicable(matrix)
+        self.assertIn('WakuOASIS', excluded)
+        self.assertIn('AllProviders', excluded)
+        self.assertNotIn('RedisOASIS', excluded)
 
 
 if __name__ == '__main__':
