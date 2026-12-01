@@ -1,0 +1,30 @@
+{
+  "acceptance": {
+    "source": "026073a5e3b304547e4a22405baa98ea4a87e413",
+    "imageSource": "38f5f22da03cc29d7b0ba2dead1944fb279fb2d4",
+    "development": "4fe505ba9b9076f8a817ef0c62277e92937782dd",
+    "units": 46568036959,
+    "package": 46569622634,
+    "digest": "sha256:58efce52c0107a15dccbaa47f80719d4d18a1058a66dd0c066d55aa5bf3a20fd"
+  },
+  "core": "dd51d400da351f3b31e5caff3e9d0aa4ff450c10",
+  "units": {
+    "source": "38f5f22da03cc29d7b0ba2dead1944fb279fb2d4",
+    "run": 46568036959,
+    "job": 142371874248,
+    "failed": 0,
+    "passed": 1470,
+    "skipped": 163,
+    "total": 1633
+  },
+  "package": {
+    "source": "38f5f22da03cc29d7b0ba2dead1944fb279fb2d4",
+    "run": 46569622634,
+    "artifact": 15450425608,
+    "receiptSha256": "6759962195f5f2ef9b4c82d51fe64087a7b6d252122d7f88aebf9808300d4a1d",
+    "digest": "sha256:58efce52c0107a15dccbaa47f80719d4d18a1058a66dd0c066d55aa5bf3a20fd",
+    "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:38f5f22da03cc29d7b0ba2dead1944fb279fb2d4-teaching",
+    "ownedContainerAbsent": true
+  },
+  "health": null
+}
