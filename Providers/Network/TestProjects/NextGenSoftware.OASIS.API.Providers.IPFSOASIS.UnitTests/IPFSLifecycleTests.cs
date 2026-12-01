@@ -92,7 +92,10 @@ public class IPFSLifecycleTests
         typeof(IPFSOASIS).GetField("_storageKeyResolver",BindingFlags.Instance|BindingFlags.NonPublic)!
             .SetValue(provider,new Func<byte[]>(()=>throw cause));
         var method=typeof(IPFSOASIS).GetMethod("PublishAcknowledgedRecordAsync",BindingFlags.Instance|BindingFlags.NonPublic)!;
-        var task=(Task)method.Invoke(provider,new object[] {"acknowledged-record-cid",new HolonResume {Id=Guid.NewGuid(),RecordKind="holon"},Settings("http://127.0.0.1:1")})!;
+        var task=(Task)method.Invoke(provider,new object[] {"acknowledged-record-cid",new HolonResume {Id=Guid.NewGuid(),RecordKind="holon",
+            // The index refuses an entry that does not name its own CID.
+            ProviderUniqueStorageKey=new() {{NextGenSoftware.OASIS.API.Core.Enums.ProviderType.IPFSOASIS,"acknowledged-record-cid"}}},
+            Settings("http://127.0.0.1:1")})!;
         var error=await Assert.ThrowsAsync<IPFSRecordPublicationException>(()=>task);
         Assert.Equal("acknowledged-record-cid",error.OriginalTransactionId); Assert.Same(cause,error.GetBaseException());
         var router=typeof(NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.OASISHyperDrive);
