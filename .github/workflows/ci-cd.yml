@@ -3,6 +3,8 @@ name: OASIS CI/CD Pipeline
 on:
   push:
     branches: [ main, master, Development ]
+    # Documentation lands on both branches as its own commits; those must not start, and so cancel, the pipeline.
+    paths-ignore: [ 'Docs/**', '**/*.md' ]
   pull_request:
     branches: [ main, master, Development ]
 
