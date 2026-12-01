@@ -53,23 +53,68 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: fake-gcs-server and the Firestore emulator, then the shipping provider's tests
+      - name: Firestore emulator with a proven export and restart, fake-gcs-server, then the shipping provider's tests
         run: |
           set -uo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-firestore.XXXXXXXX")"
+          work="$fixture/history"; export_dir="$work/retained-export"; mkdir -p "$export_dir"
           docker run -d --name fake-gcs -p 127.0.0.1:4443:4443 fsouza/fake-gcs-server:1.53.1 -scheme http -port 4443 -public-host 127.0.0.1:4443
           curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar' -o "$fixture/firestore.jar"
           (cd "$fixture" && echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  firestore.jar' | sha256sum -c) || exit 1
-          (cd "$fixture" && exec java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port 18080) >"$fixture/emulator.log" 2>&1 &
-          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18080/ || exit 1
+          start_firestore() { # port, project, log, extra arguments...
+            local port="$1" project="$2" log="$3"; shift 3
+            (cd "$fixture" && exec java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port "$port" \
+              --webchannel_port $((port+1)) --websocket_port $((port+2)) --project_id "$project" "$@") >"$fixture/$log" 2>&1 &
+            emulator=$!
+            curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 "http://127.0.0.1:$port/" >/dev/null
+          }
           curl -sS --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:4443/storage/v1/b >/dev/null || exit 1
-          export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
+
+          # The history suites require proof that the emulator's data survives an export and restart: write a record,
+          # export, restart from the export, read it back, delete it under its observed revision, then record the proof.
+          start_firestore 18080 oasis-google-native emulator.log || exit 1
+          documents='http://127.0.0.1:18080/v1/projects/oasis-google-native/databases/(default)/documents'
+          name='projects/oasis-google-native/databases/(default)/documents/_oasis_history_durability/6cb0ff2b-85a0-49d4-ad12-264c97cb070a'
+          uri="$documents/_oasis_history_durability/6cb0ff2b-85a0-49d4-ad12-264c97cb070a"
+          curl -gfsS -X PATCH "$uri?currentDocument.exists=false" -H 'Content-Type: application/json' \
+            -d "{\"name\":\"$name\",\"fields\":{\"proof\":{\"stringValue\":\"owned-retained-firestore-durability-v1\"}}}" >/dev/null || exit 1
+          curl -gfsS -X POST http://127.0.0.1:18080/emulator/v1/projects/oasis-google-native:export -H 'Content-Type: application/json' \
+            -d "{\"database\":\"projects/oasis-google-native/databases/(default)\",\"export_directory\":\"$export_dir\",\"export_name\":\"firestore_export\"}" >/dev/null || exit 1
+          metadata="$export_dir/firestore_export/firestore_export.overall_export_metadata"
+          test -f "$metadata" || exit 1
+          kill "$emulator"; wait "$emulator" 2>/dev/null
+          start_firestore 18080 oasis-google-native emulator-imported.log --import-data "$metadata" || exit 1
+          export uri name metadata work
+          python3 - <<'PY' || exit 1
+          import json, os, urllib.request, urllib.error
+          uri=os.environ['uri']; name=os.environ['name']
+          def call(url, body=None):
+              request=urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type':'application/json'})
+              return json.load(urllib.request.urlopen(request, timeout=15))
+          read=call(uri)
+          assert read['name']==name and read['fields']['proof']['stringValue']=='owned-retained-firestore-durability-v1' and read['updateTime']
+          done=call(uri.split('/documents/')[0]+'/documents:commit', {'writes':[{'delete':name,'currentDocument':{'updateTime':read['updateTime']}}]})
+          assert len(done['writeResults'])==1 and done['commitTime']
+          try: call(uri); raise SystemExit('the proof record is still present')
+          except urllib.error.HTTPError as error: assert error.code==404
+          json.dump({'status':'PASS','originalName':name,'exportMetadata':os.environ['metadata'],'restartReadback':True,'conditionalCleanup':True},
+                    open(os.environ['work']+'/history-durability-ready.json','w'))
+          print('Firestore export and restart proven.')
+          PY
+
           status=0
-          for kind in IntegrationTests UnitTests; do
-            timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$kind" \
-              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
-              --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
-          done
+          run() { # report name, project kind, filter
+            timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$2" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m --filter "$3" \
+              --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+          }
+          export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \
+            OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
+          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests"
+          # The outage test stops its own emulator, so it has one to itself.
+          start_firestore 18180 demo-oasis-firestore-outage emulator-outage.log --single_project_mode --single_project_mode_error || exit 1
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:18180 run outage IntegrationTests "FullyQualifiedName~FirestoreSqliteOutageTests"
+          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS"
           exit $status
       - name: Report every test outcome
         if: always()
