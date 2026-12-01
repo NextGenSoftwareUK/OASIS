@@ -8,6 +8,11 @@ on:
       - "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CosmicMixedNumericAggregateTests.Grouping.cs"
       - ".github/workflows/qualify-cql-projected-set-contract.yml"
   workflow_dispatch:
+    inputs:
+      computed_group_source:
+        description: Exact source SHA for the grouped CASE wire controls
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.computed_group_source || github.sha }}
           path: OASIS
           submodules: true
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
@@ -45,7 +50,18 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - name: Verify grouped CASE wire controls and WEB4 compilation
+        if: inputs.computed_group_source != ''
+        working-directory: OASIS
+        shell: bash
+        env:
+          CQL_QUALIFICATION_SOURCE: ${{ inputs.computed_group_source }}
+        run: |
+          [[ "$CQL_QUALIFICATION_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$CQL_QUALIFICATION_SOURCE"
+          python3 -B Scripts/TestHosts/invoke_provider_build_lease.py --owner cql-group-wire --             python3 -B Scripts/TestHosts/qualify_cosmic_computed_group_wire.py
       - name: Verify selected-set capture and endpoint with complete ordered source proof
+        if: inputs.computed_group_source == ''
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -64,9 +80,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: cql-projected-set
+          name: ${{ inputs.computed_group_source && 'cql-computed-group-wire' || 'cql-projected-set' }}
           path: |
             OASIS/TestResults/SetContract/entry.trx
             OASIS/TestResults/SetContract/mixed-grouped.trx
+            OASIS/TestResults/Neo4jCurrent/computed-group-wire.trx
+            OASIS/TestResults/Neo4jCurrent/source-computed-group-wire.json
           if-no-files-found: ignore
           retention-days: 2
