@@ -46,6 +46,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-12-01 - OPORTAL roadmap and startup request order
+
+The [OPORTAL roadmap](OPORTAL_ROADMAP.md) consolidates the release-facing work. Isolated browser run 46556967910 verified that the Eggs deep-link fragment was requested first, the leaderboard opened through real WEB4 and startup omitted the WEB6 SDK.
+
 ## 2026-12-01 - Sign-in while the side menu loads
 
 Isolated run 46554995863 completed real WEB4 sign-in before the held side-menu response was released. The menu and dashboard displayed afterwards. [Evidence](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md). Hosted timing remains open.

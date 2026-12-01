@@ -1,0 +1,26 @@
+# OPORTAL roadmap
+
+Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](CURRENT_STATUS.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
+
+## 1. Subscriptions and billing
+
+- [x] Isolated browser evidence for current plan and usage summary readiness, order history, free activation, overage opt-out and checkout recovery. See current evidence for the verified cases and their limits.
+- [ ] Confirm hosted WEB4 catalogue and price availability, paid checkout and return, billing portal and invoice lifecycle under the authorized Stripe test-mode configuration. Use no real funds.
+- [ ] Verify hosted subscription administration, publication and account-scoped views where the release gates require it.
+
+## 2. Portal screens, popups and integrations
+
+- [x] Isolated browser evidence for representative owned account/data journeys, catalogue navigation, exact STARNET Launcher and dependency map links, and HyperDrive preferences, storage and delivery history. See current evidence for the individual receipts.
+- [ ] Close remaining hosted and device journeys, including realtime messaging, browser backgrounding and applicable Unity/Our World flows. Keep shared place visits acceptance separate from device and hosted evidence.
+- [ ] Verify authenticated AI first open through the on-demand SDK against the real isolated WEB6 model catalogue. The initial run stopped before opening the browser because the fixture omitted its owned service key. The corrected [run 46558512490](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46558512490) is read-only and makes no inference or paid calls.
+- [ ] Complete the browser account-switch check for AI draft cleanup. Focused checks for portal aa3ef06c passed.
+
+## 3. Startup and responsiveness
+
+- [x] [Sign-in while the side menu is held](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md) passed through real isolated WEB4.
+- [x] [Run 46556967910](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556967910), portal e4687816 and verifier fa18047a, requested Eggs first among 39 feature fragments, loaded the real WEB4 leaderboard and omitted the WEB6 SDK on ordinary startup. It observed 53 same-origin startup scripts. Artifact 15443909233 confirmed all five cleanup checks.
+- [ ] Measure hosted startup and popup latency with bounded observations and correlate slow stages with the deployed version. Isolated ordering and script counts leave hosted latency open.
+
+## 4. Provider and HyperDrive release
+
+- [ ] Close remaining native provider and capability acceptance in the agreed order, then verify automatic failover, replication and load balancing across the eligible real providers. [Release gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md).

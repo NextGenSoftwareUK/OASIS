@@ -278,3 +278,7 @@ Artifact 15441939127 was inspected in memory and confirmed all five owned Startu
 ### Sign-in and side menu startup, 2026-12-01
 
 Artifact 15443216495 was inspected in memory and confirmed all five owned Startup cleanup checks.
+
+### Direct-link startup and WEB6 omission, 2026-12-01
+
+Artifact 15443909233 was inspected in memory. All five owned Startup cleanup checks passed.
