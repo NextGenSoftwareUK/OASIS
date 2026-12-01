@@ -87,7 +87,7 @@ public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
             // The authorized catalogue comes from scope and read access only; content predicates compile to Mango.
             var source = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
             if (source.IsError) return Error(source.ErrorCode, source.Message);
-            var shape = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, Array.Empty<Guid>());
+            var shape = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, Array.Empty<Guid>(), camelCaseTopLevel: true);
             if (shape.IsError) return Error(shape.ErrorCode, shape.Message);
             var catalogueKeys = BoundedIdentityCqlCompiler.Compile(source.Result, QueryProviderType, QueryProviderType);
             if (catalogueKeys.IsError) return Error(catalogueKeys.ErrorCode, catalogueKeys.Message);
@@ -171,7 +171,7 @@ public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
         int maximumResults, CancellationToken cancellationToken) where T : IHolon
     {
         OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
-        var find = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, catalogue);
+        var find = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, catalogue, camelCaseTopLevel: true);
         if (find.IsError) return Error(find.ErrorCode, find.Message);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
