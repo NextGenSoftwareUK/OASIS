@@ -277,4 +277,26 @@ $$;
 REVOKE ALL ON FUNCTION public.oasis_read_outbound(uuid, bigint, text, text, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.oasis_read_outbound(uuid, bigint, text, text, integer) TO service_role;
 
+-- Recommendation 3: one write's target obligations, in binary target order (read-only).
+CREATE FUNCTION public.oasis_read_outbound_operation(
+    expected_store uuid, requested_operation uuid, after_target text, page_limit integer)
+RETURNS SETOF public.oasis_outbound_deliveries
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.oasis_storage_identity i WHERE i.slot = 1 AND i.store_id = expected_store) THEN
+        RAISE EXCEPTION 'Supabase outbound store binding mismatch' USING ERRCODE = 'PT409';
+    END IF;
+    IF requested_operation IS NULL OR page_limit IS NULL OR page_limit NOT BETWEEN 1 AND 257
+        OR (after_target IS NOT NULL AND length(after_target) NOT BETWEEN 1 AND 256) THEN
+        RAISE EXCEPTION 'Invalid Supabase outbound operation selector' USING ERRCODE = '22023';
+    END IF;
+    RETURN QUERY SELECT d.* FROM public.oasis_outbound_deliveries d
+        WHERE d.operation_id = requested_operation AND (after_target IS NULL OR d.target_id > after_target COLLATE "C")
+        ORDER BY d.target_id COLLATE "C" LIMIT page_limit;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.oasis_read_outbound_operation(uuid, uuid, text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.oasis_read_outbound_operation(uuid, uuid, text, integer) TO service_role;
+
 COMMIT;

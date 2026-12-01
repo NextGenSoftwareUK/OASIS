@@ -1,0 +1,88 @@
+name: Google Cloud native engine
+
+on:
+  # Not green yet: runs on request and on its working branch only, until the suites pass.
+  push:
+    branches: [work/engine-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: fake-gcs-server and the Firestore emulator, then the shipping provider's tests
+        run: |
+          set -uo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-firestore.XXXXXXXX")"
+          docker run -d --name fake-gcs -p 127.0.0.1:4443:4443 fsouza/fake-gcs-server:1.53.1 -scheme http -port 4443 -public-host 127.0.0.1:4443
+          curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar' -o "$fixture/firestore.jar"
+          (cd "$fixture" && echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  firestore.jar' | sha256sum -c) || exit 1
+          (cd "$fixture" && exec java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port 18080) >"$fixture/emulator.log" 2>&1 &
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18080/ || exit 1
+          curl -sS --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:4443/storage/v1/b >/dev/null || exit 1
+          export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
+          status=0
+          for kind in IntegrationTests UnitTests; do
+            timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$kind" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
+              --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+          done
+          exit $status
+      - name: Report every test outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for path in sorted(glob.glob(os.environ['RUNNER_TEMP']+'/trx/*.trx')):
+              root=ET.parse(path).getroot()
+              c=root.find('.//t:Counters',ns)
+              print(os.path.basename(path), {k:c.get(k) for k in ('total','executed','passed','failed','inconclusive','notExecuted')})
+              for r in root.findall('.//t:UnitTestResult',ns):
+                  if r.get('outcome')!='Passed':
+                      m=r.find('.//t:Message',ns)
+                      print('  ',r.get('outcome'),r.get('testName'),'|',(m.text or '').strip().replace('\n',' ')[:220] if m is not None else '')
+          PY

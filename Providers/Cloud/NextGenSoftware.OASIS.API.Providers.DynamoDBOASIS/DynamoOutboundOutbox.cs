@@ -53,7 +53,7 @@ public partial class DynamoDBOASIS : IBoundHolonReplicationOutboxSource
             item.GetValueOrDefault("message")?.S, evidence, route);
     }
 
-    private sealed class DynamoOutboundOutbox(DynamoDBOASIS provider, CosmicStorageIdentity expected)
+    private sealed partial class DynamoOutboundOutbox(DynamoDBOASIS provider, CosmicStorageIdentity expected)
         : IHolonReplicationRouteInventoryOutbox
     {
         public Task<OASISResult<HolonDeliveryClaim>> ClaimNextAsync(string targetId, string workerId,
