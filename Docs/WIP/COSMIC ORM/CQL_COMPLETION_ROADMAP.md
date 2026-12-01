@@ -530,3 +530,7 @@ The grouped runtime candidate `0bc2c641` passed 1,470 WEB4 unit tests and the im
 ### Virtual provider filtering on Development
 
 Development ancestor `3f6bf3e3` passed the virtual read fixture on disposable CouchDB and the PlanetScale adapter against disposable MySQL and MariaDB. The fixtures verify that the provider applies filters before the row limit and preserves import identity. Managed PlanetScale and hosted WEB4 checks remain open. [CouchDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364766) · [MySQL and MariaDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364510) · [Evidence](GPT_VIRTUAL_COUCHDB_PLANETSCALE_DEVELOPMENT.json).
+
+### Grouped SQL and Ask binding on Development
+
+Development `be4a593a` contains grouped SQL, index hosting, and the Ask request binding repair. Its runtime source `70fb6c1f` passed 1,470 WEB4 unit tests and the immutable teaching-package check. The package receipt confirms owned container cleanup. Authenticated live WEB4 and live WEB6 acceptance remain open. [Unit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46557085078) · [Package CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559227476) · [Evidence](GPT_COMBINED_SQL_ASK_DEVELOPMENT_EVIDENCE.json).
