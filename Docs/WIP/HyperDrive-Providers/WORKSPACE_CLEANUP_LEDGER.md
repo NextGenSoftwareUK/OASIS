@@ -242,3 +242,7 @@ Artifacts 15435315367, 15433628191, 15434258231 and 15434228645 were inspected i
 ### Gifts renewal, 2026-12-01
 
 Artifact 15436766551 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
+
+### Subscription renewal, 2026-12-01
+
+Opt-out artifact 15438495174 and summary artifact 15437232895 were inspected in memory. Each confirmed all five owned Startup cleanup checks.

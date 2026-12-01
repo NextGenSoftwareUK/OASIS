@@ -36,7 +36,7 @@ Isolated browser tests passed for the Avatar Search directory-to-conversation ha
 
 ## 2026-12-01 - Gifts and subscription renewal
 
-Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). The subscription summary fix at OPORTAL dev da1000fc passed focused readiness and renewal checks. [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
 
 ## 2026-11-30 - Files, app storage, Global Search and avatar portraits
 
