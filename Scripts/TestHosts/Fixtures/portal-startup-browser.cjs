@@ -269,6 +269,7 @@ async function main(){
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  if(selectedPopups.includes('MissionPopup'))await context.addInitScript(()=>localStorage.setItem('nav_old_menu','false'));
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
@@ -1498,7 +1499,7 @@ async function main(){
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
    await checkPopup('MissionPopup','#missions-modal-close-btn',async()=>{
-    stage='Open World and Missions from the default menu';
+    stage='Open World and Missions from the grouped menu';
     const nav=page.locator('.js-side-nav');
     const world=nav.getByRole('link',{name:'World',exact:true});
     if(!await world.isVisible())await page.locator('.js-nav-trigger').click();
