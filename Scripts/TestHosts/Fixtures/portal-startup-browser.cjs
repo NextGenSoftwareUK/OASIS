@@ -520,6 +520,9 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: current shipping WEB5 SDK cold detail read reports real native missing record and declared400, with legacy test-data configuration explicitly enabled. API contract scope only; no new popup or whole-portal credit.');
    return;
   }
+  if(popupGroup==='startup-timing')await context.addInitScript(()=>{
+   window.addEventListener('portal-components-ready',()=>{window.__startupComponentsReady=true;},{once:true});
+  });
   const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
   if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
   reportStatementStep('beam-in');
@@ -786,7 +789,34 @@ async function main(){
     authResponseToDashboardMs:Math.round(dashboardReady-auth.at),
     sameOriginScriptRequests:assets
    }));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: bounded isolated startup phase timing recorded.');
+   stage='Finish initial dashboard fragments before opening the direct link';
+   await page.waitForFunction(()=>window.__startupComponentsReady===true);
+   const featureRequests=[];
+   const track=request=>{
+    const pathname=new URL(request.url()).pathname;
+    if(pathname.startsWith('/assets/components/modals/')&&!/\/(login|signup|forgot|reset)\.html$/.test(pathname))
+     featureRequests.push(pathname.split('/').at(-1));
+   };
+   page.on('request',track);
+   try{
+    stage='Open Eggs leaderboard from its signed-in direct link';
+    const [reply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/eggs/get-current-egg-quest-leader-board'&&r.request().method()==='GET',{timeout:12000}),
+     page.goto(origin+'/eggs?tab=leaderboard',{waitUntil:'domcontentloaded',timeout:12000})
+    ]);
+    assert.equal(reply.status(),200);
+    const result=await reply.json();assert.equal(result.isError,false);
+    await page.locator('#eggs-modal-block.is-selected [data-tab="leaderboard"].is-active').waitFor({state:'visible',timeout:12000});
+    stage='Measure first feature request and rule out duplicate loads';
+    await page.waitForFunction(()=>window.__startupComponentsReady===true);
+    assert.equal(featureRequests[0],'eggs.html');
+    assert.equal(featureRequests.length,39);
+    assert.equal(new Set(featureRequests).size,39);
+    await page.locator('#eggs-modal-close-btn').click();
+    await page.locator('#eggs-modal-block.is-selected').waitFor({state:'hidden'});
+   }finally{page.off('request',track);}
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: the direct Eggs fragment was first of 39 and the leaderboard loaded from real WEB4.');
    return;
   }
   if(popupGroup==='subscription-mcp'){
