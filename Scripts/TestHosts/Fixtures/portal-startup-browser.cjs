@@ -126,6 +126,7 @@ async function main(){
   const proxy6Origin=proxy6?'https://127.0.0.1:'+proxy6.address().port:null;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=popupGroup==='signup'?null:await createOwnedAvatar(api.href,readOwnedVerificationToken);
+  if(api6)recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   function ownedEggNative(mode,id){
      const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT,apiName=owner+'_api';
      assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
@@ -297,6 +298,7 @@ async function main(){
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
     let ownedOperation=false;
+    if(api6&&request.method()==='POST'&&url.pathname.toLowerCase()==='/api/avatar/revoke-token') ownedOperation=true;
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
      if(request.method()==='GET'&&path==='/api/subscription/overages/prices'){
@@ -797,28 +799,45 @@ async function main(){
     authResponseToDashboardMs:Math.round(dashboardReady-auth.at),
     sameOriginScriptRequests:assets
    }));
-   stage='Confirm ordinary startup did not request the WEB6 SDK';
-   assert.ok(api6);
+   stage='Prepare non-sent drafts on the first real avatar';
+   assert.ok(api6&&recipient);
    await page.waitForFunction(()=>window.__startupComponentsReady===true);
-   const scripts=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
-    new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length);
-   assert.equal(await scripts(),0);
-   assert.equal(await page.evaluate(()=>!!window.aiClient),false);
-   stage='Open OASIS AI and fetch the real WEB6 catalogue';
-   const [reply]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname==='/v1/models'&&r.request().method()==='GET'),
-    page.evaluate(()=>window.openAiModal())
+   await page.evaluate(()=>window.openAiModal());
+   await page.locator('#ai-modal-block.is-selected').waitFor({state:'visible'});
+   const drafts=await page.evaluate(()=>{
+    const inputs=[...document.querySelectorAll('#ai-modal-block textarea, #ai-modal-block input')];
+    inputs.forEach(input=>input.value='owned draft for privacy check');
+    window.addEventListener('oasis-logout',()=>{
+     sessionStorage.setItem('owned-ai-inputs-cleared',JSON.stringify(inputs.every(input=>input.value===input.defaultValue)));
+    },{once:true});
+    return inputs.length;
+   });
+   assert.ok(drafts>=8);
+   stage='Keep all first-avatar drafts across actual renewal';
+   assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#ai-modal-block textarea, #ai-modal-block input')]
+    .every(input=>input.value==='owned draft for privacy check')),true);
+   stage='Clear every draft at sign-out before reload';
+   await Promise.all([
+    page.waitForNavigation({waitUntil:'domcontentloaded'}),
+    page.evaluate(()=>{void window.onLogout();})
    ]);
-   assert.equal(reply.status(),200);
-   assert.match(await reply.request().headerValue('authorization'),/^Bearer /);
-   const body=await reply.json();assert.ok(Array.isArray(body.models)&&body.models.length>0);
-   stage='Render the real catalogue through the on-demand browser SDK';
-   await page.waitForFunction(()=>document.querySelector('#ai-chat-model option')&&
-    !/Loading models|Models unavailable/.test(document.querySelector('#ai-chat-model option').textContent));
-   assert.equal(await scripts(),1);
-   assert.equal(await page.evaluate(()=>window.aiClient.http.tokenStore.getToken()===window.oasisClient.http.tokenStore.getToken()),true);
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('owned-ai-inputs-cleared')),'true');
+   stage='Beam in as the second real avatar';
+   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+   await page.locator('#login-email').fill(recipient.username);
+   await page.locator('#login-password').fill(recipient.password);
+   await page.locator('#login-submit').click();
+   await page.waitForFunction(name=>document.getElementById('dash-name')?.textContent===name,recipient.username);
+   await page.waitForFunction(()=>window.__startupComponentsReady===true);
+   await page.evaluate(()=>window.openAiModal());
+   await page.locator('#ai-modal-block.is-selected').waitFor({state:'visible'});
+   stage='Check the second avatar sees only the default input values';
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#ai-modal-block textarea, #ai-modal-block input')]
+    .every(input=>input.value===input.defaultValue)),true);
+   await page.locator('#ai-modal-close-btn').click();
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: one real WEB6 SDK download and an authenticated model catalogue read on first AI open.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: real renewal retained AI drafts and real sign-out cleared them before a second avatar signed in.');
    return;
   }
   if(popupGroup==='subscription-mcp'){
