@@ -2,7 +2,7 @@ name: CouchDB virtual mapping queries
 
 on:
   push:
-    branches: [work/virtual-couchdb, Development]
+    branches: [work/virtual-pouchdb, Development]
     paths:
       - '.github/workflows/virtual-couchdb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/CouchDBOASIS.NativeDataQuery.cs'
