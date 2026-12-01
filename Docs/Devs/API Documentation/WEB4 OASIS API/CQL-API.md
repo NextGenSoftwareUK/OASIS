@@ -18,6 +18,7 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 | Method | Route | Does |
 |---|---|---|
 | GET | `/api/data/query-cql/providers?examplesVersion=2` | Enrolled readiness and checked Rows/Federation examples; version1 defaults to leaf-only |
+| GET | `/api/data/query-cql/capabilities` | Certified provider x feature matrix: each of 11 CQL features `native` (verified in CI) or `refused` (CQL error, never evaluated in memory), the derived `cqlTier` (gold/silver/bronze), `writeConsistency` (`atomic`, plus `replicated` when the provider has a native outbox), CI evidence runs, and this node's live hosted availability |
 | POST | `/api/data/query-cql/demo-identities` | Authenticated owner-scoped sample IDs for1–2 native keys; no provider I/O or access grant |
 | POST | `/api/data/query-cql` | Filtered, ordered, paged query |
 | POST | `/api/data/query-cql/indexed` | Query against an indexed alias |
