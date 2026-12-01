@@ -1,0 +1,43 @@
+# Recommendation 3: explicit consistency per route and provider (design, 1 December 2026)
+
+Status: design, claimed on the claims branch ("CQL_COMPLETION_ROADMAP design recommendations 1-3"). Implementation follows in slices; the HyperDrive write-path slice is coordinated with the session that owns HyperDrive.
+
+## The invariant
+
+Every write result states how consistent it is, and a caller can choose to wait for replication without ever turning a committed write into a failure.
+
+## Three consistency classes
+
+| Class | Meaning | Where it comes from |
+|---|---|---|
+| `atomic` | The write is committed in one native transaction on the authoritative provider when the call returns. | Every storage provider's own save (the native transaction or conditional write). |
+| `replicated` | Other providers on the route receive the write later through the durable outbox; each target obligation is observable by the write's `OperationId`. | Providers implementing `IHolonReplicationOutboxSource` (Mongo, SQLite, Neo4j, DynamoDB, Google Cloud, Supabase, IPFS and the shared key-value dispatcher). |
+| `onChainFinal` | The write is final only after the chain confirms it (block inclusion plus the provider's confirmation depth). | Blockchain-category providers. |
+
+A route's consistency is the class of its authoritative provider for the call's return, plus `replicated` for each target.
+
+## Published per provider (extends recommendation 1)
+
+`GET /api/data/query-cql/capabilities` gains `writeConsistency` per provider: `atomic`, plus `replicated` when the provider exposes an outbox source, or `onChainFinal` for chain providers. It is derived from the provider's interfaces and category at startup, never declared by hand.
+
+## Caller choice: wait for replication
+
+Save requests gain an optional `replication` block: `{ "wait": "none" | "targets", "timeoutMs": 0..30000 }`, default `none`.
+
+1. The authoritative save commits as today and its result is final.
+2. With `wait: targets`, the API then reads the outbox obligations for the write's `OperationId` until every target reports `Completed`, or the timeout ends.
+3. The response adds `replication: { status: "complete" | "pending" | "reconciliationRequired", targets: [{ provider, outcome, attempts }] }`.
+4. A timeout returns `pending` with HTTP 200. It never fails or retries the committed write, and it never bypasses the outbox (no direct writes to targets).
+
+This needs one new read on the outbox: `GetOperationStatusAsync(Guid operationId)` returning each target obligation's outcome and attempt count. Each native outbox implements it in its own store (no cross-store scan, no in-memory registry).
+
+## Slices
+
+1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.
+2. `IHolonReplicationOperationStatus.GetOperationStatusAsync` in Core, implemented natively by each outbox (Mongo, SQLite, Neo4j first, then DynamoDB, Google Cloud, Supabase, IPFS, shared dispatcher), with native CI per provider. Coordinate with HyperDrive.
+3. The `replication` request/response block on WEB4 save endpoints, then every API surface (gRPC/GraphQL where they exist, npm SDKs, MCP tool, Postman, docs).
+4. Hosted acceptance on Development once the three reference providers pass natively.
+
+## Not in scope
+
+Changing outbox delivery itself, distributed transactions across providers, or claiming read-your-writes across replicas (reads still report provenance through recommendation 6).
