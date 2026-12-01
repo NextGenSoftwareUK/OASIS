@@ -1,0 +1,50 @@
+{
+  "registry": {
+    "source": "cecce7121ccecfccea4364cecf028848497b928b",
+    "registered": 62,
+    "added": [
+      "BigQueryOASIS",
+      "LitestreamOASIS",
+      "OracleDBOASIS",
+      "QuestDBOASIS",
+      "RavenDBOASIS"
+    ]
+  },
+  "verification": [
+    {
+      "provider": "Oracle",
+      "run": 46541823516,
+      "job": 142282189843,
+      "nativeStep": "Import from a disposable Oracle Free",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823516"
+    },
+    {
+      "provider": "RavenDB",
+      "run": 46541823563,
+      "job": 142282191019,
+      "nativeStep": "Import from a disposable RavenDB",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823563"
+    },
+    {
+      "provider": "BigQuery",
+      "run": 46541823727,
+      "job": 142282190648,
+      "nativeStep": "Import from a disposable BigQuery emulator",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823727"
+    },
+    {
+      "provider": "QuestDB",
+      "run": 46541823628,
+      "job": 142282190582,
+      "nativeStep": "Import from a disposable QuestDB",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823628"
+    },
+    {
+      "provider": "Litestream",
+      "run": 46541823858,
+      "job": 142282191118,
+      "nativeStep": "Import an uploaded restored database",
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823858"
+    }
+  ]
+}
