@@ -34,6 +34,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-12-01 - Gifts and subscription renewal
+
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). The subscription summary fix at OPORTAL dev da1000fc passed focused readiness and renewal checks. [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
+
 ## 2026-11-30 - Files, app storage, Global Search and avatar portraits
 
 Isolated browser runs verified exact binary Files upload/download/delete across renewal (46536536006), app storage override and reset with independent WEB4 readback (46536358464), native WEB4/WEB5 Global Search during renewal (46537740380), and one shared Home/My Avatar portrait read (46537371315). [Files and storage evidence](OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). [Search and portrait evidence](OPORTAL_SEARCH_AND_PORTRAIT_2026-11-30.md). Hosted verification remains open.

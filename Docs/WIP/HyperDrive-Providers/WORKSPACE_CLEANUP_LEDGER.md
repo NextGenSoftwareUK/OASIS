@@ -238,3 +238,7 @@ Run 46534474934 artifact 15433067943 inspected in memory. All five owned Startup
 ### Files, app storage, Global Search and portraits, 2026-11-30
 
 Artifacts 15435315367, 15433628191, 15434258231 and 15434228645 were inspected in memory. Each isolated Startup receipt confirms cleanup of owned containers, network, ephemeral volumes, WEB5 process and generated DNA. Files also deleted the owned test record and browser download.
+
+### Gifts renewal, 2026-12-01
+
+Artifact 15436766551 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
