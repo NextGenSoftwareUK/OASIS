@@ -263,6 +263,9 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 
 - Each collection is a source; each item a record keyed by its id, with its metadata and `document`, not its embedding (v2 API).
 - Pages are by offset. The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`ChromaOASIS.NativeDataQuery.cs`): metadata text and booleans
+  by equality and numbers by equality or order, filtered in Chroma. Not-equal and string functions are refused, because Chroma
+  matches a metadata key only on items that have it.
 
 ## ClickHouse (`ClickHouseOASIS.NativeDataImport.cs`)
 
@@ -743,6 +746,6 @@ ordered row limit, without writing anything. Import works for the providers belo
 | RavenDB | A dynamic query creates an index on the caller's database, which is a write |
 | Weaviate | Text filters match word tokens unless the class was created with particular indexing options |
 | Meilisearch, Typesense | Not built: filtering and a stable order depend on attributes the caller must have declared |
-| Milvus, Zilliz, Chroma, Pinecone | Not built: no stable key-ordered filtered read to apply the limit to |
+| Milvus, Zilliz, Pinecone | Not built: no stable key-ordered filtered read to apply the limit to |
 | BigQuery | Not built: BigQuery has no local engine to verify against |
 
