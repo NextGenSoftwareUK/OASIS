@@ -1,0 +1,84 @@
+{
+  "scalar": {
+    "source": "57e13faa81daee07e139de7041eefb7d99f19fdf",
+    "core": "36b864aafca48125d2391773e13555576b604c8d",
+    "suite": "scalar",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46575986875",
+    "artifact": 15452223900,
+    "sha256": "6ac60b19ecb6de99acee4180423172e3ddb727385fdc61a11cac508aac263d31",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "name": "EdmxScalarModelRunsOnNativeStore (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxScalarModelPreservesKeyOrderAndRejectsIncompatibleStoreSchema",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxScalarModelRunsOnNativeStore (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxScalarModelRunsOnNativeStore (Neo4jOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "57e13faa81daee07e139de7041eefb7d99f19fdf",
+      "nativeProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "nativePassed": 3,
+      "managedPassed": 1,
+      "actualWeb4Compiled": true,
+      "ownedFixturesAbsent": true,
+      "sharedDatabaseCalls": 0,
+      "deployed": false
+    }
+  },
+  "reference": {
+    "source": "57e13faa81daee07e139de7041eefb7d99f19fdf",
+    "core": "36b864aafca48125d2391773e13555576b604c8d",
+    "suite": "reference",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46576000494",
+    "artifact": 15453116522,
+    "sha256": "ee7811d1d587cfecf46b70b6bb76bb9086c1bd0af74e09295b15ad686ea3f2ce",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "name": "EdmxFixedReferenceUsesAuthorizedNativeReads (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxFixedReferenceRejectsInvalidAssociationBeforeAdmission",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxFixedReferenceUsesAuthorizedNativeReads (Neo4jOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "name": "EdmxFixedReferenceUsesAuthorizedNativeReads (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "57e13faa81daee07e139de7041eefb7d99f19fdf",
+      "nativeProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "nativePassed": 3,
+      "managedPassed": 1,
+      "actualWeb4Compiled": true,
+      "ownedFixturesAbsent": true,
+      "sharedDatabaseCalls": 0,
+      "deployed": false
+    }
+  }
+}
