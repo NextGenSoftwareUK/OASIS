@@ -817,12 +817,14 @@ async function main(){
    assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true);
    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#ai-modal-block textarea, #ai-modal-block input')]
     .every(input=>input.value==='owned draft for privacy check')),true);
-   stage='Clear every draft at sign-out before reload';
-   await Promise.all([
-    page.waitForNavigation({waitUntil:'domcontentloaded'}),
-    page.evaluate(()=>{void window.onLogout();})
-   ]);
-   assert.equal(await page.evaluate(()=>sessionStorage.getItem('owned-ai-inputs-cleared')),'true');
+   stage='Start real sign-out and wait for a different browser document';
+   const originBeforeLogout=await page.evaluate(()=>performance.timeOrigin);
+   await page.evaluate(()=>setTimeout(()=>{void window.onLogout();},0));
+   await page.waitForFunction(before=>performance.timeOrigin!==before,originBeforeLogout);
+   stage='Read the pre-reload sign-out cleanup receipt';
+   await page.waitForFunction(()=>sessionStorage.getItem('owned-ai-inputs-cleared')!==null);
+   const cleared=await page.evaluate(()=>sessionStorage.getItem('owned-ai-inputs-cleared')==='true');
+   assert.equal(cleared,true);
    stage='Beam in as the second real avatar';
    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('#login-email').fill(recipient.username);
