@@ -58,7 +58,7 @@ jobs:
               continue
             fi
 
-            git -C "$path" fetch origin main Development
+            git -C "$path" fetch origin "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/Development:refs/remotes/origin/Development"
             if git -C "$path" merge-base --is-ancestor "$dev_sha" origin/main; then
               continue
             fi
