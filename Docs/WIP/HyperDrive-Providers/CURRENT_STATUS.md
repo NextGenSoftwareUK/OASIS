@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - PgVectorOASIS now supports virtual holon mappings through the PostgreSQL reader (real pgvector run
+  46660510299). On Development; not yet released.
+
 - 2026-12-01 - The IPFS replication status test now publishes a catalogue before binding to it (branch run 46656129878,
   integration 6/6). The Firestore one was already running (run 46652569236, integration 202/202); both engine jobs now
   name it in their report.
