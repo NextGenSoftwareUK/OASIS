@@ -2,6 +2,14 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## RAILWAY-DNA-SIZE-2026-12-01 - OASIS_DNA_JSON is at Railway's size limit (engineering-owned; heads-up)
+
+Status: open, 1 December 2026. Nothing for you to do now. Railway's API rejects the variable above 32,768 characters and
+the services are about 30.9K (dev WEB4 33.0K, stored earlier). Until it is fixed, minify the JSON before saving it in the
+dashboard, and expect a large paste to be refused. Plan: trim values that equal the code defaults, else split the variable
+(engineering work; see HyperDrive CURRENT_STATUS).
+
+
 ## COSMIC-PHASE2B-SCHEMA-2026-12-01 - Owner schema steps that unlock native CQL on Supabase, Solr and PocketBase
 
 Status: open, 1 December 2026. Not urgent: these three providers keep exact identity reads meanwhile. Each step changes a schema only the owner of that hosted service can change. Engineering then writes and CI-verifies the compiler (it does not run against your hosted service without your go-ahead). Matrix and reasons: [PHASE_2B_PROVIDER_FEATURE_MATRIX.md](../COSMIC%20ORM/PHASE_2B_PROVIDER_FEATURE_MATRIX.md).
