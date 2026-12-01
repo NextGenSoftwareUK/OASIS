@@ -2,11 +2,12 @@ name: PouchDB native data import
 
 on:
   push:
-    branches: [work/native-import-pouchdb, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-pouchdb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS/PouchDBOASIS.NativeDataImport.cs'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/CouchDBOASIS.NativeDataImport.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/CouchDBOASIS.NativeDataQuery.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS.IntegrationTests/PouchDbNativeDataImportTests.cs'
   workflow_dispatch:
 

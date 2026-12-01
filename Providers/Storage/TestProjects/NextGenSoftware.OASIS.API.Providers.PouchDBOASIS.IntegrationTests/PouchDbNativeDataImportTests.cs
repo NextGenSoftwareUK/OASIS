@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS.IntegrationTests;
 
@@ -53,6 +54,23 @@ public class PouchDbNativeDataImportTests
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual("[1]", records[0].Fields["tags"]);
             Assert.AreEqual(true, records[2].Fields["active"]);
+
+            // Virtual mappings: the server filters the same database in place before the ordered limit.
+            var found = await reader.QueryNativeRecordsAsync(_database, "title", "two", new[] { "title" }, 1, Connection());
+            Assert.IsFalse(found.IsError, found.Message);
+            Assert.AreEqual("b", found.Result.Single().NativeKey);
+            Assert.AreEqual("two", found.Result.Single().Fields["title"]);
+            async Task<string[]> Keys(CosmicQueryComparisonOperator comparison, object value, NativeRecordFunction function = NativeRecordFunction.None)
+            {
+                var matched = await reader.QueryNativePredicateRecordsAsync(_database,
+                    new[] { new NativeRecordFilter("title", comparison, value, function) }, new[] { "title" }, 10, Connection());
+                Assert.IsFalse(matched.IsError, matched.Message);
+                return matched.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "a", "c" }, await Keys(CosmicQueryComparisonOperator.NotEqual, "two"));
+            CollectionAssert.AreEqual(new[] { "b", "c" }, await Keys(CosmicQueryComparisonOperator.Equal, "t", NativeRecordFunction.StartsWith));
+            CollectionAssert.AreEqual(new[] { "c" }, await Keys(CosmicQueryComparisonOperator.Equal, "ee", NativeRecordFunction.EndsWith));
+            Assert.AreEqual(0, (await Keys(CosmicQueryComparisonOperator.Equal, "tw")).Length);
 
             Assert.IsTrue((await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).IsError);
             NativeConnectionGuard.AllowPrivateOverride = false;
