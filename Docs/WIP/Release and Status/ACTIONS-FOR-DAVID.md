@@ -275,6 +275,22 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 
 ## Part C — Provider acceptance access (23–25 October 2026)
 
+### Pending hosted-service test access for native data import — added 30 November 2026
+
+Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
+stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
+(Azurite), Google Cloud Storage and BigQuery (emulators), Zilliz Cloud (Milvus), Pinecone (Pinecone Local), Upstash and
+Vercel KV (an Upstash-compatible proxy), Tigris (MinIO), Neon, Nile and Fly.io Postgres (stock PostgreSQL), RavenDB with a
+client certificate (unsecured server only).
+
+No reader yet because only the hosted service can verify one: Cloudflare D1, Xata, Snowflake, Databricks, Redshift,
+MotherDuck.
+
+What only you can do: for any of these you want proven, create a free or test account with a small throwaway database and
+give the agent a read-only credential through GitHub repository secrets (never in chat or source).
+
+Unblocks: hosted verification of the readers above and the six missing readers. Nothing else waits on this.
+
 ### Approved retained SOLID init-wrapper change — 24 October 2026
 
 - [x] David approved reconfiguring ONLY the existing `oasis-solid` container definition with Podman's built-in `--init` (reply: “sure”), preserving pinned image58bee7c3..., existing oasis-solid-data volume, protected identity and loopback127.0.0.1:13000. No further approval action is pending from David for this change. No download/new environment/data reset is authorized or needed; inherited `/usr/bin/catatonit` already exists.
@@ -1956,3 +1972,10 @@ Status: open.
 - Finding: X10a and X10b have no hosted runner; they are still unbuilt features (REPLICA_BASELINE_AND_RECOVERY.md), so there is nothing hosted to accept yet. X10 has runners, but the only retained cohort (HostedHyperdriveRoutingV2Current, 14 Nov) has an unreconciled owner-refresh intent, only one of three routing records and no independent visitor, so it cannot run as-is without replaying a journal.
 - Remaining decision: a fresh X10 cohort on dev.api.web4.oasisomniverse.one needs two new temporary test avatars (owner and independent visitor) created by the runner with generated passwords recorded only in the local DPAPI state. Approve that, or keep X10 red.
 - Status: OPEN 2026-11-30.
+
+## DEPENDABOT-DISMISSALS-2026-12-01 - Dismiss two alerts that do not expose us, after the next promotion
+
+- Context: all critical and all but three high npm alerts are patched (`Docs/WIP/Release and Status/DEPENDENCY_VULNERABILITY_LEDGER.md`). Three have no usable patch.
+- What you need to do: in GitHub > Security > Dependabot, dismiss alert 1342 (dicer: uploads are off, "vulnerable code is not used") and alert 2159 (decode-uri-component: development test host only, "vulnerable code is not reachable"). Leave alert 1447 (apollo-server) open unless you accept the risk of the local-only demo server.
+- Why: dismissing changes the repository's security records, so an agent does not do it on another agent's instruction.
+- Status: OPEN 2026-12-01.

@@ -1,5 +1,17 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Couchbase
+
+Couchbase reads collections over the query service (eight consecutive runs from 46544020266, Community 7.6.2). Limit: an
+index-free scan of a collection created moments earlier can return only some documents (seen once in six early runs);
+documented. No DNA change.
+
+## 2026-11-30 - Native data import for Oracle, RavenDB, BigQuery, QuestDB and Litestream
+
+Oracle (run 46536646154, Oracle Database Free 23), RavenDB (run 46536524234, unsecured server: client certificates not
+exercised), BigQuery (run 46538156452, bigquery-emulator, not Google), QuestDB (run 46538778677) and Litestream's restored
+SQLite file through the SQLite reader (run 46539966748). No DNA change.
+
 ## 2026-11-30 - Native data import for pgvector and Vercel KV; SQLite and TON unit tests repaired
 
 pgvector uses the PostgreSQL reader (real pgvector) and Vercel KV the Upstash reader (an Upstash-compatible proxy, not
@@ -28,13 +40,29 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-12-01 - Quests, Missions and Eggs tab links
+
+Isolated browser run 46546903677 opened the expected non-default tabs through real WEB4 and WEB5. The Eggs tab also survived reload and browser Back and Forward. [Evidence](OPORTAL_CATALOGUE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - My Missions grouped menu
+
+The grouped navigation opened the exact owned WEB5 mission through My Missions and closed normally in the isolated browser run (46544835530). [Evidence](OPORTAL_MY_MISSIONS_MENU_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - Gifts and subscription renewal
+
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
+
+## 2026-11-30 - Files, app storage, Global Search and avatar portraits
+
+Isolated browser runs verified exact binary Files upload/download/delete across renewal (46536536006), app storage override and reset with independent WEB4 readback (46536358464), native WEB4/WEB5 Global Search during renewal (46537740380), and one shared Home/My Avatar portrait read (46537371315). [Files and storage evidence](OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). [Search and portrait evidence](OPORTAL_SEARCH_AND_PORTRAIT_2026-11-30.md). Hosted verification remains open.
+
 ## 2026-11-30 - Provider Migration renewal
 
 Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
 
 ## 2026-11-30 - HyperDrive Storage renewal
 
-Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. App-specific and hosted policy verification remain open.
+Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab revisit during the held save, persisted WEB4 readback after renewal and normal closure. Hosted policy verification remains open.
 
 ## 2026-11-30 - HyperDrive settings renewal
 
