@@ -49,6 +49,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      - name: Test the outcome classifier
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Scripts/CI -p 'test_run_testharnesses.py'
       - name: Build every provider TestHarness
         run: |
           dotnet msbuild Scripts/CI/AllProviderTestHarnesses.proj -restore -m:2 -nr:false -p:UseSharedCompilation=false \
