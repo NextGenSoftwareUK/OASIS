@@ -477,6 +477,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Each collection is a source (`scope.collection`) and each document a record keyed by its document key, paged in key
   order with read-only statements. The `oasis` bucket is never read.
 - Without an index this uses sequential scans (Couchbase 7.6+); the account needs permission for them.
+- A collection created moments earlier can answer an index-free scan with only some of its documents. Import
+  collections that have existed for a while, and run the import again (it is idempotent) after creating one.
 - Test: `CouchbaseNativeDataImportTests` on Couchbase Community 7.6.2 (workflow `native-import-couchbase.yml`).
 
 ## Sandbox
