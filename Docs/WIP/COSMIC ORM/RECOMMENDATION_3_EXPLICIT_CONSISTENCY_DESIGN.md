@@ -31,6 +31,10 @@ Save routes already carry `waitForAutoReplicationResult` (the legacy HyperDrive 
 
 The read already exists: `IHolonReplicationOperationInventoryOutbox.ReadOperationObligationsAsync` (a paged, source-bound native read of one operation's obligations), implemented by the MongoDB, SQLite and Neo4j outboxes. No new outbox interface is added.
 
+## Finding (1 December 2026)
+
+`OASISRequest.WaitForAutoReplicationResult` is accepted by the WEB4 holon save and delete routes but is never applied: only `AvatarManager.AuthenticateAsync` reads it. Slice 3 therefore has to (a) return the write's `OperationId` from `HolonManager` through the HyperDrive conditional-write route (`OASISHyperDrive.RouteStorageOperationAsync`, which already holds it), (b) read that operation's obligations through the bound `IHolonReplicationOperationInventoryOutbox` of the authoritative provider, and (c) attach the status to the save/delete response, visible only to the writing actor. Until then the flag is documented as having no effect on holon routes.
+
 ## Slices
 
 1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.

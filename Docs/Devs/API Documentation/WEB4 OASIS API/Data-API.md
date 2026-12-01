@@ -700,6 +700,18 @@ Authorization: Bearer YOUR_TOKEN
 }
 ```
 
+## Waiting for replication (HyperDrive V2 holon writes)
+
+`POST /api/data/save-holon`, `save-holons` and `delete-holon` on HyperDrive V2 accept the existing `waitForAutoReplicationResult` flag, plus an optional `replicationTimeoutMs` (0 to 30000, default 10000). The write commits first and its result is final. When the flag is set, the API then reads that operation's outbox obligations on the authoritative provider and adds to the result's `metaData`:
+
+| Key | Value |
+|---|---|
+| `ReplicationOperationId` | the write's operation id |
+| `ReplicationStatus` | `notReplicated` (no replication route), `complete`, `pending` (timeout reached before every target finished), `reconciliationRequired` (a target needs operator reconciliation) or `unavailable` (status could not be read; the result carries a warning) |
+| `ReplicationTargets` | JSON array of `{ TargetId, State, AttemptCount, ErrorCode }` |
+
+The keys are absent unless the writer asked. A timeout never fails or retries the write, and only the writing avatar's obligations are reported. Which providers replicate through an outbox is published by `GET /api/data/query-cql/capabilities` (`writeConsistency`).
+
 ## Holon Audit Trail
 
 A readable history of a holon, built from the versions OASIS already keeps every time it is saved. Any app gets the same detailed trail (PIPER uses it for its "audit record of authority"), so apps do not need to rebuild it themselves.
