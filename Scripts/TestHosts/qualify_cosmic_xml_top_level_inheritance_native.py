@@ -16,7 +16,7 @@ limits = ["-m:2", "-nr:false", "-p:UseSharedCompilation=false"]
 web4 = "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI"
 project = ("Providers/Storage/TestProjects/"
            "NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests")
-tests = {"NativeXmlInheritanceUsesPolymorphicProviderMappings": "xml-inheritance-native"}
+tests = {"NativeOrdinaryClassXmlMappingsUseNativeIdentityAndReadPolicies": "ordinary-xml-native"}
 subprocess.run(["dotnet", "build", web4, *limits], cwd=root, check=True)
 filters = "|".join("FullyQualifiedName~" + name for name in tests)
 subprocess.run(["dotnet", "test", project, *limits, "--filter", filters, "--results-directory",
