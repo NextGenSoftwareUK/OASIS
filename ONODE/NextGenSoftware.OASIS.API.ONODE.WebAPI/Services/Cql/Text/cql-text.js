@@ -1541,7 +1541,7 @@
           throw new Error('CASE and COALESCE require matching scalar domains; COALESCE input must be nullable.');
         return { type: left.type, nullable: node.kind === 'Case' ? left.nullable || right.nullable : right.nullable };
       }
-      domain(root, 1);
+      return domain(root, 1);
     }
 
     function readConditionalScalar(depth) {
@@ -1833,7 +1833,7 @@
             ['Contains', 'StartsWith', 'EndsWith', 'NotContains', 'NotStartsWith', 'NotEndsWith'].includes(filter.operator) && filter.scalar !== 'String') ||
         body.anyOf || body.anyChildren || body.anyDescendants))
       throw new Error('Use zero to eight supported typed metadata comparison filters with a bounded Virtual Holon mapping.');
-    if (columns.some(column => column.expression) && (body.virtualMappingId || distinct || groupedAggregates.length || peek() === 'GROUP'))
+    if (body.virtualMappingId && columns.some(column => column.expression))
       throw new Error('General computed expressions require ordinary stored row projection.');
     if (distinct || groupedAggregates.length || peek() === 'GROUP') {
       function isMixedComputedKey(column) {
@@ -1844,11 +1844,17 @@
           || peek() === 'COALESCE' && tokens[index + 1] === '(';
       }
       function groupedOutputType(selection) {
+        if (selection.expression) return validateConditionalScalar(selection.expression).type;
         return ['TextCoalesce', 'BooleanTextCase'].includes(selection.function) ? 'String'
           : selection.valueType ?? projectionFields[selection.field.toLowerCase()][1];
       }
-      if (columns.some(column => column.function && !isMixedComputedKey(column)))
-        throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');
+      function supportsGroupedKey(selection) {
+        if (selection.expression)
+          return !body.virtualMappingId && ['Int32', 'String', 'Boolean'].includes(groupedOutputType(selection));
+        return !selection.function || ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(selection.function);
+      }
+      if (columns.some(column => !supportsGroupedKey(column)))
+        throw new Error('Computed SELECT grouping and DISTINCT require a supported scalar key domain.');
       let keys = columns;
       if (!distinct) {
         expect('GROUP');
@@ -1866,8 +1872,8 @@
             : null;
           if (alias) index++;
           const key = selected ?? alias ?? readSelection(computedKey);
-          if (key.expression || key.function && !isMixedComputedKey(key))
-            throw new Error('GROUP BY computed keys require a supported mapped grouping function.');
+          if (!supportsGroupedKey(key))
+            throw new Error('GROUP BY computed keys require a supported scalar key domain.');
           groupFields.push(key);
         } while (accept(','));
         const groupKeys = groupFields.map(selectionKey);
@@ -1968,7 +1974,8 @@
           }
           const nullable = aggregate
             ? aggregate.operation !== 'LongCount' && !aggregate.selection?.function && aggregate.selection?.nullable === true
-            : !key.function && (key.nullable || type === 'String');
+            : key.expression ? type === 'String' || validateConditionalScalar(key.expression).nullable
+              : !key.function && (key.nullable || type === 'String');
           if (key && accept('NOT')) {
             expect('LIKE');
             const match = readLike(type, true);

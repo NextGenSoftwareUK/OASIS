@@ -63,7 +63,10 @@ public static partial class CqlV1Compiler
         CqlGroupedV1Request request, CosmicQuery<Holon> source, CosmicProjectionQuery<Holon, CosmicProjectionRecord>? mixedProjection = null)
     {
         var options = CosmicGroupingOptions.Create(request.MaximumGroups, 1024 * 1024).Result;
-        var keys = request.Keys.Select(ProjectionColumn).ToArray();
+        var keys = request.Keys.Select(column =>
+            mixedProjection == null && column?.Expression is JsonElement expression
+                ? CompileRowExpression(column, expression)
+                : ProjectionColumn(column)).ToArray();
         var groupingResult = mixedProjection != null ? source.GroupByMixedProjectionColumns(keys, options)
             : source.GroupByColumns(keys, options);
         if (groupingResult.IsError) throw new ArgumentException(groupingResult.Message);

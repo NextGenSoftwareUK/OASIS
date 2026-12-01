@@ -71,6 +71,37 @@ public sealed class CqlGroupedV1CompilerTests
         // subject to the actual adapter's independent admission contract.
     }
 
+    [Fact]
+    public void ComputedGroupingKeyRetainsItsExactResultDomainAndQueryAccess()
+    {
+        var request = Request();
+        request.Keys = new[]
+        {
+            new CqlProjectionV1Column
+            {
+                Alias = "category",
+                Expression = JsonSerializer.Deserialize<JsonElement>("""
+                    {"kind":"Coalesce","left":{"kind":"Path","metadataPath":["stock"],"valueType":"Int32","nullable":true},
+                     "right":{"kind":"Literal","valueType":"Int32","value":7}}
+                    """)
+            }
+        };
+        request.ResultOrder = new[] { new CqlGroupedV1Ordering { Alias = "Category" } };
+        request.ResultFilters = new[]
+        {
+            new CqlGroupedV1Filter { Alias = "Category", Operator = CqlV1Operator.Equal,
+                Value = JsonSerializer.SerializeToElement(7) }
+        };
+        var actor = Guid.NewGuid();
+        var intent = CqlV1Compiler.CompileGrouped(request, actor, ProviderType.MongoDBOASIS);
+        Assert.Equal(actor, intent.Source.ReadAccess.ActorId);
+        Assert.Equal(typeof(int), intent.Columns[0].ValueType);
+        Assert.Single(intent.ResultPredicates);
+        Assert.Single(intent.Orderings);
+        request.Keys[0].Field = "Version";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileGrouped(request, actor, ProviderType.MongoDBOASIS));
+    }
+
     private static CqlGroupedV1Request Request() => new()
     {
         Keys = new[] { new CqlProjectionV1Column { Alias = "category", Field = "Name" } },
