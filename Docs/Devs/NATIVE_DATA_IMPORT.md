@@ -399,6 +399,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   the driver's paging state. System keyspaces and OASIS's `oasis_` tables are never read. Only `SELECT` is sent.
 - The host is resolved once and checked; node addresses the cluster reports are translated back to it.
 - `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Both also support virtual holon mappings with a saved connection: text, boolean and UUID columns by equality and
+  numeric columns by equality or order (not partition keys), filtered with `ALLOW FILTERING` before the limit in the same
+  token order import uses. CQL has no not-equal, so it is refused, as are string functions.
 - Tests: `CassandraNativeDataImportTests`, `ScyllaDBNativeDataImportTests` (workflow `native-import-cassandra.yml`).
 
 ## Firebase Realtime Database (`FirebaseOASIS.NativeDataImport.cs`)
