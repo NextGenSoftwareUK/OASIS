@@ -54,6 +54,12 @@ public class PouchDbNativeDataImportTests
             Assert.AreEqual("[1]", records[0].Fields["tags"]);
             Assert.AreEqual(true, records[2].Fields["active"]);
 
+            // Virtual mappings: the server filters the same database in place before the ordered limit.
+            var found = await reader.QueryNativeRecordsAsync(_database, "title", "two", new[] { "title" }, 1, Connection());
+            Assert.IsFalse(found.IsError, found.Message);
+            Assert.AreEqual("b", found.Result.Single().NativeKey);
+            Assert.AreEqual("two", found.Result.Single().Fields["title"]);
+
             Assert.IsTrue((await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).IsError);
             NativeConnectionGuard.AllowPrivateOverride = false;
             Assert.IsTrue((await reader.ListNativeDataSourcesAsync(Connection())).IsError);
