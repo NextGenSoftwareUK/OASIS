@@ -1,0 +1,81 @@
+name: Qualify COSMIC MongoDB replication status (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/MongoHolonReplicationOutbox*.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoReplicationStatusNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-mongo-replication-status.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mongo-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify MongoDB CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-mongo-status --network host mongo:7.0 --replSet statusRs --port 27041 --bind_ip 127.0.0.1
+          for attempt in $(seq 1 60); do
+            if docker exec cosmic-mongo-status mongosh --port 27041 --quiet --eval "db.adminCommand({ping:1})" >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec cosmic-mongo-status mongosh --port 27041 --quiet --eval 'rs.initiate({_id:"statusRs",members:[{_id:0,host:"127.0.0.1:27041"}]})' >/dev/null
+          for attempt in $(seq 1 60); do
+            if docker exec cosmic-mongo-status mongosh --port 27041 --quiet --eval "db.hello().isWritablePrimary" | grep -q true; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          export OASIS_MONGO_REPLICATION_STATUS_URI="mongodb://127.0.0.1:27041/?replicaSet=statusRs&serverSelectionTimeoutMS=3000"
+          mkdir -p TestResults/MongoStatus
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~MongoReplicationStatusNativeTests' --results-directory TestResults/MongoStatus --logger 'trx;LogFileName=mongo-status.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/MongoStatus/mongo-status.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Remove owned MongoDB
+        if: always()
+        run: docker rm -f -v cosmic-mongo-status || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-mongo-status-native
+          path: OASIS/TestResults/MongoStatus/mongo-status.trx
+          if-no-files-found: ignore
+          retention-days: 2
