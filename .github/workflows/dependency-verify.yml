@@ -15,21 +15,29 @@ jobs:
       matrix:
         include:
           - dir: oasisweb4.com
-            run: npm run build
+            run: |-
+              npm run build
           - dir: Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS
-            run: npx hardhat compile && npx hardhat test
+            run: |-
+              npx hardhat compile && npx hardhat test
           - dir: Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge
-            run: npm test
+            run: |-
+              npm test
           - dir: Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/CqlTeachingCompanion
-            run: node verify-teaching.mjs
+            run: |-
+              node verify-teaching.mjs
           - dir: Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server/server
-            run: timeout 30 node src/index.js > start.log 2>&1 & sleep 15; cat start.log; curl -fsS -H 'Content-Type: application/json' -d '{"query":"{__typename}"}' http://localhost:4000/
+            run: |-
+              timeout 30 node src/index.js > start.log 2>&1 & sleep 15; cat start.log; curl -fsS -H 'Content-Type: application/json' -d '{"query":"{__typename}"}' http://localhost:4000/
           - dir: Scripts/TestHosts/arweave-local
-            run: (timeout 60 npx arlocal 1984 > ar.log 2>&1 &); sleep 20; cat ar.log; curl -fsS http://localhost:1984/info
+            run: |-
+              (timeout 60 npx arlocal 1984 > ar.log 2>&1 &); sleep 20; cat ar.log; curl -fsS http://localhost:1984/info
           - dir: Scripts/TestHosts/near-local
-            run: node -e "require('near-api-js'); require('near-workspaces')"
+            run: |-
+              node -e "require('near-api-js'); require('near-workspaces')"
           - dir: .
-            run: npx mmdc --version
+            run: |-
+              npx mmdc --version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     name: ${{ matrix.dir }}
