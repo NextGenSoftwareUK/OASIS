@@ -105,6 +105,18 @@ jobs:
         if: ${{ inputs.grouped_selector_only == true && inputs.grouped_wire_only == true && inputs.source_ref != '' }}
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~MixedCaseGroupingBindsBothArmsOfEachProjectedKey|FullyQualifiedName~MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases' --logger trx --results-directory TestResults/grouped-wire
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as xml
+
+          reports = list(pathlib.Path("TestResults/grouped-wire").glob("*.trx"))
+          counters = [node.attrib for report in reports for node in xml.parse(report).iter()
+                      if node.tag.rsplit("}", 1)[-1] == "Counters"]
+          passed = sum(int(item["passed"]) for item in counters)
+          failed = sum(int(item["failed"]) for item in counters)
+          if passed != 2 or failed:
+              raise SystemExit(f"Expected 2 passing focused tests, got {passed} passed and {failed} failed")
+          PY
       - name: Verify named collation guidance in the backend Ask prompt
         if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt != true && inputs.source_ref != '' }}
         run: |
@@ -116,6 +128,18 @@ jobs:
         if: ${{ inputs.ask_context_only == true && inputs.ask_reduction_prompt == true && inputs.source_ref != '' }}
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~AskPromptRetainsTheMappedComputedReductionContract|FullyQualifiedName~AskPromptUsesQualifiedMixedComputedGroupingKeys|FullyQualifiedName~AskPromptUsesQualifiedMixedComputedGroupedReductions' --logger trx --results-directory TestResults/ask-reduction
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as xml
+
+          reports = list(pathlib.Path("TestResults/ask-reduction").glob("*.trx"))
+          counters = [node.attrib for report in reports for node in xml.parse(report).iter()
+                      if node.tag.rsplit("}", 1)[-1] == "Counters"]
+          passed = sum(int(item["passed"]) for item in counters)
+          failed = sum(int(item["failed"]) for item in counters)
+          if passed != 3 or failed:
+              raise SystemExit(f"Expected 3 passing focused tests, got {passed} passed and {failed} failed")
+          PY
       - name: Verify qualified virtual readers in the shipping registry
         if: ${{ inputs.virtual_registry_only == true && inputs.source_ref != '' }}
         run: |
