@@ -100,6 +100,8 @@ jobs:
           done
           # SolrOASIS and ChromaOASIS require explicitly provisioned stores and never create them themselves.
           python3 Scripts/CI/provision_harness_backends.py
+          # The node must advertise loopback: harnesses cannot reach the container's own address.
+          docker exec couchbase couchbase-cli node-init -c 127.0.0.1 --node-init-hostname 127.0.0.1 -u Administrator -p password || echo "::warning::couchbase node address not set"
           docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
           docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
           curl -fsS -X PUT http://127.0.0.1:8090/admin/databases -H "Content-Type: application/json" -d '{"DatabaseName":"oasis"}' >/dev/null || echo "::warning::ravendb database not created"
