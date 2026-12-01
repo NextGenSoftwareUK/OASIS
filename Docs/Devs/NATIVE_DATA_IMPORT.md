@@ -485,6 +485,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 
 - Each document, vertex or edge type is a source and each of its own records (not a subtype's) a record keyed by its
   RID, paged in RID order. Only the read-only query endpoint is used. The `oasis` database is never read.
+- Also supports virtual holon mappings with a saved connection: text and boolean equality and number comparisons are
+  filtered by ArcadeDB before the RID-ordered limit, guarded by the stored type; string functions are refused.
 - Test: `ArcadeDbNativeDataImportTests` on ArcadeDB 25.10.1 (workflow `native-import-arcadedb.yml`).
 
 ## Upstash (`UpstashOASIS.NativeDataImport.cs`)
