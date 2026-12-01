@@ -11,7 +11,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
     /// <summary>PouchDB servers speak the CouchDB protocol, so native data import and virtual queries use the CouchDB reader.</summary>
     public partial class PouchDBOASIS : INativeDataQueryProvider
     {
-        private static INativeDataQueryProvider CouchReader() => new CouchDBOASIS.CouchDBOASIS();
+        private static INativeDataQueryProvider CouchReader() => new CouchDBOASIS.CouchDBOASIS { NativeRegexIsJavaScript = true };
 
         public Core.Enums.ProviderType NativeDataProviderType => Core.Enums.ProviderType.PouchDBOASIS;
 
