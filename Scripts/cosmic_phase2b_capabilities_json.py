@@ -70,7 +70,8 @@ def build() -> str:
 def main() -> int:
     generated = build()
     if "--check" in sys.argv:
-        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+        # Line endings follow the checkout's core.autocrlf; compare content only.
+        current = OUTPUT.read_text(encoding="utf-8").replace("\r\n", "\n") if OUTPUT.exists() else ""
         if current != generated:
             print(f"{OUTPUT.relative_to(ROOT)} is stale; run python3 Scripts/cosmic_phase2b_capabilities_json.py")
             return 1
