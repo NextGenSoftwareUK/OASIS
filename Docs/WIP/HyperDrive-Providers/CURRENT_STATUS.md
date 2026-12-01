@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-12-01 - CORRECTION: Railway DNA size is not capped at 32,768
+
+Dev WEB4 `OASIS_DNA_JSON` is already 33,046 characters (35,015 bytes) and is saved and running, so the 32,768 limit
+reported earlier does not apply to what Railway stores. The 32,767 limit that does bite is the Windows command line, when
+the value is set with the Railway CLI from Windows (use the API or dashboard). No trimming work is needed for Railway.
+
 - 2026-12-01 - land: Supabase virtual queries (run 46589397462) and the WEB6 usage protocol repair (run 46589774051, the
   suite passes again; the failures were outdated tests). Open for the WEB6 pricing owner: published pricing is only
   readable under HyperDrive V2, and dev WEB6 DNA has no HyperDriveMode (not checked live).
