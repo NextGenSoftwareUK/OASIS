@@ -103,6 +103,10 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **ArcadeDB:** holons are one opaque `doc` string. Each save also writes typed `cqlName`/`cqlDescription`, null-first order keys and `cqlDeleted`/`cqlVersion`; records saved before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until re-saved. Metadata stays refused (it exists only inside `doc`).
 - **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
 - **PouchDB:** reuses the CouchDB Mango compiler with camelCase top-level names (PouchDB's stored shape); field ordering refused as for CouchDB. CouchDB re-verified on that change (46550137879).
+- **Firebase (Realtime Database):** REST queries allow one `orderBy` with one `equalTo`/range per request and no AND/OR, so content composition is refused by design (identity reads only).
+- **DynamoDB, PocketBase:** holons are one opaque `data_json` string attribute/field, which DynamoDB filter expressions and PocketBase filters cannot inspect. Native content needs typed attributes written on every holon write path (DynamoDB: writer, conditional writes and replica apply; PocketBase: collection fields). Queued after the simpler providers; identity reads meanwhile.
+- **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
+- **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
