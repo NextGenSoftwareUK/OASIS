@@ -114,6 +114,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | BigQuery | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
+| Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
 | Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
 | InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
@@ -509,6 +510,15 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
 - `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
+
+## Couchbase (`CouchbaseOASIS.NativeDataImport.cs`)
+
+- Each collection is a source (`scope.collection`) and each document a record keyed by its document key, paged in key
+  order with read-only statements. The `oasis` bucket is never read.
+- Without an index this uses sequential scans (Couchbase 7.6+); the account needs permission for them.
+- A collection created moments earlier can answer an index-free scan with only some of its documents. Import
+  collections that have existed for a while, and run the import again (it is idempotent) after creating one.
+- Test: `CouchbaseNativeDataImportTests` on Couchbase Community 7.6.2 (workflow `native-import-couchbase.yml`).
 
 ## Sandbox
 

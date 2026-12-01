@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Couchbase
+
+Couchbase reads collections over the query service (eight consecutive runs from 46544020266, Community 7.6.2). Limit: an
+index-free scan of a collection created moments earlier can return only some documents (seen once in six early runs);
+documented. No DNA change.
+
 ## 2026-11-30 - Native data import for Oracle, RavenDB, BigQuery, QuestDB and Litestream
 
 Oracle (run 46536646154, Oracle Database Free 23), RavenDB (run 46536524234, unsecured server: client certificates not
