@@ -18,6 +18,10 @@ namespace NextGenSoftware.OASIS.API.Providers.RootstockOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("RootstockOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.RootstockOASIS.RootstockOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== RootstockOASIS Test Harness ===");
             Console.WriteLine("Testing RootstockOASIS integration with OASIS...\n");
 

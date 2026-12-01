@@ -58,6 +58,18 @@ STORAGE_CHECKS = re.compile(r'\bnative avatar, holon and search checks passed\b'
 EXCEPTION = re.compile(r'\b\w+Exception\b\s*:')
 
 
+# Which providers store records is recorded in the provider matrix; harnesses of non-storage providers cannot do a round trip.
+MATRIX = 'Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md'
+MATRIX_ROW = re.compile(r'^\| \[([^\]]+)\]\([^)]*\) \| ([^|]+?) \|', re.M)
+# Harness projects that do not test a provider at all.
+NOT_PROVIDERS = ('AllProviders', 'NextGenSoftware.OASIS.API.Core.ARC.Membrane', 'NextGenSoftware.OASIS.API.Core.Apollo.Server')
+
+
+def not_applicable(matrix_text):
+    roles = MATRIX_ROW.findall(matrix_text)
+    return set(NOT_PROVIDERS) | {name for name, role in roles if role.startswith('Non-storage')}
+
+
 def round_trip(output):
     return bool(STORAGE_CHECKS.search(output) or (SAVED.search(output) and LOADED.search(output)))
 
@@ -97,6 +109,10 @@ def classify(code, output):
 def main(out):
     os.makedirs(os.path.join(out, 'logs'), exist_ok=True)
     rows = []
+    with open(MATRIX, encoding='utf-8') as matrix:
+        excluded = not_applicable(matrix.read())
+    if len(excluded) <= len(NOT_PROVIDERS):
+        raise SystemExit('No non-storage providers found in ' + MATRIX)
     for name, dll in harnesses():
         short = name.replace('NextGenSoftware.OASIS.API.Providers.', '').replace('.TestHarness', '')
         if dll is None:
@@ -104,6 +120,8 @@ def main(out):
             continue
         code, output = run(dll)
         status, detail = classify(code, output)
+        if short in excluded:
+            status = 'not-applicable'
         with open(os.path.join(out, 'logs', short + '.log'), 'w', encoding='utf-8') as log:
             log.write(output if len(output) <= 20000 else output[:10000] + '\n...\n' + output[-10000:])
         rows.append((short, status, str(code), detail[:240], 'yes' if activates(output) else 'no'))
@@ -115,7 +133,8 @@ def main(out):
     counts = {}
     for row in rows:
         counts[row[1]] = counts.get(row[1], 0) + 1
-    print('\nFULL PASS %d, ACTIVATES %d' % (counts.get('pass', 0), sum(1 for row in rows if row[4] == 'yes')))
+    applicable = [row for row in rows if row[1] != 'not-applicable']
+    print('\nFULL PASS %d/%d, ACTIVATES %d' % (counts.get('pass', 0), len(applicable), sum(1 for row in applicable if row[4] == 'yes')))
     print('TOTAL %d: %s' % (len(rows), ', '.join('%s=%d' % kv for kv in sorted(counts.items()))))
 
 
