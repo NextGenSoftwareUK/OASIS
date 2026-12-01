@@ -220,6 +220,9 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 - Each collection (SolrCloud) or core (standalone) is a source; each document a record keyed by the schema unique key,
   paged with `cursorMark`. Only stored fields are returned; `_version_` is dropped. Partial results fail the read.
 - The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`SolrOASIS.NativeDataQuery.cs`): indexed single-valued
+  string and boolean fields are matched by equality and point number fields by order, before the unique-key ordered
+  limit. Text and multi-valued fields and string functions are refused.
 
 ## Typesense (`TypesenseOASIS.NativeDataImport.cs`)
 
