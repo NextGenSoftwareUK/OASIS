@@ -17,5 +17,22 @@
     "ownedContainerAbsent": true
   },
   "verifiedOnDevelopmentBranch": true,
-  "liveAcceptance": false
+  "liveAcceptance": false,
+  "developmentHealth": {
+    "rollout": "be4a593a2946b1664eca4d2ed517d979b71e5bad",
+    "railwayGitHubStatus": {
+      "WEB4": "success",
+      "WEB5": "success",
+      "WEB6": "success",
+      "WEB7": "success",
+      "WEB8": "success",
+      "WEB9": "success",
+      "WEB10": "success"
+    },
+    "sidecarsRun": 46561205242,
+    "surfaceSyncRun": 46561205450,
+    "bothRunsPassedOnRollout": true,
+    "web4PublicHealthStatus": 200,
+    "authenticatedLiveAcceptance": false
+  }
 }
