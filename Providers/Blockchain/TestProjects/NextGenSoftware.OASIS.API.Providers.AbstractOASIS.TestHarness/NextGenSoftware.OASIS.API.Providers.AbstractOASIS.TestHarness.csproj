@@ -11,4 +11,8 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.AbstractOASIS\NextGenSoftware.OASIS.API.Providers.AbstractOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\LocalChainRoundTrip.cs" Link="LocalChainRoundTrip.cs" />
+  </ItemGroup>
+
 </Project>

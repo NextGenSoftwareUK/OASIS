@@ -18,6 +18,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("PolygonOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.PolygonOASIS.PolygonOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== PolygonOASIS Test Harness ===");
             Console.WriteLine("Testing PolygonOASIS integration with OASIS...\n");
 
