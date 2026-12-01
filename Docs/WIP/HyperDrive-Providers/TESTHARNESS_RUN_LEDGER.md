@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46741415180)
+## Counts (2026-12-01, run 46751640758)
 
-- **Full pass: 76/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 77/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 79/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 80/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -59,32 +59,37 @@ real remote service.
 - Run 46724579346: Miden runs a real round trip on a local network; Polkadot activates on its local contracts node (writes still blocked: needs activation before its preparation scope); 74 full passes.
 - Run 46731466261: Polkadot saves and loads through the provider's record-storage preparation scope on a local contracts node; 75 full passes.
 - Run 46741415180: Aztec runs a real round trip on a local network; the per-chain jobs now have an eight minute harness limit (Miden finishes its last step close to three); 76 full passes.
+- Run 46751640758: The Mongo, Neo4j and COSMOSOASIS harnesses save and load for real instead of printing banners or counting random lookups; a TRON job exists but its deployment still fails; 79 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden and Aztec run in their own parallel jobs, whose results replace the
-main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there.
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden and Aztec run in their own parallel
+jobs, whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
+further chains there.
 
-1. Chain providers not yet on a local network (for example NEAR, TRON, Polkadot, Miden, Aztec). NEAR and
-   TRON deploy their contracts inside their C# verification tests, so the harness needs its own deploy step.
-   Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
-2. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table.
-3. Other local backends (Matrix room, GUN relay, SOLID pod server, Pinot).
-4. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
-5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not
-   covered; their harness round trips use the HyperDrive V2 `_Web3Core` providers.
+1. TRON: the local TRE network starts, but the shipped deployment rejects its timestamps ("TRON deployment timestamps
+   are invalid"); TRE reports no latest block (`getnowblock` has no header) when the harness deploys. The harness job
+   (`Scripts/CI/chains/tron.sh`) is in place; the cause on the node side is still to find.
+2. NEAR: the sandbox deployment lives in `Scripts/TestHosts/near-local/run-fresh-managed-lifecycle.mjs`, which runs the
+   whole verification; the harness needs its own deploy step.
+3. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. Several are non-storage or
+   need a server or account (SOLID pod, BlueSky, Celestia node, Snowflake).
+4. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
+   ACTIONS-FOR-DAVID.
+5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
+   their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 76 | Full pass |
+| pass | 79 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
-| no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 2 | Ran, but reported an error |
-| crash | 2 | Non-zero exit or unhandled exception |
-| needs-config | 26 | Stops for missing configuration or credentials |
+| no-proof | 2 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| errors-reported | 1 | Ran, but reported an error |
+| crash | 3 | Non-zero exit or unhandled exception |
+| needs-config | 25 | Stops for missing configuration or credentials |
 | needs-backend | 33 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -112,6 +117,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | ClickHouseOASIS | pass | yes | 0 |  |
 | CockroachDBOASIS | pass | yes | 0 |  |
 | CosmosBlockChainOASIS | pass | yes | 0 |  |
+| COSMOSOASIS | pass | yes | 0 |  |
 | CouchbaseOASIS | pass | yes | 0 |  |
 | CouchDBOASIS | pass | yes | 0 |  |
 | DragonflyOASIS | pass | yes | 0 |  |
@@ -134,6 +140,8 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | MinIOOASIS | pass | yes | 0 |  |
 | MonadOASIS | pass | yes | 0 |  |
 | MongoDBOASIS | pass | yes | 0 |  |
+| MongoOASIS | pass | yes | 0 |  |
+| Neo4jOASIS | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
 | NostrOASIS | pass | yes | 0 |  |
 | OpenSearchOASIS | pass | yes | 0 |  |
@@ -170,14 +178,12 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | ZcashOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| COSMOSOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1 |
-| Neo4jOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE Neo4jOASIS TEST HARNESS - Entry point (harness code commented out). |
 | SOLIDOASIS | no-proof | no | 0 | Press any key to exit... |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
-| MongoOASIS | errors-reported | no | 0 | ❌ Error: Error in GetAvatarAsync method in AvatarRepository loading Avatar. Reason: System.FormatException: 'testkey' is not a valid 24 digit hex stri |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
+| TRONOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: TRON deployment timestamps are invalid. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
@@ -202,7 +208,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | TablelandOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
-| TRONOASIS | needs-config | no | 0 | Activation: Error activating TRON provider: TRON requires explicit full node and solidity node gRPC endpoints and a genesis block ID. |
 | UrbitOASIS | needs-config | no | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
 | AppwriteOASIS | needs-backend | no | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
