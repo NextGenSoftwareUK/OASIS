@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46578129648)
+## Counts (2026-12-01, run 46582120752)
 
-- **Full pass: 36/172.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 41/172.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 40/172.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 43/172.** Activation reported success, whether or not anything was then stored.
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
 `Scripts/CI/test_run_testharnesses.py`, which runs first in CI.
@@ -38,22 +38,28 @@ real remote service.
   "not activated", no output). Only explicit success now counts; those rows are `no-proof`.
 - Run 46578129648: passes split into full pass and activation. MinIO bucket created, Cassandra contact points set and 53
   more harness factories accept key and server-list settings.
+- Run 46582120752: IPFS and SQLite harnesses compare what they load with what they saved; LocalFile and MongoDB were
+  already doing round trips with result lines the rule did not read. 40 full passes.
 
 ## Open work, in order
 
-1. `no-round-trip` (5) and `no-proof` (11) rows: make each harness save and load for real and report it.
-2. `errors-reported` (7): ArbitrumOASIS, EthereumOASIS and SOLANAOASIS need a chain devnet; Moralis needs a key;
+1. `no-round-trip` (3): ChainLinkOASIS and PLANOASIS report activation only, WRLD3DOASIS is a map service; none
+   exposes a record store through its harness.
+2. `no-proof` (9): Avalanche, Base, COSMOS and Web3Core need a chain devnet; SOLID needs a pod server; the legacy
+   Neo4jOASIS harness is commented out (Neo4jOASIS2 covers the current provider); GOMap, ARC Membrane and the Apollo
+   server are not storage providers.
+3. `errors-reported` (7): ArbitrumOASIS, EthereumOASIS and SOLANAOASIS need a chain devnet; Moralis needs a key;
    MongoOASIS rejects the harness key `testkey` with a format exception; PinotOASIS gets 403 from its server.
-3. Remaining local backends (Matrix room, GUN relay, XRPL and Zcash nodes, chain devnets).
-4. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
+4. Remaining local backends (Matrix room, GUN relay, XRPL and Zcash nodes, chain devnets).
+5. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 36 | Full pass |
-| no-round-trip | 5 | Reported success, but not both a save and a load |
-| no-proof | 11 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| pass | 40 | Full pass |
+| no-round-trip | 3 | Reported success, but not both a save and a load |
+| no-proof | 9 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 7 | Ran, but reported an error |
 | crash | 4 | Non-zero exit or unhandled exception |
 | needs-config | 50 | Stops for missing configuration or credentials |
@@ -78,11 +84,14 @@ real remote service.
 | ElasticsearchOASIS | pass | yes | 0 |  |
 | GarnetOASIS | pass | yes | 0 |  |
 | InfluxDBOASIS | pass | yes | 0 |  |
+| IPFSOASIS | pass | yes | 0 |  |
 | KeyDBOASIS | pass | yes | 0 |  |
 | LitestreamOASIS | pass | yes | 0 |  |
+| LocalFileOASIS | pass | yes | 0 |  |
 | MeilisearchOASIS | pass | yes | 0 |  |
 | MemcachedOASIS | pass | yes | 0 |  |
 | MinIOOASIS | pass | yes | 0 |  |
+| MongoDBOASIS | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
 | OpenSearchOASIS | pass | yes | 0 |  |
 | PgVectorOASIS | pass | yes | 0 |  |
@@ -94,6 +103,7 @@ real remote service.
 | RedisOASIS | pass | yes | 0 |  |
 | ScyllaDBOASIS | pass | yes | 0 |  |
 | SolrOASIS | pass | yes | 0 |  |
+| SQLLiteDBOASIS | pass | yes | 0 |  |
 | SQLServerDBOASIS | pass | yes | 0 |  |
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
@@ -101,20 +111,16 @@ real remote service.
 | ValKeyOASIS | pass | yes | 0 |  |
 | WeaviateOASIS | pass | yes | 0 |  |
 | ChainLinkOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| LocalFileOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| MongoDBOASIS | no-round-trip | yes | 0 | Press any key to exit... |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
 | WRLD3DOASIS | no-round-trip | no | 0 | Press any key to exit... |
 | AvalancheOASIS | no-proof | no | 0 | ✨ Test completed! Press any key to exit... |
 | BaseOASIS | no-proof | no | 0 | ✨ Test completed! Press any key to exit... |
 | COSMOSOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1 |
 | GOMapOASIS | no-proof | no | 0 | Done. |
-| IPFSOASIS | no-proof | no | 0 | ExportAll Count: 1 |
 | Neo4jOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE Neo4jOASIS TEST HARNESS - Entry point (harness code commented out). |
 | NextGenSoftware.OASIS.API.Core.Apollo.Server | no-proof | no | 0 | Server Shutdown. |
 | NextGenSoftware.OASIS.API.Core.ARC.Membrane | no-proof | no | 0 | RenderText: True |
 | SOLIDOASIS | no-proof | no | 0 | Press any key to exit... |
-| SQLLiteDBOASIS | no-proof | no | 0 | Run_SaveAvatarDetailAndLoadAvatarDetail_Example-->DeActivateProvider() |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
 | ArbitrumOASIS | errors-reported | no | 0 | Is NFT Minted: False, Error in MintNFTAsync method in ArbitrumOASIS while minting nft. Reason: ArbitrumOASIS is not activated; ActivateProvider must s |
 | EthereumOASIS | errors-reported | no | 0 | Transaction performing failed! Reason: Error in SendTransactionAsync method in EthereumOASIS sending transaction. Reason: EthereumOASIS is not activat |
@@ -122,7 +128,7 @@ real remote service.
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | MoralisOASIS | errors-reported | no | 0 | FAIL  activate: Moralis API activation failed. |
 | PinotOASIS | errors-reported | no | 0 | FAIL: PinotOASIS could not reach its store: Response status code does not indicate success: 403 (Forbidden). |
-| SOLANAOASIS | errors-reported | no | 0 | [05:00:26] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
+| SOLANAOASIS | errors-reported | no | 0 | [05:35:43] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | MapboxOASIS | crash | no | 1 | Enable OASIS_ROUTING_LIVE_TESTS and configure OASIS_MAPBOX_ACCESS_TOKEN. |
