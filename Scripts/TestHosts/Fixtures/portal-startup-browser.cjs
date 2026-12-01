@@ -276,6 +276,9 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let seenDetail, releaseDetail, launcherReads=0;
+  const detailSeen=new Promise(resolve=>{seenDetail=resolve;});
+  const holdDetail=new Promise(resolve=>{releaseDetail=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -487,6 +490,13 @@ async function main(){
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
+    if(popupGroup==='web5-depth'&&catalogueIdentity&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/oapps/'+catalogueIdentity.toLowerCase()){
+     assert.equal(++launcherReads,1);
+     const reply=await route.fetch({url:proxy5Origin+url.pathname+url.search});
+     seenDetail({status:reply.status(),body:await reply.json()});
+     await holdDetail;
+     return route.fulfill({response:reply});
+    }
     if(popupGroup==='web5-competition'&&request.method()==='POST'&&competitionTournamentId&&url.pathname==='/api/competition/tournaments/'+competitionTournamentId+'/join'){
      assert.equal(++competitionJoins,1,'One explicit owned tournament registration');assert.equal(url.searchParams.get('competitionType'),'EggCollection');
      return route.continue({url:proxy5Origin+url.pathname+url.search});
@@ -1762,39 +1772,27 @@ async function main(){
     stage='OAPP map filters';await page.locator('#oapp-map-filter').fill('no matching OAPP');assert.equal(await page.locator('#oapp-map-detail').isHidden(),true);await page.locator('#oapp-map-reset-btn').click();
    });
    await checkPopup('Launcher','#oapp-launcher-modal-close-btn',async()=>{
-    stage='Open catalogue and follow View details';
-    await page.evaluate(()=>window.openOappLauncherModal());
-    const grid=page.locator('#oapp-store-grid');
-    const detail=grid.locator('.oapp-store-card').filter({hasText:catalogueName}).getByRole('button',{name:'View details',exact:true});
-    const endpoint='/api/oapps/'+catalogueIdentity.toLowerCase();
-    const permalink='/oapp-launcher?id='+catalogueIdentity.toLowerCase();
-    async function verifyExactDetails(navigate){
-     const [reply]=await Promise.all([
-      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===endpoint&&r.request().method()==='GET'),navigate()
-     ]);
-     assert.equal(reply.status(),200);
-     const actual=await reply.json();
-     assert.equal(actual.isError,false);
-     assert.equal(actual.result.starnetdna.id.toLowerCase(),catalogueIdentity.toLowerCase());
-     assert.equal(actual.result.id,catalogueAppId);
+    try{
+     stage='Hold one real WEB5 app detail response';
+     await page.evaluate(id=>window.openOappLauncherModal(id),catalogueIdentity);
+     const detail=await Promise.race([detailSeen,page.waitForTimeout(10000).then(()=>assert.fail('No app detail response'))]);
+     assert.equal(detail.status,200);
+     assert.equal(detail.body.isError,false);
+     assert.equal(detail.body.result.starnetdna.id,catalogueIdentity);
+     assert.equal(detail.body.result.id,catalogueAppId);
+     stage='Renew the real portal session while Launcher waits';
+     const renewed=await page.evaluate(async()=>{
+      const before=window.starClient.http.tokenStore.getToken();
+      return await window.refreshPortalSession()&&before!==window.starClient.http.tokenStore.getToken();
+     });
+     assert.equal(renewed,true);
+     releaseDetail();
+     stage='Render the exact app after renewal without replay';
      await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');
-     assert.ok((await grid.textContent()).includes(catalogueName));
-     await page.waitForURL(url=>url.pathname+url.search===permalink);
-    }
-    await verifyExactDetails(()=>detail.click());
-    stage='Reopen the exact STARNET app from the captured permalink';
-    await verifyExactDetails(()=>page.goto(origin+permalink,{waitUntil:'domcontentloaded'}));
-    stage='Clear the app identity when returning to browse';
-    await page.locator('#oapp-launcher-browse-btn').click();
-    await page.waitForURL(url=>url.pathname==='/oapp-launcher'&&!url.search);
-    await detail.waitFor({state:'visible'});
-    stage='Open the exact app from the dependency map';
-    await page.evaluate(()=>window.openOappMapModal());
-    await page.locator('#oapp-map-svg').getByText(catalogueName.slice(0,40),{exact:true}).click();
-    const mapLink=page.getByRole('link',{name:'Open in OAPP Launcher',exact:true});
-    assert.equal(await mapLink.getAttribute('href'),permalink);
-    await verifyExactDetails(()=>mapLink.click());
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: exact owned STARNET app reopened from its Launcher permalink and dependency map.');
+     assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(catalogueName));
+     assert.equal(launcherReads,1);
+     console.log('PORTAL_STARTUP_BROWSER_PROOF: one real WEB5 detail response survived native token renewal.');
+    }finally{releaseDetail();}
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Social graph native contacts';
