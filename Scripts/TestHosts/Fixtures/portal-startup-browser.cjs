@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-app-key-rotation','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-app-key-rotation','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -274,7 +274,7 @@ async function main(){
   let gamesScopeReads=0;
   let heldChatEnd, chatRenewalTickets=0;
   let heldAdminInvoices, adminInvoiceReads=0;
-  let ownedAdminApp, appAccountWrites=0;
+  let ownedAdminApp, seededAppKey, appAccountWrites=0;
   if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
@@ -319,18 +319,10 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(popupGroup==='admin-app-account'&&request.method()==='POST'&&url.pathname.startsWith('/api/subscription/admin/app-accounts')){
-     const body=request.postDataJSON();
-     const endpoint='/api/subscription/admin/app-accounts';
-     if(++appAccountWrites===1){
-      assert.equal(url.pathname,endpoint);
-      assert.equal(body.appId,ownedAdminApp);
-      assert.equal(body.planId,'enterprise');
-     }else{
-      assert.equal(appAccountWrites,2);
-      assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
-      assert.equal(body.status,'disabled');
-     }
+    if(popupGroup==='admin-app-key-rotation'&&request.method()==='POST'&&url.pathname.startsWith('/api/subscription/admin/app-accounts')){
+     assert.equal(++appAccountWrites,1);
+     assert.equal(url.pathname,'/api/subscription/admin/app-accounts/'+ownedAdminApp+'/rotate-key');
+     assert.equal(request.postDataJSON().reason,'Owned isolated app key rotation');
      return route.continue({url:proxyOrigin+url.pathname});
     }
     if(popupGroup==='admin-renewal'&&request.method()==='GET'&&url.pathname==='/api/subscription/admin/invoices'){
@@ -725,9 +717,15 @@ async function main(){
    return;
   }
   if(popupGroup==='admin-renewal')await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
-  if(popupGroup==='admin-app-account'){
+  if(popupGroup==='admin-app-key-rotation'){
    ownedAdminApp='owned-'+require('node:crypto').randomBytes(8).toString('hex');
    await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
+   const wizard=await account.call('isolated app fixture sign in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
+   const app=await account.call('create isolated app key fixture','POST','/api/subscription/admin/app-accounts',
+    {appId:ownedAdminApp,name:'Owned rotation test',planId:'enterprise',pooledQuota:false,reason:'Owned rotation fixture'},wizard.jwtToken);
+   assert.equal(app.account.appId,ownedAdminApp);
+   assert.ok(typeof app.apiKey==='string'&&app.apiKey.startsWith('oak_'));
+   seededAppKey=app.apiKey;
   }
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
@@ -739,69 +737,48 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
-  if(popupGroup==='admin-app-account'){
-   stage='Open the owned Wizard App Accounts form';
+  if(popupGroup==='admin-app-key-rotation'){
+   stage='Open the owned Wizard app key rotation form';
    const modal=page.locator('#subscription-admin-modal-block');
    await modal.waitFor({state:'attached'});
    await page.evaluate(()=>window.openSubscriptionAdminModal());
    await modal.locator('[data-admin-tab="appaccounts"]').click();
-   const endpoint='/api/subscription/admin/app-accounts';
-   const keyField=modal.locator('#admin-account-key');
+   await modal.locator('#admin-account-action').selectOption('rotate');
    await modal.locator('#admin-account-id').fill(ownedAdminApp);
-   await modal.locator('#admin-account-name').fill('Owned isolated app');
-   await modal.locator('#admin-account-plan').selectOption('enterprise');
-   await modal.locator('#admin-account-reason').fill('Owned isolated app account creation');
-   stage='Create one native app account and show its one-time key';
-   const [created]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='POST'),
+   await modal.locator('#admin-account-reason').fill('Owned isolated app key rotation');
+   stage='Rotate one owned app key through OPORTAL';
+   const endpoint='/api/subscription/admin/app-accounts/'+ownedAdminApp+'/rotate-key';
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint),
     modal.locator('#admin-account-submit').click()
    ]);
-   const createBody=await created.json();
-   assert.equal(created.status(),200);assert.equal(createBody.isError,false);
-   assert.equal(createBody.result.account.appId,ownedAdminApp);assert.equal(createBody.result.account.status,'active');
-   const ownedKey=createBody.result.apiKey;
-   assert.ok(typeof ownedKey==='string'&&ownedKey.startsWith('oak_'));
+   const body=await response.json();
+   assert.equal(response.status(),200);assert.equal(body.isError,false);
+   assert.equal(body.result.account.appId,ownedAdminApp);assert.equal(body.result.account.status,'active');
+   const key=body.result.apiKey;
+   assert.ok(typeof key==='string'&&key.startsWith('oak_')&&key!==seededAppKey);
+   const field=modal.locator('#admin-account-key');
    await modal.locator('#admin-account-secret').waitFor({state:'visible'});
-   assert.ok(await keyField.inputValue()===ownedKey,'The one-time fixture key shown must match the issued key');
-   await modal.locator('[data-admin-tab="analytics"]').click();
-   await modal.locator('#admin-account-secret').waitFor({state:'hidden'});
-   assert.ok((await keyField.inputValue()).length===0,'Leaving App Accounts must clear the one-time key');
-   stage='Reopen App Accounts and confirm the persisted app without its key';
-   const [listing]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='GET'),
-    modal.locator('[data-admin-tab="appaccounts"]').click()
-   ]);
-   const list=await listing.json();
-   assert.equal(listing.status(),200);assert.equal(list.isError,false);
-   assert.ok(!JSON.stringify(list).includes(ownedKey),'The account list must never return the issued fixture key');
-   assert.equal(list.result.filter(row=>row.appId===ownedAdminApp&&row.status==='active').length,1);
-   await modal.locator('#admin-appaccounts tbody tr').filter({hasText:ownedAdminApp}).waitFor({state:'visible'});
-   stage='Disable the same app and independently read the durable status';
-   await modal.locator('#admin-account-action').selectOption('update');
-   await modal.locator('#admin-account-id').fill(ownedAdminApp);
-   await modal.locator('#admin-account-state').selectOption('disabled');
-   await modal.locator('#admin-account-reason').fill('Owned isolated app account disable');
-   const [updated]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint+'/'+ownedAdminApp&&r.request().method()==='POST'),
-    modal.locator('#admin-account-submit').click()
-   ]);
-   const updateBody=await updated.json();
-   assert.equal(updated.status(),200);assert.equal(updateBody.isError,false);
-   assert.equal(updateBody.result.appId,ownedAdminApp);assert.equal(updateBody.result.status,'disabled');
-   await page.waitForFunction(()=>document.getElementById('subscription-admin-status')?.textContent.includes('App account action completed'));
-   await modal.locator('[data-admin-tab="analytics"]').click();
-   const [verified]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='GET'),
-    modal.locator('[data-admin-tab="appaccounts"]').click()
-   ]);
-   const check=await verified.json();
-   assert.equal(verified.status(),200);assert.equal(check.isError,false);
-   assert.equal(check.result.filter(row=>row.appId===ownedAdminApp&&row.status==='disabled').length,1);
-   assert.ok(!JSON.stringify(check).includes(ownedKey));assert.equal(appAccountWrites,2);
+   assert.ok(await field.inputValue()===key,'The one-time key must match the new acknowledgement');
+   stage='Verify the new hash replaced the old hash and one audit entry persisted';
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
+   const digest=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
+   const check='const d=db.getSiblingDB('+JSON.stringify(owner+'_accounting')+');'+
+    'const app=d.subscription_app_accounts.findOne('+JSON.stringify({AppId:ownedAdminApp})+');'+
+    'const events=d.subscription_billing_audit.find('+JSON.stringify({Kind:'app-account-key-rotated',UserId:'app:'+ownedAdminApp})+').limit(2).toArray();'+
+    'const event=events.length===1?JSON.parse(events[0].PayloadJson):{};'+
+    'print(JSON.stringify({newHash:app?.KeyHashSha256==='+JSON.stringify(digest(key))+',oldHash:app?.KeyHashSha256==='+JSON.stringify(digest(seededAppKey))+',events:events.length,actor:event.Actor==='+JSON.stringify(account.avatar.id)+',reason:event.Reason==="Owned isolated app key rotation"}));';
+   const persisted=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',check],{encoding:'utf8',timeout:15000}));
+   assert.deepEqual(persisted,{newHash:true,oldHash:false,events:1,actor:true,reason:true});
+   assert.equal(appAccountWrites,1);
    await modal.locator('#subscription-admin-close').click();
-   await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminAppAccount',passed:true,stage,closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app account creation, one-time key handling, and durable disable passed.');
+   await modal.waitFor({state:'hidden'});assert.ok((await field.inputValue()).length===0);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminAppKeyRotation',passed:true,stage,closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app key rotation replaced its hash and recorded one matching billing audit entry.');
    return;
   }
   if(popupGroup==='admin-renewal'){
