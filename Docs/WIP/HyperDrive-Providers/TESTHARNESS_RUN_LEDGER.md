@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46661087363)
+## Counts (2026-12-01, run 46666331415)
 
-- **Full pass: 64/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 65/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 67/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 68/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -51,15 +51,17 @@ real remote service.
 - Run 46630226211: Sui runs a real round trip on a local network (MinIO moved to 9002); the Pinot harness no longer hits MinIO and Chroma on its default ports, so its earlier 403 was not a Pinot result. 62 full passes.
 - Run 46639839872: Algorand runs a real round trip on LocalNet with its record application; 63 full passes.
 - Run 46661087363: TON saves and loads in its writable local sandbox (the harness now creates it and runs the shared round trip); 64 full passes.
+- Run 46666331415: Cosmos, Cardano and Starknet run in parallel per-chain jobs on local networks and all pass; 67 full passes.
 
 ## Open work, in order
 
-Local networks running in the harness run: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos,
-Sui, Algorand and the TON sandbox.
+Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
+Algorand and the TON sandbox. Cosmos, Cardano and Starknet run in their own parallel jobs, whose results replace the
+main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there.
 
-1. Chain providers not yet on a local network (for example Cosmos, NEAR, Cardano, Starknet, TRON, Bitcoin,
-   Polkadot, Miden, Aztec): several have native fixtures in `.github/workflows` to reuse. Fhenix, Ronin and
-   ImmutableZkEVM have no TestHarness project.
+1. Chain providers not yet on a local network (for example NEAR, TRON, Bitcoin, Polkadot, Miden, Aztec). NEAR and
+   TRON deploy their contracts inside their C# verification tests, so the harness needs its own deploy step.
+   Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
 2. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table.
 3. Other local backends (Matrix room, GUN relay, SOLID pod server, Pinot).
 4. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
@@ -70,13 +72,13 @@ Sui, Algorand and the TON sandbox.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 64 | Full pass |
+| pass | 67 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
 | crash | 2 | Non-zero exit or unhandled exception |
-| needs-config | 32 | Stops for missing configuration or credentials |
-| needs-backend | 39 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-config | 30 | Stops for missing configuration or credentials |
+| needs-backend | 38 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -95,10 +97,12 @@ Sui, Algorand and the TON sandbox.
 | BasechainOASIS | pass | yes | 0 |  |
 | BaseOASIS | pass | yes | 0 |  |
 | BerachainOASIS | pass | yes | 0 |  |
+| CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
 | ChromaOASIS | pass | yes | 0 |  |
 | ClickHouseOASIS | pass | yes | 0 |  |
 | CockroachDBOASIS | pass | yes | 0 |  |
+| CosmosBlockChainOASIS | pass | yes | 0 |  |
 | CouchbaseOASIS | pass | yes | 0 |  |
 | CouchDBOASIS | pass | yes | 0 |  |
 | DragonflyOASIS | pass | yes | 0 |  |
@@ -137,6 +141,7 @@ Sui, Algorand and the TON sandbox.
 | SolrOASIS | pass | yes | 0 |  |
 | SQLLiteDBOASIS | pass | yes | 0 |  |
 | SQLServerDBOASIS | pass | yes | 0 |  |
+| StarknetOASIS | pass | yes | 0 |  |
 | StellarOASIS | pass | yes | 0 |  |
 | SuiOASIS | pass | yes | 0 |  |
 | SurrealDBOASIS | pass | yes | 0 |  |
@@ -163,7 +168,6 @@ Sui, Algorand and the TON sandbox.
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
 | BlockStackOASIS | needs-config | no | 0 | Activate -> Success: False, Message: BlockStackOASIS could not reach its store: BlockStack storage requires an explicit Gaia hub URL, bucket key and r |
 | BNBChainOASIS | needs-config | no | 0 | ❌ Provider activation failed: Error activating BNBChainOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and depl |
-| CardanoOASIS | needs-config | no | 0 | Error: CardanoOASIS could not reach its store: Cardano storage requires an explicit Blockfrost-compatible API, signing key, Kubo endpoint and record e |
 | CeramicOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: CERAMICOASIS_SERVICE_URL is required. |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
 | ElrondOASIS | needs-config | no | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage a |
@@ -181,7 +185,6 @@ Sui, Algorand and the TON sandbox.
 | PocketBaseOASIS | needs-config | no | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Ba |
 | RadixOASIS | needs-config | no | 0 |  |
 | ScuttlebuttOASIS | needs-config | no | 0 | ❌ Error in Scuttlebutt Provider Test Harness: Set OASIS_SSB_STORAGE_TOKEN. |
-| StarknetOASIS | needs-config | no | 0 | FAIL  activate: StarknetOASIS could not reach its store: Starknet storage requires an explicit RPC, OasisKv contract, deployed storage account key, Ku |
 | SupabaseOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set SUPABASEOASIS_SUPABASEURL and SUPABASEOASIS_APIKEY for the disposable Supabase test project |
 | TablelandOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
@@ -196,7 +199,6 @@ Sui, Algorand and the TON sandbox.
 | CloudflareD1OASIS | needs-backend | no | 0 | FAIL  activate: CloudflareD1OASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudflareOASIS | needs-backend | no | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudinaryOASIS | needs-backend | no | 0 | FAIL: CloudinaryOASIS: Error activating — Connection refused (api.cloudinary.com:443) |
-| CosmosBlockChainOASIS | needs-backend | no | 0 | Error: CosmosBlockChainOASIS could not reach its store: Cosmos storage requires its owner signing key. |
 | DatabricksOASIS | needs-backend | no | 0 | FAIL: DatabricksOASIS: ActivateProviderAsync failed: Name or service not known (dbc-abc.cloud.databricks.com:443) |
 | DiscordOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (discord.com:443) |
 | DruidOASIS | needs-backend | no | 0 | FAIL: DruidOASIS could not reach its store: Connection refused (localhost:8888) |
