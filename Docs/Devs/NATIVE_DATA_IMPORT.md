@@ -249,6 +249,9 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 
 - Each table is a source; each record keyed by its record id. Only `INFO FOR DB` and `SELECT` are sent, with table names checked first.
 - Pages are taken by offset in id order, so writes during an import can shift later pages. The OASIS tables are never read.
+- Also supports virtual holon mappings with a saved connection (`SurrealDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in SurrealQL with bound variables before the record-id ordered limit, and rows keep their import identity. Date and
+  string-length predicates are refused. Test: `SurrealDBVirtualQueryTests` (same workflow).
 
 ## Chroma (`ChromaOASIS.NativeDataImport.cs`)
 
