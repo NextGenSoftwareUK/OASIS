@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Virtual mapping queries for MySQL/MariaDB and CouchDB
+
+A saved connection can now back a virtual mapping on PlanetScaleOASIS (MySQL 8.4 and MariaDB 11.4, run 46555391331) and
+CouchDBOASIS (CouchDB 3.5.1, run 46555641020): predicates run at the source before the key-ordered limit, with import
+identity. CouchDB refuses string-length and date predicates. SQL Server and ClickHouse already had this. No DNA change.
+
 ## 2026-11-30 - Native data import for Couchbase
 
 Couchbase reads collections over the query service (eight consecutive runs from 46544020266, Community 7.6.2). Limit: an
