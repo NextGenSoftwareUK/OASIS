@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: Couchbase virtual queries (run 46581828758). Idle sleep verified on dev WEB8: after 5 idle minutes it
+  logged "pausing background work", and a request woke it (HTTP 200 in 1.1 s) with no MongoDB errors logged. Not yet
+  verified: a database-backed request after waking, and Railway itself putting the service to sleep.
+
 ## 2026-12-01 - OPEN: Railway DNA is close to the variable size limit
 
 `OASIS_DNA_JSON` is about 30.9K characters against Railway's 32,768 limit, and every new setting adds to it. Past the limit

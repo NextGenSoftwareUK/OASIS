@@ -532,6 +532,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - A collection created moments earlier can answer an index-free scan with only some of its documents. Import
   collections that have existed for a while, and run the import again (it is idempotent) after creating one.
 - Test: `CouchbaseNativeDataImportTests` on Couchbase Community 7.6.2 (workflow `native-import-couchbase.yml`).
+- Also supports virtual holon mappings with a saved connection (`CouchbaseOASIS.NativeDataQuery.cs`): typed
+  predicates run in the query service before the document-key ordered limit, and rows keep their import identity. Date
+  and string-length predicates are refused. Test: `CouchbaseVirtualQueryTests` (same workflow).
 
 ## Sandbox
 
