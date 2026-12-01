@@ -3,12 +3,11 @@
 
 Intended to run inside a network namespace that only has loopback, so a harness can never reach (or write to) a
 real remote service. Harness programs print OASISResult messages and usually exit 0 even when an operation failed,
-so a pass needs exit code 0, no unhandled exception and no error text in the output.
+so a pass needs all three: exit code 0, an explicit success marker, and no failure text. Anything else is not a pass.
 """
 import csv
 import glob
 import os
-import pty
 import re
 import subprocess
 import sys
@@ -31,6 +30,8 @@ def harnesses():
 
 
 def run(dll):
+    import pty  # POSIX only; imported here so the classifier can be tested anywhere.
+
     # Many harnesses end with Console.ReadKey, which needs a terminal; give them one with Enter already typed.
     terminal, stdin = pty.openpty()
     os.write(terminal, b'\r' * 64)
@@ -45,14 +46,26 @@ def run(dll):
         os.close(terminal)
 
 
+# What a harness prints when an operation really succeeded. Reaching the end ("Done", "Test completed") is not proof.
+SUCCESS = re.compile(r'^\s*PASS\b|\bResult: Success\b|\bchecks passed\b|\bTests Completed Successfully\b|\bactivated successfully\b', re.M)
+# A caught and printed .NET exception, such as "System.FormatException: ...".
+EXCEPTION = re.compile(r'\b\w+Exception\b\s*:')
+
+
 def classify(code, output):
-    errors = [line.strip() for line in output.splitlines() if ERROR.search(line)]
+    errors = [line.strip() for line in output.splitlines() if ERROR.search(line) or EXCEPTION.search(line)]
     # A bare status line says nothing; report the explanation that follows it.
     if len(errors) > 1 and re.fullmatch(r'activation result: failed', errors[0], re.I):
         errors = errors[1:]
     first = errors[0] if errors else ''
     if code == 0 and not first:
-        return 'pass', ''
+        if SUCCESS.search(output):
+            return 'pass', ''
+        if NETWORK.search(output):
+            return 'needs-backend', ''
+        if CONFIG.search(output):
+            return 'needs-config', ''
+        return 'no-proof', (output.strip().splitlines() or ['(no output)'])[-1]
     if NETWORK.search(output):
         return 'needs-backend', first
     if CONFIG.search(first):
