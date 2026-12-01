@@ -1,0 +1,49 @@
+name: ThreeFold QSS gateway admission
+on:
+  push:
+    branches: [codex/threefold-qss-admission]
+    paths:
+      - .github/workflows/threefold-qss-admission.yml
+      - Scripts/TestHosts/qualify_threefold_qss_gateway.py
+permissions:
+  contents: read
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      QSS_REVISION: 87d65ecbf7fd63fea47e538e5c7e25048794e036
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the pinned unmodified gateway
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/threefold-qss-admission"
+          mkdir "$owned"
+          git -C "$owned" init --quiet
+          git -C "$owned" fetch --depth=1 https://github.com/threefoldtech/qss_s3_cas.git "$QSS_REVISION"
+          git -C "$owned" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$owned" rev-parse HEAD)" = "$QSS_REVISION"
+          CARGO_HOME="$owned/cargo-home" CARGO_TARGET_DIR="$owned/build" cargo +stable build --locked --release --manifest-path "$owned/Cargo.toml" --bin s3-cas
+      - name: Check native mutation and listing contracts
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/TestHosts/qualify_threefold_qss_gateway.py "$RUNNER_TEMP/threefold-qss-admission/build/release/s3-cas" "$QSS_REVISION" "$RUNNER_TEMP/threefold-qss-admission.json"
+      - name: Retain sanitized receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: threefold-qss-admission
+          path: ${{ runner.temp }}/threefold-qss-admission.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove owned build, source and test output
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/threefold-qss-admission"
+          rm -f -- "$RUNNER_TEMP/threefold-qss-admission.json"
+          test ! -e "$RUNNER_TEMP/threefold-qss-admission"
+          test ! -e "$RUNNER_TEMP/threefold-qss-admission.json"
