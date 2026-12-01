@@ -524,7 +524,7 @@ async function main(){
    window.addEventListener('portal-components-ready',()=>{window.__startupComponentsReady=true;},{once:true});
   });
   const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
-  if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
+  if(['subscription-statement-links','startup-timing'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -791,6 +791,8 @@ async function main(){
    }));
    stage='Finish initial dashboard fragments before opening the direct link';
    await page.waitForFunction(()=>window.__startupComponentsReady===true);
+   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
+    new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length),0);
    const featureRequests=[];
    const track=request=>{
     const pathname=new URL(request.url()).pathname;
@@ -813,6 +815,8 @@ async function main(){
     assert.equal(featureRequests[0],'eggs.html');
     assert.equal(featureRequests.length,39);
     assert.equal(new Set(featureRequests).size,39);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
+     new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length),0);
     await page.locator('#eggs-modal-close-btn').click();
     await page.locator('#eggs-modal-block.is-selected').waitFor({state:'hidden'});
    }finally{page.off('request',track);}
