@@ -206,6 +206,9 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 - Each database is a source; each document a record keyed by `_id`, read with `_all_docs` and paged by key (at most 500 per request).
 - System databases (`_users` and so on), the OASIS databases and design documents are never read. `_id` and `_rev` are not fields.
 - Numbers keep integer or decimal precision; nested objects and arrays become JSON text.
+- Also supports virtual holon mappings with a saved connection (`CouchDBOASIS.NativeDataQuery.cs`): typed predicates run
+  in CouchDB as one `_find` sorted by `_id` before the limit; text matching is ordinal. String length and date
+  predicates are refused. Test: `CouchDbVirtualQueryTests` (workflow `virtual-couchdb.yml`).
 
 ## Meilisearch (`MeilisearchOASIS.NativeDataImport.cs`)
 
@@ -401,6 +404,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables, system databases and views are never read.
 - Server redirection and local-file loading are disabled; the server certificate must be valid.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Also supports virtual holon mappings with a saved connection (`PlanetScaleOASIS.NativeDataQuery.cs`): typed predicates
+  run in the server before the primary-key ordered limit, text matches compare UTF-8 bytes (ordinal, trailing spaces
+  significant), and rows keep their import identity. Test: `PlanetScaleVirtualQueryTests` (same workflow).
 - Test: `PlanetScaleNativeDataImportTests` on MySQL 8.4 and MariaDB 11.4 (workflow `native-import-mysql.yml`); not yet
   tried against hosted PlanetScale.
 

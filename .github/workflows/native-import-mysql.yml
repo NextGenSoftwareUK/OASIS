@@ -2,11 +2,13 @@ name: MySQL native data import
 
 on:
   push:
-    branches: [work/native-import-mysql, Development]
+    branches: [work/virtual-mysql, Development]
     paths:
       - '.github/workflows/native-import-mysql.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS/PlanetScaleOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests/PlanetScaleNativeDataImportTests.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS/PlanetScaleOASIS.NativeDataQuery.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests/PlanetScaleVirtualQueryTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -76,9 +78,9 @@ jobs:
           done
           OASIS_MYSQL_NATIVE_IMPORT_PASSWORD="$password" dotnet test \
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~PlanetScaleNativeDataImportTests" \
+            --filter "FullyQualifiedName~PlanetScaleNativeDataImportTests|FullyQualifiedName~PlanetScaleVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers MySQL
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \
