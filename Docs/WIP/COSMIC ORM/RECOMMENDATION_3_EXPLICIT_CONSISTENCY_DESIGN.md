@@ -29,12 +29,12 @@ Save routes already carry `waitForAutoReplicationResult` (the legacy HyperDrive 
 3. The response adds `replication: { status: "complete" | "pending" | "reconciliationRequired", targets: [{ provider, outcome, attempts }] }`.
 4. A timeout returns `pending` with HTTP 200. It never fails or retries the committed write, and it never bypasses the outbox (no direct writes to targets).
 
-This needs one new read on the outbox: `GetOperationStatusAsync(Guid operationId)` returning each target obligation's outcome and attempt count. Each native outbox implements it in its own store (no cross-store scan, no in-memory registry).
+The read already exists: `IHolonReplicationOperationInventoryOutbox.ReadOperationObligationsAsync` (a paged, source-bound native read of one operation's obligations), implemented by the MongoDB, SQLite and Neo4j outboxes. No new outbox interface is added.
 
 ## Slices
 
 1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.
-2. `IHolonReplicationOperationStatus.GetOperationStatusAsync` in Core, implemented natively by each outbox (Mongo, SQLite, Neo4j first, then DynamoDB, Google Cloud, Supabase, IPFS, shared dispatcher), with native CI per provider. Coordinate with HyperDrive.
+2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes (DynamoDB, Oracle, SQL Server, Google Cloud, Supabase, IPFS), with native CI per provider. MongoDB, SQLite and Neo4j already implement it.
 3. The `replication` request/response block on WEB4 save endpoints, then every API surface (gRPC/GraphQL where they exist, npm SDKs, MCP tool, Postman, docs).
 4. Hosted acceptance on Development once the three reference providers pass natively.
 
