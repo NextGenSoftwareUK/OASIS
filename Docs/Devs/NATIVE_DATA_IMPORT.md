@@ -442,6 +442,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Only read queries are sent; use a read token for the bucket.
 - A field that has different types in different series of one measurement cannot be read.
 - Test: `InfluxDBNativeDataImportTests` (workflow `native-import-influxdb.yml`).
+- Also supports virtual holon mappings with a saved connection: tags, text and boolean fields by equality and numeric
+  fields by order, filtered by Flux after pivoting, with the same point identity as import. Time cannot be filtered.
 
 ## PocketBase (`PocketBaseOASIS.NativeDataImport.cs`)
 
@@ -742,5 +744,5 @@ ordered row limit, without writing anything. Import works for the providers belo
 | Weaviate | Text filters match word tokens unless the class was created with particular indexing options |
 | Meilisearch, Typesense | Not built: filtering and a stable order depend on attributes the caller must have declared |
 | Milvus, Zilliz, Chroma, Pinecone | Not built: no stable key-ordered filtered read to apply the limit to |
-| BigQuery, InfluxDB | Not built: BigQuery has no local engine to verify against; InfluxDB needs a row identity design |
+| BigQuery | Not built: BigQuery has no local engine to verify against |
 
