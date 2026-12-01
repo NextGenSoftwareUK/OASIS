@@ -26,5 +26,22 @@
     "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:38f5f22da03cc29d7b0ba2dead1944fb279fb2d4-teaching",
     "ownedContainerAbsent": true
   },
-  "health": null
+  "health": null,
+  "successor": {
+    "qualifiedRollout": "026073a5e3b304547e4a22405baa98ea4a87e413",
+    "revision": "06e9dc73878dcab35f7318f0fd1b8cc8c413cbb1",
+    "pinnedCore": "dd51d400da351f3b31e5caff3e9d0aa4ff450c10",
+    "originalStatus": "error",
+    "originalDescription": "Deployment cancelled",
+    "successorStatus": "pending",
+    "touchedPeerPaths": [
+      "Docs/WIP/HyperDrive-Providers/OPORTAL_ROADMAP.md",
+      "Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md",
+      "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TRONOASIS.SendTransToken.cs",
+      "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness/Program.cs",
+      "Scripts/CI/run_testharnesses.py"
+    ],
+    "scopedPathsIdentical": true,
+    "authenticatedLiveAcceptance": false
+  }
 }
