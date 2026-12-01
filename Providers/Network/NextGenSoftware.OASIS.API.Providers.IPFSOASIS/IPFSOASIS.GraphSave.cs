@@ -35,6 +35,17 @@ public partial class IPFSOASIS
             return result;
         }
 
+        if(!IsProviderActivated)
+        {
+            var activated=await ActivateProviderAsync();
+            if(activated.IsError)
+            {
+                OASISErrorHandling.HandleError(ref result,activated.Message,activated.Exception);
+                result.ErrorCode=activated.ErrorCode;
+                return result;
+            }
+        }
+
         var committed=new List<string>();var failed=new HashSet<Guid>();var failures=new List<Exception>();
         foreach(var node in nodes)
         {
