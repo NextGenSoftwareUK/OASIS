@@ -401,6 +401,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables, system databases and views are never read.
 - Server redirection and local-file loading are disabled; the server certificate must be valid.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Also supports virtual holon mappings with a saved connection (`PlanetScaleOASIS.NativeDataQuery.cs`): typed predicates
+  run in the server before the primary-key ordered limit, text matches compare UTF-8 bytes (ordinal, trailing spaces
+  significant), and rows keep their import identity. Test: `PlanetScaleVirtualQueryTests` (same workflow).
 - Test: `PlanetScaleNativeDataImportTests` on MySQL 8.4 and MariaDB 11.4 (workflow `native-import-mysql.yml`); not yet
   tried against hosted PlanetScale.
 
