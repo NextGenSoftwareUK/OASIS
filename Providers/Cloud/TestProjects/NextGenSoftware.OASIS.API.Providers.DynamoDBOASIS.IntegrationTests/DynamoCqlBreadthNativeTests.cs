@@ -58,7 +58,7 @@ public class DynamoCqlBreadthNativeTests
         await Set(Query().Where(h => !(h.Name == "Apple" || h.Name == "Banana")), "Cherry", "apple", "Damson");
         await Set(Query().Where(h => h.Description != "fruit 0"), "Banana", "Cherry", "apple", "Damson");
         await Set(Query().Where(h => !h.Description.Contains("fruit")), "Cherry");
-        await Set(Query().Where(h => h.Description.StartsWith("")), "Apple", "Banana", "apple", "Damson");
+        await Set(Query().Where(h => h.Description.StartsWith("", StringComparison.Ordinal)), "Apple", "Banana", "apple", "Damson");
         var firstId = ids[0];
         await Set(Query().Where(h => h.Id != firstId && h.Name.Contains("a")), "Banana", "apple", "Damson");
 
