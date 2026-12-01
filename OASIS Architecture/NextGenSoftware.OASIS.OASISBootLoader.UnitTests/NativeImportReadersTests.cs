@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(58, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(63, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -86,8 +86,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.TigrisOASIS, new NativeConnection { ["endpoint"] = "https://localhost/", ["accessKeyId"] = "k", ["secretAccessKey"] = "s" }),
                 (ProviderType.UpstashOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["patterns"] = "a:*" }),
                 (ProviderType.PineconeOASIS, new NativeConnection { ["indexHost"] = "https://localhost/", ["apiKey"] = "k" }),
+                (ProviderType.RavenDBOASIS, new NativeConnection { ["url"] = "https://localhost/", ["database"] = "d" }),
                 (ProviderType.PgVectorOASIS, new NativeConnection { ["host"] = "localhost", ["database"] = "d", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.VercelKVOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["patterns"] = "a:*" }),
+                (ProviderType.QuestDBOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
+                (ProviderType.BigQueryOASIS, new NativeConnection { ["projectId"] = "p", ["dataset"] = "d", ["accessToken"] = "t", ["endpoint"] = "https://localhost/" }),
+                (ProviderType.OracleDBOASIS, new NativeConnection { ["host"] = "localhost", ["serviceName"] = "s", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.CouchbaseOASIS, new NativeConnection { ["url"] = "https://localhost/", ["bucket"] = "b", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),

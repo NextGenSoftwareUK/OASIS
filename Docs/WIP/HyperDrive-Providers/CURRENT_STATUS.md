@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Native data import for Oracle, RavenDB, BigQuery, QuestDB and Litestream
+
+Oracle (run 46536646154, Oracle Database Free 23), RavenDB (run 46536524234, unsecured server: client certificates not
+exercised), BigQuery (run 46538156452, bigquery-emulator, not Google), QuestDB (run 46538778677) and Litestream's restored
+SQLite file through the SQLite reader (run 46539966748). No DNA change.
+
 ## 2026-11-30 - Native data import for pgvector and Vercel KV; SQLite and TON unit tests repaired
 
 pgvector uses the PostgreSQL reader (real pgvector) and Vercel KV the Upstash reader (an Upstash-compatible proxy, not
@@ -27,6 +33,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 ## 2026-11-30 - Avatar Search and Karma Ledger renewal
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+
+## 2026-12-01 - Gifts and subscription renewal
+
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
 
 ## 2026-11-30 - Files, app storage, Global Search and avatar portraits
 
