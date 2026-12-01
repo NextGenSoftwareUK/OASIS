@@ -401,6 +401,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
   their tables to the service-role key. The database can also be imported with the PostgreSQL reader.
 - Test: `SupabaseNativeDataImportTests` against PostgREST (workflow `native-import-supabase.yml`).
+- Also supports virtual holon mappings with a saved connection (`SupabaseOASIS.NativeDataQuery.cs`): typed predicates
+  run in PostgreSQL through REST filters before the primary-key ordered limit, and rows keep their import identity. Date
+  and string-length predicates and literals containing `*` are refused. Test: `SupabaseVirtualQueryTests` (same workflow).
 
 ## MySQL protocol (`PlanetScaleOASIS.NativeDataImport.cs`)
 
