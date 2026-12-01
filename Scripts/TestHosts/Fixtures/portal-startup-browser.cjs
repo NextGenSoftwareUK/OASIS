@@ -767,7 +767,7 @@ async function main(){
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
    const digest=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
    const check='const d=db.getSiblingDB('+JSON.stringify(owner+'_accounting')+');'+
-    'const app=d.subscription_app_accounts.findOne('+JSON.stringify({AppId:ownedAdminApp})+');'+
+    'const app=d.subscription_app_accounts.findOne('+JSON.stringify({_id:ownedAdminApp})+');'+
     'const events=d.subscription_billing_audit.find('+JSON.stringify({Kind:'app-account-key-rotated',UserId:'app:'+ownedAdminApp})+').limit(2).toArray();'+
     'const event=events.length===1?JSON.parse(events[0].PayloadJson):{};'+
     'print(JSON.stringify({newHash:app?.KeyHashSha256==='+JSON.stringify(digest(key))+',oldHash:app?.KeyHashSha256==='+JSON.stringify(digest(seededAppKey))+',events:events.length,actor:event.Actor==='+JSON.stringify(account.avatar.id)+',reason:event.Reason==="Owned isolated app key rotation"}));';
