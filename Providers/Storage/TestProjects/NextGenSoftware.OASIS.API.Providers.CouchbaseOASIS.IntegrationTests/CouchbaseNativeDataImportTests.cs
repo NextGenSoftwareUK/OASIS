@@ -59,6 +59,21 @@ public class CouchbaseNativeDataImportTests
             Assert.IsFalse(sources.IsError, sources.Message);
             Assert.AreEqual(_scope + ".people", sources.Result.Single().Name);
 
+            // A collection created a moment ago can answer an index-free scan with only part of its documents, even with
+            // request_plus consistency. Wait for it to settle, then require a further write to be visible at once.
+            for (var attempt = 0; ; attempt++)
+            {
+                var settled = await reader.ReadNativeRecordsAsync(_scope + ".people", null!, 10, Connection());
+                Assert.IsFalse(settled.IsError, settled.Message);
+                if (settled.Result.Records.Count == 3) break;
+                Assert.IsTrue(attempt < 60, "The new collection never showed all three documents.");
+                await Task.Delay(500);
+            }
+            await Sql($"INSERT INTO app.{_scope}.people (KEY, VALUE) VALUES ('d', {{\"name\":\"Di\"}})");
+            var after = await reader.ReadNativeRecordsAsync(_scope + ".people", null!, 10, Connection());
+            Assert.IsFalse(after.IsError, after.Message);
+            Assert.AreEqual("a,b,c,d", string.Join(",", after.Result.Records.Select(record => record.NativeKey)));
+
             var records = new List<NativeRecord>();
             string token = null!;
             do
@@ -67,9 +82,9 @@ public class CouchbaseNativeDataImportTests
                 Assert.IsFalse(page.IsError, page.Message);
                 records.AddRange(page.Result.Records);
                 token = page.Result.ContinuationToken;
-                Assert.IsTrue(records.Count <= 3, "paging did not advance");
+                Assert.IsTrue(records.Count <= 4, "paging did not advance");
             } while (token != null);
-            Assert.AreEqual("a,b,c", string.Join(",", records.Select(record => record.NativeKey)));
+            Assert.AreEqual("a,b,c,d", string.Join(",", records.Select(record => record.NativeKey)));
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual(true, records[0].Fields["active"]);
 
