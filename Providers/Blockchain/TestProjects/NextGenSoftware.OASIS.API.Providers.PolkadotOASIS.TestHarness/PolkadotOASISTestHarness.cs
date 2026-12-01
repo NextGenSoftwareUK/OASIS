@@ -19,6 +19,11 @@ namespace NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.TestHarness
                 var polkadot = new global::NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.PolkadotOASIS(localRpc,
                     Environment.GetEnvironmentVariable("OASIS_LOCAL_POLKADOT_GENESIS"),
                     Environment.GetEnvironmentVariable("OASIS_LOCAL_POLKADOT_KEY"), null);
+                // The preparation scope needs an activated, verified network.
+                var activated = await polkadot.ActivateProviderAsync();
+                Console.WriteLine(activated.IsError ? "FAIL  activate: " + activated.Message : "PASS  activate");
+                if (activated.IsError)
+                    return;
                 // Record writes are only admitted inside a preparation scope; nothing needs journaling for a throwaway chain.
                 await polkadot.WithRecordStoragePreparationAsync(async () =>
                     {
