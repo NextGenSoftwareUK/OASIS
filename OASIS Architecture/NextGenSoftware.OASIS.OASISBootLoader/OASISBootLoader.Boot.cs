@@ -308,6 +308,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 await OASISDNAManager.SaveDNAAsync(OASISDNAPath, OASISDNA);
                             }
                         }
+                        else if (oasisSystemAccountResult?.ErrorCode == OASISResultErrorCodes.AmbiguousIdentity)
+                        {
+                            LoggingManager.EndLogAction($"DONE", LogType.Info);
+                            // Several records already match: registering again would only add another duplicate on every boot.
+                            LoggingManager.Log($"Several OASIS System Accounts match {SYSTEM_EMAIL}. Remove the duplicates so exactly one remains; no new account was generated.", LogType.Warning);
+                        }
                         else
                         {
                             LoggingManager.EndLogAction($"DONE", LogType.Info);

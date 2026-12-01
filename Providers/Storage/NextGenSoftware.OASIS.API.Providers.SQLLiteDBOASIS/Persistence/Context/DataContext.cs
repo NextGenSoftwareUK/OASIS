@@ -55,7 +55,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
                 options.UseSqlite($"Data Source={DbPath}");
             }
             else
+            {
+                CreateDatabaseDirectory(_connectionString);
                 options.UseSqlite(_connectionString);
+            }
             if (_heldNativeTransactionOwner)
                 options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning));
         }
@@ -64,6 +67,20 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Context
         //{
         //    optionsBuilder.UseSqlite(GetDefaultDbConnectionString());
         //}
+
+        /// <summary>SQLite creates a database file but not its directory, so a configured path such as /data/oasis.db
+        /// fails with "unable to open database file" until the directory exists.</summary>
+        private static void CreateDatabaseDirectory(string connectionString)
+        {
+            var settings = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
+            var file = settings.DataSource;
+            if (string.IsNullOrEmpty(file) || file == ":memory:" || file.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
+                || settings.Mode is Microsoft.Data.Sqlite.SqliteOpenMode.Memory or Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly
+                    or Microsoft.Data.Sqlite.SqliteOpenMode.ReadWrite)
+                return;
+            var directory = Path.GetDirectoryName(Path.GetFullPath(file));
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
