@@ -267,18 +267,18 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let observeUsage=false, count=0, reportUsage, releaseUsage;
-  const usageSeen=new Promise(resolve=>{reportUsage=resolve;});
-  const holdUsage=new Promise(resolve=>{releaseUsage=resolve;});
+  let observeRefresh=false, count=0, reportRefresh, releaseRefresh;
+  const refreshSeen=new Promise(resolve=>{reportRefresh=resolve;});
+  const holdRefresh=new Promise(resolve=>{releaseRefresh=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(observeUsage&&request.method()==='GET'&&url.pathname==='/api/subscription/usage'){
+    if(observeRefresh&&request.method()==='POST'&&url.pathname==='/api/avatar/refresh-token'){
      assert.equal(++count,1);
      const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
-     reportUsage({status:reply.status(),body:await reply.json()});
-     await holdUsage;
+     reportRefresh({status:reply.status(),body:await reply.json()});
+     await holdRefresh;
      return route.fulfill({response:reply});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
@@ -635,33 +635,43 @@ async function main(){
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
   }
   if(popupGroup==='social-activity'){
+   const apiPath='/api/subscription/subscriptions/me';
+   const planReads=[];
+   const onRequest=request=>{
+    if(new URL(request.url()).pathname===apiPath&&request.method()==='GET')
+     planReads.push(request.headers().authorization?true:false);
+   };
+   page.on('request',onRequest);
    try{
-    stage='Open normal subscription settings Plans tab';
-    await page.waitForFunction(()=>typeof window.openSubscriptionModal==='function');
-    observeUsage=true;
-    await page.evaluate(()=>window.openSubscriptionModal('plans'));
-    const settings=page.locator('#settings-modal-block.is-selected');
-    const actual=await Promise.race([usageSeen,page.waitForTimeout(10000).then(()=>assert.fail('No subscription summary read'))]);
-    assert.equal(actual.status,200);
-    const monthly=actual.body.currentMonth??actual.body.result?.currentMonth;
-    assert.ok(Number.isFinite(monthly?.requests)&&Number.isFinite(monthly?.limit));
-    stage='Renew while the subscription summary response is held';
-    const renewed=await page.evaluate(async()=>{
-     const prior=window.oasisClient.http.tokenStore.getToken();
-     return await window.refreshPortalSession()&&prior!==window.oasisClient.http.tokenStore.getToken();
+    stage='Hold the genuine WEB4 token response with the bearer absent';
+    observeRefresh=true;
+    await page.evaluate(()=>{
+     window.oasisClient.setToken(null);
+     window.jwtReadyPromise=window.refreshPortalSession();
     });
-    assert.equal(renewed,true);
-    releaseUsage();
-    stage='Render exact monthly usage and allowance after renewal';
-    await page.waitForFunction(({requests,limit})=>
-     document.getElementById('sub-stat-requests')?.textContent===requests.toLocaleString()&&
-     document.getElementById('sub-stat-included')?.textContent===(limit<0?'Unlimited':limit.toLocaleString()),monthly);
+    const actual=await Promise.race([refreshSeen,page.waitForTimeout(10000).then(()=>assert.fail('No token response'))]);
+    assert.equal(actual.status,200);assert.equal(actual.body.isError,false);
+    assert.equal(await page.evaluate(()=>!!window.oasisClient.http.tokenStore.getToken()),false);
+    stage='Open the normal Subscription Plans panel before authentication settles';
+    await page.evaluate(()=>window.openSubscriptionModal('plans'));
+    await page.locator('#settings-modal-block.is-selected #sub-tab-plans').waitFor({state:'visible'});
+    assert.deepEqual(planReads,[]);
+    const planReply=page.waitForResponse(r=>new URL(r.url()).pathname===apiPath&&r.request().method()==='GET');
+    releaseRefresh();
+    stage='Read and display the exact active subscription after authentication';
+    const reply=await planReply;assert.equal(reply.status(),200);
+    const body=await reply.json();
+    const list=Array.isArray(body)?body:body.result;
+    const plan=list.find(item=>item.planId==='free');assert.ok(plan);
+    await page.waitForFunction(planName=>document.getElementById('sub-stat-plan')?.textContent===planName,plan.planName||plan.planId);
+    assert.deepEqual(planReads,[true]);
     assert.equal(count,1);
+    const settings=page.locator('#settings-modal-block.is-selected');
     await settings.getByRole('button',{name:'Close',exact:true}).click();
     await settings.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: one native usage read populated both subscription summary figures after token renewal.');
-   }finally{releaseUsage();}
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: the current plan waited for real WEB4 authentication and rendered from one authorized read.');
+   }finally{releaseRefresh();page.off('request',onRequest);}
    return;
   }
   if(popupGroup==='subscription-order-labels'){
