@@ -325,7 +325,7 @@ async function main(){
      if(++appAccountWrites===1){
       assert.equal(url.pathname,endpoint);
       assert.equal(body.appId,ownedAdminApp);
-      assert.equal(body.planId,'free');
+      assert.equal(body.planId,'enterprise');
      }else{
       assert.equal(appAccountWrites,2);
       assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
@@ -749,7 +749,7 @@ async function main(){
    const keyField=modal.locator('#admin-account-key');
    await modal.locator('#admin-account-id').fill(ownedAdminApp);
    await modal.locator('#admin-account-name').fill('Owned isolated app');
-   await modal.locator('#admin-account-plan').selectOption('free');
+   await modal.locator('#admin-account-plan').selectOption('enterprise');
    await modal.locator('#admin-account-reason').fill('Owned isolated app account creation');
    stage='Create one native app account and show its one-time key';
    const [created]=await Promise.all([
