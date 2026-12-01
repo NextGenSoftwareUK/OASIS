@@ -516,6 +516,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
 - `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
+- Also supports virtual holon mappings with a saved connection (`OracleDBOASIS.NativeDataQuery.cs`): typed predicates run
+  in Oracle before the primary-key ordered limit, and rows keep their import identity. `CHAR` columns are not matched
+  as text and an empty string is NULL, as Oracle stores it. Test: `OracleVirtualQueryTests` (same workflow).
 
 ## Couchbase (`CouchbaseOASIS.NativeDataImport.cs`)
 
