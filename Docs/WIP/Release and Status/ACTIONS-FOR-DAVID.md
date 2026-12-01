@@ -33,6 +33,8 @@ Status: open, 1 December 2026. Not urgent: these three providers keep exact iden
 
 3. PocketBase (the hosted teaching service, see "PocketBase hosted teaching source access"). In the PocketBase admin UI, collection `oasis_holons`, add fields `cql_name` (Plain text), `cql_description` (Plain text) and `cql_version` (Number). Why: PocketBase filters cannot read inside the `data_json` text field; engineering then writes these fields on every save and refuses content queries over records saved before.
 
+4. Supabase hosted project (when it exists): also apply the updated `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/supabase-outbound-schema.sql`, which adds the read-only function `oasis_read_outbound_operation` (service_role only). Why: replication status for a write (`waitForAutoReplicationResult`) reads through it; verified in CI 46635394887.
+
 Related, still waiting on you from 30 November: may the X10 hosted check create two temporary test avatars (owner and visitor) on dev.api.web4.oasisomniverse.one? Passwords would be generated and kept only in local DPAPI state, and both are deleted at the end.
 
 ## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway (production, and App Sleeping)
