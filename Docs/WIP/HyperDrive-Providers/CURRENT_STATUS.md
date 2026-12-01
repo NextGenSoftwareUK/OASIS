@@ -1,5 +1,12 @@
 # HyperDrive/provider current status
 
+## 2026-12-01 - DNA trim tool, and list settings were duplicated on load
+
+`Tools/OasisDnaTrim` shrinks the Railway DNA to fit the limit (dev WEB5 30,861 to 25,012, WEB4 33,046 to 27,205
+characters, same loaded settings). Not applied to any environment yet. Building it showed that
+`UsageVisibility.DefaultWarningPercents`, `ONET.BootstrapServers` and `Web6.OpenServ.AvailableModels` were appended to
+their defaults on load, duplicating entries; they are now replaced.
+
 ## 2026-12-01 - OPEN: Railway DNA is at the variable size limit (replaces the correction below)
 
 Railway's API rejects `OASIS_DNA_JSON` above 32,768 characters ("exceeds maximum length of 32768", seen by the Tech Lead
