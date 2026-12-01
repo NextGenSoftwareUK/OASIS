@@ -1,0 +1,19 @@
+{
+  "source": "c1369f5b2669e9bec61a96b5afc49c19e0bb766d",
+  "provider": "CouchbaseOASIS",
+  "registeredProviders": 63,
+  "run": 46546178704,
+  "job": 142297385181,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546178704",
+  "steps": [
+    "Complete job",
+    "Import from a disposable Couchbase",
+    "Post Run actions/checkout@v7",
+    "Post Run actions/setup-dotnet@v4",
+    "Read the recorded Libraries revision",
+    "Run actions/checkout@v7",
+    "Run actions/setup-dotnet@v4",
+    "Set up job",
+    "The WEB4 reader registry offers Couchbase"
+  ]
+}

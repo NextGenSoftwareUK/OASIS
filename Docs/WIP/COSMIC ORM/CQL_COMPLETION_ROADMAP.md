@@ -37,7 +37,7 @@ See `Docs/Devs/NATIVE_DATA_IMPORT.md`.
 
 | Capability | Status | Target |
 |---|---|---|
-| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 62 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB, Upstash, Tigris, Pinecone | every provider that can expose its own data |
+| Native data import (`INativeDataImportProvider`: list sources, read pages, holonize with stable ids) | 63 registered provider types: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded file), Arweave, CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase, Supabase, PlanetScale (MySQL and MariaDB), InfluxDB, PocketBase, Turso, CockroachDB, MinIO (S3-compatible), Azure Blob, Dragonfly, Fly.io, Garnet, Google Cloud Storage, KeyDB, Neon, Nile, SQL Server, Valkey, Weaviate, Chroma, ClickHouse, SurrealDB, AWS and AWS S3 aliases, Milvus, Zilliz, PouchDB, ArcadeDB, Upstash, Tigris, Pinecone | every provider that can expose its own data |
 
 Development `b1a4a675` has matching declarations and factories for all 50 registered import provider types. Milvus, S3 via MinIO, and DynamoDB Local passed isolated native import and WEB4 reader registry checks. Zilliz is covered by the registry audit. [Registry and CI evidence](GPT_NATIVE_IMPORT_BREADTH_EVIDENCE_B1A4A675.json).
 
@@ -510,3 +510,7 @@ Development `cecce712` passed native import and WEB4 registry checks for Oracle 
 ### WEB4 unit qualification with the five import readers
 
 The restricted CouchDB rollout candidate `08bcd79f` passed 1,465 WEB4 unit tests. This receipt covers the unit suite. Package and hosted acceptance require their own results. [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46544169282) · [Evidence](GPT_COUCHDB_FIVE_IMPORT_WEB4_UNIT_EVIDENCE.json).
+
+### Couchbase native import on Development
+
+Development `c1369f5b` passed native import against disposable Couchbase and the WEB4 registry check. Live WEB4 import remains open. [Development CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546178704) · [Evidence](GPT_COUCHBASE_NATIVE_IMPORT_DEVELOPMENT.json).
