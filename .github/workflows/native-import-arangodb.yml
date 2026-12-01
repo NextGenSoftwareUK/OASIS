@@ -2,11 +2,13 @@ name: ArangoDB native data import
 
 on:
   push:
-    branches: [Development]
+    branches: [work/virtual-arangodb, Development]
     paths:
       - '.github/workflows/native-import-arangodb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS/ArangoDBOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.IntegrationTests/ArangoDBNativeDataImportTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.IntegrationTests/ArangoDBVirtualQueryTests.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS/ArangoDBOASIS.NativeDataQuery.cs'
   workflow_dispatch:
 
 permissions:
@@ -65,9 +67,9 @@ jobs:
           done
           OASIS_ARANGO_NATIVE_IMPORT_PASSWORD="$password" dotnet test \
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~ArangoDBNativeDataImportTests" \
+            --filter "FullyQualifiedName~ArangoDBNativeDataImportTests|FullyQualifiedName~ArangoDBVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers ArangoDB
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \

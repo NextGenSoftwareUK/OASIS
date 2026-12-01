@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: ArangoDB (run 46583292526) and Turso (run 46583840591) virtual queries.
+
 - 2026-12-01 - land: Couchbase virtual queries (run 46581828758). Idle sleep verified on dev WEB8: after 5 idle minutes it
   logged "pausing background work", and a request woke it (HTTP 200 in 1.1 s) with no MongoDB errors logged. Not yet
   verified: a database-backed request after waking, and Railway itself putting the service to sleep.
