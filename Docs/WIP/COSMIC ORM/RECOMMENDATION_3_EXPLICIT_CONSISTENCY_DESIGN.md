@@ -38,7 +38,7 @@ The read already exists: `IHolonReplicationOperationInventoryOutbox.ReadOperatio
 ## Slices
 
 1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.
-2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes, with native CI per provider. Done: MongoDB, SQLite, Neo4j (existing), SQL Server (CI 46610418891), Oracle (CI 46615891063), DynamoDB (CI 46625670163; a per-operation index item written in the delivery transaction, so the read is by key; writes made before it report notReplicated). Remaining: Google Cloud, Supabase, IPFS.
+2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes, with native CI per provider. Done: MongoDB, SQLite, Neo4j (existing), SQL Server (CI 46610418891), Oracle (CI 46615891063), DynamoDB (CI 46625670163; a per-operation index item written in the delivery transaction, so the read is by key; writes made before it report notReplicated). Supabase (CI 46635394887, HyperDrive's real PostgREST engine job; needs `oasis_read_outbound_operation` applied to the hosted project). Remaining: Google Cloud (Firestore) and IPFS, written and waiting for their engine jobs to go green.
 3. The `replication` request/response block on WEB4 save endpoints, then every API surface (gRPC/GraphQL where they exist, npm SDKs, MCP tool, Postman, docs).
 4. Hosted acceptance on Development once the three reference providers pass natively.
 
