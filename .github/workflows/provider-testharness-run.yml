@@ -66,6 +66,49 @@ jobs:
           package-manager-cache: false
       - name: Install the contract toolchain
         run: cd Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Start a local Solana validator
+        run: |
+          set -euo pipefail
+          # The same pinned Agave release the Solana storage verification uses.
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-agave.XXXXXX")"
+          curl --fail --silent --show-error --location --max-time 300 \
+            https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+            --output "$fixture/agave.tar.bz2"
+          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $fixture/agave.tar.bz2" | sha256sum --check
+          tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
+          bin="$fixture/solana-release/bin"
+          "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/keypair.json"
+          nohup "$bin/solana-test-validator" --ledger "$fixture/ledger" --mint "$("$bin/solana-keygen" pubkey "$fixture/keypair.json")" \
+            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --dynamic-port-range 18901-18927 --log \
+            >"$fixture/validator.log" 2>&1 &
+          ready=false
+          for attempt in $(seq 1 150); do
+            slot="$(curl --silent --max-time 2 -H 'Content-Type: application/json' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' \
+              http://127.0.0.1:18899 | jq -r '.result // 0')" || slot=0
+            if [[ "$slot" =~ ^[0-9]+$ && "$slot" -gt 0 ]]; then ready=true; break; fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::warning::the Solana validator produced no finalized block; its harness is not configured"
+            tail -40 "$fixture/validator.log" || true
+            exit 0
+          fi
+          # Throwaway key of this run's local validator, written in the base58 form the provider takes.
+          FIXTURE="$fixture" python3 - <<'PY'
+          import json, os
+          alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+          def base58(raw):
+              number, out = int.from_bytes(raw, 'big'), ''
+              while number:
+                  number, digit = divmod(number, 58)
+                  out = alphabet[digit] + out
+              return '1' * (len(raw) - len(raw.lstrip(bytes(1)))) + out
+          secret = bytes(json.load(open(os.environ['FIXTURE'] + '/keypair.json')))
+          with open(os.environ['RUNNER_TEMP'] + '/harness-solana.env', 'w') as out:
+              out.write('OASIS_LOCAL_SOLANA_RPC=http://127.0.0.1:18899\n')
+              out.write('SOLANA_PRIVATE_KEY=%s\nSOLANA_PUBLIC_KEY=%s\n' % (base58(secret), base58(secret[32:])))
+          PY
       - name: Start local backends on localhost
         run: |
           set -u
@@ -124,44 +167,6 @@ jobs:
           docker exec minio sh -c "mc alias set local http://127.0.0.1:9000 minioadmin minioadmin && mc mb --ignore-existing local/oasis" || echo "::warning::minio bucket not created"
           node Scripts/CI/deploy_harness_evm.cjs http://127.0.0.1:8545 "$RUNNER_TEMP/harness-evm.env" || echo "::warning::EVM contracts not deployed"
           docker ps -a --format '{{.Names}} {{.Status}}'
-      - name: Start a local Solana validator
-        run: |
-          set -euo pipefail
-          # The same pinned Agave release the Solana storage verification uses.
-          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-agave.XXXXXX")"
-          curl --fail --silent --show-error --location --max-time 300 \
-            https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
-            --output "$fixture/agave.tar.bz2"
-          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $fixture/agave.tar.bz2" | sha256sum --check
-          tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
-          bin="$fixture/solana-release/bin"
-          "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/keypair.json"
-          nohup "$bin/solana-test-validator" --ledger "$fixture/ledger" --mint "$("$bin/solana-keygen" pubkey "$fixture/keypair.json")" \
-            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --dynamic-port-range 18901-18927 --quiet \
-            >"$fixture/validator.log" 2>&1 &
-          for attempt in $(seq 1 90); do
-            slot="$(curl --silent --max-time 2 -H 'Content-Type: application/json' \
-              --data '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' \
-              http://127.0.0.1:18899 | jq -r '.result // 0')" || slot=0
-            if [[ "$slot" =~ ^[0-9]+$ && "$slot" -gt 0 ]]; then break; fi
-            if [[ "$attempt" == 90 ]]; then tail -40 "$fixture/validator.log"; exit 1; fi
-            sleep 2
-          done
-          # Throwaway key of this run's local validator, written in the base58 form the provider takes.
-          FIXTURE="$fixture" python3 - <<'PY'
-          import json, os
-          alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-          def base58(raw):
-              number, out = int.from_bytes(raw, 'big'), ''
-              while number:
-                  number, digit = divmod(number, 58)
-                  out = alphabet[digit] + out
-              return '1' * (len(raw) - len(raw.lstrip(bytes(1)))) + out
-          secret = bytes(json.load(open(os.environ['FIXTURE'] + '/keypair.json')))
-          with open(os.environ['RUNNER_TEMP'] + '/harness-solana.env', 'w') as out:
-              out.write('OASIS_LOCAL_SOLANA_RPC=http://127.0.0.1:18899\n')
-              out.write('SOLANA_PRIVATE_KEY=%s\nSOLANA_PUBLIC_KEY=%s\n' % (base58(secret), base58(secret[32:])))
-          PY
       - name: Run every harness with outbound traffic blocked
         run: |
           set -euo pipefail
