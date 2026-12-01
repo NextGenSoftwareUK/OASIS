@@ -2032,38 +2032,37 @@ async function main(){
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
-    const pathOf=request=>new URL(request.url()).pathname.toLowerCase();
     const settingsPath='/api/settings/hyperdrive-settings';
-    const overviewPaths=new Set(['/api/hyperdrive/status','/api/hyperdrive/metrics']);
-    const reads=[];
-    const record=request=>{if(request.method()==='GET')reads.push(pathOf(request));};
-    page.on('request',record);
-    const tab=name=>page.locator('#hd-modal-block [data-tab="'+name+'"]');
-    try{
-     stage='HyperDrive refresh overview';
-     const firstStatus=page.waitForResponse(r=>pathOf(r.request())==='/api/hyperdrive/status');
-     const firstMetrics=page.waitForResponse(r=>pathOf(r.request())==='/api/hyperdrive/metrics');
-     await page.locator('#dashboard .dash-qa-btn').filter({hasText:'HyperDrive'}).click();
-     await Promise.all([firstStatus,firstMetrics]);
-     stage='HyperDrive My routing refresh';
-     await tab('settings').click();
-     await page.locator('#hd-settings-form').waitFor({state:'visible'});
-     const previousSettings=reads.filter(path=>path===settingsPath).length;
-     const previousOverview=reads.filter(path=>overviewPaths.has(path)).length;
-     const refreshed=page.waitForResponse(r=>r.request().method()==='GET'&&pathOf(r.request())===settingsPath);
-     await page.locator('#hd-refresh-btn').click();
-     assert.equal((await refreshed).status(),200);
-     await page.locator('#hd-settings-form').waitFor({state:'visible'});
-     assert.equal(reads.filter(path=>path===settingsPath).length,previousSettings+1);
-     assert.equal(reads.filter(path=>overviewPaths.has(path)).length,previousOverview);
-     stage='HyperDrive tab-specific controls';
-     await tab('deliveries').click();
-     assert.equal(await page.locator('#hd-refresh-btn').isHidden(),true);
-     assert.equal(await page.locator('#hd-deliveries-refresh').isVisible(),true);
-     await tab('storage').click();
-     assert.equal(await page.locator('#hd-refresh-btn').isHidden(),true);
-     assert.equal(await page.locator('#hd-storage-load').isVisible(),true);
-    }finally{page.off('request',record);}
+    const active=tab=>page.locator('#hd-modal-block.is-selected [data-tab="'+tab+'"][aria-selected="true"]');
+    stage='Open the My routing bookmark and read actual WEB4 preferences';
+    const [reply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===settingsPath&&r.request().method()==='GET'),
+     page.goto(origin+'/hyperdrive?tab=settings',{waitUntil:'domcontentloaded'})
+    ]);
+    assert.equal(reply.status(),200);
+    const settings=await reply.json();
+    assert.equal(settings.isError,false);
+    assert.ok(settings.result&&typeof settings.result==='object');
+    await active('settings').waitFor({state:'visible'});
+    await page.locator('#hd-settings-form').waitFor({state:'visible'});
+    const entries=await page.evaluate(()=>history.length);
+    stage='Switch to Data storage and preserve the selected route without extra history';
+    await page.locator('#hd-tab-button-storage').click();
+    await active('storage').waitFor({state:'visible'});
+    await page.waitForURL('**/hyperdrive?tab=storage');
+    assert.equal(await page.evaluate(()=>history.length),entries);
+    stage='Reload the storage bookmark and activate Overview with its real WEB4 status';
+    await page.reload({waitUntil:'domcontentloaded'});
+    await active('storage').waitFor({state:'visible'});
+    await page.locator('#hd-storage-load').waitFor({state:'visible'});
+    const [overview]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status'&&r.request().method()==='GET'),
+     page.locator('#hd-tab-button-overview').click()
+    ]);
+    assert.equal(overview.status(),200);
+    await active('overview').waitFor({state:'visible'});
+    await page.waitForURL(url=>url.pathname==='/hyperdrive'&&!url.search);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: HyperDrive settings and storage bookmarks restore the expected tab and do not grow history.');
    });
    await checkPopup('HyperDrive','#hd-close-btn',async()=>{
     stage='HyperDrive status';const statusResponse=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status');
