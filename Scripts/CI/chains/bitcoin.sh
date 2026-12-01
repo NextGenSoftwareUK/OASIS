@@ -64,6 +64,8 @@ PY
 rm -rf -- "${work:?}"
 for output in $(seq 1 40); do
   bitcoin -rpcwallet=oasis-regtest -named sendtoaddress address="$address" amount=0.5 fee_rate=2 >/dev/null
+  # The mempool rejects long chains of unconfirmed spends, so confirm every ten payments.
+  if (( output % 10 == 0 )); then bitcoin generatetoaddress 1 "$miner" >/dev/null; fi
 done
 bitcoin generatetoaddress 1 "$miner" >/dev/null
 for attempt in $(seq 1 120); do
