@@ -92,7 +92,7 @@ jobs:
           run keydb -p 127.0.0.1:6381:6379 eqalpha/keydb:x86_64_v6.3.4
           run valkey -p 127.0.0.1:6382:6379 valkey/valkey:8.0
           run garnet -p 127.0.0.1:3278:6379 ghcr.io/microsoft/garnet:1.0.54 --lua
-          run minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z server /data
+          run minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data
           run kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2
           for port in 5001 6380 6381 6382 3278 9000 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8080 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
