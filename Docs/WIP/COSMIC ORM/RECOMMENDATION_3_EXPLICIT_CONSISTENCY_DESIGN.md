@@ -18,14 +18,14 @@ A route's consistency is the class of its authoritative provider for the call's 
 
 ## Published per provider (extends recommendation 1)
 
-`GET /api/data/query-cql/capabilities` gains `writeConsistency` per provider: `atomic`, plus `replicated` when the provider exposes an outbox source, or `onChainFinal` for chain providers. It is derived from the provider's interfaces and category at startup, never declared by hand.
+`GET /api/data/query-cql/capabilities` gains `writeConsistency` per provider: `atomic`, plus `replicated` when the provider exposes an outbox source, or `onChainFinal` for chain providers. It is generated from source (`Scripts/cosmic_phase2b_capabilities_json.py`: a native `IHolonReplicationOutboxSource` in the provider project or a provider project it references), never declared by hand. Implemented for the phase 2b matrix providers on 1 December 2026; chain providers (`onChainFinal`) follow when they join the matrix.
 
 ## Caller choice: wait for replication
 
 Save routes already carry `waitForAutoReplicationResult` (the legacy HyperDrive auto-replication flag, e.g. `AvatarManager.AuthenticateAsync` and the WEB4 save/delete routes). Reuse that one switch rather than adding a second: when it is true on an outbox-replicated route, plus an optional `replicationTimeoutMs` (0..30000, default 10000):
 
 1. The authoritative save commits as today and its result is final.
-2. With `wait: targets`, the API then reads the outbox obligations for the write's `OperationId` until every target reports `Completed`, or the timeout ends.
+2. The API then reads the outbox obligations for the write's `OperationId` until every target reports `Completed`, or the timeout ends.
 3. The response adds `replication: { status: "complete" | "pending" | "reconciliationRequired", targets: [{ provider, outcome, attempts }] }`.
 4. A timeout returns `pending` with HTTP 200. It never fails or retries the committed write, and it never bypasses the outbox (no direct writes to targets).
 
