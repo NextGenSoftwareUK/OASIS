@@ -1956,3 +1956,10 @@ Status: open.
 - Finding: X10a and X10b have no hosted runner; they are still unbuilt features (REPLICA_BASELINE_AND_RECOVERY.md), so there is nothing hosted to accept yet. X10 has runners, but the only retained cohort (HostedHyperdriveRoutingV2Current, 14 Nov) has an unreconciled owner-refresh intent, only one of three routing records and no independent visitor, so it cannot run as-is without replaying a journal.
 - Remaining decision: a fresh X10 cohort on dev.api.web4.oasisomniverse.one needs two new temporary test avatars (owner and independent visitor) created by the runner with generated passwords recorded only in the local DPAPI state. Approve that, or keep X10 red.
 - Status: OPEN 2026-11-30.
+
+## DEPENDABOT-DISMISSALS-2026-12-01 - Dismiss two alerts that do not expose us, after the next promotion
+
+- Context: all critical and all but three high npm alerts are patched (`Docs/WIP/Release and Status/DEPENDENCY_VULNERABILITY_LEDGER.md`). Three have no usable patch.
+- What you need to do: in GitHub > Security > Dependabot, dismiss alert 1342 (dicer: uploads are off, "vulnerable code is not used") and alert 2159 (decode-uri-component: development test host only, "vulnerable code is not reachable"). Leave alert 1447 (apollo-server) open unless you accept the risk of the local-only demo server.
+- Why: dismissing changes the repository's security records, so an agent does not do it on another agent's instruction.
+- Status: OPEN 2026-12-01.
