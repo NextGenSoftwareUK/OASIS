@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -274,6 +274,7 @@ async function main(){
   let gamesScopeReads=0;
   let heldChatEnd, chatRenewalTickets=0;
   let heldAdminInvoices, adminInvoiceReads=0;
+  let adminGrantTarget, adminGrantPosts=0;
   if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
@@ -318,6 +319,14 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='admin-plan-grant'&&request.method()==='POST'&&url.pathname==='/api/subscription/admin/plan-grant'){
+     assert.equal(++adminGrantPosts,1);
+     const grant=request.postDataJSON();
+     assert.equal(grant.userId,adminGrantTarget.avatar.id);
+     assert.equal(grant.planId,'bronze');
+     assert.equal(grant.reason,'Owned isolated plan-grant verification');
+     return route.continue({url:proxyOrigin+url.pathname});
+    }
     if(popupGroup==='admin-renewal'&&request.method()==='GET'&&url.pathname==='/api/subscription/admin/invoices'){
      assert.equal(++adminInvoiceReads,1,'One isolated invoice read');
      const response=await route.fetch({url:proxyOrigin+url.pathname+url.search});
@@ -710,6 +719,10 @@ async function main(){
    return;
   }
   if(popupGroup==='admin-renewal')await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
+  if(popupGroup==='admin-plan-grant'){
+   adminGrantTarget=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
+  }
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
@@ -720,6 +733,56 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+
+  if(popupGroup==='admin-plan-grant'){
+   stage='Open the isolated Wizard plan grant form';
+   const modal=page.locator('#subscription-admin-modal-block');
+   await modal.waitFor({state:'attached'});
+   await page.evaluate(()=>window.openSubscriptionAdminModal());
+   await modal.locator('[data-admin-tab="subscriptions"]').click();
+   await modal.locator('#admin-grant-avatar').fill(adminGrantTarget.avatar.id);
+   await modal.locator('#admin-grant-plan').selectOption('bronze');
+   const expiry=await page.evaluate(()=>{
+    const d=new Date(Date.now()+86400000);
+    d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    return d.toISOString().slice(0,16);
+   });
+   await modal.locator('#admin-grant-expiry').fill(expiry);
+   const reason='Owned isolated plan-grant verification';
+   await modal.locator('#admin-grant-reason').fill(reason);
+   stage='Grant one plan without Stripe and verify native acknowledgement';
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/admin/plan-grant'),
+    modal.locator('#admin-grant-submit').click()
+   ]);
+   const envelope=await response.json();
+   assert.equal(response.status(),200);assert.equal(envelope.isError,false);
+   const grant=envelope.result;
+   assert.equal(grant.userId,adminGrantTarget.avatar.id);assert.equal(grant.planId,'bronze');
+   assert.equal(grant.status,'active');assert.ok(!grant.stripeSubscriptionId);
+   await page.waitForFunction(()=>document.getElementById('subscription-admin-status')?.textContent.includes('Plan granted and recorded'));
+   assert.equal(adminGrantPosts,1);
+   stage='Read the saved plan as the grantee and the audit as the Wizard';
+   const login=await adminGrantTarget.call('isolated grant target sign-in','POST','/api/avatar/authenticate',{username:adminGrantTarget.username,password:adminGrantTarget.password},undefined,true);
+   const plans=await adminGrantTarget.call('plan grant persisted read','GET','/api/subscription/subscriptions/me',undefined,login.jwtToken);
+   const persisted=plans.find(x=>x.planId==='bronze'&&x.status==='active');
+   assert.ok(persisted);assert.equal(Date.parse(persisted.currentPeriodEnd),Date.parse(grant.currentPeriodEnd));
+   const [auditResponse]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/admin/usage/audit'),
+    modal.locator('[data-admin-tab="audit"]').click()
+   ]);
+   const audit=await auditResponse.json();
+   assert.equal(auditResponse.status(),200);assert.equal(audit.isError,false);
+   const rows=audit.result.items.filter(x=>x.kind==='admin-plan-grant'&&x.userId===adminGrantTarget.avatar.id);
+   assert.equal(rows.length,1);assert.equal(rows[0].reason,reason);assert.equal(rows[0].actor,account.avatar.id);
+   await modal.locator('#admin-audit tbody tr').filter({hasText:reason}).waitFor({state:'visible'});
+   await modal.locator('#subscription-admin-close').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminPlanGrant',passed:true,stage,closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated plan grant, grantee readback and Wizard audit matched.');
+   return;
+  }
   if(popupGroup==='admin-renewal'){
    stage='Open Subscription Admin as the isolated Wizard';
    const modal=page.locator('#subscription-admin-modal-block');
