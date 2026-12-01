@@ -572,3 +572,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | WEB8 dev boot: SQLite cannot open /data path; ambiguous system account regenerated on every boot (Railway, assigned by Tech Lead) | HyperDrive / Railway | local: HyperDrive provider programme (Claude) | work/web8-boot | 2026-11-30 | IN PROGRESS |
 
 | Build and verify cache keys for the on-demand WEB6 browser SDK | OPORTAL SDK delivery | local: gpt-hyperdrive | OPORTAL-JS/dev | 2026-12-01 | c9751c6f pushed. Focused checks passed for original and changed bundle cache keys, no eager script tag. Full hosted build acceptance remains open. |
+| Native import n/a: IDLE SLEEP (HostProfile.IdleSleep DNA setting, shared idle gate, idle MongoDB disconnect; Core/ONODE Core/WEB6/STAR ODK/WEB4-10 hosts) | Claude HyperDrive side session | work/web8-boot | 2026-11-30 22:15 | IN PROGRESS |
