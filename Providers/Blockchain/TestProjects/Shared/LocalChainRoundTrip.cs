@@ -7,7 +7,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 namespace NextGenSoftware.OASIS.Providers.TestHarnessSupport
 {
     /// <summary>
-    /// Shared by the EVM provider TestHarnesses. When a local chain is configured (see
+    /// Shared by the chain provider TestHarnesses. When a local chain is configured (see
     /// Scripts/CI/deploy_harness_evm.cjs) the harness runs one real save and load round trip against it instead of its
     /// usual public-testnet examples, and prints PASS or FAIL for each step.
     /// </summary>
@@ -24,10 +24,17 @@ namespace NextGenSoftware.OASIS.Providers.TestHarnessSupport
             var provider = create(rpc, Required("OASIS_LOCAL_EVM_PRIVATE_KEY"), Required("OASIS_LOCAL_EVM_CONTRACT_" + name),
                 BigInteger.Parse(Required("OASIS_LOCAL_EVM_CHAIN_ID")));
 
+            await RoundTripAsync(provider);
+            return true;
+        }
+
+        /// <summary>Activates, then saves, loads and compares one avatar and one holon, printing PASS or FAIL.</summary>
+        public static async Task RoundTripAsync(IOASISStorageProvider provider)
+        {
             var activation = await provider.ActivateProviderAsync();
 
             if (!Report("activate", !activation.IsError, activation.Message))
-                return true;
+                return;
 
             var suffix = Guid.NewGuid().ToString("N");
             var avatar = new Avatar
@@ -58,7 +65,6 @@ namespace NextGenSoftware.OASIS.Providers.TestHarnessSupport
             }
 
             await provider.DeActivateProviderAsync();
-            return true;
         }
 
         private static bool Report(string step, bool passed, string message)
