@@ -432,6 +432,7 @@ jobs:
           - { chain: cosmos, harness: CosmosBlockChainOASIS }
           - { chain: cardano, harness: CardanoOASIS }
           - { chain: starknet, harness: StarknetOASIS }
+          - { chain: bitcoin, harness: BitcoinOASIS }
     defaults:
       run:
         working-directory: OASIS
