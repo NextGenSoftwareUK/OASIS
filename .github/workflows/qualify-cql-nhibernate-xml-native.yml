@@ -12,13 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Exact qualification revision for computed-group-keys
+        description: Exact qualification revision for a computed grouping suite
         type: string
         required: false
       suite:
         description: Focused native XML/model slice
         type: choice
-        options: [all-xml, typed-references, xml-required-reference, xml-nested-reference, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, index-migration-additions, index-receipt-admission, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index, xml-union-subclass, xml-top-level-inheritance, edmx-scalar, edmx-component, edmx-reference, computed-group-keys]
+        options: [all-xml, typed-references, xml-required-reference, xml-nested-reference, fixed-references-and-migrations, model-batch, migration-bundles, relational-migration-batch, index-migration-additions, index-receipt-admission, unique-indexes, inverse-collections, typed-scalar-expressions, typed-relational-batch, resumable-migrations, migration-job-batch, concrete-partitions-sqlite, concrete-catalogue-mongo, concrete-catalogue-neo, concrete-partitions-mongo, concrete-partitions-neo, concrete-replica-neo-sqlite, concrete-replica-mongo-sqlite, concrete-replica-neo-mongo, concrete-replica-baseline-neo-sqlite, concrete-replica-baseline-neo-mongo, concrete-replica-baseline-source-completion, xml-type-defaults, ordinal-like, sql-computed-columns, ordinal-ignore-case-like, owner-unique-index, xml-union-subclass, xml-top-level-inheritance, edmx-scalar, edmx-component, edmx-reference, computed-group-keys, computed-group-reductions]
         default: all-xml
 
 permissions:
@@ -56,7 +56,7 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: |
-          [[ "$CQL_XML_SUITE" == "computed-group-keys" ]]
+          [[ "$CQL_XML_SUITE" == "computed-group-keys" || "$CQL_XML_SUITE" == "computed-group-reductions" ]]
           [[ "$CQL_QUALIFICATION_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$CQL_QUALIFICATION_SOURCE"
       - name: Read reviewed dependency pins
@@ -128,6 +128,8 @@ jobs:
             runner=Scripts/TestHosts/qualify_cosmic_resumable_migrations_native.py
           elif [ "$CQL_XML_SUITE" = "typed-relational-batch" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_typed_relational_batch_native.py
+          elif [ "$CQL_XML_SUITE" = "computed-group-reductions" ]; then
+            runner=Scripts/TestHosts/qualify_cosmic_computed_group_reductions.py
           elif [ "$CQL_XML_SUITE" = "computed-group-keys" ]; then
             runner=Scripts/TestHosts/qualify_cosmic_computed_group_keys.py
           elif [ "$CQL_XML_SUITE" = "typed-scalar-expressions" ]; then
@@ -209,6 +211,9 @@ jobs:
             OASIS/TestResults/Neo4jCurrent/computed-group-keys-native.trx
             OASIS/TestResults/Neo4jCurrent/*-computed-group-keys-native.json
             OASIS/TestResults/Neo4jCurrent/source-computed-group-keys.json
+            OASIS/TestResults/Neo4jCurrent/computed-group-reductions-native.trx
+            OASIS/TestResults/Neo4jCurrent/*-computed-group-reductions-native.json
+            OASIS/TestResults/Neo4jCurrent/source-computed-group-reductions.json
             OASIS/TestResults/Neo4jCurrent/typed-scalar-expression-native.trx
             OASIS/TestResults/Neo4jCurrent/*-typed-scalar-expression-native.json
             OASIS/TestResults/Neo4jCurrent/source-typed-scalar-expression.json
