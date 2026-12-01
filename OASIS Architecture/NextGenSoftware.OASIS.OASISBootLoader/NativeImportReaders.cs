@@ -43,6 +43,7 @@ using NextGenSoftware.OASIS.API.Providers.LitestreamOASIS;
 using NextGenSoftware.OASIS.API.Providers.QuestDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.BigQueryOASIS;
 using NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS;
 using NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
 using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
 using NextGenSoftware.OASIS.API.Providers.OracleDBOASIS;
@@ -93,7 +94,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.AWSS3OASIS, ProviderType.AWSOASIS, ProviderType.PouchDBOASIS, ProviderType.ArcadeDBOASIS,
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
-            ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS
+            ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -162,6 +163,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QuestDBOASIS => new QuestDBOASIS(),
             ProviderType.BigQueryOASIS => new BigQueryOASIS("reader"),
             ProviderType.OracleDBOASIS => new OracleDBOASIS("User Id=reader;Password=unused;Data Source=reader.invalid/none"),
+            ProviderType.CouchbaseOASIS => new CouchbaseOASIS("couchbase://reader.invalid", "unused", "unused", "reader"),
             _ => null
         };
 

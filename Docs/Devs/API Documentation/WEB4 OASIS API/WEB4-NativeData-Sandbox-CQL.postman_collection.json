@@ -302,6 +302,22 @@
       "value": ""
     },
     {
+      "key": "couchbaseQueryUrl",
+      "value": ""
+    },
+    {
+      "key": "couchbaseUsername",
+      "value": ""
+    },
+    {
+      "key": "couchbasePassword",
+      "value": ""
+    },
+    {
+      "key": "couchbaseBucket",
+      "value": ""
+    },
+    {
       "key": "redisHost",
       "value": ""
     },
@@ -1293,6 +1309,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List the collections of your own Couchbase bucket",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/CouchbaseOASIS/sources",
+                "description": "Optional setting: collections.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"url\": \"{{couchbaseQueryUrl}}\",\n    \"username\": \"{{couchbaseUsername}}\",\n    \"password\": \"{{couchbasePassword}}\",\n    \"bucket\": \"{{couchbaseBucket}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
