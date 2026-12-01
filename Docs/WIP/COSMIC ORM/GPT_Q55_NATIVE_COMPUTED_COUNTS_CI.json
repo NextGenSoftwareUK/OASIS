@@ -1,0 +1,32 @@
+{
+  "source": "f68bfeb055a8dc498de1a7f197252fe0642e4d38",
+  "core": "9842e0b44fcf7586355cd497833a69ba42cb3443",
+  "development": "0f5d82b45db5c11a37e0127bc6962faa613aec53",
+  "coreLink": "d3bdba4711f9ed3fc3021032e0924989cd8f09de",
+  "rootLink": "67b246f74d38bf42b86a295aa59de97be12ff840",
+  "nativeRun": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583637821",
+  "run": 46583637821,
+  "artifact": 15456861963,
+  "artifactSha256": "e0709452105e2344762019a5e58d1323118c87047fd6e59076a055331bc8acd8",
+  "qualification": {
+    "source": "f68bfeb055a8dc498de1a7f197252fe0642e4d38",
+    "core": "9842e0b44fcf7586355cd497833a69ba42cb3443",
+    "nativePassed": 3,
+    "testReceipts": {
+      "MongoDBOASIS-computed-group-counts-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "SQLLiteDBOASIS-computed-group-counts-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "Neo4jOASIS-computed-group-counts-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      }
+    },
+    "actualWeb4Compiled": true,
+    "sharedDatabaseCalls": 0
+  }
+}
