@@ -506,3 +506,7 @@ Development `60bfa9e8` passed representative CQL journeys on the isolated Nile e
 ### Five additional native import readers on Development
 
 Development `cecce712` passed native import and WEB4 registry checks for Oracle Free, RavenDB, the BigQuery emulator, QuestDB and a restored SQLite database uploaded through the Litestream reader. Managed services and live WEB4 import remain unverified for this cohort. [Oracle CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823516) · [RavenDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823563) · [BigQuery CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823727) · [QuestDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823628) · [Litestream CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541823858) · [Evidence](GPT_FIVE_NATIVE_IMPORT_READERS_DEVELOPMENT.json).
+
+### WEB4 unit qualification with the five import readers
+
+The restricted CouchDB rollout candidate `08bcd79f` passed 1,465 WEB4 unit tests. This receipt covers the unit suite. Package and hosted acceptance require their own results. [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46544169282) · [Evidence](GPT_COUCHDB_FIVE_IMPORT_WEB4_UNIT_EVIDENCE.json).
