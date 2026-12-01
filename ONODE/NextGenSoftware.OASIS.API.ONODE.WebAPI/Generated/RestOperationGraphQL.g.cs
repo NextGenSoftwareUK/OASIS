@@ -376,6 +376,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestCqlV1Query
     {
+        [GraphQLName("cqlV1Capabilities")]
+        public Task<RestOperationResult> CqlV1Capabilities([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/data/query-cql/capabilities") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("cqlV1Providers")]
         public Task<RestOperationResult> CqlV1Providers([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)

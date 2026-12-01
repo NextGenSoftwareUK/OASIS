@@ -739,6 +739,7 @@
    "GET /api/data/load-holons-for-parent/{}/{}/{}/{}/{}/{}/{}",
    "GET /api/data/load-holons-for-parent/{}/{}/{}/{}/{}/{}/{}/{}/{}",
    "GET /api/data/load-holons-for-parent/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}/{}",
+   "GET /api/data/query-cql/capabilities",
    "GET /api/data/query-cql/providers",
    "GET /api/data/save-data/{}/{}",
    "GET /api/data/save-data/{}/{}/{}/{}",
