@@ -113,8 +113,12 @@ def main(out):
         excluded = not_applicable(matrix.read())
     if len(excluded) <= len(NOT_PROVIDERS):
         raise SystemExit('No non-storage providers found in ' + MATRIX)
+    # A per-chain job runs only its own harnesses.
+    only = set(filter(None, os.environ.get('HARNESS_ONLY', '').split(',')))
     for name, dll in harnesses():
         short = name.replace('NextGenSoftware.OASIS.API.Providers.', '').replace('.TestHarness', '')
+        if only and short not in only:
+            continue
         if dll is None:
             rows.append((short, 'not-built', '', '', 'no'))
             continue
