@@ -2,6 +2,28 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway
+
+Status: open, 30 November 2026. The code is on Development (16f0b59c99). Nothing sleeps until the live DNA switches it on, and
+no Railway variable has been changed yet: the installed Railway CLI (4.11.0) cannot set a value this long from Windows.
+
+What to do, for each service: Railway > service > Variables > OASIS_DNA_JSON. Inside "OASIS", inside "ONODE", inside
+"HostProfile" (create "ONODE" and "HostProfile" where missing), add:
+
+    "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
+
+- dev: WEB8 first (so it can be tested), then WEB4, WEB5, WEB6, WEB7, WEB9, WEB10.
+- staging: WEB4 to WEB10.
+- production: WEB7, WEB8, WEB9 and WEB10 only. Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules
+  and replication must run on time there.
+- Also switch on App Sleeping (service Settings > Serverless) for the same services, or Railway will not sleep them.
+
+Alternative: let an agent upgrade the Railway CLI (`npm i -g @railway/cli`), which can read the value from a file or stdin;
+then the agent can set dev itself.
+
+Production takes effect only after this code reaches master.
+
+
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
 Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.
