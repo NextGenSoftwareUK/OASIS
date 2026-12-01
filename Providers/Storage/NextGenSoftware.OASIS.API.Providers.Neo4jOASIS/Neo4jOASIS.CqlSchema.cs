@@ -22,10 +22,7 @@ public partial class Neo4jOASIS
             try
             {
                 var selected = await (await transaction.RunAsync(
-                    "MATCH (h:Holon) OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
-                    + "WITH h,collect(p) AS projections WHERE size(projections)<>1 "
-                    + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
-                    + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) "
+                    NeoCqlProjection.InvalidOrdinaryProjection
                     + "WITH h ORDER BY h.Id LIMIT 100 "
                     + "SET h.__oasisHolonLock=true REMOVE h.__oasisHolonLock "
                     + "WITH h OPTIONAL MATCH (h)-[current:HAS_CQL_PROJECTION]->(h) "

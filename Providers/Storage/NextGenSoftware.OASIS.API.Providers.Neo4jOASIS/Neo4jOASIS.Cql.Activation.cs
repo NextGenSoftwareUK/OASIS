@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Neo4j.Driver;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
-using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
@@ -29,22 +28,15 @@ public partial class Neo4jOASIS : ICosmicReadOnlyQueryActivation
             using (var transaction = await session.BeginTransactionAsync(config =>
                 config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
             {
-                // Concrete locators carry identity and routing. Their projection belongs
-                // to the payload, so verify the physical catalogue before checking legacy rows.
-                await CaptureConcreteReadOwnerAsync(transaction, _storageDriverEndpoint,
-                    Array.Empty<CosmicConcreteTypeManifest>(), cancellationToken.ThrowIfCancellationRequested,
-                    cancellationToken).ConfigureAwait(false);
-                var invalid = await (await transaction.RunAsync(
-                    "MATCH (h:Holon) WHERE h.ConcreteRoute IS NULL "
-                    + "OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
-                    + "WITH h,collect(p) AS projections WHERE size(projections)<>1 "
-                    + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
-                    + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) "
-                    + "RETURN 1 AS invalid LIMIT 1", new { schema = NeoCqlProjection.SchemaVersion })
-                    .ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
-                await transaction.CommitAsync().ConfigureAwait(false);
-                requiresUpgrade = invalid.Count != 0;
+            var invalid = await (await transaction.RunAsync(
+                NeoCqlProjection.InvalidOrdinaryProjection
+                + "RETURN 1 AS invalid LIMIT 1 UNION "
+                + NeoCqlProjection.InvalidConcreteLocator
+                + "RETURN 1 AS invalid LIMIT 1", new { schema = NeoCqlProjection.SchemaVersion })
+                .ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            await transaction.CommitAsync().ConfigureAwait(false);
+            requiresUpgrade = invalid.Count != 0;
             }
             cancellationToken.ThrowIfCancellationRequested();
             if (requiresUpgrade)
