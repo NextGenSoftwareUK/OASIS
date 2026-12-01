@@ -40,6 +40,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-12-01 - HyperDrive Overview renewal
+
+Isolated run 46552469515 verified real WEB4 status and metrics responses across renewal, one read each. [Evidence](OPORTAL_HYPERDRIVE_OVERVIEW_RENEWAL_2026-12-01.md). Hosted verification remains open.
+
 ## 2026-12-01 - HyperDrive tab links
 
 Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. Run 46550124538 verified one exact owned Sync deliveries response through token renewal. [Evidence](OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
