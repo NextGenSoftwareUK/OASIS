@@ -2,6 +2,34 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## COSMIC-PHASE2B-SCHEMA-2026-12-01 - Owner schema steps that unlock native CQL on Supabase, Solr and PocketBase
+
+Status: open, 1 December 2026. Not urgent: these three providers keep exact identity reads meanwhile. Each step changes a schema only the owner of that hosted service can change. Engineering then writes and CI-verifies the compiler (it does not run against your hosted service without your go-ahead). Matrix and reasons: [PHASE_2B_PROVIDER_FEATURE_MATRIX.md](../COSMIC%20ORM/PHASE_2B_PROVIDER_FEATURE_MATRIX.md).
+
+1. Supabase (the hosted teaching project still to be provisioned, see "Supabase hosted teaching source access"). In the Supabase SQL editor for that project run:
+
+   ```sql
+   ALTER TABLE oasis_holons
+     ADD COLUMN data_doc jsonb GENERATED ALWAYS AS (data_json::jsonb) STORED;
+   ```
+
+   Why: PostgREST filters only real columns and returns JSON scalars as text, so content filters need a typed jsonb copy of the stored record. Expected result after engineering work: 7 of 11 features native (metadata typing and ordering stay refused by PostgREST).
+
+2. Solr (the hosted teaching collection, see "Solr hosted teaching source access"). Add three fields to the `oasis_holons` collection with the Schema API (replace the URL and use your admin credentials privately):
+
+   ```bash
+   curl -u ADMIN -X POST -H 'Content-type: application/json' https://SOLR_HOST/solr/oasis_holons/schema -d '{
+     "add-field":[{"name":"description","type":"string","stored":true,"docValues":true},
+                  {"name":"isDeleted","type":"boolean","stored":true,"docValues":true}],
+     "replace-field":{"name":"name","type":"string","stored":true,"docValues":true}}'
+   ```
+
+   Then re-save existing teaching holons (or tell engineering to run the re-index). Why: without `isDeleted` deleted rows cannot be excluded natively, and without docValues `name` cannot be sorted.
+
+3. PocketBase (the hosted teaching service, see "PocketBase hosted teaching source access"). In the PocketBase admin UI, collection `oasis_holons`, add fields `cql_name` (Plain text), `cql_description` (Plain text) and `cql_version` (Number). Why: PocketBase filters cannot read inside the `data_json` text field; engineering then writes these fields on every save and refuses content queries over records saved before.
+
+Related, still waiting on you from 30 November: may the X10 hosted check create two temporary test avatars (owner and visitor) on dev.api.web4.oasisomniverse.one? Passwords would be generated and kept only in local DPAPI state, and both are deleted at the end.
+
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
 Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.
