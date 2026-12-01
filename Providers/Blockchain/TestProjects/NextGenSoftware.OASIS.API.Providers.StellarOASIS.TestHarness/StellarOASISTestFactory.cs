@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StellarOASIS.TestHarness
                     var env = Environment.GetEnvironmentVariable(
                         $"STELLAROASIS_{ps[i].Name!.ToUpperInvariant()}");
 
-                    if (env != null) { args[i] = Convert.ChangeType(env, ps[i].ParameterType); continue; }
+                    if (env != null) { args[i] = FromEnvironment(env, ps[i].ParameterType); continue; }
                     if (ps[i].HasDefaultValue) { args[i] = ps[i].DefaultValue; continue; }
 
                     var d = Default(ps[i].ParameterType);
@@ -40,6 +40,14 @@ namespace NextGenSoftware.OASIS.API.Providers.StellarOASIS.TestHarness
 
             throw new InvalidOperationException(
                 $"Could not construct {typeof(StellarOASIS).Name} - no usable constructor.");
+        }
+
+        // byte[] settings are given as base64 and string[] settings as a comma separated list.
+        private static object FromEnvironment(string value, Type t)
+        {
+            if (t == typeof(byte[])) return Convert.FromBase64String(value);
+            if (t == typeof(string[])) return value.Split(',');
+            return Convert.ChangeType(value, t);
         }
 
         private static System.Reflection.ConstructorInfo[] SortByFewestParameters(Type t)

@@ -21,13 +21,13 @@ public sealed partial class CqlV1Web4NativeTests
         var manager=new HolonManager(provider,dna,registry);var access=CosmicQueryReadAccess.OwnerOrPublic(actor).Result;
         async Task<TValue> Timed<TValue>(string name,Func<Task<TValue>> action)
         {var watch=System.Diagnostics.Stopwatch.StartNew();try{return await action();}finally{timings.Add(name,watch.ElapsedMilliseconds);}}
-        const string xml="<hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'><class name='Profile'><join table='profile'><key column='Id'/><property name='Bio' type='String'/><property name='Age' type='Int32'/></join></class></hibernate-mapping>";
+        const string xml="<hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'><class name='Profile'><join table='profile'><key><column name='Id'/></key><property name='Bio' type='String'/><property name='Age' type='Int32'/></join></class></hibernate-mapping>";
         var contracts=new Dictionary<string,Type>{{"Profile",typeof(SplitProfileHolon)}};
         var builder=new CosmicModelBuilder();var imported=builder.ImportNHibernateXml(xml,contracts);
         Assert.IsFalse(imported.IsError,imported.Message+imported.Exception);
         var model=builder.Build();Assert.IsFalse(model.IsError,model.Message+model.Exception);
         var split=model.Result.SplitParts(typeof(SplitProfileHolon)).Single();Assert.AreEqual("profile",split.Name);
-        foreach(var invalid in new[]{xml.Replace("table='profile'","table='profile' optional='true'"),xml.Replace("column='Id'","column='other'"),xml.Replace("name='Age' type='Int32'","name='Age' type='String'"),xml.Replace("<key column='Id'/>",""),xml.Replace("</join>","<property name='Age' type='Int32'/></join>")})
+        foreach(var invalid in new[]{xml.Replace("table='profile'","table='profile' optional='true'"),xml.Replace("name='Id'","name='other'"),xml.Replace("<key>","<key column='Id'>"),xml.Replace("name='Age' type='Int32'","name='Age' type='String'"),xml.Replace("<key><column name='Id'/></key>",""),xml.Replace("</join>","<property name='Age' type='Int32'/></join>")})
         {var candidate=new CosmicModelBuilder();candidate.Entity<Holon>();Assert.IsTrue(candidate.ImportNHibernateXml(invalid,contracts).IsError);CollectionAssert.AreEqual(new[]{typeof(Holon)},candidate.Build().Result.EntityTypes.ToArray());}
         using var writer=CosmicSession.Create(manager,adapter,access,model.Result).Result;
         var row=new SplitProfileHolon{Id=Guid.NewGuid(),Name="XML secondary join",IsActive=true,IsPublic=false,Bio="first",Age=21};

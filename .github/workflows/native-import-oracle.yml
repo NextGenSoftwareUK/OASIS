@@ -2,11 +2,12 @@ name: Oracle native data import
 
 on:
   push:
-    branches: [work/native-import-oracle, Development]
+    branches: [work/native-import-oracle, work/virtual-oracle, Development]
     paths:
       - '.github/workflows/native-import-oracle.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS/OracleDBOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests/OracleNativeDataImportTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests/OracleVirtualQueryTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -65,9 +66,9 @@ jobs:
           done
           OASIS_ORACLE_NATIVE_IMPORT_PASSWORD="$password" dotnet test \
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~OracleNativeDataImportTests" \
+            --filter "FullyQualifiedName~OracleNativeDataImportTests|FullyQualifiedName~OracleVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers Oracle
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \

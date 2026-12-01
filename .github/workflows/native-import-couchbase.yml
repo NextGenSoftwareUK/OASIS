@@ -2,11 +2,13 @@ name: Couchbase native data import
 
 on:
   push:
-    branches: [work/native-import-couchbase, Development]
+    branches: [work/native-import-couchbase, work/virtual-couchbase, Development]
     paths:
       - '.github/workflows/native-import-couchbase.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS/CouchbaseOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.IntegrationTests/CouchbaseNativeDataImportTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.IntegrationTests/CouchbaseVirtualQueryTests.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS/CouchbaseOASIS.NativeDataQuery.cs'
   workflow_dispatch:
 
 permissions:
@@ -67,9 +69,9 @@ jobs:
             http://127.0.0.1:8093/query/service -d 'statement=SELECT 1' >/dev/null
           OASIS_COUCHBASE_NATIVE_IMPORT_PASSWORD="$password" dotnet test \
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~CouchbaseNativeDataImportTests" \
+            --filter "FullyQualifiedName~CouchbaseNativeDataImportTests|FullyQualifiedName~CouchbaseVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers Couchbase
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \

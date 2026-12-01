@@ -1,5 +1,23 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: Couchbase virtual queries (run 46581828758). Idle sleep verified on dev WEB8: after 5 idle minutes it
+  logged "pausing background work", and a request woke it (HTTP 200 in 1.1 s) with no MongoDB errors logged. Not yet
+  verified: a database-backed request after waking, and Railway itself putting the service to sleep.
+
+## 2026-12-01 - OPEN: Railway DNA is close to the variable size limit
+
+`OASIS_DNA_JSON` is about 30.9K characters against Railway's 32,768 limit, and every new setting adds to it. Past the limit
+the variable cannot be saved. Recommended plan (not started): keep in the environment copy only what differs from the typed
+C# defaults, with a script that produces and checks the trimmed JSON; splitting it across several variables is the second
+choice because the entrypoint would have to reassemble it. Also: idle sleep set on dev and staging WEB4-WEB10.
+
+
+- 2026-11-30 - land: WEB8 dev boot fix, idle sleep, DynamoDB and Oracle virtual queries. WEB8: SQLite creates its folder
+  and an ambiguous system account is no longer registered again. Idle sleep: `ONODE.HostProfile.IdleSleep` (off by
+  default) pauses workers and closes MongoDB connections; unit tests include a real local MongoDB; WEB6-WEB10 build.
+  Not yet verified on Railway. Virtual queries: DynamoDB run 46559968922, Oracle run 46575632556.
+  Usage protocol: scheduled-run test fixed; the suite is still being repaired.
+
 ## 2026-11-30 - Virtual mapping queries for MySQL/MariaDB and CouchDB
 
 A saved connection can now back a virtual mapping on PlanetScaleOASIS (MySQL 8.4 and MariaDB 11.4, run 46555391331) and

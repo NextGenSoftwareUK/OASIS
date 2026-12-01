@@ -30,6 +30,21 @@ Status: open, 1 December 2026. Not urgent: these three providers keep exact iden
 
 Related, still waiting on you from 30 November: may the X10 hosted check create two temporary test avatars (owner and visitor) on dev.api.web4.oasisomniverse.one? Passwords would be generated and kept only in local DPAPI state, and both are deleted at the end.
 
+## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway (production, and App Sleeping)
+
+Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
+`IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 was verified to sleep after 5 idle minutes and wake on a request.
+
+What only you can do:
+- Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
+  WEB10 only. Inside "OASIS" > "ONODE" > "HostProfile" (create where missing) add:
+
+      "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
+
+  Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules and replication must run on time there.
+- Switch on App Sleeping (service Settings > Serverless) for every service that has IdleSleep, if it is not already on;
+  Railway does not sleep them otherwise.
+
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
 Status: CLOSED — IMPLEMENTED AND NATIVE-VERIFIED (29 November 2026 UTC). The named required type-level fragment/TPT equivalent passed MongoDB, SQLite and Neo4j in [46205429933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46205429933), source6d46756b/Core8d8acd78; this accepted work is not being rechecked. M20 is recorded DONE in the maintained checklist. No architecture choice, account, funding or reply is required from David.

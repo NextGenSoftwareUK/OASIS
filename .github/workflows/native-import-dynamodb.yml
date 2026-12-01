@@ -2,12 +2,14 @@ name: DynamoDB native data import
 
 on:
   push:
-    branches: [work/native-import-aws, Development]
+    branches: [work/virtual-dynamodb, Development]
     paths:
       - '.github/workflows/native-import-dynamodb.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS/DynamoDBOASIS.NativeDataImport.cs'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests/DynamoNativeDataImportTests.cs'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSOASIS/AWSOASIS.cs'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS/DynamoDBOASIS.NativeDataQuery.cs'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests/DynamoVirtualQueryTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -61,9 +63,9 @@ jobs:
           for product in DynamoDB AWS; do
             OASIS_DYNAMO_NATIVE_IMPORT_ENDPOINT=http://127.0.0.1:18000 OASIS_DYNAMO_NATIVE_IMPORT_PRODUCT="$product" dotnet test \
               "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.IntegrationTests" \
-              --filter "FullyQualifiedName~DynamoNativeDataImportTests" \
+              --filter "FullyQualifiedName~DynamoNativeDataImportTests|FullyQualifiedName~DynamoVirtualQueryTests" \
               -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import-$product.trx" --results-directory "$RUNNER_TEMP/trx"
-            grep -q 'passed="1"' "$RUNNER_TEMP/trx/import-$product.trx"
+            grep -q 'passed="2"' "$RUNNER_TEMP/trx/import-$product.trx"
           done
       - name: The WEB4 reader registry offers DynamoDB
         run: |

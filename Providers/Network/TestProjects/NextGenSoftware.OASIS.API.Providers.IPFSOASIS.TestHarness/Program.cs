@@ -15,7 +15,8 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness
 			Console.WriteLine("");
 
 			var ipfs = new IPFSOASIS();
-			ipfs.ActivateProvider();
+			var activation = ipfs.ActivateProvider();
+			Console.WriteLine($"Activation Result: {(activation.IsError ? "Failed: " + activation.Message : "Success")}");
 
 			var holon = new Holon
 			{
@@ -28,7 +29,13 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness
 			var saveHolon = await ipfs.SaveHolonAsync(holon);
 			Console.WriteLine($"SaveHolon: {(saveHolon.IsError ? saveHolon.Message : saveHolon.Result?.Id.ToString())}");
 
-			var allHolons = await ipfs.LoadAllHolonsAsync();
+			Console.WriteLine($"Save Holon Result: {(saveHolon.IsError ? "Failed" : "Success")}");
+
+			var loaded = await ipfs.LoadHolonAsync(holon.Id);
+			var same = !loaded.IsError && loaded.Result?.Id == holon.Id && loaded.Result.Name == holon.Name;
+			Console.WriteLine($"Load Holon Result: {(same ? "Success" : "Failed: " + loaded.Message)}");
+
+			var allHolons = await ipfs.LoadAllHolonsAsync(Core.Enums.HolonType.All);
 			Console.WriteLine($"LoadAllHolons Count: {allHolons.Result?.Count() ?? 0}");
 
 			var metaHolons = await ipfs.LoadHolonsByMetaDataAsync("env", "harness");

@@ -20,9 +20,9 @@ public sealed partial class CqlV1Web4NativeTests
         <id name='Id' type='Guid'/>
         <property name='Caption' column='root_caption' type='String'/>
         <joined-subclass name='xml-mid' table='XmlMidRows'>
-          <key column='Id'/><property name='Score' column='mid_score' type='Int32'/>
+          <key><column name='Id'/></key><property name='Score' column='mid_score' type='Int32'/>
           <joined-subclass name='xml-leaf' table='XmlLeafRows'>
-            <key column='Id'/><property name='Flag' column='leaf_flag' type='Boolean'/>
+            <key><column name='Id'/></key><property name='Flag' column='leaf_flag' type='Boolean'/>
           </joined-subclass>
         </joined-subclass>
       </class>
@@ -102,17 +102,19 @@ public sealed partial class CqlV1Web4NativeTests
 
     private static CosmicModel BuildJoinedSubclassJourneyModel()
     {
-        const string xml=@"<hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>
-          <class name='record'>
-            <id name='Id' type='Guid'/><property name='Caption' column='tpt_caption' type='String'/>
-            <joined-subclass name='score' table='XmlScoreRows'>
-              <key column='Id'/><property name='Score' column='tpt_score' type='Int32'/>
-            </joined-subclass>
-            <joined-subclass name='flag' table='XmlFlagRows'>
-              <key column='Id'/><property name='Flag' column='tpt_flag' type='Boolean'/>
-            </joined-subclass>
-          </class>
-        </hibernate-mapping>";
+        const string xml = """
+            <hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>
+              <joined-subclass name='score' extends='record' table='XmlScoreRows'>
+                <key><column name='Id'/></key><property name='Score' column='tpt_score' type='Int32'/>
+              </joined-subclass>
+              <class name='record'>
+                <id name='Id' type='Guid'/><property name='Caption' column='tpt_caption' type='String'/>
+              </class>
+              <joined-subclass name='flag' extends='record' table='XmlFlagRows'>
+                <key><column name='Id'/></key><property name='Flag' column='tpt_flag' type='Boolean'/>
+              </joined-subclass>
+            </hibernate-mapping>
+            """;
         var builder=new CosmicModelBuilder();
         var imported=builder.ImportNHibernateXml(xml,new Dictionary<string,Type>(StringComparer.Ordinal){
             ["record"]=typeof(TptRecordHolon),["score"]=typeof(TptScoreHolon),["flag"]=typeof(TptFlagHolon)});
