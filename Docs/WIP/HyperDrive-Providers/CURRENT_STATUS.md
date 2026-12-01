@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: SurrealDB virtual queries (run 46627924494). Edge Runtime validation passes again with the idle-sleep
+  test moved out of the release gate (run 46608580024).
+
 - 2026-12-01 - land: Edge store close waits for running operations (fixes the edge.db cleanup flake); background
   replication no longer starts on-demand sidecars (IPFS) or keeps retrying an unavailable store (Neo4j), warning once;
   the system account id is derived from its email so repeated boot registrations address one record. Local tests: Edge
