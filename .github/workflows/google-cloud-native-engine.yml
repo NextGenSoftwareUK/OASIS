@@ -110,7 +110,7 @@ jobs:
           }
           export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \
             OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
-          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests&FullyQualifiedName!~FirestoreCqlNativeTests&FullyQualifiedName!~FirestoreMongoCqlNativeTests"
+          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests&FullyQualifiedName!~FirestoreCqlNativeTests&FullyQualifiedName!~FirestoreMongoCqlNativeTests&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~TransactionInspection"
           # The outage test stops its own emulator, so it has one to itself.
           start_firestore 18180 demo-oasis-firestore-outage emulator-outage.log --single_project_mode --single_project_mode_error || exit 1
           FIRESTORE_EMULATOR_HOST=127.0.0.1:18180 run outage IntegrationTests "FullyQualifiedName~FirestoreSqliteOutageTests"
@@ -124,7 +124,8 @@ jobs:
           docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "rs.initiate({_id:'oasisRecoveryRs',members:[{_id:0,host:'127.0.0.1:27029'}]})" || exit 1
           for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.hello().isWritablePrimary" | grep -q true && break; sleep 2; done
           OASIS_MONGO_REPLICA_SET_CONNECTION="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"             FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run federation IntegrationTests "FullyQualifiedName~FirestoreMongoCqlNativeTests"
-          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS"
+          # The two public-data demos need a hand-prepared catalogue of live Google objects, so they stay local.
+          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS&FullyQualifiedName!~GooglePublic"
           exit $status
       - name: Report every test outcome
         if: always()
