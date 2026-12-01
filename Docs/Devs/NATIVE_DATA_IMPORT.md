@@ -727,3 +727,20 @@ MongoDB, SQLite and Neo4j implement optional `INativeDataSchemaProvider.Discover
 The generated mapping supplies `BuildModel`, `ReadNativeRecord` and `CreateImportMapping`. Use the latter with the existing authorized `NativeDataImportManager` to bind imported Holons to that ordinary-class contract before saving. Typed mappings snapshot aliases and exclusions, require exact normalized field domains, reject reserved metadata and refuse cross-contract replacement. Reimport keeps the existing owner/provider/source/key/connection-derived identity. `TypedContract` is a C# host option excluded from both JSON serializers; no new REST request field is introduced.
 
 A generated `CosmicPocoContext` queries imported OASIS envelopes through real native providers. It does not directly bind LINQ to the original application table, collection or label. That source can still be read through the native import/source APIs; virtual mappings remain the separate workflow for querying data without a full import. Automatic relationships, arbitrary nested schemas and full database-designer compatibility are not claimed by this scalar slice. Current verification and deployment status is recorded in `Docs/WIP/COSMIC ORM/GPT_M28_SCAFFOLD_LEDGER_2026-11-29.md`.
+
+## Virtual mappings: providers without them
+
+Virtual mappings query a caller's data in place. A provider gets them only when its server can filter exactly, before an
+ordered row limit, without writing anything. Import works for the providers below; virtual mappings do not.
+
+| Providers | Why |
+|---|---|
+| ActivityPub, Arweave, IPFS, SOLID, Solana, Azure Storage, Amazon S3 and Tigris, Google Cloud Storage | Object, file or log stores: no server-side filter over record fields |
+| Redis, Upstash, Vercel KV | Key-value stores: filtering would mean scanning every key on the caller's server |
+| Firebase Realtime Database | Its queries order and filter one child at a time and need an index rule on the caller's database |
+| RavenDB | A dynamic query creates an index on the caller's database, which is a write |
+| Weaviate | Text filters match word tokens unless the class was created with particular indexing options |
+| Meilisearch, Typesense | Not built: filtering and a stable order depend on attributes the caller must have declared |
+| Milvus, Zilliz, Chroma, Pinecone | Not built: no stable key-ordered filtered read to apply the limit to |
+| BigQuery, InfluxDB | Not built: BigQuery has no local engine to verify against; InfluxDB needs a row identity design |
+
