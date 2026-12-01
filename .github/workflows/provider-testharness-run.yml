@@ -79,7 +79,7 @@ jobs:
           bin="$fixture/solana-release/bin"
           "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/keypair.json"
           nohup "$bin/solana-test-validator" --ledger "$fixture/ledger" --mint "$("$bin/solana-keygen" pubkey "$fixture/keypair.json")" \
-            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --dynamic-port-range 18901-18927 --log \
+            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --gossip-port 18928 --dynamic-port-range 18901-18927 --log \
             >"$fixture/validator.log" 2>&1 &
           ready=false
           for attempt in $(seq 1 150); do
