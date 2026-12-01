@@ -1,0 +1,16 @@
+{
+  "run": 46550103118,
+  "source": "3f3e4857188d1cb5ebe017163589bb1eb6aa4723",
+  "provider": "MongoDBOASIS",
+  "conclusion": "success",
+  "artifact": 15441153638,
+  "sha256": "b3be4d84bb1f30329b27e37b32252e7886fe20ec76820e984f3c9bdede82600c",
+  "nativeOutcomes": [
+    "Passed"
+  ],
+  "nativeCleanup": true,
+  "nativeProvider": true,
+  "sqlVisibilityCheckpoint": true,
+  "checkpoints": 21,
+  "hostedTextCheckpoint": true
+}
