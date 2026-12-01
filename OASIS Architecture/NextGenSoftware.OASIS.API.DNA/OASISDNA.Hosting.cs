@@ -6,6 +6,8 @@ namespace NextGenSoftware.OASIS.API.DNA
 {
     /// <summary>How this node reaches a provider. See Docs/Devs/ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md.</summary>
     [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    // Provider sections are also read with System.Text.Json, which needs to be told the file holds the name.
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public enum ProviderConnectionMode
     {
         /// <summary>A hosted service, addressed by ConnectionString. The default.</summary>

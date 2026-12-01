@@ -399,8 +399,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
                     throw new InvalidDataException("SurrealDB upsert did not acknowledge the staged holon identity.");
                 // Typed CQL content fields beside the opaque DataJson. A record without the version marker is
                 // refused for content queries, so a failed second write can never produce a wrong answer.
-                await client.RawQuery("UPDATE type::thing('oasis_holons', $key) SET cql_name = $name, cql_description = $description, cql_deleted = $deleted, cql_content_version = $version",
-                    new Dictionary<string, object?> { ["key"] = id.ToString("D"), ["name"] = holon.Name, ["description"] = holon.Description, ["deleted"] = holon.IsDeleted,
+                await client.RawQuery("UPDATE $record SET cql_name = $name, cql_description = $description, cql_deleted = $deleted, cql_content_version = $version",
+                    new Dictionary<string, object?> { ["record"] = rec.Id, ["name"] = holon.Name, ["description"] = holon.Description, ["deleted"] = holon.IsDeleted,
                         ["version"] = SurrealDbCqlCompiler.ContentVersion });
 
                 holon.Id = id;
