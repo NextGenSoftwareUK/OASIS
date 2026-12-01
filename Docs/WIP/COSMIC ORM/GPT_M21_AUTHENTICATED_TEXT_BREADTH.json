@@ -1,0 +1,54 @@
+{
+  "verified": [
+    {
+      "run": 46553513161,
+      "source": "ae3df08bb3923b65eab09bdb223270750a97315b",
+      "provider": "MongoDBOASIS",
+      "conclusion": "success",
+      "artifact": 15443013096,
+      "sha256": "37170e5a095531a40d03eb0f75380619fe92b9d54083d3a1ac62f19be3404675",
+      "nativeOutcomes": [
+        "Passed"
+      ],
+      "nativeCleanup": true,
+      "nativeProvider": true,
+      "sqlVisibilityCheckpoint": true,
+      "checkpoints": 21,
+      "hostedTextCheckpoint": true
+    },
+    {
+      "run": 46553995781,
+      "source": "5a5844824a5bd528d4103abb57b909d48923259f",
+      "provider": "SQLLiteDBOASIS",
+      "conclusion": "success",
+      "artifact": 15442343072,
+      "sha256": "03efa798d99d4ab922b8ce275b8db390eab2803228a4c91007bd0d86a18c7d1b",
+      "nativeOutcomes": [
+        "Passed"
+      ],
+      "nativeCleanup": true,
+      "nativeProvider": true,
+      "sqlVisibilityCheckpoint": true,
+      "checkpoints": 21,
+      "hostedTextCheckpoint": true
+    },
+    {
+      "run": 46554003080,
+      "source": "5a5844824a5bd528d4103abb57b909d48923259f",
+      "provider": "Neo4jOASIS",
+      "conclusion": "success",
+      "artifact": 15443890042,
+      "sha256": "a97dd169bb723ca2a8cc8f51a26a03ca1d11412945fd6a7b51e365c7eff8b1e3",
+      "nativeOutcomes": [
+        "Passed"
+      ],
+      "nativeCleanup": true,
+      "nativeProvider": true,
+      "sqlVisibilityCheckpoint": true,
+      "checkpoints": 22,
+      "hostedTextCheckpoint": true
+    }
+  ],
+  "controlledDraft": true,
+  "liveDevelopmentVerified": false
+}
