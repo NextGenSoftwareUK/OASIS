@@ -1,5 +1,10 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - Real-engine CI is green for Firestore (run 46650009114: integration 201/201, CQL 1/1, Mongo federation 1/1,
+  outage 2/2, unit 482/482) and IPFS (run 46650009016: unit 234/234, integration 5/5, catalogue 2/2, restart and
+  two-process journeys 5/5); Supabase was already green. Both now run on Development. Not covered in CI: hand-prepared
+  fixture tools and the Google public-data demos. SurrealDB text guards now work on SurrealDB 2 and 3 (run 46651839163).
+
 - 2026-12-01 - land: SurrealDB virtual queries (run 46627924494). Edge Runtime validation passes again with the idle-sleep
   test moved out of the release gate (run 46608580024).
 
