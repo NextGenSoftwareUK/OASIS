@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
@@ -178,6 +179,82 @@ public sealed class CqlVirtualProjectionTests
         var stored = CqlV1Compiler.CompileProjection(request, Guid.NewGuid(), ProviderType.MongoDBOASIS,
             null, CqlVirtualProjection.MaximumRows);
         Assert.Equal(outputType, stored.Columns[1].ValueType);
+    }
+
+    [Fact]
+    public void MixedComputedGroupingBindsExactReplacementAndAcceptsDistinctInputs()
+    {
+        var mapping = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            "SELECT COALESCE(CAST(metadata.region AS STRING), 'unknown') AS Region, "
+            + "COALESCE(CAST(metadata.region AS STRING), 'missing') AS AlternateRegion, COUNT(*) AS Total "
+            + $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Region, AlternateRegion");
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(CqlProjectionV1ResultOperation.Group, request.ResultOperation);
+        Assert.Equal(2, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var stored = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        Assert.NotNull(CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+
+        request.Grouping.Keys[0].NullReplacement = "different";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+    }
+
+    [Fact]
+    public void MixedCaseGroupingBindsBothArmsOfEachProjectedKey()
+    {
+        var mapping = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        const string status = "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'yes' ELSE 'no' END";
+        const string label = "CASE WHEN CAST(metadata.enabled AS BOOLEAN) = TRUE THEN 'on' ELSE 'off' END";
+        var sql = $"SELECT {status} AS Status, {label} AS Label, "
+            + $"COUNT(*) AS Total FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}'";
+        var compiler = new CqlTextCompiler();
+        var compiled = compiler.Compile($"{sql} GROUP BY {status}, {label} HAVING {status} = 'yes' ORDER BY {label}");
+        var aliasGrouping = compiler.Compile($"{sql} GROUP BY Status, Label HAVING Status = 'yes' ORDER BY Label");
+        Assert.Equal(aliasGrouping.Body.GetRawText(), compiled.Body.GetRawText());
+        Assert.Equal("data/query-cql/projection/mixed", compiled.Path);
+        var request = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(2, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var stored = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        Assert.NotNull(CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+
+        request.Grouping.Keys[0].WhenTrue = "on";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+        request.Grouping.Keys[0].WhenTrue = "yes";
+        request.Grouping.Keys[0].WhenFalse = "off";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(stored, request.Grouping));
+    }
+
+    [Fact]
+    public void MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases()
+    {
+        var actor = Guid.NewGuid();
+        var mapping = Guid.NewGuid();
+        var compiled = new CqlTextCompiler().Compile(
+            "SELECT CAST(metadata.team AS STRING) AS Team, "
+            + "SUM(COALESCE(CAST(metadata.amount AS INT32), 0)) AS Total, "
+            + "COUNT(DISTINCT COALESCE(CAST(metadata.amount AS INT32), 1)) AS UniqueAmounts "
+            + $"FROM MongoDBOASIS WITH VIRTUAL MAPPING '{mapping:D}' GROUP BY Team");
+        var decoded = compiled.Body.Deserialize<CqlProjectionV1Request>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var request = CqlRequestCapture.Capture(decoded);
+        Assert.Equal(decoded.Grouping.Columns[1].ProjectedInputAlias, request.Grouping.Columns[1].ProjectedInputAlias);
+        decoded.Grouping.Columns[1].ProjectedInputAlias = "discarded-caller-mutation";
+        Assert.Equal(3, CqlV1Compiler.CompileVirtualProjection(request).Columns.Length);
+        var projection = CqlV1Compiler.CompileProjection(request, actor, ProviderType.MongoDBOASIS,
+            CosmicQueryReadAccess.OwnerOrPublic(actor).Result, CqlVirtualProjection.MaximumRows);
+        var prepared = CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping);
+        Assert.Equal(typeof(int), prepared.Selection.Columns[1].ValueType);
+        Assert.Equal(typeof(long), prepared.Selection.Columns[2].ValueType);
+        Assert.NotEqual(request.Grouping.Columns[1].ProjectedInputAlias, request.Grouping.Columns[2].ProjectedInputAlias);
+
+        request.Grouping.Columns[1].ProjectedInputAlias = "missing";
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping));
+        request.Grouping.Columns[1].ProjectedInputAlias = request.Columns[1].Alias;
+        Assert.Throws<ArgumentException>(() => CqlV1Compiler.CompileMixedGrouping(projection, request.Grouping));
     }
 
     private static CqlProjectionV1Request Request() => new()
