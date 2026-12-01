@@ -437,6 +437,7 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   collections are never read. Apart from signing in, only `GET` requests are sent.
 - Listing collections needs a superuser, which can also write: prefer a short-lived password.
 - Test: `PocketBaseNativeDataImportTests` on PocketBase 0.40.6 (workflow `native-import-pocketbase.yml`).
+- Also supports virtual holon mappings: text and boolean equality and number comparisons are filtered by PocketBase before the ordered limit; other types, string functions and text containing a backslash are refused.
 
 ## Turso (`TursoOASIS.NativeDataImport.cs`)
 
