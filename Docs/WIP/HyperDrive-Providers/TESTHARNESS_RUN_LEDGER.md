@@ -1,6 +1,6 @@
 # Provider TestHarness run ledger
 
-Runs passing: **61/172** (2026-12-01, run 46560055158).
+Runs passing: **52/172** (2026-12-01, run 46568231234).
 
 Every harness runs in CI (`.github/workflows/provider-testharness-run.yml`, `Scripts/CI/run_testharnesses.py`) against
 backend containers on localhost; outbound traffic from the harness processes is rejected, so none can reach or write to a
@@ -24,8 +24,9 @@ real remote service.
 - Run 46552861453: Couchbase passes (its harness now connects to 127.0.0.1, where the container is published), 55 passes.
 - Runs 46556401142 and 46560055158: Redis-compatible servers (each on its own port) and Kubo with a throwaway record key per
   run; IPFS graph saves now activate first instead of failing with a null reference; 61 passes.
-- Harness input faults (not provider bugs, left as they are): SQLite harness saves a new holon with a local-time
-  DeletedDate, which the provider rejects by design.
+- **Correction (run 46568231234):** earlier counts up to 61 included false passes: a line starting `FAIL:` with no other
+  error word was not detected. The classifier now detects it. No longer counted as passing: AkashOASIS, CassandraOASIS, GitcoinPassportOASIS, LensV2OASIS, LitProtocolOASIS, LivepeerOASIS, PrivyOASIS, StoryProtocolOASIS, TheGraphOASIS, WorldIDOASIS.
+- The SQLite harness now sends a UTC deletion date and passes.
 
 ## Open work, in order
 
@@ -38,24 +39,22 @@ real remote service.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 61 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
-| errors-reported | 11 | Ran, but reported an error |
+| pass | 52 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
+| errors-reported | 9 | Ran, but reported an error |
 | crash | 4 | Non-zero exit or unhandled exception |
-| needs-config | 44 | Stops for missing configuration or credentials |
-| needs-backend | 51 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
+| needs-config | 48 | Stops for missing configuration or credentials |
+| needs-backend | 58 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
 | timeout | 1 | Did not finish in 45 s |
 
 ## Harnesses
 
 | Harness | Status | Exit | First error line |
 |---|---|---|---|
-| AkashOASIS | pass | 0 |  |
 | ArangoDBOASIS | pass | 0 |  |
 | ArcadeDBOASIS | pass | 0 |  |
 | AvalancheOASIS | pass | 0 |  |
 | AzureStorageOASIS | pass | 0 |  |
 | BaseOASIS | pass | 0 |  |
-| CassandraOASIS | pass | 0 |  |
 | ChainLinkOASIS | pass | 0 |  |
 | ChromaOASIS | pass | 0 |  |
 | ClickHouseOASIS | pass | 0 |  |
@@ -68,15 +67,11 @@ real remote service.
 | ElasticsearchOASIS | pass | 0 |  |
 | FilecoinOASIS | pass | 0 |  |
 | GarnetOASIS | pass | 0 |  |
-| GitcoinPassportOASIS | pass | 0 |  |
 | GOMapOASIS | pass | 0 |  |
 | InfluxDBOASIS | pass | 0 |  |
 | IPFSOASIS | pass | 0 |  |
 | KeyDBOASIS | pass | 0 |  |
-| LensV2OASIS | pass | 0 |  |
 | LitestreamOASIS | pass | 0 |  |
-| LitProtocolOASIS | pass | 0 |  |
-| LivepeerOASIS | pass | 0 |  |
 | LocalFileOASIS | pass | 0 |  |
 | MeilisearchOASIS | pass | 0 |  |
 | MemcachedOASIS | pass | 0 |  |
@@ -91,7 +86,6 @@ real remote service.
 | PLANOASIS | pass | 0 |  |
 | PostgreSQLOASIS | pass | 0 |  |
 | PouchDBOASIS | pass | 0 |  |
-| PrivyOASIS | pass | 0 |  |
 | QdrantOASIS | pass | 0 |  |
 | RadixOASIS | pass | 0 |  |
 | RavenDBOASIS | pass | 0 |  |
@@ -99,33 +93,30 @@ real remote service.
 | ScyllaDBOASIS | pass | 0 |  |
 | SOLIDOASIS | pass | 0 |  |
 | SolrOASIS | pass | 0 |  |
+| SQLLiteDBOASIS | pass | 0 |  |
 | SQLServerDBOASIS | pass | 0 |  |
-| StoryProtocolOASIS | pass | 0 |  |
 | SurrealDBOASIS | pass | 0 |  |
-| TheGraphOASIS | pass | 0 |  |
 | TimescaleDBOASIS | pass | 0 |  |
 | TypesenseOASIS | pass | 0 |  |
 | ValKeyOASIS | pass | 0 |  |
 | WeaviateOASIS | pass | 0 |  |
 | Web3CoreOASIS | pass | 0 |  |
-| WorldIDOASIS | pass | 0 |  |
 | WRLD3DOASIS | pass | 0 |  |
 | BlueSkyOASIS | crash | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | MapboxOASIS | crash | 1 | Enable OASIS_ROUTING_LIVE_TESTS and configure OASIS_MAPBOX_ACCESS_TOKEN. |
 | TONOASIS | crash | -6 | Unhandled exception. System.InvalidOperationException: Explicit native configuration required: TONOASIS_NODE_EXECUTABLE |
 | ArbitrumOASIS | errors-reported | 0 | Is NFT Minted: False, Error in MintNFTAsync method in ArbitrumOASIS while minting nft. Reason: ArbitrumOASIS is not activated; ActivateProvider must succeed bef |
+| CassandraOASIS | errors-reported | 0 | FAIL  activate: CassandraOASIS: Value cannot be null. (Parameter 'contactPoints') |
 | EthereumOASIS | errors-reported | 0 | Transaction performing failed! Reason: Error in SendTransactionAsync method in EthereumOASIS sending transaction. Reason: EthereumOASIS is not activated; Activa |
-| GUNOASIS | errors-reported | 0 | FAIL  activate: GUNOASIS could not reach its store: Unable to connect to the remote server |
+| MinIOOASIS | errors-reported | 0 | FAIL: MinIOOASIS could not reach its store: The specified bucket does not exist |
 | MongoOASIS | errors-reported | 0 | ❌ Error: Error in GetAvatarAsync method in AvatarRepository loading Avatar. Reason: System.FormatException: 'testkey' is not a valid 24 digit hex string. |
 | MoralisDBOASIS | errors-reported | 0 | Error: Moralis API activation failed. |
 | MoralisOASIS | errors-reported | 0 | FAIL  activate: Moralis API activation failed. |
-| MotherDuckOASIS | errors-reported | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duckdb.org/v1. |
-| NostrOASIS | errors-reported | 0 | FAIL  activate: NostrOASIS could not reach its store: Nostr storage requires explicit relays, a secret key and a record encryption key. |
-| SOLANAOASIS | errors-reported | 0 | [02:41:36] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
-| SQLLiteDBOASIS | errors-reported | 0 | Saving failed! Reason: The graph write did not commit: SQLite deletion timestamps must be UTC, or the empty DateTime.MinValue sentinel. |
-| TRONOASIS | errors-reported | 0 | Activation: Error activating TRON provider: Invalid URI: The URI is empty. |
+| PinotOASIS | errors-reported | 0 | FAIL: PinotOASIS could not reach its store: Response status code does not indicate success: 403 (Forbidden). |
+| SOLANAOASIS | errors-reported | 0 | [03:39:23] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
 | ActivityPubOASIS | needs-backend | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
+| AkashOASIS | needs-backend | 0 | FAIL  activate: Name or service not known (api.akash.network:443) |
 | AlchemyOASIS | needs-backend | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
 | AlgoliaOASIS | needs-backend | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
 | AlgorandOASIS | needs-backend | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-api.algonode.cloud:443) |
@@ -147,27 +138,33 @@ real remote service.
 | EOSIOOASIS | needs-backend | -6 | Run_SendTransactionAsync-->SendTransactionAsync()-->Failed... |
 | FarcasterOASIS | needs-backend | 0 | FAIL  activate: FarcasterOASIS: Error activating provider: Connection refused (api.neynar.com:443) |
 | FaunaOASIS | needs-backend | 0 | FAIL  activate: FaunaOASIS: Error activating — Name or service not known (db.fauna.com:443) |
+| GitcoinPassportOASIS | needs-backend | 0 | FAIL  activate: Name or service not known (api.scorer.gitcoin.co:443) |
+| GUNOASIS | needs-backend | 0 | FAIL  activate: GUNOASIS could not reach its store: Unable to connect to the remote server |
 | HoloOASIS | needs-backend | 0 | Error in HoloNETClient.StartConductor method.. Error Details: System.Net.Http.HttpRequestException: Connection refused (github.com:443) |
 | InfuraOASIS | needs-backend | 0 | FAIL  activate: Connection refused (mainnet.infura.io:443) |
 | LanceDBOASIS | needs-backend | 0 | FAIL: LanceDBOASIS could not reach its store: Name or service not known (db.lancedb.com:443) |
 | LayerZeroOASIS | needs-backend | 0 | FAIL  activate: Connection refused (scan.layerzero-api.com:443) |
 | LensOASIS | needs-backend | 0 | FAIL  activate: LensOASIS: Error activating provider: Network is unreachable (api.lens.xyz:443) |
+| LensV2OASIS | needs-backend | 0 | FAIL  activate: Name or service not known (api-v2.lens.dev:443) |
+| LitProtocolOASIS | needs-backend | 0 | FAIL  save avatar: LitProtocolOASIS: Avatar creation is wallet-driven — save not supported. |
+| LivepeerOASIS | needs-backend | 0 | FAIL  activate: Network is unreachable (livepeer.studio:443) |
 | LoomOASIS | needs-backend | 0 | FAIL  activate: LoomOASIS: Error activating provider: Name or service not known (api.loom.com:443) |
 | MarqoOASIS | needs-backend | 0 | FAIL: MarqoOASIS could not reach its store: Connection refused (localhost:8882) |
 | MilvusOASIS | needs-backend | 0 | FAIL: MilvusOASIS: ActivateProviderAsync failed: Connection refused (localhost:19530) |
-| MinIOOASIS | needs-backend | 0 | FAIL: MinIOOASIS could not reach its store: Connection refused (localhost:9000) |
+| MotherDuckOASIS | needs-backend | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duckdb.org/v1. |
 | NEAROASIS | needs-backend | 0 | Error: Error activating NEAR provider: NEAR SDK operation failed: fetch failed |
 | OrbitDBOASIS | needs-backend | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | OrionProtocolOASIS | needs-backend | 0 | Error: Error activating OrionProtocolOASIS: Network is unreachable (trade.orionprotocol.io:443) |
 | PineconeOASIS | needs-backend | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
-| PinotOASIS | needs-backend | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9000) |
 | PolkadotOASIS | needs-backend | 0 | Error: Error activating Polkadot provider: Network is unreachable (rpc.polkadot.io:443) |
 | PolybaseOASIS | needs-backend | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
+| PrivyOASIS | needs-backend | 0 | FAIL  activate: Network is unreachable (auth.privy.io:443) |
 | PushProtocolOASIS | needs-backend | 0 | FAIL  activate: Connection refused (backend.epns.io:443) |
 | QuestDBOASIS | needs-backend | 0 | FAIL: QuestDBOASIS: Error activating — Failed to connect to 127.0.0.1:8812 |
 | RedshiftOASIS | needs-backend | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SafeOASIS | needs-backend | 0 | FAIL  activate: Connection refused (api.safe.global:443) |
 | SEEDSOASIS | needs-backend | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIOOASIS Prov |
+| StoryProtocolOASIS | needs-backend | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
 | SuiOASIS | needs-backend | 0 | Error: SuiOASIS could not reach its store: fetch failed |
 | SuiZkLoginOASIS | needs-backend | 0 | FAIL  activate: Connection refused (fullnode.mainnet.sui.io:443) |
 | TelosOASIS | needs-backend | 0 | ✅ Provider Activated: Failed |
@@ -200,6 +197,7 @@ real remote service.
 | MonadOASIS | needs-config | 0 | FAIL  activate: Error activating MonadOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | Neo4jOASIS.Aura | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
 | NeonOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
+| NostrOASIS | needs-config | 0 | FAIL  activate: NostrOASIS could not reach its store: Nostr storage requires explicit relays, a secret key and a record encryption key. |
 | ONION-Protocol | needs-config | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
 | OptimismOASIS | needs-config | 0 | Error: Error activating OptimismOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | OracleDBOASIS | needs-config | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
@@ -214,9 +212,12 @@ real remote service.
 | SupabaseOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set SUPABASEOASIS_SUPABASEURL and SUPABASEOASIS_APIKEY for the disposable Supabase test project. |
 | TablelandOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
+| TheGraphOASIS | needs-config | 0 | FAIL  activate: TheGraphOASIS: THEGRAPH_SUBGRAPH_URL must be set. |
 | ThreeFoldOASIS | needs-config | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
+| TRONOASIS | needs-config | 0 | Activation: Error activating TRON provider: TRON requires explicit full node and solidity node gRPC endpoints and a genesis block ID. |
 | TursoOASIS | needs-config | 0 | FAIL  activate: TursoOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress must  |
 | UrbitOASIS | needs-config | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
+| WorldIDOASIS | needs-config | 0 | FAIL  activate: WorldIDOASIS: WORLDID_APP_ID must be set. |
 | XRPLOASIS | needs-config | 0 | Error: XRPLOASIS could not reach its store: XRPL storage requires an explicit RPC endpoint, Ed25519 storage key, Kubo endpoint and record encryption key. |
 | ZcashOASIS | needs-config | 0 | FAIL  activate: ZcashOASIS could not reach its store: Zcash storage requires an explicit storage address, Kubo endpoint and record encryption key. |
 | ZkSyncOASIS | needs-config | 0 | Error: Error activating zkSyncOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
