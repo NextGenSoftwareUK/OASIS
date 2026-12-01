@@ -149,9 +149,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             // SurrealQL orders values of different types against each other, so every comparison is guarded by the type.
             // A missing value does not match, so its negation is true.
             string Match(string match) => negated ? $"!({match})" : $"({match})";
-            // SurrealDB 3 renamed the type::is::* functions, so the guards use casts and value order, which 2 and 3 share:
-            // only text equals its own text form, and numbers sort after every boolean and before every string.
-            var isText = $"{field} = <string> {field}";
+            // SurrealDB 3 renamed the type::is::* functions and 2 cannot cast a missing value, so the guards use value order,
+            // which both share: booleans, then numbers, then strings, then durations.
+            var isText = $"{field} >= \"\" AND {field} < 0s";
             var isNumber = $"{field} > true AND {field} < \"\"";
             var isBool = $"({field} = true OR {field} = false)";
             string Typed(string guard, object literal)

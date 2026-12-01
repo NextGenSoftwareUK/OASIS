@@ -31,6 +31,9 @@ public static class SurrealDbCqlCompiler
             new CosmicQueryFieldCapability("Description", typeof(string), AllComparisons, AllStringOperations, supportsOrdering: true)
         });
 
+    /// <summary>True only for text on SurrealDB 2 and 3: strings sort after numbers and before durations.</summary>
+    private static string IsText(string field) => field + " >= \"\" AND " + field + " < 0s";
+
     public static OASISResult<IReadOnlyList<Guid>> Compile<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon
         => BoundedIdentityCqlCompiler.Compile(query, authority, ProviderType.SurrealDBOASIS);
 
@@ -90,7 +93,7 @@ public static class SurrealDbCqlCompiler
                 case CosmicQueryComparison comparison:
                 {
                     var field = Field(comparison.Path);
-                    var test = "(" + field + " = <string> " + field + " AND " + field + " " + Symbol(comparison.Operator) + " " + Literal((string)comparison.Literal.Value) + ")";
+                    var test = "(" + IsText(field) + " AND " + field + " " + Symbol(comparison.Operator) + " " + Literal((string)comparison.Literal.Value) + ")";
                     // CLR string inequality is the complement of equality (null and absent are unequal).
                     return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "(!" + test + ")" : test;
                 }
@@ -105,7 +108,7 @@ public static class SurrealDbCqlCompiler
                         CosmicQueryStringOperator.EndsWith => "string::ends_with(" + field + ", " + operand + ")",
                         _ => throw new ArgumentException("Unknown CQL string operator.")
                     };
-                    return "(" + field + " = <string> " + field + " AND " + test + ")";
+                    return "(" + IsText(field) + " AND " + test + ")";
                 }
                 case CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id":
                     return "(meta::id(id) IN " + Bind(membership.Values.Select(v => ((Guid)v.Value).ToString("D")).ToArray()) + ")";
