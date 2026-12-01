@@ -250,3 +250,7 @@ Opt-out artifact 15438495174 and summary artifact 15437232895 were inspected in 
 ### My Missions grouped menu, 2026-12-01
 
 Artifact 15438102731 was inspected in memory. All five checks confirmed cleanup of the owned Startup resources.
+
+### Catalogue tab links, 2026-12-01
+
+Artifact 15439143741 was inspected in memory. All five owned Startup cleanup checks passed.
