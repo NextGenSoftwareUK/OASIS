@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - CassandraOASIS and ScyllaDBOASIS support virtual holon mappings, verified on real clusters (run
+  46695782887). On Development; not yet verified on dev.
+
 - 2026-12-01 - QdrantOASIS supports virtual holon mappings, verified on a real Qdrant server (run 46691004933). On Development; not yet verified on dev.
 
 - 2026-12-01 - ElasticsearchOASIS and OpenSearchOASIS support virtual holon mappings, verified on real servers (run
