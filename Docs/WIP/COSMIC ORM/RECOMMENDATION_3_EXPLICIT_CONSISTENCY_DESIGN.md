@@ -38,7 +38,7 @@ The read already exists: `IHolonReplicationOperationInventoryOutbox.ReadOperatio
 ## Slices
 
 1. `writeConsistency` in the capability matrix (derived; unit-tested). Owner: COSMIC child session.
-2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes (DynamoDB, Oracle, SQL Server, Google Cloud, Supabase, IPFS), with native CI per provider. MongoDB, SQLite and Neo4j already implement it.
+2. Implement the existing `IHolonReplicationOperationInventoryOutbox` on the remaining native outboxes, with native CI per provider. Done: MongoDB, SQLite, Neo4j (existing), SQL Server (CI 46610418891), Oracle (CI 46615891063). Remaining: DynamoDB, Google Cloud, Supabase, IPFS.
 3. The `replication` request/response block on WEB4 save endpoints, then every API surface (gRPC/GraphQL where they exist, npm SDKs, MCP tool, Postman, docs).
 4. Hosted acceptance on Development once the three reference providers pass natively.
 
