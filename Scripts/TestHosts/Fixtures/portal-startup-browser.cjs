@@ -1788,7 +1788,13 @@ async function main(){
     await page.locator('#oapp-launcher-browse-btn').click();
     await page.waitForURL(url=>url.pathname==='/oapp-launcher'&&!url.search);
     await detail.waitFor({state:'visible'});
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: exact owned STARNET app reopened from its Launcher permalink and browse cleared it.');
+    stage='Open the exact app from the dependency map';
+    await page.evaluate(()=>window.openOappMapModal());
+    await page.locator('#oapp-map-svg').getByText(catalogueName.slice(0,40),{exact:true}).click();
+    const mapLink=page.getByRole('link',{name:'Open in OAPP Launcher',exact:true});
+    assert.equal(await mapLink.getAttribute('href'),permalink);
+    await verifyExactDetails(()=>mapLink.click());
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: exact owned STARNET app reopened from its Launcher permalink and dependency map.');
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Social graph native contacts';
