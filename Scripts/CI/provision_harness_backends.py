@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Provision the canonical stores that SolrOASIS, ChromaOASIS and MilvusOASIS expect but deliberately never create."""
 import json
+import urllib.parse
 import urllib.request
 
 STORES = ('oasis_avatars', 'oasis_avatar_details', 'oasis_holons')
@@ -46,6 +47,23 @@ def milvus(collection):
                                                        'params': {'index_type': 'FLAT'}}]}))
     if reply.get('code') != 0:
         raise RuntimeError(reply)
+
+
+def questdb(table):
+    # The table shape the QuestDB verification provisions.
+    statement = ('CREATE TABLE %s (id SYMBOL, data VARCHAR, ts TIMESTAMP) TIMESTAMP(ts) '
+                 'PARTITION BY DAY WAL DEDUP UPSERT KEYS(ts, id)' % table)
+    url = 'http://localhost:19000/exec?' + urllib.parse.urlencode({'query': statement})
+    with urllib.request.urlopen(url, timeout=60) as response:
+        if json.load(response).get('ddl') != 'OK':
+            raise RuntimeError('table not created')
+
+
+for store in STORES:
+    try:
+        questdb(store)
+    except Exception as error:
+        print('::warning::questdb table %s not provisioned: %s' % (store, error))
 
 
 for store in STORES:
