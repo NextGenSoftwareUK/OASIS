@@ -34,6 +34,10 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
+## 2026-12-01 - My Missions grouped menu
+
+The grouped navigation opened the exact owned WEB5 mission through My Missions and closed normally in the isolated browser run (46544835530). [Evidence](OPORTAL_MY_MISSIONS_MENU_2026-12-01.md). Hosted verification remains open.
+
 ## 2026-12-01 - Gifts and subscription renewal
 
 Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
