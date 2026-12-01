@@ -1,5 +1,34 @@
 # HyperDrive/provider current status
 
+## 2026-12-01 - Railway DNA size: DONE for dev; staging waits for the release
+
+Trimmed `OASIS_DNA_JSON` applied to dev WEB4-WEB10 (about 25,000 characters; WEB4 27,205). Dev WEB4 and WEB8 boot on it and
+sleep and wake. WEB4 still logs IPFS (127.0.0.1:5001 refused) and Neo4j (host not found) activation errors, as it did
+before the trim. Staging runs master, where list settings are still appended on load, so trimming waits for the release;
+staging is about 26,000 characters, under the limit. The idle-sleep MongoDB test now runs in its own workflow (run
+46606325059): as a skipped test it had been failing "Edge Runtime validation".
+
+## 2026-12-01 - DNA trim tool, and list settings were duplicated on load
+
+`Tools/OasisDnaTrim` shrinks the Railway DNA to fit the limit (dev WEB5 30,861 to 25,012, WEB4 33,046 to 27,205
+characters, same loaded settings). Not applied to any environment yet. Building it showed that
+`UsageVisibility.DefaultWarningPercents`, `ONET.BootstrapServers` and `Web6.OpenServ.AvailableModels` were appended to
+their defaults on load, duplicating entries; they are now replaced.
+
+## 2026-12-01 - OPEN: Railway DNA is at the variable size limit (replaces the correction below)
+
+Railway's API rejects `OASIS_DNA_JSON` above 32,768 characters ("exceeds maximum length of 32768", seen by the Tech Lead
+session on 1 December; it saved only after minifying). Dev WEB4 holds 33,046 characters from before, but no tool can write
+a value that large again, so the next setting added there can fail to save. Plan (not started): keep in the environment
+copy only what differs from the typed C# defaults, with a script that produces it and proves it loads to the same
+settings; splitting the value across several variables is the second choice, as the entrypoint must reassemble it.
+
+## 2026-12-01 - CORRECTION: Railway DNA size is not capped at 32,768
+
+Dev WEB4 `OASIS_DNA_JSON` is already 33,046 characters (35,015 bytes) and is saved and running, so the 32,768 limit
+reported earlier does not apply to what Railway stores. The 32,767 limit that does bite is the Windows command line, when
+the value is set with the Railway CLI from Windows (use the API or dashboard). No trimming work is needed for Railway.
+
 - 2026-12-01 - land: Supabase virtual queries (run 46589397462) and the WEB6 usage protocol repair (run 46589774051, the
   suite passes again; the failures were outdated tests). Open for the WEB6 pricing owner: published pricing is only
   readable under HyperDrive V2, and dev WEB6 DNA has no HyperDriveMode (not checked live).

@@ -349,6 +349,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string DefaultModel { get; set; } = "gpt-5.4";
 
         /// <summary>The full list of model ids in the SERV catalog. Mirrors NextGenSoftware.OASIS.Web6.Core.Models.OpenServCatalog.Models and the OASIS IDE's OPENSERV_MODELS list - kept here too so the catalog is configurable/overridable per deployment without a code change.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> AvailableModels { get; set; } = new List<string>
         {
             "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano",

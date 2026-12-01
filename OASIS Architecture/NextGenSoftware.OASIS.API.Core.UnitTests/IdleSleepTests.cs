@@ -70,6 +70,20 @@ public class IdleSleepTests : IDisposable
         stopping.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => worker);
     }
+}
+
+/// <summary>
+/// Against a real MongoDB (OASIS_IDLE_MONGO). Run by the "Idle sleep native" workflow and excluded from the release
+/// validation, which treats any skipped test as a failure.
+/// </summary>
+[Collection("IdleSleep")]
+public class IdleSleepNativeQualificationTests : IDisposable
+{
+    private DateTimeOffset _now = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public void Dispose() => IdleSleep.Configure(false, 1);
+
+    private void Configure(bool enabled) => IdleSleep.Configure(enabled, TimeSpan.FromMinutes(5), () => _now, TimeSpan.Zero);
 
     /// <summary>Needs a real server: set OASIS_IDLE_MONGO to the connection string of a disposable local one.</summary>
     [LocalMongoFact]

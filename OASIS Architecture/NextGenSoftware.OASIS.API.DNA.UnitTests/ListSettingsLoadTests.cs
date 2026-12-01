@@ -1,0 +1,39 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NextGenSoftware.OASIS.API.DNA;
+using Xunit;
+
+namespace NextGenSoftware.OASIS.API.DNA.UnitTests;
+
+public class ListSettingsLoadTests
+{
+    /// <summary>
+    /// Newtonsoft appends to a list that a class initialises. Every non-empty default list must be replaced by the file's
+    /// list, or a configured list is duplicated on load and grows each time the DNA is saved.
+    /// </summary>
+    [Fact]
+    public void SavingAndReloadingTheDefaultsLeavesEveryListUnchanged()
+    {
+        var saved = JsonConvert.SerializeObject(new OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                UsageVisibility = new UsageVisibilitySettings(),
+                Web6 = new Web6Settings(),
+                ONET = new ONETConfig()
+            }
+        });
+        var reloaded = JsonConvert.SerializeObject(JsonConvert.DeserializeObject<OASISDNA>(saved));
+        Assert.True(JToken.DeepEquals(JToken.Parse(saved), JToken.Parse(reloaded)));
+    }
+
+    [Fact]
+    public void AConfiguredListReplacesTheDefault()
+    {
+        var dna = JsonConvert.DeserializeObject<OASISDNA>("{\"OASIS\":{\"UsageVisibility\":{\"DefaultWarningPercents\":[90]}}}");
+        Assert.Equal(new[] { 90 }, dna.OASIS.UsageVisibility.DefaultWarningPercents);
+    }
+}
