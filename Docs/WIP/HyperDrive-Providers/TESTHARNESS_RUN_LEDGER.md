@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46625059693)
+## Counts (2026-12-01, run 46630226211)
 
-- **Full pass: 61/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 62/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 62/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 63/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -48,6 +48,7 @@ real remote service.
 - Run 46609667481: XRPL runs a real round trip on the standalone ledger; 59 full passes.
 - Run 46615333019: Zcash runs a real round trip on a regtest node; 60 full passes.
 - Run 46625059693: Aptos runs a real round trip on a local testnet (Weaviate moved to port 8087); 61 full passes.
+- Run 46630226211: Sui runs a real round trip on a local network (MinIO moved to 9002); the Pinot harness no longer hits MinIO and Chroma on its default ports, so its earlier 403 was not a Pinot result. 62 full passes.
 
 ## Open work, in order
 
@@ -63,10 +64,10 @@ real remote service.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 61 | Full pass |
+| pass | 62 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 3 | Ran, but reported an error |
+| errors-reported | 2 | Ran, but reported an error |
 | crash | 3 | Non-zero exit or unhandled exception |
 | needs-config | 32 | Stops for missing configuration or credentials |
 | needs-backend | 40 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
@@ -130,6 +131,7 @@ real remote service.
 | SQLLiteDBOASIS | pass | yes | 0 |  |
 | SQLServerDBOASIS | pass | yes | 0 |  |
 | StellarOASIS | pass | yes | 0 |  |
+| SuiOASIS | pass | yes | 0 |  |
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
 | TypesenseOASIS | pass | yes | 0 |  |
@@ -145,7 +147,6 @@ real remote service.
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
 | MongoOASIS | errors-reported | no | 0 | ❌ Error: Error in GetAvatarAsync method in AvatarRepository loading Avatar. Reason: System.FormatException: 'testkey' is not a valid 24 digit hex stri |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
-| PinotOASIS | errors-reported | no | 0 | FAIL: PinotOASIS could not reach its store: Response status code does not indicate success: 403 (Forbidden). |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | TONOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: Explicit native configuration required: TONOASIS_NODE_EXECUTABLE |
@@ -210,13 +211,13 @@ real remote service.
 | NEAROASIS | needs-backend | no | 0 | Error: Error activating NEAR provider: NEAR SDK operation failed: fetch failed |
 | OrbitDBOASIS | needs-backend | no | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | PineconeOASIS | needs-backend | no | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
+| PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
 | PolkadotOASIS | needs-backend | no | 0 | Error: Error activating Polkadot provider: Network is unreachable (rpc.polkadot.io:443) |
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
 | QuestDBOASIS | needs-backend | no | 0 | FAIL: QuestDBOASIS: Error activating — Failed to connect to 127.0.0.1:8812 |
 | RedshiftOASIS | needs-backend | no | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SEEDSOASIS | needs-backend | no | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIO |
 | StoryProtocolOASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
-| SuiOASIS | needs-backend | no | 0 | Error: SuiOASIS could not reach its store: fetch failed |
 | TelosOASIS | needs-backend | no | 0 | ✅ Provider Activated: Failed |
 | UpstashOASIS | needs-backend | no | 0 | Activation Result: Failed - UpstashOASIS: Connection refused (test.upstash.io:443) |
 | XataOASIS | needs-backend | no | 0 | FAIL: XataOASIS: ActivateProviderAsync failed: Name or service not known (workspace.region.xata.sh:443) |
