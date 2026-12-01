@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - InfluxDBOASIS supports virtual holon mappings, verified on a real InfluxDB (run 46713323774). On Development; not yet verified on dev.
+
 - 2026-12-01 - QuestDBOASIS supports virtual holon mappings, verified on a real QuestDB (run 46701619146). On Development; not yet verified on dev.
 
 - 2026-12-01 - MCP Server build: osx-arm64 is now cross-published from Linux with a signature check (run 46698779609),
