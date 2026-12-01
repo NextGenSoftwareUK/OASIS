@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46666331415)
+## Counts (2026-12-01, run 46677517852)
 
-- **Full pass: 67/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 68/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 69/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 70/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -52,6 +52,7 @@ real remote service.
 - Run 46639839872: Algorand runs a real round trip on LocalNet with its record application; 63 full passes.
 - Run 46661087363: TON saves and loads in its writable local sandbox (the harness now creates it and runs the shared round trip); 64 full passes.
 - Run 46666331415: Cosmos, Cardano and Starknet run in parallel per-chain jobs on local networks and all pass; 67 full passes.
+- Run 46677517852: Turso (libsql server) and Nostr (local relay) pass; servers added for QuestDB, DynamoDB and Milvus too; 69 full passes.
 
 ## Open work, in order
 
@@ -72,13 +73,13 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 67 | Full pass |
+| pass | 69 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 2 | Ran, but reported an error |
+| errors-reported | 5 | Ran, but reported an error |
 | crash | 2 | Non-zero exit or unhandled exception |
-| needs-config | 30 | Stops for missing configuration or credentials |
-| needs-backend | 38 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-config | 28 | Stops for missing configuration or credentials |
+| needs-backend | 35 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -123,6 +124,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | MonadOASIS | pass | yes | 0 |  |
 | MongoDBOASIS | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
+| NostrOASIS | pass | yes | 0 |  |
 | OpenSearchOASIS | pass | yes | 0 |  |
 | OptimismOASIS | pass | yes | 0 |  |
 | PgVectorOASIS | pass | yes | 0 |  |
@@ -147,6 +149,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
 | TONOASIS | pass | yes | 0 |  |
+| TursoOASIS | pass | yes | 0 |  |
 | TypesenseOASIS | pass | yes | 0 |  |
 | ValKeyOASIS | pass | yes | 0 |  |
 | WeaviateOASIS | pass | yes | 0 |  |
@@ -158,8 +161,11 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | Neo4jOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE Neo4jOASIS TEST HARNESS - Entry point (harness code commented out). |
 | SOLIDOASIS | no-proof | no | 0 | Press any key to exit... |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
+| DynamoDBOASIS | errors-reported | no | 0 | Activation Result: Failed - DynamoDBOASIS: The Access Key ID or security token is invalid. |
+| MilvusOASIS | errors-reported | no | 0 | FAIL: MilvusOASIS: ActivateProviderAsync failed: Milvus collection description failed. |
 | MongoOASIS | errors-reported | no | 0 | ❌ Error: Error in GetAvatarAsync method in AvatarRepository loading Avatar. Reason: System.FormatException: 'testkey' is not a valid 24 digit hex stri |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
+| QuestDBOASIS | errors-reported | no | 0 | FAIL: QuestDBOASIS: Error activating — The NpgsqlDbType 'Varchar' isn't present in your database. You may need to install an extension or upgrade to a |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
@@ -179,7 +185,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | MidenOASIS | needs-config | no | 0 | FAIL  activate: MidenOASIS could not reach its store: Miden storage requires an explicit node RPC endpoint, storage account, Kubo endpoint and record  |
 | Neo4jOASIS.Aura | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
 | NeonOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
-| NostrOASIS | needs-config | no | 0 | FAIL  activate: NostrOASIS could not reach its store: Nostr storage requires explicit relays, a secret key and a record encryption key. |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
 | OracleDBOASIS | needs-config | no | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
 | PocketBaseOASIS | needs-config | no | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Ba |
@@ -190,7 +195,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
 | TRONOASIS | needs-config | no | 0 | Activation: Error activating TRON provider: TRON requires explicit full node and solidity node gRPC endpoints and a genesis block ID. |
-| TursoOASIS | needs-config | no | 0 | FAIL  activate: TursoOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAdd |
 | UrbitOASIS | needs-config | no | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
 | AppwriteOASIS | needs-backend | no | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
@@ -202,7 +206,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | DatabricksOASIS | needs-backend | no | 0 | FAIL: DatabricksOASIS: ActivateProviderAsync failed: Name or service not known (dbc-abc.cloud.databricks.com:443) |
 | DiscordOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (discord.com:443) |
 | DruidOASIS | needs-backend | no | 0 | FAIL: DruidOASIS could not reach its store: Connection refused (localhost:8888) |
-| DynamoDBOASIS | needs-backend | no | 0 | Activation Result: Failed - DynamoDBOASIS: Connection refused (dynamodb.us-east-1.amazonaws.com:443) |
 | EclipseOASIS | needs-backend | no | 0 | FAIL  activate: Unknown Error Occured In SolanaOASIS Provider in ActivateProviderAsync. Reason: System.InvalidOperationException: Solana RPC health ch |
 | EOSIOOASIS | needs-backend | no | -6 | Run_SendTransactionAsync-->SendTransactionAsync()-->Failed... |
 | FarcasterOASIS | needs-backend | no | 0 | FAIL  activate: FarcasterOASIS: Error activating provider: Connection refused (api.neynar.com:443) |
@@ -214,7 +217,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | LensV2OASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api-v2.lens.dev:443) |
 | LoomOASIS | needs-backend | no | 0 | FAIL  activate: LoomOASIS: Error activating provider: Name or service not known (api.loom.com:443) |
 | MarqoOASIS | needs-backend | no | 0 | FAIL: MarqoOASIS could not reach its store: Connection refused (localhost:8882) |
-| MilvusOASIS | needs-backend | no | 0 | FAIL: MilvusOASIS: ActivateProviderAsync failed: Connection refused (localhost:19530) |
 | MotherDuckOASIS | needs-backend | no | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duck |
 | NEAROASIS | needs-backend | no | 0 | Error: Error activating NEAR provider: NEAR SDK operation failed: fetch failed |
 | OrbitDBOASIS | needs-backend | no | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
@@ -222,7 +224,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
 | PolkadotOASIS | needs-backend | no | 0 | Error: Error activating Polkadot provider: Network is unreachable (rpc.polkadot.io:443) |
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
-| QuestDBOASIS | needs-backend | no | 0 | FAIL: QuestDBOASIS: Error activating — Failed to connect to 127.0.0.1:8812 |
 | RedshiftOASIS | needs-backend | no | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SEEDSOASIS | needs-backend | no | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIO |
 | StoryProtocolOASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
