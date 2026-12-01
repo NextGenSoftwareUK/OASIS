@@ -1,9 +1,12 @@
 name: Google Cloud native engine
 
 on:
-  # Not green yet: runs on request and on its working branch only, until the suites pass.
   push:
-    branches: [work/engine-ci]
+    branches: [work/engine-ci, Development]
+    paths:
+      - '.github/workflows/google-cloud-native-engine.yml'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.*/**'
   workflow_dispatch:
 
 permissions:
@@ -125,7 +128,7 @@ jobs:
           for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.hello().isWritablePrimary" | grep -q true && break; sleep 2; done
           OASIS_MONGO_REPLICA_SET_CONNECTION="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"             FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run federation IntegrationTests "FullyQualifiedName~FirestoreMongoCqlNativeTests"
           # The two public-data demos need a hand-prepared catalogue of live Google objects, so they stay local.
-          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS&FullyQualifiedName!~GooglePublic"
+          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS&FullyQualifiedName!~GooglePublicCSharpDemoTests&FullyQualifiedName!~AnonymousSdkCqlReturnsThreeRealObjects"
           exit $status
       - name: Report every test outcome
         if: always()

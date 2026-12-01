@@ -1,9 +1,12 @@
 name: IPFS native engine
 
 on:
-  # Not green yet: runs on request and on its working branch only, until the suites pass.
   push:
-    branches: [work/engine-ci]
+    branches: [work/engine-ci, Development]
+    paths:
+      - '.github/workflows/ipfs-native-engine.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.IPFSOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.*/**'
   workflow_dispatch:
 
 permissions:
