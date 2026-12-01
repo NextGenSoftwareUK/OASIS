@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests;
 
@@ -59,6 +60,24 @@ public class OpenSearchNativeDataImportTests
             Assert.AreEqual(true, ada["active"]);
             Assert.AreEqual("[1]", ada["tags"]);
             Assert.IsNull(ada["note"]);
+
+            // Virtual mappings: the engine filters in place by the index mapping before the ordered limit.
+            await Put(_index + "/_doc/b?refresh=true", "{\"name\":\"Bo\",\"age\":20,\"active\":false}");
+            async Task<string> Keys(string field, CosmicQueryComparisonOperator comparison, object value)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync(_index, new[] { new NativeRecordFilter(field, comparison, value) },
+                    new[] { "name" }, 10, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return string.Join(",", found.Result.Select(record => record.NativeKey).OrderBy(key => key, StringComparer.Ordinal));
+            }
+            Assert.AreEqual("a", await Keys("name", CosmicQueryComparisonOperator.Equal, "Ada"));
+            Assert.AreEqual("", await Keys("name", CosmicQueryComparisonOperator.Equal, "ada"));
+            Assert.AreEqual("b,c", await Keys("name", CosmicQueryComparisonOperator.NotEqual, "Ada"));
+            Assert.AreEqual("a", await Keys("age", CosmicQueryComparisonOperator.GreaterThan, 30));
+            Assert.AreEqual("a,c", await Keys("age", CosmicQueryComparisonOperator.NotEqual, 20));
+            Assert.AreEqual("b", await Keys("active", CosmicQueryComparisonOperator.Equal, false));
+            var arrays = await reader.QueryNativeRecordsAsync(_index, "tags", 1, new[] { "name" }, 5, Connection());
+            Assert.AreEqual("NATIVE_QUERY_INVALID", arrays.ErrorCode, arrays.Message);
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync(".security", null!, 5, Connection())).ErrorCode);
 
