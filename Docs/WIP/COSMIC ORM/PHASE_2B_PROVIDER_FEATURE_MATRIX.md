@@ -52,9 +52,10 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095) |
 | PouchDB (CouchDB 3.5 server) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46548397914](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46548397914) |
 | Litestream (local SQLite) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46545939306](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46545939306) |
+| DynamoDB (DynamoDB Local) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 6/11 | CI [46563196528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46563196528) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 238/308 features native and verified (28 providers).
+Total: 244/319 features native and verified (29 providers).
 
 PostgreSQL-family CQL now opens connections through each provider's own `CreateConnection` profile (found by Nile); PostgreSQL 46536203266, TimescaleDB 46536210531, Fly 46536217181 and Neon 46536243911 re-verified on that fix.
 
@@ -104,7 +105,8 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
 - **PouchDB:** reuses the CouchDB Mango compiler with camelCase top-level names (PouchDB's stored shape); field ordering refused as for CouchDB. CouchDB re-verified on that change (46550137879).
 - **Firebase (Realtime Database):** REST queries allow one `orderBy` with one `equalTo`/range per request and no AND/OR, so content composition is refused by design (identity reads only).
-- **DynamoDB, PocketBase:** holons are one opaque `data_json` string attribute/field, which DynamoDB filter expressions and PocketBase filters cannot inspect. Native content needs typed attributes written on every holon write path (DynamoDB: writer, conditional writes and replica apply; PocketBase: collection fields). Queued after the simpler providers; identity reads meanwhile.
+- **DynamoDB:** every holon write path also writes typed `cql_name`/`cql_description` (plus code-point reversals so EndsWith runs as `begins_with`) and `cql_version`; content filters run natively as PartiQL over partition-key chunks of the catalogue. Items written before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE`. Metadata, ordering and in-store paging are refused (no cross-partition order; Limit counts before the filter).
+- **PocketBase:** holons are one opaque `data_json` text field its filters cannot inspect; typed collection fields are owner-provisioned. Queued; identity reads meanwhile.
 - **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
 - **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
