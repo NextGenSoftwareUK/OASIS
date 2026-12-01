@@ -16,7 +16,13 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgorandOASIS.TestHarness
             Console.WriteLine("AlgorandOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
 
-            var provider = AlgorandOASISTestFactory.Create();
+            static string Record(string name) => Environment.GetEnvironmentVariable("OASIS_ALGORAND_RECORD_" + name);
+            // A LocalNet with the record application deployed (see the harness run workflow), else the factory defaults.
+            var provider = string.IsNullOrWhiteSpace(Record("APP"))
+                ? AlgorandOASISTestFactory.Create()
+                : new AlgorandOASIS("http://127.0.0.1:4001", "http://127.0.0.1:8980", new string('a', 64), null,
+                    new AlgorandRecordBoxSettings(ulong.Parse(Record("APP")), Record("GENESIS"), Record("WRITER"), Record("PROGRAM"),
+                        Convert.FromBase64String(Record("KEY")), Convert.FromBase64String(Record("WRITER_SEED"))));
 
             var activated = await provider.ActivateProviderAsync();
             Console.WriteLine(activated.IsError
