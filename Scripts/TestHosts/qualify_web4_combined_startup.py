@@ -91,7 +91,8 @@ def main():
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
     places_mcp = popup_group == 'map-places-mcp'
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
-    web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp else None
+    ai_catalogue = popup_group == 'startup-timing'
+    web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp or ai_catalogue else None
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
@@ -356,7 +357,7 @@ console.log(JSON.stringify(b));
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
-            if places_mcp:
+            if web6_digest:
                 web6 = marker + '_web6'
                 assert absent('container', web6)
                 web6_image = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci@' + web6_digest
@@ -385,7 +386,10 @@ console.log(JSON.stringify(b));
                     if running != 'true' or time.monotonic()>deadline:
                         raise RuntimeError('Owned WEB6 MCP readiness failed.')
                     time.sleep(2)
-                browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
+                if places_mcp:
+                    browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
+                else:
+                    browser_env['OASIS_STARTUP_WEB6_URL'] = mcp_bridge.url
             if places_graphql:
                 browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
             if places_graphql_billing:
@@ -596,7 +600,7 @@ print(JSON.stringify(facts));
             docker('exec',api,'node','-e',native,timeout=20)
         docker('stop','--time','20',api,timeout=30)
         state=json.loads(docker('inspect',api).stdout)[0];assert state['State']['ExitCode']==0 and not state['State']['OOMKilled']
-        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
+        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else popup_group),'web6ImageDigest':web6_digest,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
     finally:
         shutdown_error=None
         try:

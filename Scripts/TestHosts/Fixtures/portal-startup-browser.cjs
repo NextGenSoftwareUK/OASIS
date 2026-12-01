@@ -8,6 +8,8 @@ async function main(){
  assert.equal(process.env.GITHUB_ACTIONS,'true');
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
+ const api6=process.env.OASIS_STARTUP_WEB6_URL?new URL(process.env.OASIS_STARTUP_WEB6_URL):null;
+ if(api6){assert.equal(api6.hostname,'127.0.0.1');assert.equal(api6.protocol,'http:');}
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
  assert.ok(['none','activity-populated','web5-celestial','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
@@ -114,12 +116,14 @@ async function main(){
   });forward.on('error',()=>res.destroy());req.pipe(forward);
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
- const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
+ const proxy=createProxy(api),proxy5=api5?createProxy(api5):null,proxy6=api6?createProxy(api6):null;
  let browser,context;
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve));
   if(proxy5)await new Promise(resolve=>proxy5.listen(0,'127.0.0.1',resolve));
+  if(proxy6)await new Promise(resolve=>proxy6.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port,proxyOrigin='https://127.0.0.1:'+proxy.address().port;
+  const proxy6Origin=proxy6?'https://127.0.0.1:'+proxy6.address().port:null;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=popupGroup==='signup'?null:await createOwnedAvatar(api.href,readOwnedVerificationToken);
   function ownedEggNative(mode,id){
@@ -486,6 +490,10 @@ async function main(){
      throw new Error('Unadmitted browser API operation.');
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
+   if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
+    assert.ok(['GET','OPTIONS'].includes(request.method())&&url.pathname==='/v1/models','Only the real read-only WEB6 catalogue is admitted');
+    return route.continue({url:proxy6Origin+url.pathname+url.search});
+   }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
     if(popupGroup==='web5-competition'&&request.method()==='POST'&&competitionTournamentId&&url.pathname==='/api/competition/tournaments/'+competitionTournamentId+'/join'){
      assert.equal(++competitionJoins,1,'One explicit owned tournament registration');assert.equal(url.searchParams.get('competitionType'),'EggCollection');
@@ -789,39 +797,28 @@ async function main(){
     authResponseToDashboardMs:Math.round(dashboardReady-auth.at),
     sameOriginScriptRequests:assets
    }));
-   stage='Finish initial dashboard fragments before opening the direct link';
+   stage='Confirm ordinary startup did not request the WEB6 SDK';
+   assert.ok(api6);
    await page.waitForFunction(()=>window.__startupComponentsReady===true);
-   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
-    new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length),0);
-   const featureRequests=[];
-   const track=request=>{
-    const pathname=new URL(request.url()).pathname;
-    if(pathname==='/assets/components/notifications-panel.html'||
-       (pathname.startsWith('/assets/components/modals/')&&!/\/(login|signup|forgot|reset)\.html$/.test(pathname)))
-     featureRequests.push(pathname.split('/').at(-1));
-   };
-   page.on('request',track);
-   try{
-    stage='Open Eggs leaderboard from its signed-in direct link';
-    const [reply]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/eggs/get-current-egg-quest-leader-board'&&r.request().method()==='GET',{timeout:12000}),
-     page.goto(origin+'/eggs?tab=leaderboard',{waitUntil:'domcontentloaded',timeout:12000})
-    ]);
-    assert.equal(reply.status(),200);
-    const result=await reply.json();assert.equal(result.isError,false);
-    await page.locator('#eggs-modal-block.is-selected [data-tab="leaderboard"].is-active').waitFor({state:'visible',timeout:12000});
-    stage='Measure first feature request and rule out duplicate loads';
-    await page.waitForFunction(()=>window.__startupComponentsReady===true);
-    assert.equal(featureRequests[0],'eggs.html');
-    assert.equal(featureRequests.length,39);
-    assert.equal(new Set(featureRequests).size,39);
-    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
-     new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length),0);
-    await page.locator('#eggs-modal-close-btn').click();
-    await page.locator('#eggs-modal-block.is-selected').waitFor({state:'hidden'});
-   }finally{page.off('request',track);}
+   const scripts=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>
+    new URL(e.name).pathname==='/assets/js/oasis-web6-sdk.js').length);
+   assert.equal(await scripts(),0);
+   assert.equal(await page.evaluate(()=>!!window.aiClient),false);
+   stage='Open OASIS AI and fetch the real WEB6 catalogue';
+   const [reply]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/v1/models'&&r.request().method()==='GET'),
+    page.evaluate(()=>window.openAiModal())
+   ]);
+   assert.equal(reply.status(),200);
+   assert.match(await reply.request().headerValue('authorization'),/^Bearer /);
+   const body=await reply.json();assert.ok(Array.isArray(body.models)&&body.models.length>0);
+   stage='Render the real catalogue through the on-demand browser SDK';
+   await page.waitForFunction(()=>document.querySelector('#ai-chat-model option')&&
+    !/Loading models|Models unavailable/.test(document.querySelector('#ai-chat-model option').textContent));
+   assert.equal(await scripts(),1);
+   assert.equal(await page.evaluate(()=>window.aiClient.http.tokenStore.getToken()===window.oasisClient.http.tokenStore.getToken()),true);
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: the direct Eggs fragment was first of 39 and the leaderboard loaded from real WEB4.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: one real WEB6 SDK download and an authenticated model catalogue read on first AI open.');
    return;
   }
   if(popupGroup==='subscription-mcp'){
@@ -2255,6 +2252,7 @@ async function main(){
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
+  if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
