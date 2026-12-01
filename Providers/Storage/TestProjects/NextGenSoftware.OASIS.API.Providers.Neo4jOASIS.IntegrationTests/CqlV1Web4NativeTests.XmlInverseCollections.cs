@@ -23,7 +23,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
     private const string InverseCollectionXml="<hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>"
         +"<class name='Parent' discriminator-value='parent'><discriminator column='inverse.kind' type='String'/>"
-        +"<bag name='Members' inverse='true' cascade='none'><key column='inverse.ownerId'/><one-to-many class='Child'/></bag></class>"
+        +"<bag name='Members' inverse='true' cascade='none'><key><column name='inverse.ownerId'/></key><one-to-many class='Child'/></bag></class>"
         +"<class name='Child' discriminator-value='child'><discriminator column='inverse.kind' type='String'/>"
         +"<property name='Label' type='String' column='inverse.label'/>"
         +"<many-to-one name='Owner' class='Parent' column='inverse.ownerId' cascade='none'/></class></hibernate-mapping>";
@@ -34,7 +34,8 @@ public sealed partial class CqlV1Web4NativeTests
         var builder=new CosmicModelBuilder();var imported=builder.ImportNHibernateXml(InverseCollectionXml,InverseCollectionContracts());
         Assert.IsFalse(imported.IsError,imported.Message+imported.Exception);Assert.IsFalse(builder.Build().IsError);
         foreach(var invalid in new[]{InverseCollectionXml.Replace("inverse='true'","inverse='false'"),
-            InverseCollectionXml.Replace("<key column='inverse.ownerId'/>","<key column='inverse.otherId'/>"),
+            InverseCollectionXml.Replace("<key><column name='inverse.ownerId'/></key>","<key><column name='inverse.otherId'/></key>"),
+            InverseCollectionXml.Replace("<key>","<key column='inverse.ownerId'>"),
             InverseCollectionXml.Replace("cascade='none'","cascade='all'"),
             InverseCollectionXml.Replace("<class name='Child' discriminator-value='child'><discriminator column='inverse.kind' type='String'/>","<class name='Child'>")})
         {
@@ -42,6 +43,16 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsTrue(candidate.ImportNHibernateXml(invalid,InverseCollectionContracts()).IsError);
             CollectionAssert.AreEqual(new[]{typeof(Holon)},candidate.Build().Result.EntityTypes.ToArray());
         }
+        const string canonicalParent = "<hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>"
+            + "<class name='Record'><many-to-one name='ParentHolon' class='Record' cascade='none'>"
+            + "<column name='ParentHolonId'/></many-to-one></class></hibernate-mapping>";
+        var canonicalContracts = new Dictionary<string, Type> { ["Record"] = typeof(Holon) };
+        var canonicalBuilder = new CosmicModelBuilder();
+        var canonicalResult = canonicalBuilder.ImportNHibernateXml(canonicalParent, canonicalContracts);
+        Assert.IsFalse(canonicalResult.IsError, canonicalResult.Message + canonicalResult.Exception);
+        Assert.IsFalse(canonicalBuilder.Build().IsError);
+        var badCanonical = canonicalParent.Replace("name='ParentHolonId'", "name='OtherParentId'");
+        Assert.IsTrue(new CosmicModelBuilder().ImportNHibernateXml(badCanonical, canonicalContracts).IsError);
         var fluent=new CosmicModelBuilder();
         fluent.Entity<InverseCollectionParent>().HasDiscriminator("inverse.kind").HasValue<InverseCollectionParent>("parent");
         fluent.Entity<InverseCollectionChild>().HasDiscriminator("inverse.kind").HasValue<InverseCollectionChild>("child");
