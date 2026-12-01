@@ -154,7 +154,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 var pattern = EscapeRegex(literal);
                 // CouchDB's PCRE needs \A and \z because ^ and $ also match around a final newline. A JavaScript server has
                 // exact ^ and $, reads \A and \z as letters and has no inline (?i), so a GUID lists both cases there.
-                var (start, end) = javaScript ? ("^", "$") : ("\A", "\z");
+                var (start, end) = javaScript ? ("^", "$") : ("\\A", "\\z");
                 if (filter.Value is Guid && javaScript)
                     pattern = string.Concat(literal.Select(c => char.IsAsciiLetter(c) ? $"[{c}{char.ToUpperInvariant(c)}]" : c.ToString()));
                 pattern = filter.Function switch
