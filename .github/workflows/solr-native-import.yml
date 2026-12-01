@@ -3,7 +3,7 @@ name: Solr native data import
 on:
   workflow_dispatch:
   push:
-    branches: [work/virtual-solr, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/solr-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/SolrOASIS.NativeDataImport.cs'
