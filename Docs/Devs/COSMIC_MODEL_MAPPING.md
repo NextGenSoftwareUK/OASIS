@@ -263,7 +263,7 @@ The hibernate-mapping root uses urn:nhibernate-mapping-2.2. A class name resolve
 
 The current contract admits class name/mutable, scalar property name/column/type/not-null/length/precision/scale, an alternative single column child, and canonical Guid Id with an optional assigned generator. Property and column configuration cannot be split ambiguously. Scalar type names must agree with the CLR property; canonical identity/security fields cannot be renamed. Constraints and mutable=false use the existing application validation and read-only policy owners.
 
-XML is bounded to1,048,576 characters and64 explicit allowed contracts. DTDs/external resources are disabled. Tables/schema generation, arbitrary NHibernate types/assemblies, POCO adapters, generators beyond assigned Guid, inheritance, relationships, collections, formulas, lazy proxies and unsupported attributes/elements return errors. This is the supported metadata-model import contract, not a claim of complete NHibernate XML compatibility. Native qualification and deployment status remain in the COSMIC status.
+XML is bounded to 1,048,576 characters and 64 explicitly allowed contracts. DTDs and external resources are disabled. The inherited, relationship and collection forms described below use COSMIC native mapping profiles. Arbitrary type loading, schema generation, formulas and lazy proxies remain outside these profiles. The ordinary-class builder has its own [XML mapping contract](COSMIC_ORDINARY_CLASS_MAPPING.md).
 
 The XML syntax reference is the [official NHibernate mapping guide](https://nhibernate.info/doc/nhibernate-reference/mapping.html). This importer deliberately translates mutable=false to COSMIC explicit read-only persistence refusal, including inserts/deletes, rather than NHibernate immutable tracking behavior. That semantic difference is part of the current admission contract and prevents a full compatibility claim. Existing COSMIC UTC and numeric-domain rules continue to govern values.
 
@@ -552,7 +552,9 @@ This is a storage inheritance feature; it does not implement virtual datasource 
 
 ### NHibernate joined-subclass subset
 
-Strict allowlisted `joined-subclass` XML lowers to the same native storage and query path. Each derived type declares `table="SafeSegmentName"`, exactly one `<key column="Id"/>` and its scalar properties/column aliases. Table names are logical fragment Name aliases, not physical SQL tables. Root/schema/catalog placement, optional/inverse ownership, undeclared types, omitted/duplicate keys and unsupported grammar return mapping errors. Invalid import preserves the original builder. Full NHibernate XML compatibility remains separately open.
+Declare subclasses inside their mapped base or at the top level of the same XML document. A top-level `subclass`, `joined-subclass`, or `union-subclass` uses `extends` to name an explicitly allowed base that is also declared in that document. Declarations can appear before their base. The XML base must be a CLR superclass of the declared child.
+
+Strict allowlisted `joined-subclass` XML lowers to the same native storage and query path. Each derived type declares `table="SafeSegmentName"`, one canonical key expressed as `<key column="Id"/>` or `<key><column name="Id"/></key>`, and its scalar properties and column aliases. Table names are logical fragment Name aliases, not physical SQL tables. Root/schema/catalog placement, optional/inverse ownership, undeclared types, omitted/duplicate keys and unsupported grammar return mapping errors. Invalid import preserves the original builder. Full NHibernate XML compatibility remains separately open.
 
 ## Explicit fixed typed references
 
