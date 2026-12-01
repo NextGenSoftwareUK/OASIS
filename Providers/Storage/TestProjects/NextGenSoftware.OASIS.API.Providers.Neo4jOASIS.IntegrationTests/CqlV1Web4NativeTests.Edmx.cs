@@ -55,8 +55,9 @@ public sealed partial class CqlV1Web4NativeTests
         </edmx:ConceptualModels>
         <edmx:Mappings>
           <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+            <Alias Key="orders" Value="Orders"/>
             <EntityContainerMapping StorageEntityContainer="OrdersStore" CdmEntityContainer="OrdersContext">
-              <EntitySetMapping Name="Lines" TypeName="Orders.Line" StoreEntitySet="StoreOrderLines">
+              <EntitySetMapping Name="Lines" TypeName="orders.Line" StoreEntitySet="StoreOrderLines">
                 <ScalarProperty Name="Label" ColumnName="display_label"/>
                 <ScalarProperty Name="Amount" ColumnName="line_amount"/>
                 <ScalarProperty Name="LineNumber" ColumnName="line_no"/>
@@ -80,6 +81,11 @@ public sealed partial class CqlV1Web4NativeTests
         Assert.IsTrue(builder.ImportEdmx(distinct, "Lines").IsError);
         var incomplete = EdmxCompositeFixture.Replace(storeSet, "");
         Assert.IsTrue(builder.ImportEdmx(incomplete, "Lines").IsError);
+        const string alias = "<Alias Key=\"orders\" Value=\"Orders\"/>";
+        var duplicateAlias = EdmxCompositeFixture.Replace(alias, alias + alias);
+        Assert.IsTrue(builder.ImportEdmx(duplicateAlias, "Lines").IsError);
+        var foreignAlias = EdmxCompositeFixture.Replace(alias, "<Alias Key=\"orders\" Value=\"Unknown.Model\"/>");
+        Assert.IsTrue(builder.ImportEdmx(foreignAlias, "Lines").IsError);
         var imported = builder.ImportEdmx(EdmxCompositeFixture, "Lines");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
@@ -202,7 +208,7 @@ public sealed partial class CqlV1Web4NativeTests
                 """)
             .Replace("<ScalarProperty Name=\"Amount\" ColumnName=\"line_amount\"/>", "")
             .Replace("<ScalarProperty Name=\"Label\" ColumnName=\"display_label\"/>", """
-                <ComplexProperty Name="Details" TypeName="Orders.LineDetails">
+                <ComplexProperty Name="Details" TypeName="orders.LineDetails">
                   <ScalarProperty Name="Label" ColumnName="display_label"/>
                   <ComplexProperty Name="Price">
                     <ScalarProperty Name="Amount" ColumnName="line_amount"/>
@@ -217,7 +223,7 @@ public sealed partial class CqlV1Web4NativeTests
         var builder = new CosmicPocoModelBuilder<EdmxComponentOrderLine>("EdmxComponentOrderLine");
         var imported = builder.ImportEdmx(xml, "Lines");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
-        Assert.IsTrue(builder.ImportEdmx(xml.Replace("TypeName=\"Orders.LineDetails\"", "TypeName=\"Orders.LinePrice\""), "Lines").IsError);
+        Assert.IsTrue(builder.ImportEdmx(xml.Replace("TypeName=\"orders.LineDetails\"", "TypeName=\"orders.LinePrice\""), "Lines").IsError);
         Assert.IsTrue(builder.ImportEdmx(xml.Replace("Type=\"Orders.LineDetails\" Nullable=\"false\"", "Type=\"Orders.LineDetails\" Nullable=\"true\""), "Lines").IsError);
         var model = builder.Build();
         Assert.IsFalse(model.IsError, model.Message + model.Exception);
