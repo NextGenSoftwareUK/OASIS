@@ -435,6 +435,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
+- Also supports virtual holon mappings with a saved connection (`TursoOASIS.NativeDataQuery.cs`): typed predicates run
+  in the server before the primary-key ordered limit, text is compared case sensitively, and rows keep their import
+  identity. Date and string-length predicates are refused. Test: `TursoVirtualQueryTests` (same workflow).
 
 ## S3-compatible object storage (`S3StorageProviderBase.NativeDataImport.cs`)
 

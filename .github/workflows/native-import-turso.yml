@@ -2,11 +2,12 @@ name: Turso native data import
 
 on:
   push:
-    branches: [work/native-import-turso, Development]
+    branches: [work/native-import-turso, work/virtual-turso, Development]
     paths:
       - '.github/workflows/native-import-turso.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.TursoOASIS.IntegrationTests/TursoNativeDataImportTests.cs'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.TursoOASIS.IntegrationTests/TursoVirtualQueryTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -59,9 +60,9 @@ jobs:
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:19694/v2 >/dev/null
           OASIS_TURSO_NATIVE_IMPORT=1 dotnet test \
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.TursoOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~TursoNativeDataImportTests" \
+            --filter "FullyQualifiedName~TursoNativeDataImportTests|FullyQualifiedName~TursoVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers Turso
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \
