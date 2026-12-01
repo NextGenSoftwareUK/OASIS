@@ -199,6 +199,62 @@ jobs:
             echo "STELLAROASIS_ENCRYPTIONKEY=$(openssl rand -base64 32)"
           } > "$RUNNER_TEMP/harness-stellar.env"
           rm -f "$RUNNER_TEMP"/stellar*.der "$RUNNER_TEMP/stellar.pem"
+      - name: Start a standalone XRPL ledger and fund the harness account
+        run: |
+          set -euo pipefail
+          # The same standalone rippled setup the XRPL storage verification uses. Every account here is local only.
+          config="$(mktemp -d "$RUNNER_TEMP/xrpl-config.XXXXXXXX")"
+          printf '%s\n' '[server]' port_rpc_admin '' '[port_rpc_admin]' 'port = 5005' 'ip = 0.0.0.0' 'admin = 0.0.0.0' 'protocol = http' '' \
+            '[node_size]' tiny '' '[node_db]' type=NuDB path=/var/lib/rippled/db/nudb '' '[database_path]' /var/lib/rippled/db '' \
+            '[debug_logfile]' /var/log/rippled/debug.log '' '[ssl_verify]' 0 > "$config/rippled.cfg"
+          echo '[validators]' > "$config/validators.txt"
+          chmod -R a+rX "$config"
+          docker run -d --name rippled -p 127.0.0.1:15005:5005 -v "$config:/etc/opt/ripple:ro" --entrypoint rippled \
+            xrpllabsofficial/xrpld:3.3.0 --conf /etc/opt/ripple/rippled.cfg -a --start >/dev/null
+          openssl genpkey -algorithm ed25519 -out "$RUNNER_TEMP/xrpl.pem"
+          openssl pkey -in "$RUNNER_TEMP/xrpl.pem" -outform DER -out "$RUNNER_TEMP/xrpl.der"
+          openssl pkey -in "$RUNNER_TEMP/xrpl.pem" -pubout -outform DER -out "$RUNNER_TEMP/xrpl-pub.der"
+          if ! python3 - <<'PY'
+          import hashlib, json, os, time, urllib.request
+          ALPHABET = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz'
+          def call(method, params):
+              body = json.dumps({'method': method, 'params': [params]}).encode()
+              request = urllib.request.Request('http://127.0.0.1:15005/', body, {'Content-Type': 'application/json'})
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  return json.load(response)['result']
+          public = open(os.environ['RUNNER_TEMP'] + '/xrpl-pub.der', 'rb').read()[-32:]
+          account = bytes(1) + hashlib.new('ripemd160', hashlib.sha256(bytes([0xED]) + public).digest()).digest()
+          raw = account + hashlib.sha256(hashlib.sha256(account).digest()).digest()[:4]
+          number, address = int.from_bytes(raw, 'big'), ''
+          while number:
+              number, digit = divmod(number, 58)
+              address = ALPHABET[digit] + address
+          address = ALPHABET[0] * (len(raw) - len(raw.lstrip(bytes(1)))) + address
+          for attempt in range(90):
+              try:
+                  call('server_info', {})
+                  break
+              except Exception:
+                  time.sleep(2)
+          # The published genesis account of standalone mode; it holds nothing on any public network.
+          sent = call('submit', {'secret': 'snoPBrXtMeMyMHUVTgbuqAfg1SUTb', 'tx_json': {
+              'TransactionType': 'Payment', 'Account': 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh',
+              'Destination': address, 'Amount': '5000000000'}})
+          print('funding:', sent.get('engine_result'))
+          call('ledger_accept', {})
+          funded = call('account_info', {'account': address, 'ledger_index': 'validated'})
+          assert funded.get('account_data'), funded
+          PY
+          then echo "::warning::the standalone XRPL ledger did not fund the harness account"; docker logs --tail 30 rippled; exit 0; fi
+          # A standalone ledger only advances when asked.
+          nohup bash -c 'while true; do curl -s -m 5 -X POST -d "{\"method\":\"ledger_accept\",\"params\":[{}]}" http://127.0.0.1:15005/ >/dev/null; sleep 1; done' >/dev/null 2>&1 &
+          {
+            echo "XRPLOASIS_RPCENDPOINT=http://127.0.0.1:15005/"
+            echo "XRPLOASIS_PRIVATEKEYHEX=$(tail -c 32 "$RUNNER_TEMP/xrpl.der" | od -An -tx1 | tr -d ' \n')"
+            echo "XRPLOASIS_KUBOAPI=http://127.0.0.1:5001"
+            echo "XRPLOASIS_ENCRYPTIONKEY=$(openssl rand -base64 32)"
+          } > "$RUNNER_TEMP/harness-xrpl.env"
+          rm -f "$RUNNER_TEMP"/xrpl*.der "$RUNNER_TEMP/xrpl.pem"
       - name: Run every harness with outbound traffic blocked
         run: |
           set -euo pipefail
@@ -212,7 +268,7 @@ jobs:
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
           # Throwaway record key for this run only.
           key="$(openssl rand -base64 32)"
-          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" 2>/dev/null)
+          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" "$RUNNER_TEMP/harness-xrpl.env" 2>/dev/null)
           "${restricted[@]}" env "${chain[@]}" PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHBASE_CONN=couchbase://127.0.0.1 CASSANDRAOASIS_CONTACTPOINTS=127.0.0.1 OASIS_BITCOIN_STORAGE_KEY="$key" OASIS_CLOUDFLARE_STORAGE_KEY="$key" OASIS_COSMOS_STORAGE_ENCRYPTION_KEY="$key" OASIS_DRAGONFLY_STORAGE_ENCRYPTION_KEY="$key" OASIS_ETHEREUM_STORAGE_ENCRYPTION_KEY="$key" OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$key" OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$key" OASIS_KEYDB_STORAGE_ENCRYPTION_KEY="$key" OASIS_MINIO_STORAGE_KEY="$key" OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$key" OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY="$key" OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$key" OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$key" OASIS_SUI_STORAGE_ENCRYPTION_KEY="$key" OASIS_THREEFOLD_STORAGE_KEY="$key" OASIS_TRON_STORAGE_ENCRYPTION_KEY="$key" OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$key" OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$key" DRAGONFLY_CONN=localhost:6380 KEYDB_CONN=localhost:6381 VALKEY_CONN=localhost:6382 COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v6
         if: always()
