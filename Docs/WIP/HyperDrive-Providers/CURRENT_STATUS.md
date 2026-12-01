@@ -1,5 +1,13 @@
 # HyperDrive/provider current status
 
+## 2026-12-01 - Railway DNA size: DONE for dev; staging waits for the release
+
+Trimmed `OASIS_DNA_JSON` applied to dev WEB4-WEB10 (about 25,000 characters; WEB4 27,205). Dev WEB4 and WEB8 boot on it and
+sleep and wake. WEB4 still logs IPFS (127.0.0.1:5001 refused) and Neo4j (host not found) activation errors, as it did
+before the trim. Staging runs master, where list settings are still appended on load, so trimming waits for the release;
+staging is about 26,000 characters, under the limit. The idle-sleep MongoDB test now runs in its own workflow (run
+46606325059): as a skipped test it had been failing "Edge Runtime validation".
+
 ## 2026-12-01 - DNA trim tool, and list settings were duplicated on load
 
 `Tools/OasisDnaTrim` shrinks the Railway DNA to fit the limit (dev WEB5 30,861 to 25,012, WEB4 33,046 to 27,205
