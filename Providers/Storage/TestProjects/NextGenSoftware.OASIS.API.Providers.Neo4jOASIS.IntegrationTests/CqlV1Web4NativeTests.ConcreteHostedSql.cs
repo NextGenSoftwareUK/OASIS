@@ -28,7 +28,7 @@ public sealed partial class CqlV1Web4NativeTests
             throw new InvalidOperationException("The fixture only describes its already active provider.");
     }
 
-    private sealed class ConcreteAskDraft(string sql, string ownerToken, string outsiderToken) : HttpMessageHandler
+    private sealed class ConcreteAskDraft(string sql, ProviderType provider, string ownerToken, string outsiderToken) : HttpMessageHandler
     {
         private int requests;
         public int Requests => Volatile.Read(ref requests);
@@ -44,7 +44,7 @@ public sealed partial class CqlV1Web4NativeTests
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
             var messages = payload.RootElement.GetProperty("messages");
             Assert.AreEqual(2, messages.GetArrayLength());
-            Assert.IsTrue(messages[0].GetProperty("content").GetString()!.Contains("MongoDBOASIS"));
+            Assert.IsTrue(messages[0].GetProperty("content").GetString()!.Contains(provider.ToString(), StringComparison.Ordinal));
             Assert.AreEqual("Show the two concrete records I can read.", messages[1].GetProperty("content").GetString());
             Interlocked.Increment(ref requests);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { content = sql }) };
@@ -52,7 +52,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static async Task<bool> VerifyConcreteHostedSql(
-        IOASISStorageProvider provider, Guid owner, Guid publicId, Guid privateId)
+        IOASISStorageProvider provider, Guid owner, Guid publicId, Guid privateId, bool verifyAsk)
     {
         var type = provider.ProviderType.Value;
         var outsider = Guid.NewGuid();
@@ -74,7 +74,7 @@ public sealed partial class CqlV1Web4NativeTests
             authority.Tokens.Add(ownerToken, owner);
             authority.Tokens.Add(outsiderToken, outsider);
             var sql = $"SELECT Id, Name FROM {type} WHERE Id IN ('{publicId:D}', '{privateId:D}') LIMIT 2";
-            using var draft = new ConcreteAskDraft(sql, ownerToken, outsiderToken);
+            using var draft = new ConcreteAskDraft(sql, type, ownerToken, outsiderToken);
             await using var app = Host(new Dictionary<ProviderType, IOASISStorageProvider>
             {
                 [type] = provider
@@ -130,13 +130,16 @@ public sealed partial class CqlV1Web4NativeTests
                 var outsiderRows = await Query(outsiderToken);
                 CollectionAssert.AreEqual(new[] { publicId }, outsiderRows.Keys.ToArray());
                 Assert.AreEqual("physical-text", outsiderRows[publicId]);
-                Assert.AreEqual(0, (await Query(null, ask: true)).Count);
-                Assert.AreEqual(0, draft.Requests);
-                Assert.AreEqual(2, authority.Started.Count);
-                CollectionAssert.AreEquivalent(ownerRows.ToArray(), (await Query(ownerToken, ask: true)).ToArray());
-                CollectionAssert.AreEquivalent(outsiderRows.ToArray(), (await Query(outsiderToken, ask: true)).ToArray());
-                Assert.AreEqual(2, draft.Requests);
-                Assert.AreEqual(4, authority.Settlements.Count);
+                if (verifyAsk)
+                {
+                    Assert.AreEqual(0, (await Query(null, ask: true)).Count);
+                    Assert.AreEqual(0, draft.Requests);
+                    Assert.AreEqual(2, authority.Started.Count);
+                    CollectionAssert.AreEquivalent(ownerRows.ToArray(), (await Query(ownerToken, ask: true)).ToArray());
+                    CollectionAssert.AreEquivalent(outsiderRows.ToArray(), (await Query(outsiderToken, ask: true)).ToArray());
+                    Assert.AreEqual(2, draft.Requests);
+                }
+                Assert.AreEqual(verifyAsk ? 4 : 2, authority.Settlements.Count);
             }
             finally
             {

@@ -94,9 +94,9 @@ public sealed partial class CqlV1Web4NativeTests
         await Timed("tpc-native-physical-seed",()=>physicalCheckpoint(model, 2,text.Id,flag.Id));
         await Timed("tpc-sql-projection-visibility",
             () => VerifyConcreteSqlProjection((ICosmicQueryProjectionStorageProvider)provider, actor, text.Id, flag.Id));
-        if (adapter.QueryProviderType == ProviderType.MongoDBOASIS)
-            await Timed("tpc-authenticated-sql-and-ask-projection",
-                () => VerifyConcreteHostedSql(provider, actor, text.Id, flag.Id));
+        var verifyAsk = adapter.QueryProviderType != ProviderType.Neo4jOASIS;
+        await Timed(verifyAsk ? "tpc-authenticated-sql-and-ask-projection" : "tpc-authenticated-sql-projection",
+            () => VerifyConcreteHostedSql(provider, actor, text.Id, flag.Id, verifyAsk));
         var oldRevision=CosmicConcurrency.GetProviderRevisionId(text,adapter.QueryProviderType);var oldVersion=text.Version;
         using var reader=CosmicSession.Create(manager,adapter,access,model).Result;
         var rows=await Timed("tpc-abstract-base",()=>reader.Linq<ConcreteJourneyRoot>().Result.Where(row=>row.ParentHolonId==parent).OrderBy(row=>row.Score).ToCosmicListAsync());
