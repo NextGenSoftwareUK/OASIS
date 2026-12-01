@@ -17,5 +17,12 @@
     "ownedContainerAbsent": true
   },
   "verifiedOnDevelopmentBranch": true,
-  "liveAcceptance": false
+  "liveAcceptance": false,
+  "developmentHealth": {
+    "revision": "2d97e1cc0d07d879241af0066eb991021ce22e6b",
+    "railwayStatus": "success",
+    "railwayStatusUpdatedAt": "2026-12-01T01:29:20Z",
+    "healthStatus": 200,
+    "observedAt": "2026-12-01T01:33:53.503802+00:00"
+  }
 }
