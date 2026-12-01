@@ -92,7 +92,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
                     };
                     if (start != null) request.ExclusiveStartKey = start;
                     var page = await client.ScanAsync(request, cancellationToken).ConfigureAwait(false);
-                    scanned += page.ScannedCount ?? 0;
+                    scanned += page.ScannedCount;
                     if (scanned > MaximumNativeScannedItems)
                         return NativeQueryError("NATIVE_QUERY_PAYLOAD_LIMIT", $"The table has more than {MaximumNativeScannedItems} items; import it instead.");
                     foreach (var item in page.Items ?? new List<Dictionary<string, AttributeValue>>())
