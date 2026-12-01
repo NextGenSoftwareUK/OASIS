@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46724579346)
+## Counts (2026-12-01, run 46731466261)
 
-- **Full pass: 74/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 75/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 75/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 76/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -57,6 +57,7 @@ real remote service.
 - Run 46698788471: QuestDB passes with its verified server version and tables provisioned; 72 full passes.
 - Run 46713626970: Bitcoin runs a real round trip on a regtest node in its own job; 73 full passes.
 - Run 46724579346: Miden runs a real round trip on a local network; Polkadot activates on its local contracts node (writes still blocked: needs activation before its preparation scope); 74 full passes.
+- Run 46731466261: Polkadot saves and loads through the provider's record-storage preparation scope on a local contracts node; 75 full passes.
 
 ## Open work, in order
 
@@ -77,11 +78,11 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 74 | Full pass |
+| pass | 75 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
-| crash | 3 | Non-zero exit or unhandled exception |
+| crash | 2 | Non-zero exit or unhandled exception |
 | needs-config | 27 | Stops for missing configuration or credentials |
 | needs-backend | 33 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
@@ -137,6 +138,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | OptimismOASIS | pass | yes | 0 |  |
 | PgVectorOASIS | pass | yes | 0 |  |
 | PlanetScaleOASIS | pass | yes | 0 |  |
+| PolkadotOASIS | pass | yes | 0 |  |
 | PolygonOASIS | pass | yes | 0 |  |
 | PostgreSQLOASIS | pass | yes | 0 |  |
 | PouchDBOASIS | pass | yes | 0 |  |
@@ -174,7 +176,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
-| PolkadotOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: Activate the verified network before configuring record storage. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | AztecOASIS | needs-config | no | 0 | FAIL  activate: AztecOASIS could not reach its store: Aztec storage requires an explicit OasisKv contract, storage account, Kubo endpoint and record e |
