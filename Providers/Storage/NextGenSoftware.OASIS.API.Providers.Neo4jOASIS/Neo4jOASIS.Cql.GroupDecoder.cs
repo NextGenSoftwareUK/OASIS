@@ -42,7 +42,7 @@ public partial class Neo4jOASIS
         {
             var column = query.Columns[index];
             if (column.KeyIndex >= 0) { values[index] = identity[column.KeyIndex]; continue; }
-            if (column.Selector == null)
+            if (column.InputValueType == null)
             {
                 values[index] = column.Operation == CosmicScalarOperation.Count ? (object)checked((int)inputs) : inputs;
                 continue;
@@ -50,7 +50,7 @@ public partial class Neo4jOASIS
             if (position >= aggregates.Count || aggregates[position++] is not IDictionary<string, object> aggregate
                 || !aggregate.TryGetValue("present", out var rawPresent) || rawPresent is not long present)
                 throw new InvalidDataException("Native grouped aggregate participation is invalid.");
-            var coverage = CosmicGroupedResults.ValidateParticipation(column.Selector.ValueType, inputs, present, column.Distinct);
+            var coverage = CosmicGroupedResults.ValidateParticipation(column.InputValueType, inputs, present, column.Distinct);
             if (coverage.IsError) throw new InvalidDataException(coverage.Message);
             if (column.Operation == CosmicScalarOperation.LongCount)
             {
@@ -61,20 +61,20 @@ public partial class Neo4jOASIS
             if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
             {
                 OASISResult<object> normalized;
-                var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                 if (type == typeof(float) || type == typeof(double))
                 {
                     if (aggregate.Count != 2 || !aggregate.TryGetValue("parts", out var rawParts))
                         throw new InvalidDataException("Native floating packet shape is invalid.");
                     var width = type == typeof(float) ? CosmicFloatingAggregateResults.SingleLimbCount : CosmicFloatingAggregateResults.DoubleLimbCount;
-                    normalized = CosmicFloatingAggregateResults.FromParts(column.Operation.Value, column.Selector.ValueType,
+                    normalized = CosmicFloatingAggregateResults.FromParts(column.Operation.Value, column.InputValueType,
                         ReadFloatingAggregateParts(rawParts, width), present);
                 }
                 else if (type == typeof(decimal))
                 {
                     if (aggregate.Count != 2 || !aggregate.TryGetValue("parts", out var rawParts))
                         throw new InvalidDataException("Native Decimal packet shape is invalid.");
-                    normalized = CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.Selector.ValueType,
+                    normalized = CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.InputValueType,
                         ReadDecimalAggregateParts(rawParts), present);
                 }
                 else
@@ -82,7 +82,7 @@ public partial class Neo4jOASIS
                     if (aggregate.Count != 3 || !aggregate.TryGetValue("high", out var rawHigh) || rawHigh is not long high
                         || !aggregate.TryGetValue("low", out var rawLow) || rawLow is not long low)
                         throw new InvalidDataException("Native grouped numeric limbs must be exact Int64 values.");
-                    normalized = CosmicNumericScalarResults.FromParts(column.Operation.Value, column.Selector.ValueType, high, low, present);
+                    normalized = CosmicNumericScalarResults.FromParts(column.Operation.Value, column.InputValueType, high, low, present);
                 }
                 if (normalized.IsError) throw new NeoCqlGroupedException(normalized.ErrorCode, normalized.Message);
                 values[index] = normalized.Result;
@@ -97,7 +97,7 @@ public partial class Neo4jOASIS
                     values[index] = null;
                 }
                 else values[index] = DecodeNativeProjectionValue(value,
-                    Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType);
+                    Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType);
             }
             else throw new InvalidDataException("Native grouped aggregate is unknown.");
         }

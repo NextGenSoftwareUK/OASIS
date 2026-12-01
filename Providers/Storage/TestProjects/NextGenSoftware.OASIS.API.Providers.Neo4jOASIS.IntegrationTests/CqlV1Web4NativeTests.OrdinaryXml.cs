@@ -17,7 +17,7 @@ public sealed partial class CqlV1Web4NativeTests
     private const string OrdinaryGuidXml="""
         <hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>
           <class name='XmlStock'>
-            <id name='Id' type='Guid' column='Id'><generator class='guid'/></id>
+            <id name='Id' type='Guid'><column name='Id'/><generator class='guid'/></id>
             <property name='Label' type='String' column='xml_label' not-null='true' length='20'/>
             <property name='Stock' type='Int32' column='xml_stock'/>
           </class>
@@ -26,7 +26,7 @@ public sealed partial class CqlV1Web4NativeTests
     private const string OrdinaryAssignedXml="""
         <hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>
           <class name='AssignedStock'>
-            <id name='Number' type='Int32' column='account_number'><generator class='assigned'/></id>
+            <id name='Number' type='Int32'><column name='account_number'/><generator class='assigned'/></id>
             <property name='Label' type='String' column='account_label'/>
           </class>
         </hibernate-mapping>
@@ -90,6 +90,8 @@ public sealed partial class CqlV1Web4NativeTests
         var denied=await Timed("refuse-immutable-xml-write",()=>readOnly.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid())));
         Assert.IsTrue(denied.IsError);Assert.IsFalse(denied.IsSaved);
         var assignedBuilder=new CosmicPocoModelBuilder<XmlAssignedStock>(contract+"_assigned");
+        var duplicateColumn = OrdinaryAssignedXml.Replace("<id name='Number'", "<id name='Number' column='account_number'");
+        Assert.IsTrue(assignedBuilder.ImportNHibernateXml(duplicateColumn, "AssignedStock").IsError);
         Assert.IsFalse(assignedBuilder.ImportNHibernateXml(OrdinaryAssignedXml,"AssignedStock").IsError);
         using var assigned=CosmicPocoContext<XmlAssignedStock>.Create(manager,adapter,access,assignedBuilder.Build().Result).Result;
         var account=new XmlAssignedStock{Number=42,Label="assigned"};Assert.IsFalse(assigned.Add(account).IsError);owned.Add(assigned.Identity(account).Result);

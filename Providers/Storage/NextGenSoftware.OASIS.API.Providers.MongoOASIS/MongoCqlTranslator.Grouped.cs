@@ -25,23 +25,25 @@ internal sealed partial class MongoCqlTranslator
         var reduction = new BsonDocument();
         var invalid = new BsonArray();
         var sort = new BsonDocument();
-        BsonValue Bad(CosmicQueryPath path, string cell)
-            => path.ValueType.IsValueType && Nullable.GetUnderlyingType(path.ValueType) == null
+        BsonValue Bad(Type valueType, string cell)
+            => valueType.IsValueType && Nullable.GetUnderlyingType(valueType) == null
                 ? Op("$ne", cell + ".s", Literal(2))
                 : Op("$eq", cell + ".s", Literal(3));
 
         for (var index = 0; index < query.Grouping.Key.Columns.Count; index++)
         {
-            var path = query.Grouping.Key.Columns[index].Path;
+            var key = query.Grouping.Key.Columns[index];
             var name = "k" + index;
-            cells.Add(name, ProjectionCell(path, "cqlgroupkey" + index));
-            cells.Add(name + "order", OrderingKey(path, "cqlgrouporder" + index));
+            cells.Add(name, ProjectionCell(key, "cqlgroupkey" + index));
+            if (key.Function == CosmicProjectionFunction.None)
+                cells.Add(name + "order", OrderingKey(key.Path, "cqlgrouporder" + index));
             // Comparable keys own GUID and exact timestamp normalization. Keep
             // one typed cell separately for the detached result decoder.
             identity.Add(name, Choose(Op("$eq", "$" + name + ".s", Literal(2)),
-                "$" + name + "order.value", Literal(BsonNull.Value)));
+                (BsonValue)(key.Function == CosmicProjectionFunction.None ? "$" + name + "order.value" : "$" + name + ".v"),
+                Literal(BsonNull.Value)));
             reduction.Add(name, new BsonDocument("$first", "$" + name));
-            invalid.Add(Bad(path, "$" + name));
+            invalid.Add(Bad(key.ValueType, "$" + name));
             sort.Add("_id." + name, 1);
         }
 
@@ -54,14 +56,16 @@ internal sealed partial class MongoCqlTranslator
         for (var index = 0; index < query.Columns.Count; index++)
         {
             var column = query.Columns[index];
-            if (column.KeyIndex >= 0 || column.Selector == null) continue;
+            if (column.KeyIndex >= 0 || column.InputValueType == null) continue;
             var name = "a" + index;
-            cells.Add(name, ProjectionCell(column.Selector, "cqlgroupaggregate" + index));
-            invalid.Add(Bad(column.Selector, "$" + name));
+            cells.Add(name, column.InputProjection is { } projected
+                ? ProjectionCell(projected, "cqlgroupaggregate" + index)
+                : ProjectionCell(column.Selector, "cqlgroupaggregate" + index));
+            invalid.Add(Bad(column.InputValueType, "$" + name));
             var present = Op("$eq", "$" + name + ".s", Literal(2));
             if (column.Operation == CosmicScalarOperation.LongCount && column.Distinct)
             {
-                var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                 BsonValue identityValue = type == typeof(Guid)
                     ? ComparableGuid("$" + name + ".v") : (BsonValue)("$" + name + ".v");
                 reduction.Add(name + "distinct", new BsonDocument("$addToSet",
@@ -76,7 +80,7 @@ internal sealed partial class MongoCqlTranslator
             if (column.Operation == CosmicScalarOperation.LongCount) continue;
             if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
             {
-                var inputType = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                var inputType = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                 var floating = inputType == typeof(float) || inputType == typeof(double);
                 numeric.Add(name + "number", Choose(present,
                     floating ? (BsonValue)("$" + name + ".v") : new BsonDocument("$toDecimal", "$" + name + ".v"),
@@ -105,9 +109,11 @@ internal sealed partial class MongoCqlTranslator
             }
             else if (column.Operation is CosmicScalarOperation.Min or CosmicScalarOperation.Max)
             {
-                cells.Add(name + "order", OrderingKey(column.Selector, "cqlgroupextreme" + index));
+                if (column.InputProjection == null)
+                    cells.Add(name + "order", OrderingKey(column.Selector, "cqlgroupextreme" + index));
+                var comparable = "$" + name + (column.InputProjection == null ? "order.value" : ".v");
                 reduction.Add(name, new BsonDocument(column.Operation == CosmicScalarOperation.Min ? "$min" : "$max",
-                    Choose(present, new BsonDocument { { "k", "$" + name + "order.value" },
+                    Choose(present, new BsonDocument { { "k", comparable },
                         { "v", "$" + name + ".v" } }, Literal(BsonNull.Value))));
             }
             else throw new NotSupportedException("Unknown grouped native aggregate.");
@@ -133,8 +139,8 @@ internal sealed partial class MongoCqlTranslator
         for (var index = 0; index < query.Columns.Count; index++)
         {
             var column = query.Columns[index];
-            if (column.Selector == null || column.Operation is not (CosmicScalarOperation.Sum or CosmicScalarOperation.Average)) continue;
-            var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+            if (column.InputValueType == null || column.Operation is not (CosmicScalarOperation.Sum or CosmicScalarOperation.Average)) continue;
+            var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
             if (type != typeof(float) && type != typeof(double)) continue;
             var width = type == typeof(float) ? CosmicFloatingAggregateResults.SingleLimbCount : CosmicFloatingAggregateResults.DoubleLimbCount;
             var words = new BsonArray();
@@ -159,7 +165,7 @@ internal sealed partial class MongoCqlTranslator
         for (var index = 0; index < query.Columns.Count; index++)
         {
             var column = query.Columns[index];
-            var inputType = column.Selector == null ? null : Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+            var inputType = column.InputValueType == null ? null : Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
             var decimalInput = inputType == typeof(decimal);
             var floating = inputType == typeof(float) || inputType == typeof(double);
             if (decimalInput && column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
@@ -214,7 +220,7 @@ internal sealed partial class MongoCqlTranslator
             BsonValue value;
             if (column.KeyIndex >= 0) value = "$_id.k" + column.KeyIndex;
             else if (column.Operation is CosmicScalarOperation.Count or CosmicScalarOperation.LongCount)
-                value = column.Selector == null ? "$inputs" : "$a" + ordering.ColumnIndex + "present";
+                value = column.InputValueType == null ? "$inputs" : "$a" + ordering.ColumnIndex + "present";
             else if (column.Operation is CosmicScalarOperation.Min or CosmicScalarOperation.Max)
                 value = "$a" + ordering.ColumnIndex + ".k";
             else if (column.Operation == CosmicScalarOperation.Sum)
