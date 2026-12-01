@@ -69,7 +69,7 @@ public class CouchbaseNativeDataImportTests
                 token = page.Result.ContinuationToken;
                 Assert.IsTrue(records.Count <= 3, "paging did not advance");
             } while (token != null);
-            CollectionAssert.AreEqual(new[] { "a", "b", "c" }, records.Select(record => record.NativeKey).ToArray());
+            Assert.AreEqual("a,b,c", string.Join(",", records.Select(record => record.NativeKey)));
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual(true, records[0].Fields["active"]);
 
