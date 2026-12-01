@@ -43,7 +43,7 @@ on:
       - "Providers/**"
       - "HoloNET-ORM"
   push:
-    branches: [work/mcp-osx, Development]
+    branches: [Development]
     paths:
       - ".github/workflows/publish-mcp.yml"
       - "Docker/oasis-dependency-versions.env"
