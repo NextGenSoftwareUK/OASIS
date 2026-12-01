@@ -1,0 +1,18 @@
+{
+  "source": "f1367c3a82f5a7cbfbb65dff765f4e751b086525",
+  "core": "c8976bfc2fa2b9267b094651de1b9b3a8c631cd6",
+  "development": "0f5d82b45db5c11a37e0127bc6962faa613aec53",
+  "coreLink": "d3bdba4711f9ed3fc3021032e0924989cd8f09de",
+  "rootLink": "384e20fb4b480a0dbc18ed732685f4880e33fc3b",
+  "nativeRun": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46586345878",
+  "run": 46586345878,
+  "artifact": 15456519398,
+  "artifactSha256": "4a03d592543b82fbd2a161f97f5f9c02460fcc9cf8003a228170590ab6b68a0b",
+  "qualification": {
+    "source": "f1367c3a82f5a7cbfbb65dff765f4e751b086525",
+    "controlsPassed": 42,
+    "actualWeb4Compiled": true,
+    "groupedCaseParserVerified": true,
+    "sharedDatabaseCalls": 0
+  }
+}
