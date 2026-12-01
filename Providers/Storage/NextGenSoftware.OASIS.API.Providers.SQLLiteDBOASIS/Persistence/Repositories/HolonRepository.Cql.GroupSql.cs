@@ -32,18 +32,20 @@ public partial class HolonRepository
             for (var index = 0; index < query.Columns.Count; index++)
             {
                 var column = query.Columns[index];
-                if (column.KeyIndex >= 0 || column.Selector == null) continue;
-                var cell = ProjectionOperand(column.Selector, "groupAggregate" + index, comparable: true);
+                if (column.KeyIndex >= 0 || column.InputValueType == null) continue;
+                var cell = column.InputProjection is { } projected
+                    ? ProjectionOperand(projected, "groupAggregate" + index, comparable: true)
+                    : ProjectionOperand(column.Selector, "groupAggregate" + index, comparable: true);
                 var state = "a" + index + "s"; var value = "a" + index + "v";
                 input.Add(cell.State + " AS " + state); input.Add(cell.Value + " AS " + value);
                 shaped.Add(state); shaped.Add(value);
-                var optional = !column.Selector.ValueType.IsValueType || Nullable.GetUnderlyingType(column.Selector.ValueType) != null;
+                var optional = !column.InputValueType.IsValueType || Nullable.GetUnderlyingType(column.InputValueType) != null;
                 bad.Add(optional ? state + "=3" : state + "<>2");
                 var present = "sum(CASE WHEN " + state + "=2 THEN 1 ELSE 0 END)";
                 if (column.Operation == CosmicScalarOperation.LongCount)
                 {
                     var count = "a" + index + "n";
-                    var scalarType = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                    var scalarType = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                     var comparison = scalarType == typeof(Guid) ? " COLLATE NOCASE" : " COLLATE BINARY";
                     var selectedCount = column.Distinct
                         ? "count(DISTINCT CASE WHEN " + state + "=2 THEN " + value + " ELSE NULL END" + comparison + ")"
@@ -54,15 +56,15 @@ public partial class HolonRepository
                 else if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
                 {
                     var high = "a" + index + "h"; var low = "a" + index + "l"; var count = "a" + index + "n";
-                    if (FloatingNumeric(column.Selector.ValueType))
+                    if (FloatingNumeric(column.InputValueType))
                     {
-                        var function=(Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType)==typeof(float)
+                        var function=(Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType)==typeof(float)
                             ? SqliteCqlFloatingAggregates.SingleFunction : SqliteCqlFloatingAggregates.DoubleFunction;
                         var packet="a"+index+"p";
                         reductions.Add(function+"(CASE WHEN "+state+"=2 THEN "+value+" ELSE NULL END) AS "+packet);
                         output.Add(packet);
                     }
-                    else if ((Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType) == typeof(decimal))
+                    else if ((Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType) == typeof(decimal))
                     {
                         var words = DecimalParts(value);
                         for (var part = 0; part < words.Length; part++)
@@ -74,7 +76,7 @@ public partial class HolonRepository
                     }
                     else
                     {
-                        var parts = IntegralParts(column.Selector.ValueType, value);
+                        var parts = IntegralParts(column.InputValueType, value);
                         reductions.Add("sum(CASE WHEN " + state + "=2 THEN " + parts.High + " ELSE 0 END) AS " + high);
                         reductions.Add("sum(CASE WHEN " + state + "=2 THEN " + parts.Low + " ELSE 0 END) AS " + low);
                         output.Add(high); output.Add(low);
@@ -85,7 +87,7 @@ public partial class HolonRepository
                 else if (column.Operation is CosmicScalarOperation.Min or CosmicScalarOperation.Max)
                 {
                     var aggregate = column.Operation == CosmicScalarOperation.Min ? "min" : "max";
-                    var scalarType = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                    var scalarType = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                     var comparison = scalarType == typeof(Guid) ? " COLLATE NOCASE" : " COLLATE BINARY";
                     reductions.Add(aggregate + "(CASE WHEN " + state + "=2 THEN " + value + " ELSE NULL END" + comparison + ") AS " + value);
                     output.Add(value);
@@ -104,16 +106,16 @@ public partial class HolonRepository
                 if (column.KeyIndex >= 0)
                     resultOrder.Add("k" + column.KeyIndex + "v" + direction);
                 else if (column.Operation is CosmicScalarOperation.Count or CosmicScalarOperation.LongCount)
-                    resultOrder.Add((column.Selector == null ? "inputs" : "a" + selectedOrder.ColumnIndex + "n") + direction);
+                    resultOrder.Add((column.InputValueType == null ? "inputs" : "a" + selectedOrder.ColumnIndex + "n") + direction);
                 else if (column.Operation is CosmicScalarOperation.Min or CosmicScalarOperation.Max)
                 {
-                    var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                    var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                     resultOrder.Add("a" + selectedOrder.ColumnIndex + "v" +
                         (type == typeof(Guid) ? " COLLATE NOCASE" : " COLLATE BINARY") + direction);
                 }
                 else if (column.Operation == CosmicScalarOperation.Sum)
                 {
-                    if (FloatingNumeric(column.Selector.ValueType) || (Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType) == typeof(decimal))
+                    if (FloatingNumeric(column.InputValueType) || (Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType) == typeof(decimal))
                         resultOrder.Add(GroupNumericKey(column, selectedOrder.ColumnIndex) + " COLLATE BINARY" + direction);
                     else
                     {

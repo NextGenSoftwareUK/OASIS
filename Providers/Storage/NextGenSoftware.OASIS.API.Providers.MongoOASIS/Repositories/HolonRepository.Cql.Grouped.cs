@@ -55,7 +55,7 @@ public partial class HolonRepository
         {
             var column = query.Columns[index];
             if (column.KeyIndex >= 0) { values[index] = keys[column.KeyIndex]; continue; }
-            if (column.Selector == null)
+            if (column.InputValueType == null)
             {
                 values[index] = column.Operation == CosmicScalarOperation.Count ? (object)checked((int)inputs) : inputs;
                 continue;
@@ -63,7 +63,7 @@ public partial class HolonRepository
 
             var name = "a" + index;
             var present = IntegerField(name + "present");
-            var coverage = CosmicGroupedResults.ValidateParticipation(column.Selector.ValueType, inputs, present, column.Distinct);
+            var coverage = CosmicGroupedResults.ValidateParticipation(column.InputValueType, inputs, present, column.Distinct);
             if (coverage.IsError) throw new InvalidDataException(coverage.Message);
             if (column.Operation == CosmicScalarOperation.LongCount)
             {
@@ -74,7 +74,7 @@ public partial class HolonRepository
             if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
             {
                 OASISResult<object> normalized;
-                var inputType = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+                var inputType = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
                 if (inputType == typeof(float) || inputType == typeof(double))
                 {
                     expectedFields += 2;
@@ -82,7 +82,7 @@ public partial class HolonRepository
                     if (!document.TryGetValue(name + "parts", out var words) || !words.IsBsonArray
                         || words.AsBsonArray.Count != width || words.AsBsonArray.Any(word => !word.IsInt64))
                         throw new InvalidDataException("Native floating group requires its declared exact Int64 word array.");
-                    normalized = CosmicFloatingAggregateResults.FromParts(column.Operation.Value, column.Selector.ValueType,
+                    normalized = CosmicFloatingAggregateResults.FromParts(column.Operation.Value, column.InputValueType,
                         words.AsBsonArray.Select(word => word.AsInt64).ToArray(), present);
                 }
                 else if (inputType == typeof(decimal))
@@ -95,7 +95,7 @@ public partial class HolonRepository
                             throw new InvalidDataException("Native Decimal group requires seven exact Decimal128 limb sums.");
                         parts[part] = Limb(word);
                     }
-                    normalized = CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.Selector.ValueType, parts, present);
+                    normalized = CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.InputValueType, parts, present);
                 }
                 else
                 {
@@ -104,7 +104,7 @@ public partial class HolonRepository
                         || !document.TryGetValue(name + "low", out var low) || !low.IsDecimal128)
                         throw new InvalidDataException("Native group numeric limbs must be exact Decimal128 values.");
                     normalized = CosmicNumericScalarResults.FromParts(column.Operation.Value,
-                        column.Selector.ValueType, Limb(high), Limb(low), present);
+                        column.InputValueType, Limb(high), Limb(low), present);
                 }
                 if (normalized.IsError) throw new MongoCqlGroupedException(normalized.ErrorCode, normalized.Message);
                 values[index] = normalized.Result;
@@ -124,8 +124,8 @@ public partial class HolonRepository
                         || !selected.AsBsonDocument.TryGetValue("k", out var comparable) || !selected.AsBsonDocument.TryGetValue("v", out var value))
                         throw new InvalidDataException("Native group extremum packet is invalid.");
                     values[index] = DecodeNativeProjectionCell(value,
-                        Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType);
-                    ValidateNativeComparable(comparable, values[index], column.Selector.ValueType);
+                        Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType);
+                    ValidateNativeComparable(comparable, values[index], column.InputValueType);
                 }
             }
             else throw new InvalidDataException("Native group aggregate is unknown.");

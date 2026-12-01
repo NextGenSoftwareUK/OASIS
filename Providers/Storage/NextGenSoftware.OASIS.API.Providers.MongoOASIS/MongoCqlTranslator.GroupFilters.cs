@@ -14,7 +14,7 @@ internal sealed partial class MongoCqlTranslator
 
     private static BsonValue GroupedSumValue(CosmicGroupedColumn column, int index)
     {
-        var type = Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType;
+        var type = Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType;
         return type == typeof(decimal) ? (BsonValue)("$cqlDecimalSum" + index)
             : type == typeof(float) || type == typeof(double) ? (BsonValue)("$cqlFloatingSum" + index) : GroupedSumValue(index);
     }
@@ -29,7 +29,7 @@ internal sealed partial class MongoCqlTranslator
         BsonValue value;
         if (column.KeyIndex >= 0) value = "$_id.k" + column.KeyIndex;
         else if (column.Operation is CosmicScalarOperation.Count or CosmicScalarOperation.LongCount)
-            value = column.Selector == null ? "$inputs" : "$a" + index + "present";
+            value = column.InputValueType == null ? "$inputs" : "$a" + index + "present";
         else if (column.Operation is CosmicScalarOperation.Min or CosmicScalarOperation.Max) value = "$a" + index + ".k";
         else if (column.Operation == CosmicScalarOperation.Sum) value = GroupedSumValue(column, index);
         else if (column.Operation == CosmicScalarOperation.Average) value = "$cqlGroupAverage" + index;

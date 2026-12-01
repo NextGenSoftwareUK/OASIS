@@ -104,30 +104,30 @@ public partial class HolonRepository
                                     values[index] = (int)inputs;
                                 }
                                 else if (column.Operation == CosmicScalarOperation.LongCount)
-                                    values[index] = column.Selector == null ? inputs : reader.GetInt64(position++);
+                                    values[index] = column.InputValueType == null ? inputs : reader.GetInt64(position++);
                                 else if (column.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average)
                                 {
                                     OASISResult<object> normalized;
-                                    if (FloatingNumeric(column.Selector.ValueType))
+                                    if (FloatingNumeric(column.InputValueType))
                                     {
-                                        normalized=DecodeFloatingNumeric(column.Operation.Value,column.Selector.ValueType,inputs,
+                                        normalized=DecodeFloatingNumeric(column.Operation.Value,column.InputValueType,inputs,
                                             reader.GetInt64(position+1),(byte[])reader.GetValue(position),grouped:true);
                                         position+=2;
                                     }
-                                    else if ((Nullable.GetUnderlyingType(column.Selector.ValueType) ?? column.Selector.ValueType) == typeof(decimal))
+                                    else if ((Nullable.GetUnderlyingType(column.InputValueType) ?? column.InputValueType) == typeof(decimal))
                                     {
                                         var words = Enumerable.Range(0, CosmicDecimalScalarResults.LimbCount)
                                             .Select(part => reader.GetInt64(position + part)).ToArray();
                                         var present = reader.GetInt64(position + CosmicDecimalScalarResults.LimbCount);
-                                        var coverage = CosmicGroupedResults.ValidateParticipation(column.Selector.ValueType, inputs, present);
+                                        var coverage = CosmicGroupedResults.ValidateParticipation(column.InputValueType, inputs, present);
                                         normalized = coverage.IsError
                                             ? OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, object>(coverage)
-                                            : CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.Selector.ValueType, words, present);
+                                            : CosmicDecimalScalarResults.FromParts(column.Operation.Value, column.InputValueType, words, present);
                                         position += CosmicDecimalScalarResults.LimbCount + 1;
                                     }
                                     else
                                     {
-                                        normalized = DecodeGroupedNumeric(column.Operation.Value, column.Selector.ValueType, inputs,
+                                        normalized = DecodeGroupedNumeric(column.Operation.Value, column.InputValueType, inputs,
                                             reader.GetInt64(position), reader.GetInt64(position + 1), reader.GetInt64(position + 2));
                                         position += 3;
                                     }

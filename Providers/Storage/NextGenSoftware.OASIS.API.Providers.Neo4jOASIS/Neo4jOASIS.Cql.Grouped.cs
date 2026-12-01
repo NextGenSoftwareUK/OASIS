@@ -76,7 +76,7 @@ public partial class Neo4jOASIS : ICosmicQueryGroupedStorageProvider
                 distinct = distinct.WithMetadataRoots(CqlProjectionCapabilities.MetadataRootKeys);
             return new CosmicGroupedCapabilities(CqlProjectionCapabilities, aggregateCapabilities,
                 new CosmicGroupedOrderingCapabilities(keys, aggregates), supportsResultPaging: true, filtering: filters,
-                selectedCountCapabilities: CqlProjectionCapabilities, distinctSelectedCountCapabilities: distinct) { SupportsComputedKeys = true };
+                selectedCountCapabilities: CqlProjectionCapabilities, distinctSelectedCountCapabilities: distinct) { SupportsComputedKeys = true, SupportsComputedInt32Reductions = true };
         }
     }
     public static CosmicGroupedCapabilities CqlGroupedCapabilities => GroupContract.Value;
