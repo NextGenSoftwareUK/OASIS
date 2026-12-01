@@ -20,9 +20,11 @@ Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summariz
 - [x] Isolated browser evidence for representative owned account/data journeys, catalogue navigation, exact STARNET Launcher and dependency map links, and HyperDrive preferences, storage and delivery history. See current evidence for the individual receipts.
 - [ ] Close remaining hosted and device journeys, including realtime messaging, browser backgrounding and applicable Unity/Our World flows. Keep shared place visits acceptance separate from device and hosted evidence.
 - [x] [Isolated run 46558512490](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46558512490) verified one WEB6 SDK download on first AI open and rendered the model selector from the real authenticated WEB6 catalogue. Portal aa3ef06c and verifier f898b14b. Artifact 15443949674 confirms all five cleanup checks. Hosted AI and inference remain open.
-- [ ] Complete the browser account-switch check for AI draft cleanup. Focused checks for portal aa3ef06c passed.
+- [x] [Isolated run 46560517955](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46560517955) verified that portal aa3ef06c preserved AI drafts across real WEB4 renewal and cleared them on logout before the fresh document signed in as a second owned avatar. Artifact 15445393230 confirmed all five cleanup checks. Hosted account switching remains open.
 
 ## 3. Startup and responsiveness
+
+- [x] [Portal checks 46568060352](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/46568060352) passed at portal e2a14348 after fixture repairs across subscriptions, startup, Data, HyperDrive, Missions and Quests. The run verifies locked SDK delivery and cache keys. Vercel reported [preview deployment success](https://vercel.com/oasis-team/oportal/8JopcQa7PBveXVBXje34zUTuPHbB) for the same commit. Hosted browser journeys and latency remain open.
 
 - [x] [Sign-in while the side menu is held](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md) passed through real isolated WEB4.
 - [x] [Run 46556967910](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556967910), portal e4687816 and verifier fa18047a, requested Eggs first among 39 feature fragments, loaded the real WEB4 leaderboard and omitted the WEB6 SDK on ordinary startup. It observed 53 same-origin startup scripts. Artifact 15443909233 confirmed all five cleanup checks.
