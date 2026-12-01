@@ -7,6 +7,14 @@ root-cause policy forbids fallback paths, so a feature a provider cannot express
 The 3 reference stores (MongoDB, SQLite, Neo4j) are tracked in `CQL_PARITY_CHECKLIST.md`. The generated
 interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 
+## What remains and why (1 December 2026)
+
+Phase 2b covers every storage provider with a real local engine for CI. The rest fall into three groups:
+
+- **Waiting on an owner schema step** (exact steps in `ACTIONS-FOR-DAVID.md`, entry COSMIC-PHASE2B-SCHEMA-2026-12-01): Supabase (generated jsonb column), Solr (description, isDeleted, sortable name), PocketBase (typed cql fields).
+- **Refused by the store's design**: Redis, Meilisearch, Cassandra, ScyllaDB, Typesense, InfluxDB content, Firebase Realtime Database, Druid and Pinot (key-value backend), Weaviate (no NOT, unescapable wildcards, case-insensitive sort). Each keeps exact identity reads.
+- **No local engine to prove against** (hosted-only services such as BigQuery, Snowflake, Redshift, Databricks, MotherDuck, Xata): identity reads until a hosted acceptance is authorised.
+
 ## Feature columns
 
 1. Id equality / membership
@@ -109,6 +117,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **PocketBase:** holons are one opaque `data_json` text field its filters cannot inspect; typed collection fields are owner-provisioned. Queued; identity reads meanwhile.
 - **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
 - **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
+- **Weaviate:** probe CI 46567565575 (1.27.5): exact Equal and NotEqual (missing included) are correct, but there is no `Not` operator, `Like` wildcards cannot be escaped (literal `*`/`?` unmatchable), text sort is case-insensitive (not ordinal), filter values hit stopwords (`LessThan "a"` fails) and IsNull treats `""` as null. At most Id, ==, != and paging (4/11) after a schema migration; deferred as low value, identity reads meanwhile.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
