@@ -5,8 +5,7 @@
 ## IDLE-SLEEP-RAILWAY-2026-11-30 - Switch idle sleep on in Railway (production, and App Sleeping)
 
 Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
-`IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 sleep
-and wake is being verified.
+`IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 was verified to sleep after 5 idle minutes and wake on a request.
 
 What only you can do:
 - Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
