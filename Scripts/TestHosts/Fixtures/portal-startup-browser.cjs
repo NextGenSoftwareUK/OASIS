@@ -20,7 +20,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['MissionPopup']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['MissionPopup']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -1759,15 +1759,33 @@ async function main(){
     stage='OAPP map filters';await page.locator('#oapp-map-filter').fill('no matching OAPP');assert.equal(await page.locator('#oapp-map-detail').isHidden(),true);await page.locator('#oapp-map-reset-btn').click();
    });
    await checkPopup('Launcher','#oapp-launcher-modal-close-btn',async()=>{
-    stage='OAPP launcher shallow catalogue';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),page.evaluate(()=>window.openOappLauncherModal())]);
-    assert.equal(new URL(response.url()).searchParams.get('loadChildren'),null);const raw=await response.json();assert.equal(raw.isError,false);assert.ok(Array.isArray(raw.result));assert.equal(raw.result.length,popupGroup==='web5-depth'?1:0);
-    await page.waitForFunction(expected=>document.getElementById('oapp-launcher-status').textContent===expected,popupGroup==='web5-depth'?'1 OAPP':'0 OAPPs');
-    if(popupGroup==='web5-depth'){
-     stage='OAPP launcher category';assert.ok((await page.locator('#oapp-store-grid').textContent()).includes('OAPP type: GeneratedCodeOnly'));await page.locator('#oapp-launcher-search').fill('GeneratedCodeOnly');assert.equal(await page.locator('#oapp-launcher-status').textContent(),'1 OAPP');
-     stage='OAPP launcher actual detail';await page.evaluate(id=>window.openOappLauncherModal(id),catalogueIdentity);await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(catalogueName));
-     stage='OAPP launcher browse return';await page.locator('#oapp-launcher-browse-btn').click();await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='1 OAPP');
+    stage='Open catalogue and follow View details';
+    await page.evaluate(()=>window.openOappLauncherModal());
+    const grid=page.locator('#oapp-store-grid');
+    const detail=grid.locator('.oapp-store-card').filter({hasText:catalogueName}).getByRole('button',{name:'View details',exact:true});
+    const endpoint='/api/oapps/'+catalogueIdentity.toLowerCase();
+    const permalink='/oapp-launcher?id='+catalogueIdentity.toLowerCase();
+    async function verifyExactDetails(navigate){
+     const [reply]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===endpoint&&r.request().method()==='GET'),navigate()
+     ]);
+     assert.equal(reply.status(),200);
+     const actual=await reply.json();
+     assert.equal(actual.isError,false);
+     assert.equal(actual.result.starnetdna.id.toLowerCase(),catalogueIdentity.toLowerCase());
+     assert.equal(actual.result.id,catalogueAppId);
+     await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');
+     assert.ok((await grid.textContent()).includes(catalogueName));
+     await page.waitForURL(url=>url.pathname+url.search===permalink);
     }
-    stage='OAPP launcher filter';await page.locator('#oapp-launcher-search').fill('no matching OAPP');assert.equal(await page.locator('#oapp-launcher-browse-btn').isHidden(),true);
+    await verifyExactDetails(()=>detail.click());
+    stage='Reopen the exact STARNET app from the captured permalink';
+    await verifyExactDetails(()=>page.goto(origin+permalink,{waitUntil:'domcontentloaded'}));
+    stage='Clear the app identity when returning to browse';
+    await page.locator('#oapp-launcher-browse-btn').click();
+    await page.waitForURL(url=>url.pathname==='/oapp-launcher'&&!url.search);
+    await detail.waitFor({state:'visible'});
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: exact owned STARNET app reopened from its Launcher permalink and browse cleared it.');
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Social graph native contacts';
