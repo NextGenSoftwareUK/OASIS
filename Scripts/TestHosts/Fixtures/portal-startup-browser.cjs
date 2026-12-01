@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','web5-games-populated','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','web5-games-populated','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -2453,6 +2453,47 @@ async function main(){
    return;
   }
   if(api5){
+   if(popupGroup==='web5-games-populated'){
+    stage='Create one owned game with the isolated WEB5 Games writer';
+    const web5Token=await page.evaluate(()=>window.starClient.http.tokenStore.getToken());
+    assert.ok(web5Token);
+    const title='Our World isolated catalogue '+require('node:crypto').randomBytes(6).toString('hex');
+    const description='Created by the shipping WEB5 Games API';
+    const create=await context.request.post(proxy5Origin+'/api/games',{
+     headers:{Authorization:'Bearer '+web5Token},
+     data:{name:title,description,gameType:1}
+    });
+    const raw=await create.json(),created=typeof raw.isError==='boolean'?raw:raw.result;
+    httpFacts.push({path:'/api/games',status:create.status(),isError:created?.isError!==false});
+    assert.equal(create.status(),200);assert.equal(created.isError,false);
+    const game=created.result;
+    assert.match(game.id,/^[0-9a-f-]{36}$/i);assert.notEqual(game.id,'00000000-0000-0000-0000-000000000000');
+    assert.equal(game.name,title);
+    stage='Read the actual catalogue from the Our World menu link';
+    const link=page.locator('.js-side-nav a[href="/games?search=Our%20World"]').first();
+    await link.waitFor({state:'attached'});
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname.toLowerCase()==='/api/games'),
+     link.evaluate(el=>el.click())
+    ]);
+    await page.waitForURL(url=>url.pathname==='/games'&&url.searchParams.get('search')==='Our World');
+    const envelope=await response.json(),listed=typeof envelope.isError==='boolean'?envelope:envelope.result;
+    assert.equal(response.status(),200);assert.equal(listed.isError,false);
+    assert.equal(listed.result.filter(row=>row.id===game.id&&row.name===title&&row.description===description).length,1);
+    stage='Render and expand the exact created game record';
+    const card=page.locator('#games-all-list .modal-game-card').filter({hasText:title});
+    await card.waitFor({state:'visible'});
+    assert.equal(await page.locator('#games-filter').inputValue(),'Our World');
+    await card.getByText(description,{exact:true}).waitFor({state:'visible'});
+    await card.locator('summary').click();
+    await card.getByText(game.id,{exact:true}).waitFor({state:'visible'});
+    await page.locator('#games-close-btn').click();
+    await page.locator('#games-modal-block').waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GamesPopulated',passed:true,stage,closePassed:true}]));
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: populated isolated WEB5 Games record through the actual Our World link and details.');
+    return;
+   }
    if(popupGroup==='web5-games-renewal'){
     stage='Our World menu link and filtered Games catalogue';
     const link=page.locator('.js-side-nav a[href="/games?search=Our%20World"]');
