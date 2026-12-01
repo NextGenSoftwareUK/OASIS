@@ -638,9 +638,11 @@ async function main(){
    const apiPath='/api/subscription/subscriptions/me';
    const planReads=[];
    const onRequest=request=>{
-    if(new URL(request.url()).pathname===apiPath&&request.method()==='GET')
-     planReads.push(request.headers().authorization?true:false);
+    if(new URL(request.url()).pathname.toLowerCase()===apiPath&&request.method()==='GET')
+     planReads.push(request);
    };
+   stage='Finish the separate dashboard plan load before starting the popup check';
+   await page.waitForFunction(()=>document.getElementById('dash-card-plan')?.textContent.trim().toLowerCase()==='free');
    page.on('request',onRequest);
    try{
     stage='Hold the genuine WEB4 token response with the bearer absent';
@@ -657,17 +659,21 @@ async function main(){
     await page.evaluate(()=>window.openSubscriptionModal('plans'));
     await page.locator('#settings-modal-block.is-selected #sub-tab-plans').waitFor({state:'visible'});
     assert.deepEqual(planReads,[]);
-    const planReply=page.waitForResponse(r=>new URL(r.url()).pathname===apiPath&&r.request().method()==='GET');
+    const planReply=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===apiPath&&r.request().method()==='GET');
     releaseRefresh();
     stage='Acknowledge the real WEB4 token renewal through the portal SDK';
     assert.equal(await page.evaluate(()=>window.jwtReadyPromise),true);
     stage='Read and display the exact active subscription after authentication';
     const reply=await planReply;assert.equal(reply.status(),200);
+    stage='Confirm the returned native free plan';
     const body=await reply.json();
     const list=Array.isArray(body)?body:body.result;
     const plan=list.find(item=>item.planId==='free');assert.ok(plan);
+    stage='Compare the current-plan tile with the native response';
     await page.waitForFunction(planName=>document.getElementById('sub-stat-plan')?.textContent===planName,plan.planName||plan.planId);
-    assert.deepEqual(planReads,[true]);
+    stage='Count the one authorized popup plan request';
+    assert.equal(planReads.length,1);
+    assert.match(await planReads[0].headerValue('authorization'),/^Bearer /);
     assert.equal(count,1);
     const settings=page.locator('#settings-modal-block.is-selected');
     await settings.getByRole('button',{name:'Close',exact:true}).click();
