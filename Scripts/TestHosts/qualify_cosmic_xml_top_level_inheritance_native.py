@@ -17,7 +17,7 @@ web4 = "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI"
 project = ("Providers/Storage/TestProjects/"
            "NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests")
 tests = {
-    "NativeXmlInheritanceUsesPolymorphicProviderMappings": "xml-inheritance-native",
+    "NativeXmlSecondaryJoinsUseAtomicSplitOwner": "xml-join-native",
     "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts": "joined-subclass-xml-native",
 }
 subprocess.run(["dotnet", "build", web4, *limits], cwd=root, check=True)
