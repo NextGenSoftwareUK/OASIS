@@ -1,0 +1,11 @@
+{
+  "source": "ebae2d2e8c225d50f1d422d445476f10fc9a0d7a",
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46579239799",
+  "run": 46579239799,
+  "artifact": 15455020707,
+  "artifactSha256": "50cc7ac25b65e9092bd22d29bef26859f103ac0249a274d48e90b355581326b9",
+  "selectedSetPassed": 5,
+  "mixedPassed": 145,
+  "exactComputedKeyVerified": true,
+  "actualWeb4Compiled": true
+}
