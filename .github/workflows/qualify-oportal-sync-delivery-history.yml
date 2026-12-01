@@ -1,7 +1,7 @@
 name: Qualify populated HyperDrive delivery history
 on:
   push:
-    branches: [work/gpt-oportal-sync-delivery-history]
+    branches: [work/gpt-oportal-delivery-history-renewal]
     paths:
       - .github/workflows/qualify-oportal-sync-delivery-history.yml
       - Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     env:
       DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
-      PORTAL_COMMIT: a9a1bd6d75a6c2748976dcef66f9b6cc9e70f8a7
+      PORTAL_COMMIT: 30bf990fb8f6b76e0c7924fe7d694c63309dde32
     steps:
       - uses: actions/checkout@v7
         with:

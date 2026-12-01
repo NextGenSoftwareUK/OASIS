@@ -286,10 +286,20 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let count=0, seen, release;
+  const seenResponse=new Promise(resolve=>{seen=resolve;});
+  const holdResponse=new Promise(resolve=>{release=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='sync-delivery-history'&&request.method()==='GET'&&url.pathname==='/api/hyperdrive/sync/deliveries'){
+     assert.equal(++count,1);
+     const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+     seen(reply.status());
+     await holdResponse;
+     return route.fulfill({response:reply});
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -645,7 +655,19 @@ async function main(){
    const read=response=>new URL(response.url()).pathname.toLowerCase()===route&&response.request().method()==='GET';
    await page.locator('#dashboard .dash-qa-btn').filter({hasText:'HyperDrive'}).click();
    const modal=page.locator('#hd-modal-block.is-selected');
-   const [response]=await Promise.all([page.waitForResponse(read),modal.locator('[data-tab="deliveries"]').click()]);
+   const responsePromise=page.waitForResponse(read);
+   try{
+    await modal.locator('[data-tab="deliveries"]').click();
+    assert.equal(await Promise.race([seenResponse,page.waitForTimeout(10000).then(()=>assert.fail('No native history response'))]),200);
+    stage='Renew while the exact native delivery history response is held';
+    const renewed=await page.evaluate(async()=>{
+     const before=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&before!==window.oasisClient.http.tokenStore.getToken();
+    });
+    assert.equal(renewed,true);
+   }finally{release();}
+   stage='Render the owned history without a replacement read';
+   const response=await responsePromise;
    async function verify(result){
     assert.equal(result.status(),200);
     assert.equal(new URL(result.url()).searchParams.get('limit'),'25');
@@ -660,14 +682,12 @@ async function main(){
     assert.equal(await list.getByText(/Foreign delivery/).count(),0);
    }
    await verify(response);
-   stage='Refresh only the owned delivery history';
-   const [refreshed]=await Promise.all([page.waitForResponse(read),modal.locator('#hd-deliveries-refresh').click()]);
-   await verify(refreshed);
+   assert.equal(count,1);
    assert.equal(await modal.locator('#hd-refresh-btn').isHidden(),true);
    await modal.locator('#hd-close-btn').click();
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: the completed HyperDrive delivery list showed only the owned avatar and refreshed successfully.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: one real HyperDrive delivery history response survived token renewal and showed only the owned avatar.');
    return;
   }
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
