@@ -14,4 +14,5 @@
     <Compile Include="../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionMongoConfiguration.cs" Link="Production/SubscriptionMongoConfiguration.cs" />
     <Compile Include="../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionStripeConfiguration.cs" Link="Production/SubscriptionStripeConfiguration.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Hosting/IdleSleep.cs" Link="Production/IdleSleep.cs" /><Compile Include="../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Hosting/IdleAwareMongo.cs" Link="Production/IdleAwareMongo.cs" /></ItemGroup>
 </Project>
