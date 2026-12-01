@@ -42,7 +42,7 @@ Isolated browser tests passed for the Avatar Search directory-to-conversation ha
 
 ## 2026-12-01 - HyperDrive tab links
 
-Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. [Evidence](OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. Run 46550124538 verified one exact owned Sync deliveries response through token renewal. [Evidence](OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - OAPP Launcher and dependency map links
 
