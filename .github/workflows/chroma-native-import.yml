@@ -3,7 +3,7 @@ name: Chroma native data import
 on:
   workflow_dispatch:
   push:
-    branches: [work/virtual-chroma, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/chroma-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ChromaOASIS/ChromaOASIS.NativeDataImport.cs'

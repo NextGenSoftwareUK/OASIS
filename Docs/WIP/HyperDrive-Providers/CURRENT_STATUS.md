@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - ChromaOASIS supports virtual holon mappings (equality and numeric order; not-equal refused), verified on a real
+  Chroma server (run 46724890450). On Development; not yet verified on dev.
+
 - 2026-12-01 - InfluxDBOASIS supports virtual holon mappings, verified on a real InfluxDB (run 46713323774). On Development; not yet verified on dev.
 
 - 2026-12-01 - QuestDBOASIS supports virtual holon mappings, verified on a real QuestDB (run 46701619146). On Development; not yet verified on dev.
