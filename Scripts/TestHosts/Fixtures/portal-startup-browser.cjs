@@ -630,6 +630,40 @@ async function main(){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
   }
+  if(popupGroup==='web5-depth'){
+   const journey=[
+    ['missions','all','/api/missions'],
+    ['quests','all','/api/quests'],
+    ['eggs','leaderboard','/api/eggs/get-current-egg-quest-leader-board']
+   ];
+   const selected=(route,tab)=>page.locator('#'+route+'-modal-block.is-selected [data-tab="'+tab+'"].is-active');
+   async function verify(route,tab,endpoint,navigate){
+    const [reply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===endpoint&&r.request().method()==='GET'),
+     navigate()
+    ]);
+    assert.equal(reply.status(),200);
+    const actual=await reply.json();assert.equal(actual.isError,false);assert.ok(Array.isArray(actual.result));
+    await selected(route,tab).waitFor({state:'visible'});
+   }
+   for(const [route,tab,endpoint] of journey){
+    stage='Restore '+route+' '+tab+' from direct URL and real API';
+    await verify(route,tab,endpoint,()=>page.goto(origin+'/'+route+'?tab='+tab,{waitUntil:'domcontentloaded'}));
+   }
+   stage='Switch Eggs tab with a single browser history entry';
+   const count=await page.evaluate(()=>history.length);
+   await verify('eggs','quests','/api/eggs/get-current-egg-quests',()=>page.locator('#eggs-modal-block [data-tab="quests"]').click());
+   await page.waitForURL('**/eggs?tab=quests');
+   assert.equal(await page.evaluate(()=>history.length),count);
+   stage='Reload Eggs, then replay the selected tab through browser Forward';
+   await verify('eggs','quests','/api/eggs/get-current-egg-quests',()=>page.reload({waitUntil:'domcontentloaded'}));
+   await page.goBack();
+   await page.locator('#eggs-modal-block.is-selected').waitFor({state:'hidden'});
+   await verify('eggs','quests','/api/eggs/get-current-egg-quests',()=>page.goForward());
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: catalogue URLs restored real Quests, Missions and Eggs tabs through reload and history.');
+   return;
+  }
   if(popupGroup==='subscription-order-labels'){
    stage='Render open and credited Orders';
    const settings=page.locator('#settings-modal-block.is-selected');
