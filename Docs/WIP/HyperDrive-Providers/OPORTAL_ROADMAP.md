@@ -2,6 +2,13 @@
 
 Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](CURRENT_STATUS.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
 
+## Agent handoff
+
+- Read this checklist for priority and the current evidence for reproducible receipts. Check the [live claims ledger](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) before starting. Claim an unowned item or coordinate explicitly with its existing owner. Add your session, exact branch and run in the same row so Codex and Claude can work in parallel.
+- Use OPORTAL dev for portal product changes and a scoped OASIS task branch for verification. Check existing worktree ownership before edits and keep the shared checkouts intact. Reuse accepted evidence and exercise only the changed journey.
+- Keep isolated, hosted and device results distinct. Use the actual APIs and shipping clients in owned fixtures. Preserve paused shared workers, avoid shared Atlas diagnostics and do not initiate real payments.
+- Record verified progress and cleanup in the evidence files, and keep requests requiring David in the single owner-actions document.
+
 ## 1. Subscriptions and billing
 
 - [x] Isolated browser evidence for current plan and usage summary readiness, order history, free activation, overage opt-out and checkout recovery. See current evidence for the verified cases and their limits.
