@@ -1,0 +1,77 @@
+"""Tests for the TestHarness outcome classifier, using lines copied from real harness runs.
+
+Run: python3 -m unittest discover -s Scripts/CI -p 'test_run_testharnesses.py'
+"""
+import unittest
+
+from run_testharnesses import classify
+
+
+def status(output, code=0):
+    return classify(code, output)[0]
+
+
+class Passes(unittest.TestCase):
+    def test_pass_lines(self):
+        self.assertEqual('pass', status('PASS  activate\nPASS  save avatar\nPASS  load avatar\nDone.'))
+        self.assertEqual('pass', status('PASS: Provider activated.\nPASS Save\nPASS Load'))
+
+    def test_result_success_lines(self):
+        self.assertEqual('pass', status('Is Activated: False\nActivation Result: Success\nSave Result: Success'))
+
+    def test_summary_lines(self):
+        self.assertEqual('pass', status('Neo4j V2 native avatar, holon and search checks passed.'))
+        self.assertEqual('pass', status('=== All Tests Completed Successfully! ===\nPress any key to exit...'))
+
+
+class NoProofIsNotAPass(unittest.TestCase):
+    def test_banner_only(self):
+        self.assertEqual('no-proof', status('NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1'))
+
+    def test_no_output(self):
+        self.assertEqual('no-proof', status(''))
+
+    def test_commented_out_harness(self):
+        self.assertEqual('no-proof', status(
+            'NEXTGEN SOFTWARE Neo4jOASIS TEST HARNESS - Entry point (harness code commented out).'))
+
+    def test_finished_without_doing_anything(self):
+        self.assertEqual('no-proof', status(
+            'NFT Minted: False, Message: Provider is not activated.\n✨ Test completed! Press any key to exit...'))
+
+    def test_asks_for_settings_and_exits_zero(self):
+        self.assertNotEqual('pass', status(
+            'Set FILECOINOASIS_HOSTURI, _CHAINPRIVATEKEY, _CONTRACTADDRESS and _CHAINID (Lotus FEVM) and try again.'))
+
+
+class Failures(unittest.TestCase):
+    def test_fail_line_without_other_error_words(self):
+        self.assertEqual('errors-reported', status('PASS  activate\nFAIL  save avatar'))
+
+    def test_failed_result_after_successes(self):
+        self.assertEqual('errors-reported', status('Activation Result: Success\nSave Result: Failed'))
+
+    def test_swallowed_exception(self):
+        self.assertEqual('errors-reported', status(
+            "PASS  activate\nSystem.FormatException: 'testkey' is not a valid 24 digit hex string."))
+
+    def test_unhandled_exception(self):
+        self.assertEqual('crash', status('Unhandled exception. System.NullReferenceException: Object reference', -6))
+
+    def test_timeout_with_successes_is_not_a_pass(self):
+        self.assertEqual('timeout', status('PASS  activate', 'timeout'))
+
+    def test_non_zero_exit_with_successes_is_not_a_pass(self):
+        self.assertEqual('crash', status('PASS  activate', 1))
+
+
+class Reasons(unittest.TestCase):
+    def test_missing_backend(self):
+        self.assertEqual('needs-backend', status('FAIL  activate: Connection refused (localhost:8081)'))
+
+    def test_missing_configuration(self):
+        self.assertEqual('needs-config', status('FAIL  activate: Nostr storage requires explicit relays'))
+
+
+if __name__ == '__main__':
+    unittest.main()

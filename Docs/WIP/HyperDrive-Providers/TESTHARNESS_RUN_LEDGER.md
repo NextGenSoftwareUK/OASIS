@@ -1,6 +1,11 @@
 # Provider TestHarness run ledger
 
-Runs passing: **52/172** (2026-12-01, run 46568231234).
+Runs passing: **39/172** (2026-12-01, run 46572166597, strict rule).
+
+A pass needs all three: exit code 0, an explicit success marker (`PASS`, `Result: Success`, "checks passed",
+"All Tests Completed Successfully", "activated successfully") and no failure text or printed exception. The rule is in
+`Scripts/CI/run_testharnesses.py`, tested on real output by `Scripts/CI/test_run_testharnesses.py`, which runs first in CI.
+Some passes are activation only ("activated successfully") and prove no read or write.
 
 Every harness runs in CI (`.github/workflows/provider-testharness-run.yml`, `Scripts/CI/run_testharnesses.py`) against
 backend containers on localhost; outbound traffic from the harness processes is rejected, so none can reach or write to a
@@ -28,8 +33,12 @@ real remote service.
   error word was not detected. The classifier now detects it. No longer counted as passing: AkashOASIS, CassandraOASIS, GitcoinPassportOASIS, LensV2OASIS, LitProtocolOASIS, LivepeerOASIS, PrivyOASIS, StoryProtocolOASIS, TheGraphOASIS, WorldIDOASIS.
 - The SQLite harness now sends a UTC deletion date and passes.
 
+- **Second correction (run 46572166597):** 52 still counted harnesses that did nothing (commented out, banner only,
+  "not activated", no output). Only explicit success now counts; those rows are `no-proof`.
+
 ## Open work, in order
 
+0. `no-proof` rows: make each harness exercise a real operation and report it, or record why it cannot.
 1. The 4 crashes need a Mapbox token, a Celestia node, the TON node setting, or command-line arguments (BlueSky).
 2. Remaining local backends (MinIO image fixed after this run, Matrix room, GUN relay, XRPL and Zcash nodes, chain
    devnets).
@@ -39,47 +48,39 @@ real remote service.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 52 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
+| pass | 39 | Exit 0, an explicit success marker and no failure text |
+| no-proof | 11 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 9 | Ran, but reported an error |
 | crash | 4 | Non-zero exit or unhandled exception |
-| needs-config | 48 | Stops for missing configuration or credentials |
+| needs-config | 50 | Stops for missing configuration or credentials |
 | needs-backend | 58 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
 | timeout | 1 | Did not finish in 45 s |
 
 ## Harnesses
 
-| Harness | Status | Exit | First error line |
+| Harness | Status | Exit | First error or last output line |
 |---|---|---|---|
 | ArangoDBOASIS | pass | 0 |  |
 | ArcadeDBOASIS | pass | 0 |  |
-| AvalancheOASIS | pass | 0 |  |
 | AzureStorageOASIS | pass | 0 |  |
-| BaseOASIS | pass | 0 |  |
 | ChainLinkOASIS | pass | 0 |  |
 | ChromaOASIS | pass | 0 |  |
 | ClickHouseOASIS | pass | 0 |  |
 | CockroachDBOASIS | pass | 0 |  |
-| COSMOSOASIS | pass | 0 |  |
 | CouchbaseOASIS | pass | 0 |  |
 | CouchDBOASIS | pass | 0 |  |
 | DragonflyOASIS | pass | 0 |  |
 | DuckDBOASIS | pass | 0 |  |
 | ElasticsearchOASIS | pass | 0 |  |
-| FilecoinOASIS | pass | 0 |  |
 | GarnetOASIS | pass | 0 |  |
-| GOMapOASIS | pass | 0 |  |
 | InfluxDBOASIS | pass | 0 |  |
-| IPFSOASIS | pass | 0 |  |
 | KeyDBOASIS | pass | 0 |  |
 | LitestreamOASIS | pass | 0 |  |
 | LocalFileOASIS | pass | 0 |  |
 | MeilisearchOASIS | pass | 0 |  |
 | MemcachedOASIS | pass | 0 |  |
 | MongoDBOASIS | pass | 0 |  |
-| Neo4jOASIS | pass | 0 |  |
 | Neo4jOASIS2 | pass | 0 |  |
-| NextGenSoftware.OASIS.API.Core.Apollo.Server | pass | 0 |  |
-| NextGenSoftware.OASIS.API.Core.ARC.Membrane | pass | 0 |  |
 | OpenSearchOASIS | pass | 0 |  |
 | PgVectorOASIS | pass | 0 |  |
 | PlanetScaleOASIS | pass | 0 |  |
@@ -87,20 +88,16 @@ real remote service.
 | PostgreSQLOASIS | pass | 0 |  |
 | PouchDBOASIS | pass | 0 |  |
 | QdrantOASIS | pass | 0 |  |
-| RadixOASIS | pass | 0 |  |
 | RavenDBOASIS | pass | 0 |  |
 | RedisOASIS | pass | 0 |  |
 | ScyllaDBOASIS | pass | 0 |  |
-| SOLIDOASIS | pass | 0 |  |
 | SolrOASIS | pass | 0 |  |
-| SQLLiteDBOASIS | pass | 0 |  |
 | SQLServerDBOASIS | pass | 0 |  |
 | SurrealDBOASIS | pass | 0 |  |
 | TimescaleDBOASIS | pass | 0 |  |
 | TypesenseOASIS | pass | 0 |  |
 | ValKeyOASIS | pass | 0 |  |
 | WeaviateOASIS | pass | 0 |  |
-| Web3CoreOASIS | pass | 0 |  |
 | WRLD3DOASIS | pass | 0 |  |
 | BlueSkyOASIS | crash | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
@@ -114,7 +111,7 @@ real remote service.
 | MoralisDBOASIS | errors-reported | 0 | Error: Moralis API activation failed. |
 | MoralisOASIS | errors-reported | 0 | FAIL  activate: Moralis API activation failed. |
 | PinotOASIS | errors-reported | 0 | FAIL: PinotOASIS could not reach its store: Response status code does not indicate success: 403 (Forbidden). |
-| SOLANAOASIS | errors-reported | 0 | [03:39:23] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
+| SOLANAOASIS | errors-reported | 0 | [04:12:15] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
 | ActivityPubOASIS | needs-backend | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AkashOASIS | needs-backend | 0 | FAIL  activate: Name or service not known (api.akash.network:443) |
 | AlchemyOASIS | needs-backend | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
@@ -188,6 +185,7 @@ real remote service.
 | ConvexOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployment. |
 | ElrondOASIS | needs-config | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage account key |
 | FantomOASIS | needs-config | 0 | ❌ Provider activation failed: Error activating FantomOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contrac |
+| FilecoinOASIS | needs-config | 0 |  |
 | FirebaseOASIS | needs-config | 0 | FAIL  activate: FirebaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress mu |
 | GoogleCloudOASIS | needs-config | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https://cloud.go |
 | HashgraphOASIS | needs-config | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configuration. |
@@ -203,6 +201,7 @@ real remote service.
 | OracleDBOASIS | needs-config | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
 | PocketBaseOASIS | needs-config | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress  |
 | PolygonOASIS | needs-config | 0 | Error: Error activating PolygonOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
+| RadixOASIS | needs-config | 0 |  |
 | RootstockOASIS | needs-config | 0 | Error: Error activating RootstockOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | ScrollOASIS | needs-config | 0 | Error: Error activating ScrollOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | ScuttlebuttOASIS | needs-config | 0 | ❌ Error in Scuttlebutt Provider Test Harness: Set OASIS_SSB_STORAGE_TOKEN. |
@@ -221,4 +220,15 @@ real remote service.
 | XRPLOASIS | needs-config | 0 | Error: XRPLOASIS could not reach its store: XRPL storage requires an explicit RPC endpoint, Ed25519 storage key, Kubo endpoint and record encryption key. |
 | ZcashOASIS | needs-config | 0 | FAIL  activate: ZcashOASIS could not reach its store: Zcash storage requires an explicit storage address, Kubo endpoint and record encryption key. |
 | ZkSyncOASIS | needs-config | 0 | Error: Error activating zkSyncOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
+| AvalancheOASIS | no-proof | 0 | ✨ Test completed! Press any key to exit... |
+| BaseOASIS | no-proof | 0 | ✨ Test completed! Press any key to exit... |
+| COSMOSOASIS | no-proof | 0 | NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1 |
+| GOMapOASIS | no-proof | 0 | Done. |
+| IPFSOASIS | no-proof | 0 | ExportAll Count: 1 |
+| Neo4jOASIS | no-proof | 0 | NEXTGEN SOFTWARE Neo4jOASIS TEST HARNESS - Entry point (harness code commented out). |
+| NextGenSoftware.OASIS.API.Core.Apollo.Server | no-proof | 0 | Server Shutdown. |
+| NextGenSoftware.OASIS.API.Core.ARC.Membrane | no-proof | 0 | RenderText: True |
+| SOLIDOASIS | no-proof | 0 | Press any key to exit... |
+| SQLLiteDBOASIS | no-proof | 0 | Run_SaveAvatarDetailAndLoadAvatarDetail_Example-->DeActivateProvider() |
+| Web3CoreOASIS | no-proof | 0 | (no output) |
 | SnowflakeOASIS | timeout | timeout | --- Provider Activation --- |
