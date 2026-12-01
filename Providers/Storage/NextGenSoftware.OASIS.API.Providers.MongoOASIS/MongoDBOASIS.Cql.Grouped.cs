@@ -62,7 +62,7 @@ public partial class MongoDBOASIS : ICosmicQueryGroupedStorageProvider
                 distinct = distinct.WithMetadataRoots(CqlProjectionCapabilities.MetadataRootKeys);
             return new CosmicGroupedCapabilities(CqlProjectionCapabilities, CqlScalarCapabilities,
                 new CosmicGroupedOrderingCapabilities(keys, aggregates), supportsResultPaging: true, filtering: filters,
-                selectedCountCapabilities: CqlProjectionCapabilities, distinctSelectedCountCapabilities: distinct) { SupportsComputedKeys = true, SupportsComputedInt32Reductions = true };
+                selectedCountCapabilities: CqlProjectionCapabilities, distinctSelectedCountCapabilities: distinct) { SupportsComputedKeys = true, SupportsComputedInt32Reductions = true, SupportsComputedInt32Counts = true };
         }
     }
     public static CosmicGroupedCapabilities CqlGroupedCapabilities => GroupContract.Value;
