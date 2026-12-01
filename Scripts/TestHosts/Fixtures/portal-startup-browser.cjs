@@ -762,25 +762,28 @@ async function main(){
    assert.equal(grant.status,'active');assert.ok(!grant.stripeSubscriptionId);
    await page.waitForFunction(()=>document.getElementById('subscription-admin-status')?.textContent.includes('Plan granted and recorded'));
    assert.equal(adminGrantPosts,1);
-   stage='Read the saved plan as the grantee and the audit as the Wizard';
+   stage='Read the saved plan as the grantee';
    const login=await adminGrantTarget.call('isolated grant target sign-in','POST','/api/avatar/authenticate',{username:adminGrantTarget.username,password:adminGrantTarget.password},undefined,true);
    const plans=await adminGrantTarget.call('plan grant persisted read','GET','/api/subscription/subscriptions/me',undefined,login.jwtToken);
    const persisted=plans.find(x=>x.planId==='bronze'&&x.status==='active');
    assert.ok(persisted);assert.equal(Date.parse(persisted.currentPeriodEnd),Date.parse(grant.currentPeriodEnd));
-   const [auditResponse]=await Promise.all([
-    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/admin/usage/audit'),
-    modal.locator('[data-admin-tab="audit"]').click()
-   ]);
-   const audit=await auditResponse.json();
-   assert.equal(auditResponse.status(),200);assert.equal(audit.isError,false);
-   const rows=audit.result.items.filter(x=>x.kind==='admin-plan-grant'&&x.userId===adminGrantTarget.avatar.id);
-   assert.equal(rows.length,1);assert.equal(rows[0].reason,reason);assert.equal(rows[0].actor,account.avatar.id);
-   await modal.locator('#admin-audit tbody tr').filter({hasText:reason}).waitFor({state:'visible'});
+   stage='Verify the isolated Mongo billing audit entry';
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
+   const filter={Kind:'admin-plan-grant',UserId:adminGrantTarget.avatar.id};
+   const expected={Actor:account.avatar.id,PlanId:'bronze',Reason:reason,expiry:Date.parse(grant.currentPeriodEnd)};
+   const audit='const rows=db.getSiblingDB('+JSON.stringify(owner+'_accounting')+').subscription_billing_audit.find('+JSON.stringify(filter)+').limit(2).toArray();'+
+    'const expected='+JSON.stringify(expected)+';const record=rows.length===1?JSON.parse(rows[0].PayloadJson):{};'+
+    'print(JSON.stringify({count:rows.length,actor:record.Actor===expected.Actor,plan:record.PlanId===expected.PlanId,reason:record.Reason===expected.Reason,expiry:Date.parse(record.ExpiresAtUtc)===expected.expiry}));';
+   const record=JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',audit],{encoding:'utf8',timeout:15000}));
+   assert.deepEqual(record,{count:1,actor:true,plan:true,reason:true,expiry:true});
    await modal.locator('#subscription-admin-close').click();
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminPlanGrant',passed:true,stage,closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated plan grant, grantee readback and Wizard audit matched.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated plan grant, grantee readback and owned billing audit matched.');
    return;
   }
   if(popupGroup==='admin-renewal'){
