@@ -9,4 +9,8 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS\NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\LocalChainRoundTrip.cs" Link="LocalChainRoundTrip.cs" />
+  </ItemGroup>
+
 </Project>
