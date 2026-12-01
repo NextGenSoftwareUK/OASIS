@@ -1,0 +1,67 @@
+{
+  "source": "b908dcb4c33bcbd077ee21703ba7b292691ce87e",
+  "core": "ff0bca0c3307d23c192542abde6b120d010b4750",
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46568583801",
+  "artifact": 15448539383,
+  "sha256": "ec9d52fffb80afc6e102add4ee43cb85707dbede66673dd8f7d93ac9bcc0c3d8",
+  "conclusion": "success",
+  "outcomes": [
+    {
+      "test": "NativeXmlSecondaryJoinsUseAtomicSplitOwner (SQLLiteDBOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeXmlSecondaryJoinsUseAtomicSplitOwner (Neo4jOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeXmlSecondaryJoinsUseAtomicSplitOwner (MongoDBOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (MongoDBOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (Neo4jOASIS)",
+      "outcome": "Passed"
+    },
+    {
+      "test": "NativeJoinedSubclassXmlPreservesQueriesAndRequiredParts (SQLLiteDBOASIS)",
+      "outcome": "Passed"
+    }
+  ],
+  "qualification": {
+    "source": "b908dcb4c33bcbd077ee21703ba7b292691ce87e",
+    "core": "ff0bca0c3307d23c192542abde6b120d010b4750",
+    "nativePassed": 6,
+    "testReceipts": {
+      "MongoDBOASIS-xml-join-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "SQLLiteDBOASIS-xml-join-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "Neo4jOASIS-xml-join-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "MongoDBOASIS-joined-subclass-xml-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "SQLLiteDBOASIS-joined-subclass-xml-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "Neo4jOASIS-joined-subclass-xml-native.json": {
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      }
+    },
+    "actualWeb4Compiled": true,
+    "sharedDatabaseCalls": 0
+  }
+}
