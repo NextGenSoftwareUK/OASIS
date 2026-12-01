@@ -1,0 +1,21 @@
+{
+  "qualification": {
+    "source": "769d603196b79aa42201c4ab26bc904a81a97f07",
+    "imageSource": "ac709a09249be5105ffd7bfa03a6bd5f1116ba9e",
+    "development": "6bc3c4a3f34530428788cb8d2f91e20b05d421d4",
+    "units": 46573386163,
+    "package": 46575508200,
+    "digest": "sha256:7bd50143a45f50afc22966a37e159400735b8389d4f387370f36cf34558b22d7"
+  },
+  "hosted": {
+    "revision": "769d603196b79aa42201c4ab26bc904a81a97f07",
+    "core": "937c0682ade947beb25f38dbcec259bcf3212b9d",
+    "imageSource": "ac709a09249be5105ffd7bfa03a6bd5f1116ba9e",
+    "package": 46575508200,
+    "units": 46573386163,
+    "railwayStatus": "success",
+    "railwayUpdatedAt": "2026-12-01T04:57:07Z",
+    "web4PublicHealthStatus": 200,
+    "authenticatedLiveAcceptance": false
+  }
+}
