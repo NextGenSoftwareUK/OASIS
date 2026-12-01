@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -273,6 +273,7 @@ async function main(){
   let heldGames;
   let gamesScopeReads=0;
   let heldChatEnd, chatRenewalTickets=0;
+  let heldAdminInvoices, adminInvoiceReads=0;
   if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
@@ -317,6 +318,17 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='admin-renewal'&&request.method()==='GET'&&url.pathname==='/api/subscription/admin/invoices'){
+     assert.equal(++adminInvoiceReads,1,'One isolated invoice read');
+     const response=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+     const body=await response.json();
+     assert.equal(response.status(),200);
+     assert.equal(body.isError,false);
+     assert.ok(Array.isArray(body.result.items));
+     heldAdminInvoices.acknowledge(body.result.items.length);
+     await heldAdminInvoices.release;
+     return route.fulfill({response});
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -697,6 +709,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
    return;
   }
+  if(popupGroup==='admin-renewal')await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
@@ -707,6 +720,39 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='admin-renewal'){
+   stage='Open Subscription Admin as the isolated Wizard';
+   const modal=page.locator('#subscription-admin-modal-block');
+   await modal.waitFor({state:'attached'});
+   await page.evaluate(()=>window.openSubscriptionAdminModal());
+   await modal.waitFor({state:'visible'});
+   let acknowledge,release;
+   const acknowledged=new Promise(resolve=>{acknowledge=resolve;});
+   heldAdminInvoices={acknowledge,release:new Promise(resolve=>{release=resolve;})};
+   const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/subscription/admin/invoices');
+   stage='Hold one acknowledged WEB4 invoice read during native renewal';
+   let rows;
+   try {
+    await modal.locator('[data-admin-tab="invoices"]').click();
+    rows=await Promise.race([acknowledged,response.then(()=>assert.fail('Invoice response was released before renewal'))]);
+    assert.equal(await page.evaluate(async()=>{
+     const previous=window.oasisClient.http.tokenStore.getToken();
+     return !!previous&&await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==previous;
+    }),true);
+   }finally{release();}
+   await response;
+   stage='Render the same invoice response after native renewal';
+   await modal.locator('#admin-invoices table').waitFor({state:'visible'});
+   assert.equal(await modal.locator('#admin-invoices tbody tr').count(),rows);
+   assert.equal(adminInvoiceReads,1);
+   await modal.locator('#subscription-admin-retry').waitFor({state:'hidden'});
+   await modal.locator('#subscription-admin-close').click();
+   await modal.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminRenewal',passed:true,stage,closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated Wizard invoice read rendered after real WEB4 token renewal.');
+   return;
+  }
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
