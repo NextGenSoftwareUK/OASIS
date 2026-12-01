@@ -11,7 +11,7 @@ Every write result states how consistent it is, and a caller can choose to wait 
 | Class | Meaning | Where it comes from |
 |---|---|---|
 | `atomic` | The write is committed in one native transaction on the authoritative provider when the call returns. | Every storage provider's own save (the native transaction or conditional write). |
-| `replicated` | Other providers on the route receive the write later through the durable outbox; each target obligation is observable by the write's `OperationId`. | Providers implementing `IHolonReplicationOutboxSource` (Mongo, SQLite, Neo4j, DynamoDB, Google Cloud, Supabase, IPFS and the shared key-value dispatcher). |
+| `replicated` | Other providers on the route receive the write later through the durable outbox; each target obligation is observable by the write's `OperationId`. | Routed replication needs an outbox source plus a destination catalogue (`HolonReplicationRoutes.PlanAsync`): today MongoDB and SQLite. Other native outboxes (Neo4j, SQL Server, Oracle, DynamoDB, Google Cloud, Supabase, IPFS) accept only explicit bound enrollments; a SQL Server native run (CI 46606572838) confirmed routed planning is refused there. |
 | `onChainFinal` | The write is final only after the chain confirms it (block inclusion plus the provider's confirmation depth). | Blockchain-category providers. |
 
 A route's consistency is the class of its authoritative provider for the call's return, plus `replicated` for each target.
