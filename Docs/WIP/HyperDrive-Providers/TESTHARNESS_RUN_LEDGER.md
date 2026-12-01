@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46609667481)
+## Counts (2026-12-01, run 46615333019)
 
-- **Full pass: 59/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 60/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 60/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 61/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -46,6 +46,7 @@ real remote service.
 - Run 46597268172: Avalanche runs its round trip on the local Anvil chain; 57 full passes.
 - Run 46605774066: Stellar runs on a local quickstart network (58 full passes); a standalone XRPL ledger is started and funded.
 - Run 46609667481: XRPL runs a real round trip on the standalone ledger; 59 full passes.
+- Run 46615333019: Zcash runs a real round trip on a regtest node; 60 full passes.
 
 ## Open work, in order
 
@@ -61,12 +62,12 @@ real remote service.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 59 | Full pass |
+| pass | 60 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 3 | Ran, but reported an error |
 | crash | 3 | Non-zero exit or unhandled exception |
-| needs-config | 33 | Stops for missing configuration or credentials |
+| needs-config | 32 | Stops for missing configuration or credentials |
 | needs-backend | 41 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -133,6 +134,7 @@ real remote service.
 | ValKeyOASIS | pass | yes | 0 |  |
 | WeaviateOASIS | pass | yes | 0 |  |
 | XRPLOASIS | pass | yes | 0 |  |
+| ZcashOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
 | COSMOSOASIS | no-proof | no | 0 | NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1 |
@@ -177,9 +179,8 @@ real remote service.
 | TRONOASIS | needs-config | no | 0 | Activation: Error activating TRON provider: TRON requires explicit full node and solidity node gRPC endpoints and a genesis block ID. |
 | TursoOASIS | needs-config | no | 0 | FAIL  activate: TursoOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAdd |
 | UrbitOASIS | needs-config | no | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
-| ZcashOASIS | needs-config | no | 0 | FAIL  activate: ZcashOASIS could not reach its store: Zcash storage requires an explicit storage address, Kubo endpoint and record encryption key. |
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
-| AlgorandOASIS | needs-backend | no | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-api.algonode.cloud:443) |
+| AlgorandOASIS | needs-backend | no | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-idx.algonode.cloud:443) |
 | AppwriteOASIS | needs-backend | no | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
 | AptosOASIS | needs-backend | no | 0 | Error: Error activating Aptos provider: Error making request to https://api.mainnet.aptoslabs.com/v1 |
 | AzureCosmosDBOASIS | needs-backend | no | -6 | Error Loading Avatar By Email! Reason: Error in EnsureDbSetupAsync in AzureCosmosDBOASIS Provider. Reason: System.Net.Http.HttpRequestException: Conne |
