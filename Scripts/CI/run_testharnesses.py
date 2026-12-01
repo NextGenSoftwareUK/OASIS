@@ -50,8 +50,8 @@ def run(dll):
 # What a harness prints when an operation really succeeded. Reaching the end ("Done", "Test completed") is not proof.
 SUCCESS = re.compile(r'^\s*PASS\b|\bResult: Success\b|\bchecks passed\b|\bTests Completed Successfully\b|\bactivated successfully\b', re.M)
 ACTIVATED = re.compile(r'^\s*PASS\b[:\s].*\bactivat|\bActivation Result: Success\b|\bactivated successfully\b', re.M | re.I)
-SAVED = re.compile(r'^\s*PASS\b[:\s]+save\b|\bSave Result: Success\b', re.M | re.I)
-LOADED = re.compile(r'^\s*PASS\b[:\s]+load\b|\bLoad Result: Success\b', re.M | re.I)
+SAVED = re.compile(r'^\s*PASS\b[:\s]+save\b|\bSave (?:Avatar |Holon )?Result: Success\b', re.M | re.I)
+LOADED = re.compile(r'^\s*PASS\b[:\s]+load\b|\bLoad (?:Avatar |Holon )?Result: Success\b', re.M | re.I)
 # A conformance harness that reports its whole storage check in one line.
 STORAGE_CHECKS = re.compile(r'\bnative avatar, holon and search checks passed\b')
 # A caught and printed .NET exception, such as "System.FormatException: ...".

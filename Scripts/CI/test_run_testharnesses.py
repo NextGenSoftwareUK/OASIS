@@ -22,6 +22,11 @@ class Passes(unittest.TestCase):
     def test_result_success_lines(self):
         self.assertEqual('pass', status('Is Activated: False\nActivation Result: Success\nSave Result: Success\nLoad Result: Success'))
 
+    def test_result_lines_that_name_the_record(self):
+        self.assertEqual('pass', status('Activation Result: Success\nSave Avatar Result: Success\nLoad Avatar Result: Success'))
+        self.assertEqual('pass', status('Save Holon Result: Success\nLoad Holon Result: Success'))
+        self.assertEqual('errors-reported', status('Save Holon Result: Success\nLoad Holon Result: Failed: not found'))
+
     def test_storage_summary_line(self):
         self.assertEqual('pass', status('Neo4j V2 native avatar, holon and search checks passed.'))
 
