@@ -21,6 +21,16 @@ Many ONODEs (WEB4 to WEB10) will run on different hosts: Railway, Holo, ThreeFol
 | `AllowedSidecars` | Which sidecars may run on this host (list) |
 | `MaxMemoryMB` | Descriptive host memory budget in MB |
 | `Architecture` | Descriptive architecture, for example `x64` or `arm64` |
+| `IdleSleep` | Idle sleep settings, below |
+
+### Idle sleep (`ONODE.HostProfile.IdleSleep`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `false` | Pause background workers and close MongoDB connections when nobody is using the host, so a platform such as Railway can put it to sleep |
+| `IdleMinutes` | `5` | Minutes without a request before going quiet (minimum 1) |
+
+The next request wakes the host; its first database call reconnects, so it is slower. Health checks (`/api/health`, `/health`) do not count as activity. While asleep, scheduled work (billing expiry and settlement, WEB6 schedules, replication, clean-up) does not run until a request arrives, so leave it off where that work must run on time. Code: `IdleSleep`, `IdleSleepMiddleware` and `IdleAwareMongo` in Core `Services/Hosting`. A new background loop must call `IdleSleep.WaitUntilAwakeAsync`, and a new `MongoClient` must be made with `IdleAwareMongo.Create`. Railway itself sleeps a service only after about 10 minutes with no outbound traffic and with App Sleeping switched on.
 
 Each provider section gets a connection mode:
 

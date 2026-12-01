@@ -160,6 +160,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     OASISDNAManager.OASISDNA = OASISDNA;
                     ProviderManager.Instance.OASISDNA = OASISDNA;
 
+                    var idleSleep = OASISDNA.OASIS?.ONODE?.HostProfile?.IdleSleep;
+                    if (idleSleep != null)
+                        NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.Configure(idleSleep.Enabled, idleSleep.IdleMinutes);
+
                     OASISResult<bool> secretKeyResult = await OASISDNAManager.EnsureSecuritySecretKeyPersistedAsync();
                     if (secretKeyResult.IsError)
                     {

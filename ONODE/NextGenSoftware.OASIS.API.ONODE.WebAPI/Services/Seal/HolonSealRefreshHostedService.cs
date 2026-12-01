@@ -27,6 +27,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Seal
         {
             while (!stoppingToken.IsCancellationRequested)
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 if (_policy.IsAvailable)
                 {
                     try
