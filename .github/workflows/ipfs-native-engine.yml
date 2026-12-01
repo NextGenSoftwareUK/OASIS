@@ -100,7 +100,8 @@ jobs:
               c=root.find('.//t:Counters',ns)
               print(os.path.basename(path), {k:c.get(k) for k in ('total','executed','passed','failed','inconclusive','notExecuted')})
               for r in root.findall('.//t:UnitTestResult',ns):
-                  if r.get('outcome')!='Passed':
+                  # Replication status journeys are named even when they pass, so a skipped or filtered one is visible.
+                  if r.get('outcome')!='Passed' or 'BoundRouteWriteReports' in r.get('testName'):
                       m=r.find('.//t:Message',ns)
                       print('  ',r.get('outcome'),r.get('testName'),'|',(m.text or '').strip().replace('\n',' ')[:220] if m is not None else '')
           PY
