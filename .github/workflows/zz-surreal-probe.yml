@@ -22,7 +22,7 @@ jobs:
           for tag in v2 v3.3.5; do
             docker run -d --name probe -p 18001:8000 surrealdb/surrealdb:$tag start --user root --pass probe memory >/dev/null
             curl -s --retry 35 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:18001/health
-            curl -s -u root:probe -H 'surreal-ns: p' -H 'surreal-db: p' -H 'Accept: application/json' http://127.0.0.1:18001/sql --data "DEFINE NAMESPACE p; USE NS p; DEFINE DATABASE p;" >/dev/null
-            echo "== $tag"; curl -s -u root:probe -H 'surreal-ns: p' -H 'surreal-db: p' -H 'Accept: application/json' http://127.0.0.1:18001/sql --data-binary @q.sql | python3 -c "import json,sys; [print(r['status'], json.dumps(r['result'])[:300]) for r in json.load(sys.stdin)]"
+            curl -s -u root:probe -H 'surreal-ns: p' -H 'surreal-db: p' -H 'Accept: application/json' http://127.0.0.1:18001/sql --data "DEFINE NAMESPACE p; USE NS p; DEFINE DATABASE p;" | head -c 300; echo
+            echo "== $tag"; curl -s -u root:probe -H 'surreal-ns: p' -H 'surreal-db: p' -H 'Accept: application/json' http://127.0.0.1:18001/sql --data-binary @q.sql | head -c 3000; echo
             docker rm -f probe >/dev/null
           done
