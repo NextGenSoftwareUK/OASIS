@@ -2,7 +2,7 @@ name: Search index native data import
 
 on:
   push:
-    branches: [work/virtual-search, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-search.yml'
       - 'Providers/Shared/NativeImport/**'

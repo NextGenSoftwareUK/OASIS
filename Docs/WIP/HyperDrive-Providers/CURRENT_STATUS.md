@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - ElasticsearchOASIS and OpenSearchOASIS support virtual holon mappings, verified on real servers (run
+  46684674341). On Development; not yet verified on dev.
+
 - 2026-12-01 - SolrOASIS supports virtual holon mappings, verified on a real Solr server (run 46677677503). On Development; not yet verified on dev.
 
 - 2026-12-01 - PouchDBOASIS supports virtual holon mappings through the CouchDB reader (runs 46668943568 and CouchDB
