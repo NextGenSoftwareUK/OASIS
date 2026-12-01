@@ -187,7 +187,7 @@ DNA: `OASIS.Sandbox.Sidecars`: `OnDemand` (default `false`), `IdleMinutes` (defa
 - A running query holds its sidecar, so it is not stopped mid-request.
 - Start-up launches no sidecars (except `AlwaysOn`); a source is activated by its first query.
 - Log lines start with `SIDECAR`. Status, Wizard only: `GET /api/admin/cql/sidecars`.
-- Not covered: Holochain (WEB4 starts it itself) and a CI test with a real sidecar.
+- Linux x64 and ARM64 CI each built WEB4 and passed four supervisor tests and eleven hosting tests. The supervisor held a disposable child process while leased and stopped it after release. Hosted provider execution and per-host deployment remain separate checks. [Linux x64](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517141306) · [Linux ARM64](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46517352743).
 
 ## Plan
 
