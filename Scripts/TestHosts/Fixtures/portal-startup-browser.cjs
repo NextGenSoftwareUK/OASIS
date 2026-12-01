@@ -115,7 +115,7 @@ async function main(){
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
  const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
- let browser,context;
+ let browser,context,releaseMenu;
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve));
   if(proxy5)await new Promise(resolve=>proxy5.listen(0,'127.0.0.1',resolve));
@@ -276,7 +276,7 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let markMenuHeld, releaseMenu, menuRequests=0;
+  let markMenuHeld, menuRequests=0;
   const menuSeen=new Promise(resolve=>{markMenuHeld=resolve;});
   const menuGate=new Promise(resolve=>{releaseMenu=resolve;});
   await context.route('**/*',async route=>{
@@ -500,7 +500,7 @@ async function main(){
    if(popupGroup==='map-renderer'&&url.origin==='https://unpkg.com'&&['/maplibre-gl@6.19.0/dist/maplibre-gl.mjs','/maplibre-gl@6.19.0/dist/maplibre-gl.css','/maplibre-gl@6.19.0/dist/maplibre-gl-worker.mjs'].includes(url.pathname))return route.continue();
    if(popupGroup==='startup-timing'&&url.origin===origin&&/^\/assets\/components\/side-nav-(?:old|new)\.html$/.test(url.pathname)){
     assert.equal(++menuRequests,1);
-    const response=await route.fetch();
+    const response=await route.fetch({timeout:10000});
     markMenuHeld(response.status());
     await menuGate;
     return route.fulfill({response});
@@ -531,7 +531,7 @@ async function main(){
    return;
   }
   const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
-  if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
+  if(['subscription-statement-links','startup-timing'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -2242,6 +2242,7 @@ async function main(){
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
  }finally{
+  releaseMenu?.();
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
