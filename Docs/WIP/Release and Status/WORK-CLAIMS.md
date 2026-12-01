@@ -604,3 +604,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Virtual mappings (native query in place) for PgVectorOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-pgvector | 2026-12-01 | DONE 2026-12-01: on Development, real pgvector run 46660510299 |
 | Virtual mappings (native query in place) for PocketBaseOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-pocketbase | 2026-12-01 | IN PROGRESS |
 | Virtual mappings (native query in place) for ArcadeDBOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-arcadedb | 2026-12-01 | IN PROGRESS |
+| Virtual mappings (native query in place) for PouchDBOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-pouchdb | 2026-12-01 | IN PROGRESS |
