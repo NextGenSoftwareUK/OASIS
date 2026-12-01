@@ -11,11 +11,12 @@ jobs:
     steps:
       - run: |
           cat > q.sql <<'SQL'
-          CREATE t:1 SET s='a', n=5, b=true; CREATE t:2;
-          SELECT id, s = <string> s AS a FROM t;
-          SELECT id, type::field('s') = <string> type::field('s') AS b FROM t;
-          SELECT id, n > true AS c, n < "" AS d, s > true AS e, s < "" AS f FROM t;
-          SELECT id, string::lowercase('A') AS k, string::starts_with('ab','a') AS l FROM t;
+          CREATE t:1 SET v='a'; CREATE t:2 SET v=''; CREATE t:3 SET v=5; CREATE t:4 SET v=true; CREATE t:5; CREATE t:6 SET v=NULL;
+          CREATE t:7 SET v=1h; CREATE t:8 SET v=d'2026-01-01T00:00:00Z'; CREATE t:9 SET v=[1]; CREATE t:10 SET v={a:1}; CREATE t:11 SET v=t:1;
+          SELECT id FROM t WHERE (type::field('v') >= "" AND type::field('v') < 0s);
+          SELECT id FROM t WHERE (type::field('v') > true AND type::field('v') < "");
+          SELECT id FROM t WHERE (type::field('v') = true OR type::field('v') = false);
+          SELECT id FROM t WHERE (v >= "" AND v < 0s) AND string::starts_with(v, 'a');
           SQL
           for tag in v2 v3.3.5; do
             docker run -d --name probe -p 18001:8000 surrealdb/surrealdb:$tag start --user root --pass probe memory >/dev/null
