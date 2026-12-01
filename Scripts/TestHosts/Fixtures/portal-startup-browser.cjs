@@ -277,7 +277,7 @@ async function main(){
     if(observeRefresh&&request.method()==='POST'&&url.pathname==='/api/avatar/refresh-token'){
      assert.equal(++count,1);
      const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
-     reportRefresh({status:reply.status(),body:await reply.json()});
+     reportRefresh(reply.status());
      await holdRefresh;
      return route.fulfill({response:reply});
     }
@@ -650,7 +650,8 @@ async function main(){
      window.jwtReadyPromise=window.refreshPortalSession();
     });
     const actual=await Promise.race([refreshSeen,page.waitForTimeout(10000).then(()=>assert.fail('No token response'))]);
-    assert.equal(actual.status,200);assert.equal(actual.body.isError,false);
+    assert.equal(actual,200);
+    stage='Confirm the browser bearer is absent while renewal is held';
     assert.equal(await page.evaluate(()=>!!window.oasisClient.http.tokenStore.getToken()),false);
     stage='Open the normal Subscription Plans panel before authentication settles';
     await page.evaluate(()=>window.openSubscriptionModal('plans'));
@@ -658,6 +659,8 @@ async function main(){
     assert.deepEqual(planReads,[]);
     const planReply=page.waitForResponse(r=>new URL(r.url()).pathname===apiPath&&r.request().method()==='GET');
     releaseRefresh();
+    stage='Acknowledge the real WEB4 token renewal through the portal SDK';
+    assert.equal(await page.evaluate(()=>window.jwtReadyPromise),true);
     stage='Read and display the exact active subscription after authentication';
     const reply=await planReply;assert.equal(reply.status(),200);
     const body=await reply.json();
