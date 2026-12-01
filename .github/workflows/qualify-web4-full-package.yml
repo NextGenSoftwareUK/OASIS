@@ -278,7 +278,7 @@ jobs:
           test "$actual" = "$expected"
           npm install --prefix "$owned/runtime" --cache "$owned/npm-cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
       - uses: actions/setup-dotnet@v4
-        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql' || inputs.startup_popup_group == 'eggs-populated' || inputs.startup_popup_group == 'eggs-quests'
+        if: inputs.startup_popup_group == 'provider-migration' || inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql' || inputs.startup_popup_group == 'eggs-populated' || inputs.startup_popup_group == 'eggs-quests' || inputs.startup_popup_group == 'admin-renewal'
         with:
           dotnet-version: '10.0.x'
       - name: Build the real standalone gRPC client from exact API proto
