@@ -212,3 +212,14 @@ DNA: `OASIS.Sandbox.Sidecars`: `OnDemand` (default `false`), `IdleMinutes` (defa
 - Neo4j's Railway deployments are stopped (volume kept). `Neo4jOASIS` stays in the HyperDrive lists, so fail-over routes around it.
 - All WEB services have `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=5`, app sleeping on, Watch Paths `["**","!Docs/**","!**/*.md","!.github/**"]`, and memory limits: WEB4 3 GB, WEB5 and WEB6 1 GB, WEB7 to WEB10 0.5 GB.
 - Production memory fell from about 4.6 GB to about 2.5 GB.
+
+## Keeping the DNA under a host's variable limit
+
+Railway refuses a variable above 32,768 characters. `Tools/OasisDnaTrim` drops the values that equal the typed C# defaults
+and writes the result only if it loads to exactly the same settings (the dev values shrank by about 6,000 characters):
+
+    dotnet run --project Tools/OasisDnaTrim < OASIS_DNA.json > OASIS_DNA.trimmed.json
+
+Both files hold secrets: keep them out of the repository and delete them after use. Sections the C# classes do not know
+are kept. A trimmed value then follows the code default if a later release changes it, so review the defaults before
+relying on it, and check that nothing else reads the dropped keys straight from the raw JSON.

@@ -310,6 +310,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// Servers used to bootstrap peer discovery. ONETDiscovery calls GET {server}/api/v1/onet/network/nodes
         /// on each entry to retrieve the initial peer list. At least one entry is required for non-LAN deployments.
         /// </summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> BootstrapServers { get; set; } = new List<string>
         {
             "https://api.web4.oasisomniverse.one"
