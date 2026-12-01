@@ -39,6 +39,7 @@ for attempt in $(seq 1 90); do
   sleep 2
 done
 [[ "$genesis" == "$expected_genesis" ]]
+echo "TRE latest block time: $(curl -fsS -X POST http://127.0.0.1:9090/wallet/getnowblock | jq -r '.block_header.raw_data.timestamp')  runner time: $(date +%s%3N)"
 printf '%s\n' "OASIS_LOCAL_TRON_RPC=http://127.0.0.1:9090" "OASIS_LOCAL_TRON_FULL_GRPC=http://127.0.0.1:50051" \
   "OASIS_LOCAL_TRON_SOLIDITY_GRPC=http://127.0.0.1:50052" "OASIS_LOCAL_TRON_GENESIS=$genesis" \
   "OASIS_LOCAL_TRON_CHAIN_ID=0x${genesis: -8}" "OASIS_LOCAL_TRON_BYTECODE=$work/storage.hex" \
