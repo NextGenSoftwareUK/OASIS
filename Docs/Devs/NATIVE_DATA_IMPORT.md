@@ -373,6 +373,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Elasticsearch pages a point in time (needs the `read` privilege on the index; it expires after five minutes of
   inactivity); OpenSearch pages by `_id`. A response with failed or timed-out shards fails the read.
 - Listing uses `_cat/indices`, which needs the `monitor` privilege.
+- Both also support virtual holon mappings with a saved connection: keyword text (including a `.keyword` sub-field) and
+  booleans by equality and numbers by order, decided by the index mapping and filtered before the ordered limit. A
+  filtered field that holds arrays, analysed text and string functions are refused.
 - Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
 
 ## DynamoDB (`DynamoDBOASIS.NativeDataImport.cs`)
