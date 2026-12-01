@@ -26,7 +26,7 @@ assert r['provider']==store and r['checks']==(13 if store=='Neo4jOASIS' else 12)
 assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==21
 assert 'tpc-sql-projection-visibility' in r['queryElapsedMilliseconds']
 if store == 'MongoDBOASIS':
-    assert 'tpc-authenticated-sql-projection' in r['queryElapsedMilliseconds']
+    assert 'tpc-authenticated-sql-and-ask-projection' in r['queryElapsedMilliseconds']
 expected_evidence={'nativeUpdateChangesRevision', 'archivedFullPayloadUnchanged', 'realPhysicalPartitionsRegistered', 'nativeBaseCountAndTakeZero', 'abstractBaseReturnsActualLeafTypes', 'legacyIdAndParentReturnFullPayload', 'ordinaryDetachedRouteAndDiscriminatorRestored', 'actorReadPolicyPreserved', 'actualStorageFencePublished', 'nativePayloadSeparateFromMinimalLocator', 'hardDeleteRemovesGlobalRoute', 'conflictingOrdinaryDiscriminatorRefusedAtomically'}
 if store == 'Neo4jOASIS':
     expected_evidence.add('hardDeleteReceiptRecoveredAndReplayed')

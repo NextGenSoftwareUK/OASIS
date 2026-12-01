@@ -7,6 +7,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MongoDB.Driver;
@@ -19,6 +20,37 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests;
 
 public sealed partial class CqlV1Web4NativeTests
 {
+    private sealed class ConcreteHostedCatalogue(IOASISStorageProvider provider) : ICqlHostedSourceRegistry
+    {
+        public IOASISProvider? Find(ProviderType type) => provider.ProviderType.Value == type ? provider : null;
+
+        public Task ActivateReadSourceAsync(ProviderType type, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The fixture only describes its already active provider.");
+    }
+
+    private sealed class ConcreteAskDraft(string sql, string ownerToken, string outsiderToken) : HttpMessageHandler
+    {
+        private int requests;
+        public int Requests => Volatile.Read(ref requests);
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.AreEqual(HttpMethod.Post, request.Method);
+            Assert.AreEqual("/v1/complete", request.RequestUri!.AbsolutePath);
+            Assert.IsTrue(request.Headers.Authorization?.Parameter == ownerToken
+                || request.Headers.Authorization?.Parameter == outsiderToken);
+            Assert.IsTrue(request.Headers.Contains("Idempotency-Key"));
+            using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var messages = payload.RootElement.GetProperty("messages");
+            Assert.AreEqual(2, messages.GetArrayLength());
+            Assert.IsTrue(messages[0].GetProperty("content").GetString()!.Contains("MongoDBOASIS"));
+            Assert.AreEqual("Show the two concrete records I can read.", messages[1].GetProperty("content").GetString());
+            Interlocked.Increment(ref requests);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { content = sql }) };
+        }
+    }
+
     private static async Task<bool> VerifyConcreteHostedSql(
         IOASISStorageProvider provider, Guid owner, Guid publicId, Guid privateId)
     {
@@ -41,23 +73,31 @@ public sealed partial class CqlV1Web4NativeTests
             var outsiderToken = Token(outsider, key);
             authority.Tokens.Add(ownerToken, owner);
             authority.Tokens.Add(outsiderToken, outsider);
+            var sql = $"SELECT Id, Name FROM {type} WHERE Id IN ('{publicId:D}', '{privateId:D}') LIMIT 2";
+            using var draft = new ConcreteAskDraft(sql, ownerToken, outsiderToken);
             await using var app = Host(new Dictionary<ProviderType, IOASISStorageProvider>
             {
                 [type] = provider
-            }, outbox, authority, secret, nativeTextEndpoints: true);
+            }, outbox, authority, secret, nativeTextEndpoints: true, configureTextServices: services =>
+            {
+                services.AddSingleton(sp => new CqlHostedSources(
+                    (PricedStorageAdmissionFactory)sp.GetRequiredService<IPreparedStorageAdmissionFactory>(),
+                    new ConcreteHostedCatalogue(provider), sp.GetRequiredService<ILogger<CqlHostedSources>>()));
+                services.AddHttpClient(CqlTextMiddleware.Web6Client).ConfigurePrimaryHttpMessageHandler(() => draft);
+            });
             await app.StartAsync();
             try
             {
                 var server = app.Services.GetRequiredService<IServer>();
                 var address = server.Features.Get<IServerAddressesFeature>()!.Addresses.Single();
                 using var client = new HttpClient { BaseAddress = new Uri(address), Timeout = TimeSpan.FromSeconds(20) };
-                var sql = $"SELECT Id, Name FROM {type} WHERE Id IN ('{publicId:D}', '{privateId:D}') LIMIT 2";
-
-                async Task<Dictionary<Guid, string>> Query(string? token)
+                async Task<Dictionary<Guid, string>> Query(string? token, bool ask = false)
                 {
-                    using var request = new HttpRequestMessage(HttpMethod.Post, CqlTextMiddleware.SqlPath)
+                    using var request = new HttpRequestMessage(HttpMethod.Post,
+                        ask ? CqlTextMiddleware.AskPath : CqlTextMiddleware.SqlPath)
                     {
-                        Content = JsonContent.Create(new { query = sql })
+                        Content = ask ? JsonContent.Create(new { question = "Show the two concrete records I can read." })
+                            : JsonContent.Create(new { query = sql })
                     };
                     request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("D"));
                     if (token != null)
@@ -90,7 +130,13 @@ public sealed partial class CqlV1Web4NativeTests
                 var outsiderRows = await Query(outsiderToken);
                 CollectionAssert.AreEqual(new[] { publicId }, outsiderRows.Keys.ToArray());
                 Assert.AreEqual("physical-text", outsiderRows[publicId]);
-                Assert.AreEqual(2, authority.Settlements.Count);
+                Assert.AreEqual(0, (await Query(null, ask: true)).Count);
+                Assert.AreEqual(0, draft.Requests);
+                Assert.AreEqual(2, authority.Started.Count);
+                CollectionAssert.AreEquivalent(ownerRows.ToArray(), (await Query(ownerToken, ask: true)).ToArray());
+                CollectionAssert.AreEquivalent(outsiderRows.ToArray(), (await Query(outsiderToken, ask: true)).ToArray());
+                Assert.AreEqual(2, draft.Requests);
+                Assert.AreEqual(4, authority.Settlements.Count);
             }
             finally
             {

@@ -95,7 +95,7 @@ public sealed partial class CqlV1Web4NativeTests
         await Timed("tpc-sql-projection-visibility",
             () => VerifyConcreteSqlProjection((ICosmicQueryProjectionStorageProvider)provider, actor, text.Id, flag.Id));
         if (adapter.QueryProviderType == ProviderType.MongoDBOASIS)
-            await Timed("tpc-authenticated-sql-projection",
+            await Timed("tpc-authenticated-sql-and-ask-projection",
                 () => VerifyConcreteHostedSql(provider, actor, text.Id, flag.Id));
         var oldRevision=CosmicConcurrency.GetProviderRevisionId(text,adapter.QueryProviderType);var oldVersion=text.Version;
         using var reader=CosmicSession.Create(manager,adapter,access,model).Result;
