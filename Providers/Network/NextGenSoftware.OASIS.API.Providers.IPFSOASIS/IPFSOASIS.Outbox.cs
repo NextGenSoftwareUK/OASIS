@@ -37,7 +37,7 @@ public partial class IPFSOASIS : IBoundAtomicHolonReplicationStorageProvider, IB
             : new(new CatalogueOutbox(this, captured.Result));
     }
 
-    private sealed class CatalogueOutbox(IPFSOASIS provider, CosmicStorageIdentity source) : IHolonReplicationRouteInventoryOutbox
+    private sealed partial class CatalogueOutbox(IPFSOASIS provider, CosmicStorageIdentity source) : IHolonReplicationRouteInventoryOutbox
     {
         private static long Sequence(JProperty entry) => long.Parse(entry.Name, CultureInfo.InvariantCulture);
         private static HolonDeliveryState State(JToken row) => Enum.Parse<HolonDeliveryState>(ReplicaText(row["state"]));
