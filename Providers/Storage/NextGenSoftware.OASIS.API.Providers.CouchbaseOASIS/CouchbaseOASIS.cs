@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Couchbase;
+using Couchbase.Core;
+using Couchbase.Diagnostics;
 using Couchbase.Core.Exceptions.KeyValue;
 using Couchbase.KeyValue;
 using Couchbase.Query;
@@ -85,7 +87,15 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS
         private async Task<IBucket> GetBucketAsync()
         {
             if (_cluster == null) _cluster = await Couchbase.Cluster.ConnectAsync(_connectionString, _username, _password);
-            if (_bucket == null) _bucket = await _cluster.BucketAsync(_bucketName);
+            if (_bucket == null)
+            {
+                // The SDK bootstraps in the background: nothing may use the bucket until its services answer.
+                await _cluster.WaitUntilReadyAsync(TimeSpan.FromSeconds(20));
+                var bucket = await _cluster.BucketAsync(_bucketName);
+                await bucket.WaitUntilReadyAsync(TimeSpan.FromSeconds(20),
+                    new WaitUntilReadyOptions().ServiceTypes(ServiceType.KeyValue, ServiceType.Query));
+                _bucket = bucket;
+            }
             return _bucket;
         }
 
