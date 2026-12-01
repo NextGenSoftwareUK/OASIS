@@ -521,6 +521,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Each table is a source and each row a record, paged by row position over the REST API. `oasis_` tables are never read.
 - A row is identified by the table's deduplication keys, or by a hash of its values when it declares none. Rows written
   out of time order while an import runs can shift positions; import quiet tables.
+- Also supports virtual holon mappings with a saved connection: text and boolean columns by equality and numeric columns
+  by order, filtered by QuestDB in table order, with the same row identity as import. String functions are refused.
 - Test: `QuestDbNativeDataImportTests` (workflow `native-import-questdb.yml`).
 
 ## BigQuery (`BigQueryOASIS.NativeDataImport.cs`)
