@@ -106,7 +106,7 @@
             "SendVerificationEmail": true,
             "OASISWebSiteURL": "https://oasisweb4.one/#"
         },
-        "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64" } },
+        "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
         "StorageProviders": {
             "ProviderMethodCallTimeOutSeconds": 99,
             "AvatarLoginTimeoutSeconds": 10,

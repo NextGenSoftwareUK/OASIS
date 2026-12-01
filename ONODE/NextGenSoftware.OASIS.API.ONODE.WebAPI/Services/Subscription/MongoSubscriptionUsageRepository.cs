@@ -39,7 +39,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         private readonly Func<bool> _appPayAsYouGoEnabled;
 
         public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null) : this(
-            new MongoClient(SubscriptionMongoConfiguration.ConnectionString(configuration)),
+            NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
             SubscriptionMongoConfiguration.DatabaseName(configuration), TimeProvider.System,
             initializeEmptyLedger: SubscriptionMongoConfiguration.InitializeEmptyLedger(configuration),
             appPayAsYouGoEnabled: appPayAsYouGoEnabled) { }
