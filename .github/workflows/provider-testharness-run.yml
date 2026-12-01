@@ -436,6 +436,7 @@ jobs:
           - { chain: polkadot, harness: PolkadotOASIS }
           - { chain: miden, harness: MidenOASIS }
           - { chain: aztec, harness: AztecOASIS }
+          - { chain: tron, harness: TRONOASIS }
     defaults:
       run:
         working-directory: OASIS
