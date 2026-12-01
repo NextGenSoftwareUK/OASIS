@@ -3,7 +3,7 @@ name: Qdrant native data import
 on:
   workflow_dispatch:
   push:
-    branches: [work/virtual-qdrant, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/qdrant-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.QdrantOASIS/QdrantOASIS.NativeDataImport.cs'
