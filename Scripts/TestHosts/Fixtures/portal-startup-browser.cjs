@@ -794,7 +794,8 @@ async function main(){
    const featureRequests=[];
    const track=request=>{
     const pathname=new URL(request.url()).pathname;
-    if(pathname.startsWith('/assets/components/modals/')&&!/\/(login|signup|forgot|reset)\.html$/.test(pathname))
+    if(pathname==='/assets/components/notifications-panel.html'||
+       (pathname.startsWith('/assets/components/modals/')&&!/\/(login|signup|forgot|reset)\.html$/.test(pathname)))
      featureRequests.push(pathname.split('/').at(-1));
    };
    page.on('request',track);
