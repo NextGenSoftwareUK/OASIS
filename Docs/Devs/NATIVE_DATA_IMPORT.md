@@ -234,6 +234,9 @@ Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support 
 
 - Each collection is a source; each point a record keyed by its id, paged with the scroll offset Qdrant returns.
 - Records hold the payload, not the vectors. The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`QdrantOASIS.NativeDataQuery.cs`): payload text and
+  booleans by equality and numbers by order, filtered in Qdrant before the id-ordered limit. A filtered field that holds
+  arrays, nested paths and string functions are refused.
 
 ## Weaviate (`WeaviateOASIS.NativeDataImport.cs`)
 
