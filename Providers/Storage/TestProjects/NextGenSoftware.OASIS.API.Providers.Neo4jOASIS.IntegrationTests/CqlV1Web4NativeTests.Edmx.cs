@@ -56,15 +56,11 @@ public sealed partial class CqlV1Web4NativeTests
         <edmx:Mappings>
           <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
             <EntityContainerMapping StorageEntityContainer="OrdersStore" CdmEntityContainer="OrdersContext">
-              <EntitySetMapping Name="Lines">
-                <EntityTypeMapping TypeName="Orders.Line">
-                  <MappingFragment StoreEntitySet="StoreOrderLines">
-                    <ScalarProperty Name="Label" ColumnName="display_label"/>
-                    <ScalarProperty Name="Amount" ColumnName="line_amount"/>
-                    <ScalarProperty Name="LineNumber" ColumnName="line_no"/>
-                    <ScalarProperty Name="OrderNumber" ColumnName="order_no"/>
-                  </MappingFragment>
-                </EntityTypeMapping>
+              <EntitySetMapping Name="Lines" TypeName="Orders.Line" StoreEntitySet="StoreOrderLines">
+                <ScalarProperty Name="Label" ColumnName="display_label"/>
+                <ScalarProperty Name="Amount" ColumnName="line_amount"/>
+                <ScalarProperty Name="LineNumber" ColumnName="line_no"/>
+                <ScalarProperty Name="OrderNumber" ColumnName="order_no"/>
               </EntitySetMapping>
             </EntityContainerMapping>
           </Mapping>
@@ -79,6 +75,11 @@ public sealed partial class CqlV1Web4NativeTests
         var builder = new CosmicPocoModelBuilder<EdmxOrderLine>("EdmxOrderLine");
         var unknownProvider = EdmxCompositeFixture.Replace("Microsoft.Data.SqlClient", "System.Data.SQLite");
         Assert.IsTrue(builder.ImportEdmx(unknownProvider, "Lines").IsError);
+        const string storeSet = "StoreEntitySet=\"StoreOrderLines\"";
+        var distinct = EdmxCompositeFixture.Replace(storeSet, storeSet + " MakeColumnsDistinct=\"true\"");
+        Assert.IsTrue(builder.ImportEdmx(distinct, "Lines").IsError);
+        var incomplete = EdmxCompositeFixture.Replace(storeSet, "");
+        Assert.IsTrue(builder.ImportEdmx(incomplete, "Lines").IsError);
         var imported = builder.ImportEdmx(EdmxCompositeFixture, "Lines");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();

@@ -82,13 +82,11 @@ public sealed partial class CqlV1Web4NativeTests
         <edmx:Mappings>
           <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
             <EntityContainerMapping StorageEntityContainer="ReferenceStore" CdmEntityContainer="ReferenceContext">
-              <EntitySetMapping Name="Owners">
-                <EntityTypeMapping TypeName="References.OwnerEntity">
-                  <MappingFragment StoreEntitySet="OwnerRows">
-                    <ScalarProperty Name="Id" ColumnName="owner_id"/>
-                    <ScalarProperty Name="TargetId" ColumnName="association.targetId"/>
-                  </MappingFragment>
-                </EntityTypeMapping>
+              <EntitySetMapping Name="Owners" TypeName="References.OwnerEntity">
+                <MappingFragment StoreEntitySet="OwnerRows">
+                  <ScalarProperty Name="Id" ColumnName="owner_id"/>
+                  <ScalarProperty Name="TargetId" ColumnName="association.targetId"/>
+                </MappingFragment>
               </EntitySetMapping>
               <EntitySetMapping Name="Targets">
                 <EntityTypeMapping TypeName="References.TargetEntity">
