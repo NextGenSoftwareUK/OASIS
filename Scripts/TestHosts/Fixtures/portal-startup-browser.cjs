@@ -284,11 +284,11 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(popupGroup==='hyperdrive-refresh'&&request.method()==='GET'&&['/api/hyperdrive/status','/api/hyperdrive/metrics'].includes(url.pathname)){
-     assert.equal(routing.has(url.pathname),false);
-     routing.set(url.pathname,null);
+    if(popupGroup==='hyperdrive-refresh'&&request.method()==='GET'&&['/api/hyperdrive/status','/api/hyperdrive/metrics'].includes(url.pathname.toLowerCase())){
+     assert.equal(routing.has(url.pathname.toLowerCase()),false);
+     routing.set(url.pathname.toLowerCase(),null);
      const response=await route.fetch({url:proxyOrigin+url.pathname+url.search});
-     routing.set(url.pathname,{status:response.status(),body:await response.json()});
+     routing.set(url.pathname.toLowerCase(),{status:response.status(),body:await response.json()});
      if(routing.size===2&&[...routing.values()].every(Boolean))both();
      await held;
      return route.fulfill({response});
