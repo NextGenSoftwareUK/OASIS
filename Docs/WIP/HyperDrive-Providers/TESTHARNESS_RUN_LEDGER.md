@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46731466261)
+## Counts (2026-12-01, run 46741415180)
 
-- **Full pass: 75/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 76/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 76/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 77/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -58,11 +58,12 @@ real remote service.
 - Run 46713626970: Bitcoin runs a real round trip on a regtest node in its own job; 73 full passes.
 - Run 46724579346: Miden runs a real round trip on a local network; Polkadot activates on its local contracts node (writes still blocked: needs activation before its preparation scope); 74 full passes.
 - Run 46731466261: Polkadot saves and loads through the provider's record-storage preparation scope on a local contracts node; 75 full passes.
+- Run 46741415180: Aztec runs a real round trip on a local network; the per-chain jobs now have an eight minute harness limit (Miden finishes its last step close to three); 76 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot and Miden run in their own parallel jobs, whose results replace the
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden and Aztec run in their own parallel jobs, whose results replace the
 main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there.
 
 1. Chain providers not yet on a local network (for example NEAR, TRON, Polkadot, Miden, Aztec). NEAR and
@@ -78,12 +79,12 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 75 | Full pass |
+| pass | 76 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
 | crash | 2 | Non-zero exit or unhandled exception |
-| needs-config | 27 | Stops for missing configuration or credentials |
+| needs-config | 26 | Stops for missing configuration or credentials |
 | needs-backend | 33 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -99,6 +100,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | ArbitrumOASIS | pass | yes | 0 |  |
 | ArcadeDBOASIS | pass | yes | 0 |  |
 | AvalancheOASIS | pass | yes | 0 |  |
+| AztecOASIS | pass | yes | 0 |  |
 | AzureStorageOASIS | pass | yes | 0 |  |
 | BasechainOASIS | pass | yes | 0 |  |
 | BaseOASIS | pass | yes | 0 |  |
@@ -178,7 +180,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
-| AztecOASIS | needs-config | no | 0 | FAIL  activate: AztecOASIS could not reach its store: Aztec storage requires an explicit OasisKv contract, storage account, Kubo endpoint and record e |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
 | BlockStackOASIS | needs-config | no | 0 | Activate -> Success: False, Message: BlockStackOASIS could not reach its store: BlockStack storage requires an explicit Gaia hub URL, bucket key and r |
 | BNBChainOASIS | needs-config | no | 0 | ❌ Provider activation failed: Error activating BNBChainOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and depl |
