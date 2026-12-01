@@ -13,6 +13,16 @@
     "Ordering",
     "NativePaging"
   ],
+  "tiers": {
+    "gold": "all 11 features native, verified in CI",
+    "silver": "at least 6 features native, verified in CI",
+    "bronze": "identity reads only, or fewer than 6 native features",
+    "scope": "CQL only; storage-suite and replication certification are tracked separately"
+  },
+  "writeConsistency": {
+    "atomic": "committed in one native transaction when the save returns",
+    "replicated": "delivered to route targets later through the provider's durable outbox"
+  },
   "states": {
     "native": "verified natively in CI",
     "refused": "refused with a CQL error by design or until proven",
@@ -36,6 +46,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46391346074"
       ],
@@ -58,6 +72,11 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic",
+        "replicated"
+      ],
       "evidenceRuns": [
         "46391346056"
       ],
@@ -80,6 +99,10 @@
       },
       "nativeCount": 10,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46412464888"
       ],
@@ -102,6 +125,10 @@
       },
       "nativeCount": 9,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46444034730"
       ],
@@ -124,6 +151,10 @@
       },
       "nativeCount": 2,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [],
       "evidence": "identity reads only"
     },
@@ -144,6 +175,10 @@
       },
       "nativeCount": 8,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46430026081"
       ],
@@ -166,6 +201,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [],
       "evidence": "in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks)"
     },
@@ -186,6 +225,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46447974003"
       ],
@@ -208,6 +251,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46456027635"
       ],
@@ -230,6 +277,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46462538649"
       ],
@@ -252,6 +303,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46465747470"
       ],
@@ -274,6 +329,10 @@
       },
       "nativeCount": 10,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46473417352"
       ],
@@ -296,6 +355,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46479677976"
       ],
@@ -318,6 +381,10 @@
       },
       "nativeCount": 8,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46486695023"
       ],
@@ -340,6 +407,10 @@
       },
       "nativeCount": 8,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46493064753"
       ],
@@ -362,6 +433,10 @@
       },
       "nativeCount": 6,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46504662196"
       ],
@@ -384,6 +459,10 @@
       },
       "nativeCount": 2,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [],
       "evidence": "identity reads only"
     },
@@ -404,6 +483,10 @@
       },
       "nativeCount": 2,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [],
       "evidence": "identity reads only"
     },
@@ -424,6 +507,10 @@
       },
       "nativeCount": 2,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46512903549"
       ],
@@ -446,6 +533,10 @@
       },
       "nativeCount": 8,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46525941406"
       ],
@@ -468,6 +559,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46531041559"
       ],
@@ -490,6 +585,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46536103387"
       ],
@@ -512,6 +611,10 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46536102835"
       ],
@@ -534,6 +637,11 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic",
+        "replicated"
+      ],
       "evidenceRuns": [
         "46539526709"
       ],
@@ -556,6 +664,10 @@
       },
       "nativeCount": 8,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46538329095"
       ],
@@ -578,6 +690,10 @@
       },
       "nativeCount": 10,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [
         "46548397914"
       ],
@@ -600,6 +716,11 @@
       },
       "nativeCount": 11,
       "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic",
+        "replicated"
+      ],
       "evidenceRuns": [
         "46545939306"
       ],
@@ -622,6 +743,11 @@
       },
       "nativeCount": 6,
       "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic",
+        "replicated"
+      ],
       "evidenceRuns": [
         "46563196528"
       ],
@@ -644,6 +770,10 @@
       },
       "nativeCount": 2,
       "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
       "evidenceRuns": [],
       "evidence": "identity reads only"
     }

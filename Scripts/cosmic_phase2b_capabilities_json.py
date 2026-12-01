@@ -21,6 +21,39 @@ FEATURES = [
 ]
 CELLS = {"✅": "native", "🚫": "refused", "—": "notStarted"}
 
+# Matrix labels that are not their provider project's name (NextGenSoftware.OASIS.API.Providers.<Name>OASIS).
+PROJECT_ALIASES = {
+    "SQL Server": "SQLServerDB", "Azure Cosmos DB": "AzureCosmosDB", "PlanetScale (MySQL family)": "PlanetScale",
+    "Fly Managed Postgres": "FlyIO", "Nile (local Nile engine)": "Nile", "pgvector": "PgVector",
+    "Oracle Database (Free 23ai)": "OracleDB", "PouchDB (CouchDB 3.5 server)": "PouchDB",
+    "Litestream (local SQLite)": "Litestream", "DynamoDB (DynamoDB Local)": "DynamoDB",
+}
+OUTBOX = re.compile(r"\bI(Bound)?HolonReplicationOutboxSource\b")
+
+
+def project_dir(label: str):
+    name = PROJECT_ALIASES.get(label, re.sub(r"[^A-Za-z0-9]", "", label))
+    matches = [p for p in (ROOT / "Providers").glob(f"*/NextGenSoftware.OASIS.API.Providers.{name}OASIS") if p.is_dir()]
+    if len(matches) != 1:
+        raise SystemExit(f"Matrix provider '{label}' does not resolve to exactly one provider project ({name}OASIS).")
+    return matches[0]
+
+
+def implements_outbox(directory, seen=None) -> bool:
+    """Source presence of a native replication outbox in the project or a provider project it references."""
+    seen = seen or set()
+    if directory in seen:
+        return False
+    seen.add(directory)
+    if any(OUTBOX.search(path.read_text(encoding="utf-8", errors="ignore")) for path in directory.glob("*.cs")):
+        return True
+    for project in directory.glob("*.csproj"):
+        for reference in re.findall(r'ProjectReference Include="([^"]*Providers\.[A-Za-z0-9]+OASIS[^"]*\.csproj)"', project.read_text(encoding="utf-8")):
+            target = (directory / reference.replace("\\", "/")).resolve().parent
+            if target.is_dir() and implements_outbox(target, seen):
+                return True
+    return False
+
 
 def build() -> str:
     text = MATRIX.read_text(encoding="utf-8")
@@ -47,11 +80,16 @@ def build() -> str:
         if done != f"{native}/11":
             raise SystemExit(f"Row {provider}: Done column {done} disagrees with {native}/11 native cells")
         runs = re.findall(r"actions/runs/(\d+)", evidence)
+        # Recommendation 2: the CQL tier is derived from verified cells only, never declared.
+        tier = "gold" if native == len(FEATURES) and runs else "silver" if native >= 6 and runs else "bronze"
         rows.append({
             "provider": provider,
             "features": dict(zip(FEATURES, states)),
             "nativeCount": native,
             "featureCount": len(FEATURES),
+            "cqlTier": tier,
+            # Recommendation 3: atomic native save, plus outbox replication when the provider exposes a native outbox.
+            "writeConsistency": ["atomic", "replicated"] if implements_outbox(project_dir(provider)) else ["atomic"],
             "evidenceRuns": runs,
             "evidence": re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", evidence),
         })
@@ -60,6 +98,11 @@ def build() -> str:
     document = {
         "source": "Docs/WIP/COSMIC ORM/PHASE_2B_PROVIDER_FEATURE_MATRIX.md",
         "featureOrder": FEATURES,
+        "tiers": {"gold": "all 11 features native, verified in CI", "silver": "at least 6 features native, verified in CI",
+                  "bronze": "identity reads only, or fewer than 6 native features",
+                  "scope": "CQL only; storage-suite and replication certification are tracked separately"},
+        "writeConsistency": {"atomic": "committed in one native transaction when the save returns",
+                             "replicated": "delivered to route targets later through the provider's durable outbox"},
         "states": {"native": "verified natively in CI", "refused": "refused with a CQL error by design or until proven",
                    "notStarted": "not yet attempted"},
         "providers": rows,

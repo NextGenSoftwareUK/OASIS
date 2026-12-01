@@ -22,7 +22,7 @@ A route's consistency is the class of its authoritative provider for the call's 
 
 ## Caller choice: wait for replication
 
-Save requests gain an optional `replication` block: `{ "wait": "none" | "targets", "timeoutMs": 0..30000 }`, default `none`.
+Save routes already carry `waitForAutoReplicationResult` (the legacy HyperDrive auto-replication flag, e.g. `AvatarManager.AuthenticateAsync` and the WEB4 save/delete routes). Reuse that one switch rather than adding a second: when it is true on an outbox-replicated route, plus an optional `replicationTimeoutMs` (0..30000, default 10000):
 
 1. The authoritative save commits as today and its result is final.
 2. With `wait: targets`, the API then reads the outbox obligations for the write's `OperationId` until every target reports `Completed`, or the timeout ends.
