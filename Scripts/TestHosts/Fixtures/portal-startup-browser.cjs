@@ -276,10 +276,23 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  const routing=new Map();
+  let both, release;
+  const seen=new Promise(resolve=>{both=resolve;});
+  const held=new Promise(resolve=>{release=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='hyperdrive-refresh'&&request.method()==='GET'&&['/api/hyperdrive/status','/api/hyperdrive/metrics'].includes(url.pathname)){
+     assert.equal(routing.has(url.pathname),false);
+     routing.set(url.pathname,null);
+     const response=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+     routing.set(url.pathname,{status:response.status(),body:await response.json()});
+     if(routing.size===2&&[...routing.values()].every(Boolean))both();
+     await held;
+     return route.fulfill({response});
+    }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
      walletSummaryRequests++;
      if(!walletSummaryHeld){
@@ -2032,37 +2045,25 @@ async function main(){
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
-    const settingsPath='/api/settings/hyperdrive-settings';
-    const active=tab=>page.locator('#hd-modal-block.is-selected [data-tab="'+tab+'"][aria-selected="true"]');
-    stage='Open the My routing bookmark and read actual WEB4 preferences';
-    const [reply]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===settingsPath&&r.request().method()==='GET'),
-     page.goto(origin+'/hyperdrive?tab=settings',{waitUntil:'domcontentloaded'})
-    ]);
-    assert.equal(reply.status(),200);
-    const settings=await reply.json();
-    assert.equal(settings.isError,false);
-    assert.ok(settings.result&&typeof settings.result==='object');
-    await active('settings').waitFor({state:'visible'});
-    await page.locator('#hd-settings-form').waitFor({state:'visible'});
-    const entries=await page.evaluate(()=>history.length);
-    stage='Switch to Data storage and preserve the selected route without extra history';
-    await page.locator('#hd-tab-button-storage').click();
-    await active('storage').waitFor({state:'visible'});
-    await page.waitForURL('**/hyperdrive?tab=storage');
-    assert.equal(await page.evaluate(()=>history.length),entries);
-    stage='Reload the storage bookmark and activate Overview with its real WEB4 status';
-    await page.reload({waitUntil:'domcontentloaded'});
-    await active('storage').waitFor({state:'visible'});
-    await page.locator('#hd-storage-load').waitFor({state:'visible'});
-    const [overview]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status'&&r.request().method()==='GET'),
-     page.locator('#hd-tab-button-overview').click()
-    ]);
-    assert.equal(overview.status(),200);
-    await active('overview').waitFor({state:'visible'});
-    await page.waitForURL(url=>url.pathname==='/hyperdrive'&&!url.search);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: HyperDrive settings and storage bookmarks restore the expected tab and do not grow history.');
+    try{
+     stage='Hold two real Overview reads';
+     await page.locator('#dashboard .dash-qa-btn').filter({hasText:'HyperDrive'}).click();
+     await Promise.race([seen,page.waitForTimeout(10000).then(()=>assert.fail('Missing Overview responses'))]);
+     for(const reply of routing.values()){assert.equal(reply.status,200);assert.equal(reply.body.isError,false);assert.ok(reply.body.result);}
+     stage='Renew while both Overview responses are held';
+     assert.equal(await page.evaluate(async()=>{
+      const before=window.oasisClient.http.tokenStore.getToken();
+      return await window.refreshPortalSession()&&before!==window.oasisClient.http.tokenStore.getToken();
+     }),true);
+     release();
+     stage='Render current routing status and metrics';
+     const {mode,totalProviders}=routing.get('/api/hyperdrive/status').body.result;
+     await page.waitForFunction(({mode,totalProviders})=>document.getElementById('hd-mode-label')?.textContent===String(mode)&&
+      document.getElementById('hd-stat-count')?.textContent===String(totalProviders)&&
+      !document.getElementById('hd-provider-grid')?.textContent.includes('Loading request measurements'),{mode,totalProviders});
+     assert.deepEqual([...routing.keys()].sort(),['/api/hyperdrive/metrics','/api/hyperdrive/status']);
+     console.log('PORTAL_STARTUP_BROWSER_PROOF: real status and metrics completed across renewal without replay.');
+    }finally{release();}
    });
    await checkPopup('HyperDrive','#hd-close-btn',async()=>{
     stage='HyperDrive status';const statusResponse=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/hyperdrive/status');
