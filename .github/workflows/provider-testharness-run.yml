@@ -146,7 +146,7 @@ jobs:
           run minio -p 127.0.0.1:9002:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data
           run kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2
           run anvil -p 127.0.0.1:8545:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id 31337
-          run questdb -p 127.0.0.1:8812:8812 docker.io/questdb/questdb@sha256:6f733a142ee7ca8623d65135b46ed6cf78aac1e9ab15d1493ad7df837721e2e4
+          run questdb -p 127.0.0.1:8812:8812 -p 127.0.0.1:19000:9000 docker.io/questdb/questdb@sha256:6f733a142ee7ca8623d65135b46ed6cf78aac1e9ab15d1493ad7df837721e2e4
           run dynamodb -p 127.0.0.1:8100:8000 amazon/dynamodb-local:2.5.4
           run libsql -p 127.0.0.1:8089:8080 ghcr.io/tursodatabase/libsql-server:latest
           run milvus -p 127.0.0.1:19530:19530 --security-opt seccomp:unconfined -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd -e ETCD_CONFIG_PATH=/milvus/configs/embedEtcd.yaml -e COMMON_STORAGETYPE=local -e DEPLOY_MODE=STANDALONE --entrypoint sh milvusdb/milvus:v2.5.4 -c "printf 'listen-client-urls: http://0.0.0.0:2379\nadvertise-client-urls: http://0.0.0.0:2379\n' > /milvus/configs/embedEtcd.yaml && exec milvus run standalone"
