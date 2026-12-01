@@ -64,10 +64,13 @@ jobs:
           export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
           status=0
+          # Not tests of behaviour: these reconcile or provision fixtures a person retains on one machine, and each refuses to
+          # run without its explicit local runner.
+          filter='FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests'
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
               -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
-              --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+              --filter "$filter" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
           done
           exit $status
       - name: Report every test outcome
