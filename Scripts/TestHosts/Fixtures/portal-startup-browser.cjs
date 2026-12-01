@@ -270,7 +270,8 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let heldChatEnd;
+  let heldChatEnd, chatRenewalTickets=0;
+  if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -476,6 +477,10 @@ async function main(){
       assert.equal(++sentMessage,1,'One explicit owned message send');
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }
+    }
+    if(popupGroup==='chat-renewal'&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+     assert.ok(++chatRenewalTickets<=4,'Bounded local realtime ticket requests');
+     ownedOperation=true;
     }
     if(!url.pathname.startsWith('/api/')||(mutation&&!ownedOperation&&!['/api/avatar/authenticate','/api/avatar/refresh-token'].includes(url.pathname)))
      throw new Error('Unadmitted browser API operation.');
@@ -1976,18 +1981,23 @@ async function main(){
      if(heldChatEnd){
       stage='Renew while the real end-chat acknowledgement is held';
       await Promise.race([acknowledged,endResponse.then(()=>assert.fail('End-chat response was delivered before renewal'))]);
+      stage='Chat renew authenticated browser session';
       assert.equal(await page.evaluate(async()=>{
        const previous=window.oasisClient.http.tokenStore.getToken();
        return !!previous&&await window.refreshPortalSession()&&window.oasisClient.http.tokenStore.getToken()!==previous;
       }),true,'Native renewal must change the active token before the acknowledgement is released.');
+      stage='Chat controls remain pending after renewal';
       assert.ok(await page.locator('#msg-end-session-btn').isDisabled());
      }
     }finally{
      release?.();
      heldChatEnd=undefined;
     }
+    stage='Chat browser receives native acknowledgement';
     const endRaw=await(await endResponse).json(),ended=typeof endRaw.isError==='boolean'?endRaw:endRaw.result;assert.equal(ended.isError,false);assert.equal(ended.result,true);
+    stage='Chat closed and active list refreshed';
     await page.waitForFunction(()=>document.getElementById('msg-no-session').hidden===false&&document.getElementById('msg-active-sessions').textContent.includes('No active chats.'));
+    stage='Chat participant verifies persisted termination';
     const sessions=await recipient.call('participant ended sessions','GET','/api/chat/active-sessions',undefined,recipientToken);assert.ok(Array.isArray(sessions));assert.ok(!sessions.some(row=>row.id===chatId));
     assert.equal(chatStarts,1);assert.equal(chatSends,1);assert.equal(chatEnds,1);
    });
