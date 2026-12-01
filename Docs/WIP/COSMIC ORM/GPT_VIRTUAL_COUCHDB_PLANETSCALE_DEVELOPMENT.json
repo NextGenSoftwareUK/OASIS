@@ -1,0 +1,29 @@
+{
+  "source": "3f6bf3e3640dd77f5733e27a365c76bc4b68cd5f",
+  "development": "ec7d38db45af96c24613871e5b9fe210823a258f",
+  "verified": [
+    {
+      "run": 46556364766,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364766",
+      "jobs": [
+        142332344723
+      ],
+      "suitePasses": {
+        "Query a disposable CouchDB": 1
+      }
+    },
+    {
+      "run": 46556364510,
+      "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364510",
+      "jobs": [
+        142332344560,
+        142332345151
+      ],
+      "suitePasses": {
+        "Import from a disposable MySQL": 2,
+        "Import from a disposable MariaDB": 2
+      }
+    }
+  ],
+  "managedOrHostedVerified": false
+}

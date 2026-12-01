@@ -607,3 +607,19 @@ created_at changes during native replay; no timestamp-immutability claim.
 Solr + Mongo scoped MVP:48controls/native/restart/C#/HTTP/browser5/4 pass.
 Canonical stored JSON, hard-commit/version acknowledgements, bounded RealTimeGet.
 [Explicit schema, commands, proof and remaining gaps](SOLR_CQL_MVP.md).
+
+## Signed SQL and Ask on concrete Holons
+
+Use the isolated, enrolled fixture with two known concrete Holon IDs. One row is public and the other belongs to the signed-in owner. Use a second, distinct signed-in account for the visibility check. Keep the provider selection fixed for the SQL and Ask examples.
+
+1. In SQL mode, submit the bounded statement below after substituting the two fixture IDs. Use the provider that owns those IDs.
+2. With the owner account, expect both IDs and their original names. With the second account, expect only the public ID and name. An anonymous POST to the SQL endpoint should return HTTP 401.
+3. In Ask mode, ask for the IDs and names of those two fixture records on the named provider. Review the draft for the two explicit IDs, selected columns, and limit before executing it. The documented question-only request may omit provider and mapping fields.
+4. Compare the Ask rows with direct SQL for the same signed-in account. A correct draft and native execution preserve the same visibility boundary.
+
+    SELECT Id, Name FROM SQLLiteDBOASIS
+    WHERE Id IN ('<public-fixture-id>', '<owner-private-fixture-id>')
+    LIMIT 2
+
+Signed SQL has isolated native evidence for MongoDB, SQLite, and Neo4j. Ask has isolated MongoDB and SQLite evidence using controlled WEB6 drafting responses. That evidence covers authentication and native execution through WEB4. Live Development queries and live WEB6 drafting still need their own receipts.
+[Isolated CI evidence](GPT_M21_AUTHENTICATED_TEXT_BREADTH.json).

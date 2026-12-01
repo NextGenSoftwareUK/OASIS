@@ -526,3 +526,7 @@ Development `a38141a2` contains the restricted CouchDB key dispatch repair. Its 
 ### Grouped SQL and index-host package qualification
 
 The grouped runtime candidate `0bc2c641` passed 1,470 WEB4 unit tests and the immutable teaching-package check after incorporating the current Couchbase and Apollo runtime changes. The exact package digest and fixture cleanup were verified. Live Development execution remains open. [Unit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46552891530) · [Package CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46554848464) · [Evidence](GPT_GROUPED_PROVIDER_RUNTIME_QUALIFICATION.json).
+
+### Virtual provider filtering on Development
+
+Development ancestor `3f6bf3e3` passed the virtual read fixture on disposable CouchDB and the PlanetScale adapter against disposable MySQL and MariaDB. The fixtures verify that the provider applies filters before the row limit and preserves import identity. Managed PlanetScale and hosted WEB4 checks remain open. [CouchDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364766) · [MySQL and MariaDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46556364510) · [Evidence](GPT_VIRTUAL_COUCHDB_PLANETSCALE_DEVELOPMENT.json).
