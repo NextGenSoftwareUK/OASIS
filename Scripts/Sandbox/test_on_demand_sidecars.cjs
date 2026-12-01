@@ -66,3 +66,60 @@ test('settings default to off with a ten minute idle period and a two minute flo
   assert.deepStrictEqual(settings('{}'), { onDemand: false, idleMilliseconds: 600000, alwaysOn: [] });
   assert.throws(() => settings('{"OASIS":{"Sandbox":{"Sidecars":{"IdleMinutes":1}}}}'), /at least 2/);
 });
+
+test('holds a real child process until the last lease is released', { timeout: 10000 }, async () => {
+  const signals = new EventEmitter();
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const children = [];
+  const keepAlive = ['-e', 'setInterval(() => {}, 1000)'];
+  let clock = 0;
+  let control;
+  let sidecar;
+  const done = superviseOnDemand({
+    groups: {
+      GUNOASIS: [{
+        command: process.execPath, args: [...keepAlive, 'sidecar'],
+        check: signal => once(sidecar, 'spawn', { signal })
+      }]
+    },
+    idleMilliseconds: 1000, sweepMilliseconds: 10, stopMilliseconds: 1000,
+    now: () => clock, signals,
+    api: { command: process.execPath, args: keepAlive },
+    launch(command, args, options) {
+      const child = spawn(command, args, options);
+      children.push({ child, exited: once(child, 'exit') });
+      if (options.env?.OASIS_SIDECAR_CONTROL)
+        control = options.env.OASIS_SIDECAR_CONTROL;
+      else
+        sidecar = child;
+      return child;
+    },
+    log() {}
+  });
+  const timeout = AbortSignal.timeout(7000);
+  const call = path => fetch(control + path, { method: 'POST', signal: timeout });
+  try {
+    while (!control) await delay(10, undefined, { signal: timeout });
+    assert.strictEqual(children.length, 1);
+    assert.strictEqual((await call('ensure/GUNOASIS')).status, 204);
+    assert.strictEqual((await call('ensure/GUNOASIS')).status, 204);
+    assert.strictEqual(children.length, 2);
+    assert.strictEqual((await call('release/GUNOASIS')).status, 204);
+    clock = 5000;
+    await delay(50);
+    const [status] = await (await call('status')).json();
+    assert.strictEqual(status.state, 'running');
+    assert.strictEqual(status.activeRequests, 1);
+    assert.strictEqual((await call('release/GUNOASIS')).status, 204);
+    clock = 10000;
+    await children[1].exited;
+    const [stopped] = await (await call('status')).json();
+    assert.strictEqual(stopped.state, 'stopped');
+    assert.strictEqual(stopped.activeRequests, 0);
+  } finally {
+    signals.emit('SIGTERM');
+    assert.strictEqual(await done, 0);
+    await Promise.all(children.map(({ exited }) => exited));
+  }
+});
