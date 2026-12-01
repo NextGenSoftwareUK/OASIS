@@ -356,6 +356,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
 - OASIS's own collections in the `oasis` database are never read.
 - Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
+- Also supports virtual holon mappings with a saved connection (`ArangoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in AQL before the `_key` ordered limit, and rows keep their import identity. Date and string-length predicates
+  are refused. Test: `ArangoDBVirtualQueryTests` (same workflow).
 
 ## Elasticsearch and OpenSearch (`Providers/Shared/NativeImport`)
 
