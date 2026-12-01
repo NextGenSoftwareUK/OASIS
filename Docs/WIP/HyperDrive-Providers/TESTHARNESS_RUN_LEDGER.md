@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46713626970)
+## Counts (2026-12-01, run 46724579346)
 
-- **Full pass: 73/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 74/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 74/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 75/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -56,11 +56,12 @@ real remote service.
 - Run 46684780730: Milvus (collections provisioned) and DynamoDB Local pass; 71 full passes.
 - Run 46698788471: QuestDB passes with its verified server version and tables provisioned; 72 full passes.
 - Run 46713626970: Bitcoin runs a real round trip on a regtest node in its own job; 73 full passes.
+- Run 46724579346: Miden runs a real round trip on a local network; Polkadot activates on its local contracts node (writes still blocked: needs activation before its preparation scope); 74 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano, Starknet and Bitcoin run in their own parallel jobs, whose results replace the
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot and Miden run in their own parallel jobs, whose results replace the
 main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there.
 
 1. Chain providers not yet on a local network (for example NEAR, TRON, Polkadot, Miden, Aztec). NEAR and
@@ -76,13 +77,13 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 73 | Full pass |
+| pass | 74 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 4 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
-| crash | 2 | Non-zero exit or unhandled exception |
-| needs-config | 28 | Stops for missing configuration or credentials |
-| needs-backend | 34 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| crash | 3 | Non-zero exit or unhandled exception |
+| needs-config | 27 | Stops for missing configuration or credentials |
+| needs-backend | 33 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -125,6 +126,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | LocalFileOASIS | pass | yes | 0 |  |
 | MeilisearchOASIS | pass | yes | 0 |  |
 | MemcachedOASIS | pass | yes | 0 |  |
+| MidenOASIS | pass | yes | 0 |  |
 | MilvusOASIS | pass | yes | 0 |  |
 | MinIOOASIS | pass | yes | 0 |  |
 | MonadOASIS | pass | yes | 0 |  |
@@ -172,6 +174,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
+| PolkadotOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: Activate the verified network before configuring record storage. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | AztecOASIS | needs-config | no | 0 | FAIL  activate: AztecOASIS could not reach its store: Aztec storage requires an explicit OasisKv contract, storage account, Kubo endpoint and record e |
@@ -186,7 +189,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | GoogleCloudOASIS | needs-config | no | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https: |
 | HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
 | MatrixOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Could not construct MatrixOASIS - A Matrix room ID (!opaque:server) is required. (Parameter 'ro |
-| MidenOASIS | needs-config | no | 0 | FAIL  activate: MidenOASIS could not reach its store: Miden storage requires an explicit node RPC endpoint, storage account, Kubo endpoint and record  |
 | Neo4jOASIS.Aura | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
 | NeonOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
@@ -225,7 +227,6 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | OrbitDBOASIS | needs-backend | no | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | PineconeOASIS | needs-backend | no | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
 | PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
-| PolkadotOASIS | needs-backend | no | 0 | Error: Error activating Polkadot provider: Network is unreachable (rpc.polkadot.io:443) |
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
 | RedshiftOASIS | needs-backend | no | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SEEDSOASIS | needs-backend | no | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIO |
@@ -234,7 +235,7 @@ main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
 | UpstashOASIS | needs-backend | no | 0 | Activation Result: Failed - UpstashOASIS: Connection refused (test.upstash.io:443) |
 | XataOASIS | needs-backend | no | 0 | FAIL: XataOASIS: ActivateProviderAsync failed: Name or service not known (workspace.region.xata.sh:443) |
 | ZillizOASIS | needs-backend | no | 0 | FAIL: ZillizOASIS: ActivateProviderAsync failed: Name or service not known (in01-abc.aws-us-west-2.vectordb.zillizcloud.com:443) |
-| SnowflakeOASIS | timeout | no | timeout | FAIL: SnowflakeOASIS: ActivateProviderAsync failed: Connecting was cancelled |
+| SnowflakeOASIS | timeout | no | timeout | --- Provider Activation --- |
 | ActivityPubOASIS | not-applicable | no | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AkashOASIS | not-applicable | no | 0 | FAIL  activate: Name or service not known (api.akash.network:443) |
 | AlchemyOASIS | not-applicable | no | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
