@@ -434,6 +434,7 @@ jobs:
           - { chain: starknet, harness: StarknetOASIS }
           - { chain: bitcoin, harness: BitcoinOASIS }
           - { chain: polkadot, harness: PolkadotOASIS }
+          - { chain: miden, harness: MidenOASIS }
     defaults:
       run:
         working-directory: OASIS
