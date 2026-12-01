@@ -514,3 +514,7 @@ The restricted CouchDB rollout candidate `08bcd79f` passed 1,465 WEB4 unit tests
 ### Couchbase native import on Development
 
 Development `c1369f5b` passed native import against disposable Couchbase and the WEB4 registry check. Live WEB4 import remains open. [Development CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546178704) · [Evidence](GPT_COUCHBASE_NATIVE_IMPORT_DEVELOPMENT.json).
+
+### Grouped SQL and Ask rollout regression checks
+
+The scoped rollout restored mixed computed grouping tests and their Ask prompt assertions alongside the Development collation tests. Two focused SQL wire tests and three Ask prompt tests passed on the recorded candidate revisions. Authenticated hosted execution remains open. [SQL CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546900684) · [Ask CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546592882) · [Evidence](GPT_GROUPED_ROLLOUT_REGRESSION_EVIDENCE.json).

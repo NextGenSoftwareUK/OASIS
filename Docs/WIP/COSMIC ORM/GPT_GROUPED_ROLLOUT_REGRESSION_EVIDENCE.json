@@ -1,0 +1,29 @@
+{
+  "SQL": {
+    "source": "d94dd27a80ff21177af03bb34ae467303812058b",
+    "workflowRevision": "69560683e0af455630751d219ac944669ea6e956",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546900684",
+    "run": 46546900684,
+    "artifact": 15438214688,
+    "sha256": "2428bf11ddad7238e856cf33e35f0a1d1aa99b7be048f712c0238c8610c007c8",
+    "passed": 2,
+    "expected": [
+      "MixedCaseGroupingBindsBothArmsOfEachProjectedKey",
+      "MixedGroupedComputedReductionsBindOnlyExactCapturedInputAliases"
+    ]
+  },
+  "ASK": {
+    "source": "716834ebf3752e10cdf7978b272d0bb4c6610a70",
+    "workflowRevision": "9a57f76c35a970798488d90a24d76309ae783cc4",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546592882",
+    "run": 46546592882,
+    "artifact": 15439650249,
+    "sha256": "3fdb7920ad054eb9c01933f067f7e6493f7eb7ad3766c0526b18ad7ea946c2fb",
+    "passed": 3,
+    "expected": [
+      "AskPromptRetainsTheMappedComputedReductionContract",
+      "AskPromptUsesQualifiedMixedComputedGroupedReductions",
+      "AskPromptUsesQualifiedMixedComputedGroupingKeys"
+    ]
+  }
+}
