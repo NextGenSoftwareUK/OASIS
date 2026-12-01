@@ -82,7 +82,7 @@ jobs:
             -d "{\"database\":\"projects/oasis-google-native/databases/(default)\",\"export_directory\":\"$export_dir\",\"export_name\":\"firestore_export\"}" >/dev/null || exit 1
           metadata="$export_dir/firestore_export/firestore_export.overall_export_metadata"
           test -f "$metadata" || exit 1
-          kill "$emulator"; wait "$emulator" 2>/dev/null
+          kill "$emulator"; wait "$emulator" 2>/dev/null || true
           start_firestore 18080 oasis-google-native emulator-imported.log --import-data "$metadata" || exit 1
           export uri name metadata work
           python3 - <<'PY' || exit 1
