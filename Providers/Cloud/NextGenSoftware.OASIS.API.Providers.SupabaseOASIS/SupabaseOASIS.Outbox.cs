@@ -42,7 +42,7 @@ public partial class SupabaseOASIS : IBoundHolonReplicationOutboxSource, IBoundA
         return new(new SupabaseOutboundOutbox(this, identity.Result, Guid.Parse(identity.Result.StoreId)));
     }
 
-    private sealed class SupabaseOutboundOutbox(SupabaseOASIS provider, CosmicStorageIdentity source, Guid storeId)
+    private sealed partial class SupabaseOutboundOutbox(SupabaseOASIS provider, CosmicStorageIdentity source, Guid storeId)
         : IHolonReplicationRouteInventoryOutbox
     {
         public Task<OASISResult<HolonDeliveryInspection>> InspectAsync(long sequence, CancellationToken cancellationToken = default)
