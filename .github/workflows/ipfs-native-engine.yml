@@ -66,7 +66,7 @@ jobs:
           status=0
           # Not tests of behaviour: these reconcile or provision fixtures a person retains on one machine, and each refuses to
           # run without its explicit local runner.
-          filter='FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests'
+          filter='FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests&FullyQualifiedName!~IPFSNamedRoleInspectionTests'
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
               -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \

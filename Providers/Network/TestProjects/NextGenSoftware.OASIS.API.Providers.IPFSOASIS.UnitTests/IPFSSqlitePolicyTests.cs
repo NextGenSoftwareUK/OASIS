@@ -31,8 +31,7 @@ public sealed class IPFSSqlitePolicyTests
         var work=Path.GetDirectoryName(path)!;var dbPath=Path.Combine(work,"v2-routing.db");
         if(Path.GetFileName(path)!="owned-dna.json" || !Directory.Exists(work) || File.Exists(path) || File.Exists(dbPath))
             throw new InvalidOperationException("Existing/unexpected fixed fixture requires inspection; no reset.");
-        var resolve=typeof(OASISDNAManager).GetMethod("ResolveEffectiveOASISDNAPath",BindingFlags.Static|BindingFlags.NonPublic)!;
-        Assert.Equal(path,(string)resolve.Invoke(null,new object[]{path})!);
+        Assert.Equal(path,OASISDNAManager.ResolveEffectiveOASISDNAPath(path));
         var priorDna=OASISDNAManager.OASISDNA;var priorPath=OASISDNAManager.OASISDNAPath;
         var dna=new OASISDNA {OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode=HyperDriveModes.V2,SubscriptionConfig=new SubscriptionConfig {PlanType="Gold"},

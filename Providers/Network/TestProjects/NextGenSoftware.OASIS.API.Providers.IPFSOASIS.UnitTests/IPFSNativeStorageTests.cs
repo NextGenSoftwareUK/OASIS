@@ -31,8 +31,7 @@ public class IPFSNativeStorageTests
         if(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_RPC")!=endpoint) throw new InvalidOperationException("Owned reusable IPFS runner required.");
         var path=Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_DNA_PATH") ?? throw new InvalidOperationException("Owned fixture path required.");
         if(Path.GetFileName(path)!="owned-dna.json" || File.Exists(path)) throw new InvalidOperationException("Existing or unexpected fixture requires inspection.");
-        var resolve=typeof(OASISDNAManager).GetMethod("ResolveEffectiveOASISDNAPath",BindingFlags.Static|BindingFlags.NonPublic)!;
-        Assert.Equal(Path.GetFullPath(path),(string)resolve.Invoke(null,new object[] {path})!);
+        Assert.Equal(Path.GetFullPath(path),OASISDNAManager.ResolveEffectiveOASISDNAPath(path));
         var priorDna=OASISDNAManager.OASISDNA; var priorPath=OASISDNAManager.OASISDNAPath;
         var dna=new OASISDNA {OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS {StorageProviders=new StorageProviderSettings {
             IPFSOASIS=new IPFSOASISSettings {ConnectionString=endpoint}}}};
