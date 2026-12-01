@@ -267,18 +267,18 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
-  let count=0, reportGift, releaseGift;
-  const giftSeen=new Promise(resolve=>{reportGift=resolve;});
-  const holdGift=new Promise(resolve=>{releaseGift=resolve;});
+  let observeUsage=false, count=0, reportUsage, releaseUsage;
+  const usageSeen=new Promise(resolve=>{reportUsage=resolve;});
+  const holdUsage=new Promise(resolve=>{releaseUsage=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
-    if(popupGroup==='social-activity'&&request.method()==='POST'&&url.pathname==='/api/gifts/send-gift/'+recipient.avatar.id){
+    if(observeUsage&&request.method()==='GET'&&url.pathname==='/api/subscription/usage'){
      assert.equal(++count,1);
      const reply=await route.fetch({url:proxyOrigin+url.pathname+url.search});
-     reportGift({status:reply.status(),body:await reply.json()});
-     await holdGift;
+     reportUsage({status:reply.status(),body:await reply.json()});
+     await holdUsage;
      return route.fulfill({response:reply});
     }
     if(popupGroup==='wallet-dashboard'&&request.method()==='GET'&&url.pathname==='/api/wallet/current-avatar/summary'){
@@ -636,41 +636,32 @@ async function main(){
   }
   if(popupGroup==='social-activity'){
    try{
-    stage='Open Gifts and send one owned gift';
-    await page.waitForFunction(()=>typeof window.openGiftsModal==='function'&&document.getElementById('gifts-modal-block'));
-    await page.evaluate(()=>window.openGiftsModal());
-    const popup=page.locator('#gifts-modal-block');
-    await popup.locator('[data-tab="send"]').click();
-    await popup.locator('#gifts-to-id').fill(recipient.avatar.id);
-    const message='Owned gift across token renewal';
-    await popup.locator('#gifts-message').fill(message);
-    await popup.locator('#gifts-send-btn').click();
-    const actual=await Promise.race([giftSeen,page.waitForTimeout(10000).then(()=>assert.fail('No Gifts send'))]);
+    stage='Open normal subscription settings Plans tab';
+    await page.waitForFunction(()=>typeof window.openSubscriptionModal==='function');
+    observeUsage=true;
+    await page.evaluate(()=>window.openSubscriptionModal('plans'));
+    const settings=page.locator('#settings-modal-block.is-selected');
+    const actual=await Promise.race([usageSeen,page.waitForTimeout(10000).then(()=>assert.fail('No subscription summary read'))]);
     assert.equal(actual.status,200);
-    assert.equal(actual.body.isError,false);
-    const gift=actual.body.result;
-    assert.equal(gift.fromAvatarId,account.avatar.id);
-    assert.equal(gift.toAvatarId,recipient.avatar.id);
-    assert.equal(gift.message,message);
-    assert.match(gift.id,/^[0-9a-f-]{36}$/i);
-    stage='Renew while the Gifts acknowledgement is held';
+    const monthly=actual.body.currentMonth??actual.body.result?.currentMonth;
+    assert.ok(Number.isFinite(monthly?.requests)&&Number.isFinite(monthly?.limit));
+    stage='Renew while the subscription summary response is held';
     const renewed=await page.evaluate(async()=>{
-     const before=window.oasisClient.http.tokenStore.getToken();
-     return await window.refreshPortalSession()&&before!==window.oasisClient.http.tokenStore.getToken();
+     const prior=window.oasisClient.http.tokenStore.getToken();
+     return await window.refreshPortalSession()&&prior!==window.oasisClient.http.tokenStore.getToken();
     });
     assert.equal(renewed,true);
-    releaseGift();
-    stage='Render the acknowledgement and verify exactly one persisted gift';
-    await page.waitForFunction(()=>document.getElementById('gifts-status')?.textContent.includes('Gift sent!'));
-    assert.equal(await popup.locator('#gifts-message').inputValue(),'');
-    const inbox=await recipient.call('owned gift inbox','GET','/api/gifts/my-gifts',undefined,recipientToken);
-    assert.equal(inbox.filter(item=>item.id===gift.id&&item.message===message).length,1);
+    releaseUsage();
+    stage='Render exact monthly usage and allowance after renewal';
+    await page.waitForFunction(({requests,limit})=>
+     document.getElementById('sub-stat-requests')?.textContent===requests.toLocaleString()&&
+     document.getElementById('sub-stat-included')?.textContent===(limit<0?'Unlimited':limit.toLocaleString()),monthly);
     assert.equal(count,1);
-    await popup.locator('#gifts-close-btn').click();
-    await popup.waitFor({state:'hidden'});
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: one real Gifts send retained its acknowledgement across native renewal.');
-   }finally{releaseGift();}
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: one native usage read populated both subscription summary figures after token renewal.');
+   }finally{releaseUsage();}
    return;
   }
   if(popupGroup==='subscription-order-labels'){
