@@ -33,7 +33,7 @@
     "pinnedCore": "dd51d400da351f3b31e5caff3e9d0aa4ff450c10",
     "originalStatus": "error",
     "originalDescription": "Deployment cancelled",
-    "successorStatus": "pending",
+    "successorStatus": "success",
     "touchedPeerPaths": [
       "Docs/WIP/HyperDrive-Providers/OPORTAL_ROADMAP.md",
       "Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md",
@@ -42,6 +42,7 @@
       "Scripts/CI/run_testharnesses.py"
     ],
     "scopedPathsIdentical": true,
-    "authenticatedLiveAcceptance": false
+    "authenticatedLiveAcceptance": false,
+    "publicWeb4HealthStatus": 200
   }
 }
