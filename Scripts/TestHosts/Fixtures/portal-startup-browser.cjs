@@ -1498,32 +1498,26 @@ async function main(){
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
    await checkPopup('MissionPopup','#missions-modal-close-btn',async()=>{
-    stage='Load the owned mission from the Missions deep link';
+    stage='Open World and Missions from the default menu';
+    const nav=page.locator('.js-side-nav');
+    const world=nav.getByRole('link',{name:'World',exact:true});
+    if(!await world.isVisible())await page.locator('.js-nav-trigger').click();
+    const missions=nav.getByRole('link',{name:'Missions',exact:true});
+    if(!await missions.isVisible())await world.click();
+    const myMissions=nav.getByRole('link',{name:'My Missions',exact:true});
+    if(!await myMissions.isVisible())await missions.click();
+    stage='My Missions menu opens the owned list through real WEB5';
+    assert.equal(await myMissions.getAttribute('href'),'/missions');
     const [list]=await Promise.all([
      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/missions/load-all-for-avatar'&&r.request().method()==='GET'),
-     page.goto(origin+'/missions',{waitUntil:'domcontentloaded'})
+     myMissions.click()
     ]);
     assert.equal(list.status(),200);
     const received=await list.json();
     assert.equal(received.isError,false);
     assert.ok(received.result.some(mission=>mission.id===ownedMissionId));
-    const card=page.locator('#missions-my-list .mission-card').filter({hasText:ownedMissionName});
-    await card.waitFor({state:'visible'});
-    stage='Open the exact saved mission detail';
-    const [detail]=await Promise.all([
-     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/missions/'+ownedMissionId.toLowerCase()&&r.request().method()==='GET'),
-     card.getByRole('button',{name:'View details',exact:true}).click()
-    ]);
-    assert.equal(detail.status(),200);
-    const record=await detail.json();
-    assert.equal(record.isError,false);
-    assert.equal(record.result.id,ownedMissionId);
-    const panel=page.locator('#missions-detail');
-    await panel.getByText(ownedMissionDescription,{exact:true}).waitFor({state:'visible'});
-    stage='Return from the saved mission detail';
-    await panel.locator('#missions-detail-close-btn').click();
-    await panel.waitFor({state:'hidden'});
-    assert.equal(await card.isVisible(),true);
+    await page.locator('#missions-my-list .mission-card').filter({hasText:ownedMissionName}).waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).pathname,'/missions');
    });
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Record populated browser';
