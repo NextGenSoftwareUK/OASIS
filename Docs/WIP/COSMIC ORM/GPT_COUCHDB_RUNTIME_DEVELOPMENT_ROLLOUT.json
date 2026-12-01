@@ -1,0 +1,21 @@
+{
+  "release": {
+    "source": "a38141a2b273fb222d09480b8ebf80bbc23345bc",
+    "imageSource": "6b674af8377c8bbdd721762a22255530535d28aa",
+    "development": "683815f6bfd9bf3e291964c911a04ba29241d550",
+    "units": 46547106216,
+    "package": 46549291863,
+    "digest": "sha256:10ecb6064faee0b15374a8f096861df959dbf54cec267ea04674a3bed7104d73"
+  },
+  "package": {
+    "source": "6b674af8377c8bbdd721762a22255530535d28aa",
+    "run": 46549291863,
+    "artifact": 15439274831,
+    "receiptSha256": "43af113d5571d7b1accf897c8d37fb9a18b2d3dbc838d669f7947b006808b098",
+    "digest": "sha256:10ecb6064faee0b15374a8f096861df959dbf54cec267ea04674a3bed7104d73",
+    "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:6b674af8377c8bbdd721762a22255530535d28aa-teaching",
+    "ownedContainerAbsent": true
+  },
+  "verifiedOnDevelopmentBranch": true,
+  "liveAcceptance": false
+}

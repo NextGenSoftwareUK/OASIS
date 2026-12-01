@@ -518,3 +518,7 @@ Development `c1369f5b` passed native import against disposable Couchbase and the
 ### Grouped SQL and Ask rollout regression checks
 
 The scoped rollout restored mixed computed grouping tests and their Ask prompt assertions alongside the Development collation tests. Two focused SQL wire tests and three Ask prompt tests passed on the recorded candidate revisions. Authenticated hosted execution remains open. [SQL CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546900684) · [Ask CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546592882) · [Evidence](GPT_GROUPED_ROLLOUT_REGRESSION_EVIDENCE.json).
+
+### Restricted CouchDB catalogue on Development
+
+Development `a38141a2` contains the restricted CouchDB key dispatch repair. Its runtime source `6b674af8` passed 1,465 WEB4 unit tests and the immutable teaching-package check. The package receipt confirms owned container cleanup. Live WEB4 sandbox acceptance remains open. [Unit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547106216) · [Package CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46549291863) · [Evidence](GPT_COUCHDB_RUNTIME_DEVELOPMENT_ROLLOUT.json).
