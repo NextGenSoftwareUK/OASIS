@@ -435,6 +435,7 @@ jobs:
           - { chain: bitcoin, harness: BitcoinOASIS }
           - { chain: polkadot, harness: PolkadotOASIS }
           - { chain: miden, harness: MidenOASIS }
+          - { chain: aztec, harness: AztecOASIS }
     defaults:
       run:
         working-directory: OASIS
@@ -489,6 +490,7 @@ jobs:
       - name: Run the harness with outbound traffic blocked
         env:
           HARNESS_ONLY: ${{ matrix.harness }}
+          HARNESS_TIMEOUT: '480'
         run: bash Scripts/CI/run_harnesses_isolated.sh "$RUNNER_TEMP/results" "$RUNNER_TEMP/chain.env"
       - uses: actions/upload-artifact@v6
         if: always()
