@@ -1,5 +1,8 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - PocketBaseOASIS (run 46662355711) and ArcadeDBOASIS (run 46664016907) now support virtual holon mappings,
+  verified on real servers. On Development; not yet released.
+
 - 2026-12-01 - PgVectorOASIS now supports virtual holon mappings through the PostgreSQL reader (real pgvector run
   46660510299). On Development; not yet released.
 
