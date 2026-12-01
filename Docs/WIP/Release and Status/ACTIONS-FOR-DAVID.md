@@ -21,6 +21,10 @@ What to do, for each service: Railway > service > Variables > OASIS_DNA_JSON. In
 Alternative: let an agent upgrade the Railway CLI (`npm i -g @railway/cli`), which can read the value from a file or stdin;
 then the agent can set dev itself.
 
+Or reply in the HyperDrive side session: "use my Railway token for dev (and staging)". The agent would then read the
+Railway CLI's saved token and set OASIS_DNA_JSON through Railway's API, keeping a backup of the old value and changing only
+the IdleSleep keys. It will not do this without your own OK, and will not touch production.
+
 Production takes effect only after this code reaches master.
 
 
