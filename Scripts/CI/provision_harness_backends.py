@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provision the canonical stores that SolrOASIS and ChromaOASIS expect but deliberately never create."""
+"""Provision the canonical stores that SolrOASIS, ChromaOASIS and MilvusOASIS expect but deliberately never create."""
 import json
 import urllib.request
 
@@ -31,7 +31,28 @@ def solr(core):
         post(url, {verb: definition})
 
 
+MILVUS = 'http://localhost:19530/v2/vectordb/collections/create'
+# The fields the Milvus storage verification provisions.
+MILVUS_FIELDS = [{'fieldName': 'id', 'dataType': 'VarChar', 'isPrimary': True, 'elementTypeParams': {'max_length': '64'}}] + [
+    {'fieldName': name, 'dataType': 'VarChar', 'elementTypeParams': {'max_length': length}}
+    for name, length in (('doc', '65535'), ('username', '512'), ('email', '512'), ('parent_holon_id', '64'))
+] + [{'fieldName': 'vector', 'dataType': 'FloatVector', 'elementTypeParams': {'dim': '2'}}]
+
+
+def milvus(collection):
+    reply = json.loads(post(MILVUS, {'collectionName': collection, 'params': {'consistencyLevel': 'Strong'},
+                                      'schema': {'autoId': False, 'enableDynamicField': False, 'fields': MILVUS_FIELDS},
+                                      'indexParams': [{'fieldName': 'vector', 'indexName': 'vector_idx', 'metricType': 'L2',
+                                                       'params': {'index_type': 'FLAT'}}]}))
+    if reply.get('code') != 0:
+        raise RuntimeError(reply)
+
+
 for store in STORES:
+    try:
+        milvus(store)
+    except Exception as error:
+        print('::warning::milvus store %s not provisioned: %s' % (store, error))
     for provision, name in ((lambda: solr(store), 'solr'), (lambda: post(CHROMA, {'name': store, 'metadata': CHROMA_SCHEMA}), 'chroma')):
         try:
             provision()
