@@ -1,5 +1,7 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - QuestDBOASIS supports virtual holon mappings, verified on a real QuestDB (run 46701619146). On Development; not yet verified on dev.
+
 - 2026-12-01 - MCP Server build: osx-arm64 is now cross-published from Linux with a signature check (run 46698779609),
   removing the macOS arm64 runner that GitHub often never assigned. That binary is no longer smoke-tested; the other
   four platforms still are.
