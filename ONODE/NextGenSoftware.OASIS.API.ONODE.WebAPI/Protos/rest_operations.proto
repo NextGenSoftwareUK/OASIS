@@ -398,6 +398,7 @@ service RestChatService {
 }
 
 service RestCqlV1Service {
+  rpc Capabilities (RestRequest) returns (RestResponse);
   rpc Providers (RestRequest) returns (RestResponse);
   rpc Query (RestRequest) returns (RestResponse);
   rpc Ask (RestRequest) returns (RestResponse);

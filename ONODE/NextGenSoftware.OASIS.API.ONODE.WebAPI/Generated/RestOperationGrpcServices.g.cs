@@ -749,6 +749,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     {
         private readonly RestOperationDispatcher _dispatcher;
         public RestCqlV1GrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> Capabilities(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/query-cql/capabilities") }, request, context);
         public override Task<RestResponse> Providers(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/query-cql/providers") }, request, context);
         public override Task<RestResponse> Query(RestRequest request, ServerCallContext context)
