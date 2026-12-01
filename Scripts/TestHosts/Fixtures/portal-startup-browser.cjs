@@ -9,7 +9,7 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +20,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -249,7 +249,7 @@ async function main(){
   }
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
    stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
-   if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
+   if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('MessagingRealtime')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
@@ -274,6 +274,45 @@ async function main(){
   let gamesScopeReads=0;
   let heldChatEnd, chatRenewalTickets=0;
   if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
+  let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
+  const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
+  const realtimeHandshake=new Promise(resolve=>{realtimeSocketReady=resolve;});
+  if(popupGroup==='messaging-realtime'){
+   const localSocketOrigin=proxyOrigin.replace(/^https:/,'wss:');
+   proxy.on('upgrade',(request,browserSocket,browserHead)=>{
+    const url=new URL(request.url,api);
+    if(url.origin!==api.origin||url.pathname!=='/ws/messaging'||!url.searchParams.get('ticket')||
+       [...url.searchParams.keys()].length!==1){browserSocket.destroy();return;}
+    const forward=http.request(url,{headers:{...request.headers,host:api.host,'x-forwarded-proto':'https'}});
+    forward.on('upgrade',(response,serverSocket,serverHead)=>{
+     browserSocket.write('HTTP/1.1 101 Switching Protocols\r\n'+response.rawHeaders.reduce(
+      (headers,value,index)=>headers+value+(index%2===0?': ':'\r\n'),'')+'\r\n');
+     if(serverHead.length)browserSocket.write(serverHead);
+     if(browserHead.length)serverSocket.write(browserHead);
+     browserSocket.on('close',()=>serverSocket.destroy());
+     serverSocket.on('close',()=>browserSocket.destroy());
+     serverSocket.on('error',()=>browserSocket.destroy());
+     browserSocket.pipe(serverSocket).pipe(browserSocket);
+     realtimeSocketReady();
+    });
+    browserSocket.on('error',()=>forward.destroy());
+    browserSocket.on('close',()=>forward.destroy());
+    forward.on('response',response=>{response.resume();browserSocket.destroy();});
+    forward.on('error',()=>browserSocket.destroy());
+    forward.setTimeout(8000,()=>forward.destroy());
+    forward.end();
+   });
+   await context.addInitScript(localOrigin=>{
+    window.WebSocket=new Proxy(window.WebSocket,{
+     construct(Socket,args){
+      const target=new URL(args[0]);
+      if(target.origin!=='wss://api.web4.oasisomniverse.one'||target.pathname!=='/ws/messaging')
+       throw new Error('Unadmitted test WebSocket');
+      return new Socket(localOrigin+target.pathname+target.search,...args.slice(1));
+     }
+    });
+   },localSocketOrigin);
+  }
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -478,6 +517,24 @@ async function main(){
      }else if((selectedPopups.includes('Messaging')||selectedPopups.includes('DirectoryMessage'))&&url.pathname==='/api/messaging/send-message-to-avatar/'+recipient.avatar.id){
       assert.equal(++sentMessage,1,'One explicit owned message send');
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
+     }
+    }
+    if(popupGroup==='messaging-realtime'){
+     if(request.method()==='GET'&&url.pathname.startsWith('/api/messaging/')){
+      if(preventRealtimeCatchup)await realtimeCatchup;
+      const upstream=await route.fetch({url:proxyOrigin+url.pathname+url.search});
+      if(preventRealtimeCatchup)await realtimeCatchup;
+      return route.fulfill({response:upstream});
+     }
+     if(request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+      assert.ok(++realtimeTicketRequests<=2,'Bounded isolated ticket requests');ownedOperation=true;
+     }
+     if(request.method()==='POST'&&url.pathname==='/api/messaging/mark-messages-delivered'){
+      const ids=request.postDataJSON();
+      assert.equal(ids.length,1);
+      assert.match(ids[0],/^[0-9a-f-]{36}$/i);
+      assert.ok(!realtimeMessageId||ids[0]===realtimeMessageId);
+      ownedOperation=true;
      }
     }
     if(popupGroup==='chat-renewal'&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
@@ -2070,6 +2127,34 @@ async function main(){
     stage='HyperDrive routing panels';for(const tab of ['failover','replication','loadbalance']){await page.locator('#hd-modal-block [data-tab="'+tab+'"]').click();assert.equal(await page.locator('#hd-tab-'+tab).isVisible(),true);}
     stage='HyperDrive routing preferences';await page.locator('#hd-modal-block [data-tab="settings"]').click();await page.locator('#hd-settings-form').waitFor({state:'visible'});
     assert.equal(await page.locator('#hd-settings-fields').isDisabled(),false);
+   });
+   await checkPopup('MessagingRealtime','#messaging-modal-close-btn',async()=>{
+    stage='Open actual Messaging popup and connect isolated WebSocket';
+    const socketOpened=page.waitForEvent('websocket',{predicate:socket=>new URL(socket.url()).pathname==='/ws/messaging'});
+    const syncing=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/messaging/sync'&&response.ok());
+    await page.locator('#dash-card-messages').click();
+    const [socket,firstSync]=await Promise.all([socketOpened,syncing,realtimeHandshake]);
+    assert.equal(await firstSync.finished(),null);
+    const sentId=require('node:crypto').randomUUID();
+    stage='Send one native message and verify client delivery without HTTP catchup';
+    preventRealtimeCatchup=true;
+    try{
+     const pushed=socket.waitForEvent('framereceived',{timeout:8000,predicate:frame=>{
+      if(typeof frame.payload!=='string')return false;
+      const event=JSON.parse(frame.payload);
+      return event.type==='message'&&event.message?.content===messageText;
+     }});
+     const [stored,frame]=await Promise.all([
+      recipient.call('owned live message','POST','/api/messaging/send',{id:sentId,toAvatarId:account.avatar.id,content:messageText},recipientToken),
+      pushed
+     ]);
+     realtimeMessageId=stored.id;
+     assert.equal(stored.id,sentId);
+     assert.equal(JSON.parse(frame.payload).message.id,stored.id);
+     assert.equal(JSON.parse(frame.payload).message.fromAvatarId,recipient.avatar.id);
+     await page.locator('#msg-view').getByText(messageText,{exact:true}).waitFor({state:'visible',timeout:8000});
+     assert.equal(await page.locator('#msg-view').getByText(messageText,{exact:true}).count(),1);
+    }finally{releaseRealtimeCatchup();}
    });
    await checkPopup('MessagingRead','#messaging-modal-close-btn',async()=>{
     stage='Inbox unread state';await page.waitForFunction(()=>document.getElementById('dash-card-messages').textContent==='1 unread');
