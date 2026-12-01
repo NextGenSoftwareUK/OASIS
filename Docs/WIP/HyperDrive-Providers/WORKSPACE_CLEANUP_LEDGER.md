@@ -266,3 +266,23 @@ Artifact 15441035176 confirmed the same five cleanup checks for the separate Lau
 Artifact 15440532187 was inspected in memory. All five owned Startup cleanup checks passed.
 
 Artifact 15439889248 confirmed all five cleanup checks for the isolated Sync deliveries renewal run.
+
+### HyperDrive Overview renewal, 2026-12-01
+
+Artifact 15441298485 was read in memory and confirmed all five owned Startup cleanup checks.
+
+### Subscription plan readiness, 2026-12-01
+
+Artifact 15441939127 was inspected in memory and confirmed all five owned Startup cleanup checks.
+
+### Sign-in and side menu startup, 2026-12-01
+
+Artifact 15443216495 was inspected in memory and confirmed all five owned Startup cleanup checks.
+
+### Direct-link startup and WEB6 omission, 2026-12-01
+
+Artifact 15443909233 was inspected in memory. All five owned Startup cleanup checks passed.
+
+### First-open WEB6 model catalogue
+
+Artifact 15443949674 was inspected in memory. All five owned Startup cleanup checks passed. The browser admitted the read-only catalogue only.

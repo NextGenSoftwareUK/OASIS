@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+## 2026-11-30 - Virtual mapping queries for MySQL/MariaDB and CouchDB
+
+A saved connection can now back a virtual mapping on PlanetScaleOASIS (MySQL 8.4 and MariaDB 11.4, run 46555391331) and
+CouchDBOASIS (CouchDB 3.5.1, run 46555641020): predicates run at the source before the key-ordered limit, with import
+identity. CouchDB refuses string-length and date predicates. SQL Server and ClickHouse already had this. No DNA change.
+
 ## 2026-11-30 - Native data import for Couchbase
 
 Couchbase reads collections over the query service (eight consecutive runs from 46544020266, Community 7.6.2). Limit: an
@@ -39,6 +45,22 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 ## 2026-11-30 - Avatar Search and Karma Ledger renewal
 
 Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+
+## 2026-12-01 - OPORTAL roadmap and startup request order
+
+The [OPORTAL roadmap](OPORTAL_ROADMAP.md) consolidates the release-facing work. Isolated browser run 46556967910 verified that the Eggs deep-link fragment was requested first, the leaderboard opened through real WEB4 and startup omitted the WEB6 SDK.
+
+## 2026-12-01 - Sign-in while the side menu loads
+
+Isolated run 46554995863 completed real WEB4 sign-in before the held side-menu response was released. The menu and dashboard displayed afterwards. [Evidence](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md). Hosted timing remains open.
+
+## 2026-12-01 - Subscription plan readiness
+
+Isolated work verified that the plan tile waits for real WEB4 authentication and shows the current plan from one authorized read (46553972569). [Evidence](OPORTAL_PLAN_READINESS_2026-12-01.md). Hosted verification remains open.
+
+## 2026-12-01 - HyperDrive Overview renewal
+
+Isolated run 46552469515 verified real WEB4 status and metrics responses across renewal, one read each. [Evidence](OPORTAL_HYPERDRIVE_OVERVIEW_RENEWAL_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - HyperDrive tab links
 
