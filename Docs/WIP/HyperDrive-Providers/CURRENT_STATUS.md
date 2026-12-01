@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: Edge store close waits for running operations (fixes the edge.db cleanup flake); background
+  replication no longer starts on-demand sidecars (IPFS) or keeps retrying an unavailable store (Neo4j), warning once;
+  the system account id is derived from its email so repeated boot registrations address one record. Local tests: Edge
+  store 32, Edge runtime 71, replication barrier 1, identity 1. Not yet verified on dev. Existing duplicate system
+  accounts in the dev database still need removing.
+
 ## 2026-12-01 - Railway DNA size: DONE for dev; staging waits for the release
 
 Trimmed `OASIS_DNA_JSON` applied to dev WEB4-WEB10 (about 25,000 characters; WEB4 27,205). Dev WEB4 and WEB8 boot on it and
