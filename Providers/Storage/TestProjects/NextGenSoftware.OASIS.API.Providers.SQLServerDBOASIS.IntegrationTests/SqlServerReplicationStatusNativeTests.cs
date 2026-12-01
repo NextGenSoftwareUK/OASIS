@@ -10,7 +10,7 @@ using Sqlite = NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.SQLLiteDBOASIS
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests;
 
-/// <summary>Recommendation 3 on a disposable CI SQL Server: a write planned over a real bound route (SQL Server source,
+/// <summary>Recommendation 3 on a disposable CI SQL Server: a write enrolled over an explicit bound route (SQL Server source,
 /// temporary SQLite target) reports its outbox obligation through HolonManager.ReadReplicationStatusAsync.</summary>
 [TestClass, DoNotParallelize]
 public class SqlServerReplicationStatusNativeTests
@@ -36,13 +36,14 @@ public class SqlServerReplicationStatusNativeTests
             var manager = new HolonManager(null, dna, registry);
             var actor = Guid.NewGuid(); var operation = Guid.NewGuid();
 
-            var saved = await Task.Run(async () =>
-            {
-                OASISRequestContext.AvatarRoutingOverrides = new ProviderRoutingOverrides(
-                    autoReplicationEnabled: true, replicationProviders: new[] { ProviderType.SQLLiteDBOASIS });
-                return await manager.SaveOwnedHolonAsync(new Holon { Name = "replicated over a bound route" }, actor,
-                    new CosmicWriteOptions(operation), saveChildren: false, providerType: ProviderType.SQLServerDBOASIS);
-            });
+            // SQL Server has no destination catalogue, so it cannot plan routed replication; enrol one explicit bound route.
+            var sourceBinding = await HolonReplicationRouteBinding.CapturePinnedAsync(source);
+            var route = new HolonReplicationRouteBinding(sourceBinding, await HolonReplicationRouteBinding.CapturePinnedAsync(target),
+                HolonReplicationRoutes.DefaultPolicyBinding);
+            var enrollment = new HolonReplicationEnrollment(route.SourceId, new[] { route.TargetId }, sourceBinding, new[] { route });
+            var saved = await manager.SaveOwnedHolonAsync(new Holon { Name = "replicated over a bound route" }, actor,
+                new CosmicWriteOptions(operation, expectedRevisions: null, replicationEnrollment: enrollment),
+                saveChildren: false, providerType: ProviderType.SQLServerDBOASIS);
             Assert.IsFalse(saved.IsError, saved.Message + saved.Exception);
 
             var pending = await manager.ReadReplicationStatusAsync(operation, actor, TimeSpan.Zero, ProviderType.SQLServerDBOASIS);
