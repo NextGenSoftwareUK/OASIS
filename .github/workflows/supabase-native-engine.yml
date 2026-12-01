@@ -110,6 +110,7 @@ jobs:
           # The storage suite needs empty tables, so it runs before anything else writes to them.
           run storage 2 "FullyQualifiedName~CoreStorageSuiteAgainstSupabase"
           run routing 2 "FullyQualifiedName~SupabaseSqliteHyperDriveTests"
+          run status 1 "FullyQualifiedName~SupabaseReplicationStatusNativeTests"
           run credentials 1 "FullyQualifiedName~SharedClientSendsEachCredentialOnlyToItsPostgrestService"
           dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false \
             --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/trx"
