@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - PouchDBOASIS supports virtual holon mappings through the CouchDB reader (runs 46668943568 and CouchDB
+  46668998819). PouchDB Server reads the PCRE anchors as letters, so the reader writes JavaScript regex for it. This
+  replaces the earlier note that PouchDB was not landed. On Development; not yet released.
+
 - 2026-12-01 - PocketBaseOASIS (run 46662355711) and ArcadeDBOASIS (run 46664016907) now support virtual holon mappings,
   verified on real servers. On Development; not yet released.
 

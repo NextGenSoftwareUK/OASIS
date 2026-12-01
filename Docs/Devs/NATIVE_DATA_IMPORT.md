@@ -82,7 +82,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
-| PouchDB Server (`PouchDBOASIS`) | The same settings and behaviour as CouchDB (it speaks that protocol; shares the reader). Tested on pouchdb-server 4.2.0 (workflow `native-import-pouchdb.yml`) |
+| PouchDB Server (`PouchDBOASIS`) | The same settings and behaviour as CouchDB (it speaks that protocol; shares the reader). Tested on pouchdb-server 4.2.0 (workflow `native-import-pouchdb.yml`). Virtual mappings run the CouchDB reader's Mango query in place |
 | Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
