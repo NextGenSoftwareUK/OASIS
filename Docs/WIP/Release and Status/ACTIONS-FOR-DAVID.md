@@ -275,6 +275,22 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 
 ## Part C — Provider acceptance access (23–25 October 2026)
 
+### Pending hosted-service test access for native data import — added 30 November 2026
+
+Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
+stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
+(Azurite), Google Cloud Storage and BigQuery (emulators), Zilliz Cloud (Milvus), Pinecone (Pinecone Local), Upstash and
+Vercel KV (an Upstash-compatible proxy), Tigris (MinIO), Neon, Nile and Fly.io Postgres (stock PostgreSQL), RavenDB with a
+client certificate (unsecured server only).
+
+No reader yet because only the hosted service can verify one: Cloudflare D1, Xata, Snowflake, Databricks, Redshift,
+MotherDuck.
+
+What only you can do: for any of these you want proven, create a free or test account with a small throwaway database and
+give the agent a read-only credential through GitHub repository secrets (never in chat or source).
+
+Unblocks: hosted verification of the readers above and the six missing readers. Nothing else waits on this.
+
 ### Approved retained SOLID init-wrapper change — 24 October 2026
 
 - [x] David approved reconfiguring ONLY the existing `oasis-solid` container definition with Podman's built-in `--init` (reply: “sure”), preserving pinned image58bee7c3..., existing oasis-solid-data volume, protected identity and loopback127.0.0.1:13000. No further approval action is pending from David for this change. No download/new environment/data reset is authorized or needed; inherited `/usr/bin/catatonit` already exists.
