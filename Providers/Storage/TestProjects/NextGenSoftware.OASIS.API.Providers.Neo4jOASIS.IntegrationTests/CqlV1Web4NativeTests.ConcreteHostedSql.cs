@@ -24,8 +24,14 @@ public sealed partial class CqlV1Web4NativeTests
     {
         public IOASISProvider? Find(ProviderType type) => provider.ProviderType.Value == type ? provider : null;
 
-        public Task ActivateReadSourceAsync(ProviderType type, CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("The fixture only describes its already active provider.");
+        public async Task ActivateReadSourceAsync(ProviderType type, CancellationToken cancellationToken)
+        {
+            Assert.AreEqual(provider.ProviderType.Value, type);
+            Assert.IsTrue(provider is ICosmicReadOnlyQueryActivation, "An explicitly enrolled source must verify read readiness.");
+            var result = await ((ICosmicReadOnlyQueryActivation)provider).ActivateQuerySourceAsync(cancellationToken);
+            Assert.IsFalse(result.IsError, result.Message + result.Exception);
+            Assert.IsTrue(result.Result);
+        }
     }
 
     private sealed class ConcreteAskDraft(string sql, ProviderType provider, string ownerToken, string outsiderToken) : HttpMessageHandler
@@ -51,8 +57,8 @@ public sealed partial class CqlV1Web4NativeTests
         }
     }
 
-    private static async Task<bool> VerifyConcreteHostedSql(
-        IOASISStorageProvider provider, Guid owner, Guid publicId, Guid privateId, bool verifyAsk)
+    private static async Task<bool> VerifyConcreteHostedText(
+        IOASISStorageProvider provider, Guid owner, Guid publicId, Guid privateId)
     {
         var type = provider.ProviderType.Value;
         var outsider = Guid.NewGuid();
@@ -88,6 +94,13 @@ public sealed partial class CqlV1Web4NativeTests
             await app.StartAsync();
             try
             {
+                var catalogue = app.Services.GetRequiredService<CqlHostedSources>();
+                using var readiness = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+                await catalogue.StartAsync(readiness.Token);
+                await catalogue.ExecuteTask!.WaitAsync(readiness.Token);
+                var source = catalogue.Describe().Single();
+                Assert.AreEqual(type.ToString(), source.Provider);
+                Assert.IsTrue(source.Available, source.ErrorCode);
                 var server = app.Services.GetRequiredService<IServer>();
                 var address = server.Features.Get<IServerAddressesFeature>()!.Addresses.Single();
                 using var client = new HttpClient { BaseAddress = new Uri(address), Timeout = TimeSpan.FromSeconds(20) };
@@ -130,16 +143,13 @@ public sealed partial class CqlV1Web4NativeTests
                 var outsiderRows = await Query(outsiderToken);
                 CollectionAssert.AreEqual(new[] { publicId }, outsiderRows.Keys.ToArray());
                 Assert.AreEqual("physical-text", outsiderRows[publicId]);
-                if (verifyAsk)
-                {
-                    Assert.AreEqual(0, (await Query(null, ask: true)).Count);
-                    Assert.AreEqual(0, draft.Requests);
-                    Assert.AreEqual(2, authority.Started.Count);
-                    CollectionAssert.AreEquivalent(ownerRows.ToArray(), (await Query(ownerToken, ask: true)).ToArray());
-                    CollectionAssert.AreEquivalent(outsiderRows.ToArray(), (await Query(outsiderToken, ask: true)).ToArray());
-                    Assert.AreEqual(2, draft.Requests);
-                }
-                Assert.AreEqual(verifyAsk ? 4 : 2, authority.Settlements.Count);
+                Assert.AreEqual(0, (await Query(null, ask: true)).Count);
+                Assert.AreEqual(0, draft.Requests);
+                Assert.AreEqual(2, authority.Started.Count);
+                CollectionAssert.AreEquivalent(ownerRows.ToArray(), (await Query(ownerToken, ask: true)).ToArray());
+                CollectionAssert.AreEquivalent(outsiderRows.ToArray(), (await Query(outsiderToken, ask: true)).ToArray());
+                Assert.AreEqual(2, draft.Requests);
+                Assert.AreEqual(4, authority.Settlements.Count);
             }
             finally
             {

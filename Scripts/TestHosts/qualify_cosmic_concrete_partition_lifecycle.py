@@ -25,10 +25,7 @@ r=json.loads((RESULTS/(store+'-concrete-partitions-native.json')).read_text(enco
 assert r['provider']==store and r['checks']==(13 if store=='Neo4jOASIS' else 12) and r['ownedCleanupIds']==(3 if store=='Neo4jOASIS' else 2) and r['successfulHolonWrites']==(5 if store=='Neo4jOASIS' else 4)
 assert r['nativeProviderVerified'] and r['exactCleanupVerified'] and len(r['queryElapsedMilliseconds'])==(22 if store=='Neo4jOASIS' else 21)
 assert 'tpc-sql-projection-visibility' in r['queryElapsedMilliseconds']
-if store == 'MongoDBOASIS':
-    assert 'tpc-authenticated-sql-and-ask-projection' in r['queryElapsedMilliseconds']
-else:
-    assert 'tpc-authenticated-sql-projection' in r['queryElapsedMilliseconds']
+assert 'tpc-authenticated-sql-and-ask-projection' in r['queryElapsedMilliseconds']
 expected_evidence={'nativeUpdateChangesRevision', 'archivedFullPayloadUnchanged', 'realPhysicalPartitionsRegistered', 'nativeBaseCountAndTakeZero', 'abstractBaseReturnsActualLeafTypes', 'legacyIdAndParentReturnFullPayload', 'ordinaryDetachedRouteAndDiscriminatorRestored', 'actorReadPolicyPreserved', 'actualStorageFencePublished', 'nativePayloadSeparateFromMinimalLocator', 'hardDeleteRemovesGlobalRoute', 'conflictingOrdinaryDiscriminatorRefusedAtomically'}
 if store == 'Neo4jOASIS':
     expected_evidence.add('hardDeleteReceiptRecoveredAndReplayed')
