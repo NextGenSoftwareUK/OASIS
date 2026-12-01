@@ -26,7 +26,7 @@ public sealed partial class CqlV1Web4NativeTests
     <edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
       <edmx:Runtime>
         <edmx:StorageModels>
-          <Schema Namespace="Orders.Store" Alias="Self" Provider="System.Data.SqlClient" ProviderManifestToken="2012" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+          <Schema Namespace="Orders.Store" Alias="Self" Provider="Microsoft.Data.SqlClient" ProviderManifestToken="2012" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
             <EntityType Name="OrderLine">
               <Key><PropertyRef Name="order_no"/><PropertyRef Name="line_no"/></Key>
               <Property Name="order_no" Type="nvarchar" MaxLength="24" Nullable="false"/>
@@ -77,6 +77,8 @@ public sealed partial class CqlV1Web4NativeTests
     public void EdmxScalarModelPreservesKeyOrderAndRejectsIncompatibleStoreSchema()
     {
         var builder = new CosmicPocoModelBuilder<EdmxOrderLine>("EdmxOrderLine");
+        var unknownProvider = EdmxCompositeFixture.Replace("Microsoft.Data.SqlClient", "System.Data.SQLite");
+        Assert.IsTrue(builder.ImportEdmx(unknownProvider, "Lines").IsError);
         var imported = builder.ImportEdmx(EdmxCompositeFixture, "Lines");
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var built = builder.Build();
@@ -94,6 +96,7 @@ public sealed partial class CqlV1Web4NativeTests
         var exported = built.Result.ExportEdmx("Lines", "OrderLines");
         Assert.IsFalse(exported.IsError, exported.Message + exported.Exception);
         var secondBuilder = new CosmicPocoModelBuilder<EdmxOrderLine>("EdmxOrderLine");
+        StringAssert.Contains(exported.Result, "Provider=\"System.Data.SqlClient\"");
         var reimported = secondBuilder.ImportEdmx(exported.Result, "Lines");
         Assert.IsFalse(reimported.IsError, reimported.Message + reimported.Exception);
         var second = secondBuilder.Build();
