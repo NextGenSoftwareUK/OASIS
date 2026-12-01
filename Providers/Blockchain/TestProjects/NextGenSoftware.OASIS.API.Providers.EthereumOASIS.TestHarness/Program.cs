@@ -515,6 +515,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS.TestHarness
         
         private static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("EthereumOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.EthereumOASIS.EthereumOASIS_Web3Core(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("NextGenSoftware.OASIS.API.Providers.EthereumOASIS - TEST HARNESS");
 
             // Setting up ethereum account and web3 protocol

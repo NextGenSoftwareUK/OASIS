@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+- 2026-12-01 - land: Supabase virtual queries (run 46589397462) and the WEB6 usage protocol repair (run 46589774051, the
+  suite passes again; the failures were outdated tests). Open for the WEB6 pricing owner: published pricing is only
+  readable under HyperDrive V2, and dev WEB6 DNA has no HyperDriveMode (not checked live).
+
+- 2026-12-01 - land: ArangoDB (run 46583292526) and Turso (run 46583840591) virtual queries.
+
 - 2026-12-01 - land: Couchbase virtual queries (run 46581828758). Idle sleep verified on dev WEB8: after 5 idle minutes it
   logged "pausing background work", and a request woke it (HTTP 200 in 1.1 s) with no MongoDB errors logged. Not yet
   verified: a database-backed request after waking, and Railway itself putting the service to sleep.

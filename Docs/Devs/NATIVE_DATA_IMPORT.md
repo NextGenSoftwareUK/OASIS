@@ -356,6 +356,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
 - OASIS's own collections in the `oasis` database are never read.
 - Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
+- Also supports virtual holon mappings with a saved connection (`ArangoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in AQL before the `_key` ordered limit, and rows keep their import identity. Date and string-length predicates
+  are refused. Test: `ArangoDBVirtualQueryTests` (same workflow).
 
 ## Elasticsearch and OpenSearch (`Providers/Shared/NativeImport`)
 
@@ -401,6 +404,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
   their tables to the service-role key. The database can also be imported with the PostgreSQL reader.
 - Test: `SupabaseNativeDataImportTests` against PostgREST (workflow `native-import-supabase.yml`).
+- Also supports virtual holon mappings with a saved connection (`SupabaseOASIS.NativeDataQuery.cs`): typed predicates
+  run in PostgreSQL through REST filters before the primary-key ordered limit, and rows keep their import identity. Date
+  and string-length predicates and literals containing `*` are refused. Test: `SupabaseVirtualQueryTests` (same workflow).
 
 ## MySQL protocol (`PlanetScaleOASIS.NativeDataImport.cs`)
 
@@ -435,6 +441,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
 - Only `SELECT` statements are sent; use a read-only token.
 - Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
+- Also supports virtual holon mappings with a saved connection (`TursoOASIS.NativeDataQuery.cs`): typed predicates run
+  in the server before the primary-key ordered limit, text is compared case sensitively, and rows keep their import
+  identity. Date and string-length predicates are refused. Test: `TursoVirtualQueryTests` (same workflow).
 
 ## S3-compatible object storage (`S3StorageProviderBase.NativeDataImport.cs`)
 

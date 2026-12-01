@@ -257,6 +257,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.TestHarness
 
         private static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("ArbitrumOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.ArbitrumOASIS_Web3Core(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS - TEST HARNESS v1.2");
 
             // TODO: Uncomment one of example method to start testing ethereum provider CRUD

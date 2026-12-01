@@ -18,6 +18,10 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("FantomOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.FantomOASIS.FantomOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("🚀 Fantom OASIS Provider Test Harness");
             Console.WriteLine("======================================");
             Console.WriteLine();
