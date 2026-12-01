@@ -39,6 +39,9 @@ public class IpfsReplicationStatusNativeTests
             var actor = Guid.NewGuid(); var operation = Guid.NewGuid();
 
             // IPFS has no destination catalogue, so it cannot plan routed replication; enrol one explicit bound route.
+            // A new IPFS store has no catalogue identity until its first write publishes the catalogue.
+            var bootstrap = await source.SaveHolonAsync(new Holon { Name = "catalogue bootstrap" }, saveChildren: false);
+            Assert.False(bootstrap.IsError, bootstrap.Message);
             var sourceBinding = await HolonReplicationRouteBinding.CapturePinnedAsync(source);
             var route = new HolonReplicationRouteBinding(sourceBinding, await HolonReplicationRouteBinding.CapturePinnedAsync(target),
                 HolonReplicationRoutes.DefaultPolicyBinding);
