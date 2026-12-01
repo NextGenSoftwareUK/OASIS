@@ -48,7 +48,7 @@ public partial class HolonRepository
         // Reuse the projection owner's exact domain and null-state decoder.
         var keys = ReadNativeCqlProjectionRow(new BsonDocument("cells", keyCells), query.Grouping.Key.Columns).Values.ToArray();
         for (var index = 0; index < keys.Length; index++)
-            ValidateNativeComparable(identity.AsBsonDocument["k" + index], keys[index], query.Grouping.Key.Columns[index].Path.ValueType);
+            ValidateNativeComparable(identity.AsBsonDocument["k" + index], keys[index], query.Grouping.Key.Columns[index].ValueType);
         var values = new object[query.Columns.Count];
         var expectedFields = 5 + count;
         for (var index = 0; index < values.Length; index++)

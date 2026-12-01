@@ -25,23 +25,25 @@ internal sealed partial class MongoCqlTranslator
         var reduction = new BsonDocument();
         var invalid = new BsonArray();
         var sort = new BsonDocument();
-        BsonValue Bad(CosmicQueryPath path, string cell)
-            => path.ValueType.IsValueType && Nullable.GetUnderlyingType(path.ValueType) == null
+        BsonValue Bad(Type valueType, string cell)
+            => valueType.IsValueType && Nullable.GetUnderlyingType(valueType) == null
                 ? Op("$ne", cell + ".s", Literal(2))
                 : Op("$eq", cell + ".s", Literal(3));
 
         for (var index = 0; index < query.Grouping.Key.Columns.Count; index++)
         {
-            var path = query.Grouping.Key.Columns[index].Path;
+            var key = query.Grouping.Key.Columns[index];
             var name = "k" + index;
-            cells.Add(name, ProjectionCell(path, "cqlgroupkey" + index));
-            cells.Add(name + "order", OrderingKey(path, "cqlgrouporder" + index));
+            cells.Add(name, ProjectionCell(key, "cqlgroupkey" + index));
+            if (key.Function == CosmicProjectionFunction.None)
+                cells.Add(name + "order", OrderingKey(key.Path, "cqlgrouporder" + index));
             // Comparable keys own GUID and exact timestamp normalization. Keep
             // one typed cell separately for the detached result decoder.
             identity.Add(name, Choose(Op("$eq", "$" + name + ".s", Literal(2)),
-                "$" + name + "order.value", Literal(BsonNull.Value)));
+                (BsonValue)(key.Function == CosmicProjectionFunction.None ? "$" + name + "order.value" : "$" + name + ".v"),
+                Literal(BsonNull.Value)));
             reduction.Add(name, new BsonDocument("$first", "$" + name));
-            invalid.Add(Bad(path, "$" + name));
+            invalid.Add(Bad(key.ValueType, "$" + name));
             sort.Add("_id." + name, 1);
         }
 
@@ -57,7 +59,7 @@ internal sealed partial class MongoCqlTranslator
             if (column.KeyIndex >= 0 || column.Selector == null) continue;
             var name = "a" + index;
             cells.Add(name, ProjectionCell(column.Selector, "cqlgroupaggregate" + index));
-            invalid.Add(Bad(column.Selector, "$" + name));
+            invalid.Add(Bad(column.Selector.ValueType, "$" + name));
             var present = Op("$eq", "$" + name + ".s", Literal(2));
             if (column.Operation == CosmicScalarOperation.LongCount && column.Distinct)
             {

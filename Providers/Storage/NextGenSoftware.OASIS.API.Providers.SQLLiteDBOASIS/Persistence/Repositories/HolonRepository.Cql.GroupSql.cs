@@ -17,16 +17,16 @@ public partial class HolonRepository
             var keys = new List<string>(); var reductions = new List<string>(); var output = new List<string>();
             for (var index = 0; index < query.Grouping.Key.Columns.Count; index++)
             {
-                var path = query.Grouping.Key.Columns[index].Path;
-                var cell = ProjectionOperand(path, "groupKey" + index, comparable: true);
+                var column = query.Grouping.Key.Columns[index];
+                var cell = ProjectionOperand(column, "groupKey" + index, comparable: true);
                 input.Add(cell.State + " AS k" + index + "s"); input.Add(cell.Value + " AS k" + index + "v");
                 shaped.Add("k" + index + "s");
-                var type = Nullable.GetUnderlyingType(path.ValueType) ?? path.ValueType;
+                var type = Nullable.GetUnderlyingType(column.ValueType) ?? column.ValueType;
                 var collation = type == typeof(Guid) ? " COLLATE NOCASE" : type == typeof(string) || type == typeof(DateTime) ? " COLLATE BINARY" : "";
                 var key = "k" + index + "v";
                 shaped.Add("(CASE WHEN k" + index + "s=2 THEN " + key + " ELSE NULL END)" + collation + " AS " + key);
                 keys.Add(key);
-                var optional = !path.ValueType.IsValueType || Nullable.GetUnderlyingType(path.ValueType) != null;
+                var optional = !column.ValueType.IsValueType || Nullable.GetUnderlyingType(column.ValueType) != null;
                 bad.Add(optional ? "k" + index + "s=3" : "k" + index + "s<>2");
             }
             for (var index = 0; index < query.Columns.Count; index++)

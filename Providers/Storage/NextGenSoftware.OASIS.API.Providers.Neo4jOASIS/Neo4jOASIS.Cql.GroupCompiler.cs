@@ -40,8 +40,8 @@ public partial class Neo4jOASIS
         var reductions = new List<string>();
         var aggregatePackets = new List<string>();
         var numericInputs = new List<string>();
-        string Invalid(CosmicQueryPath path, string state)
-            => path.ValueType.IsValueType && Nullable.GetUnderlyingType(path.ValueType) == null
+        string Invalid(Type valueType, string state)
+            => valueType.IsValueType && Nullable.GetUnderlyingType(valueType) == null
                 ? state + "<>2" : state + "=3";
 
         var normalizedInputs = new List<(CosmicQueryPath Path, string Name)>();
@@ -58,16 +58,25 @@ public partial class Neo4jOASIS
             var cell = translator.TranslateProjectionPath(path);
             input.Add(cell.State + " AS " + proposedName + "s");
             input.Add(cell.Value + " AS " + proposedName + "v");
-            bad.Add(Invalid(path, proposedName + "s"));
+            bad.Add(Invalid(path.ValueType, proposedName + "s"));
             normalizedInputs.Add((path, proposedName));
             return proposedName;
         }
 
         for (var index = 0; index < query.Grouping.Key.Columns.Count; index++)
         {
-            var path = query.Grouping.Key.Columns[index].Path;
+            var key = query.Grouping.Key.Columns[index];
             var name = "k" + index;
-            var selected = NormalizeInput(path, name);
+            var selected = name;
+            if (key.Function == CosmicProjectionFunction.None)
+                selected = NormalizeInput(key.Path, name);
+            else
+            {
+                var cell = translator.TranslateProjectionColumn(key);
+                input.Add(cell.State + " AS " + name + "s");
+                input.Add(cell.Value + " AS " + name + "v");
+                bad.Add(Invalid(key.ValueType, name + "s"));
+            }
             identities.Add("CASE WHEN " + selected + "s=2 THEN " + selected + "v ELSE null END AS " + name);
         }
         for (var index = 0; index < query.Columns.Count; index++)
@@ -135,7 +144,7 @@ public partial class Neo4jOASIS
             else lowerBytes += 16;
         }
         for (var i = 0; i < query.Grouping.Key.Columns.Count; i++)
-            Charge(query.Grouping.Key.Columns[i].Path.ValueType, "keys[" + i + "].v");
+            Charge(query.Grouping.Key.Columns[i].ValueType, "keys[" + i + "].v");
         var aggregateIndex = 0;
         foreach (var column in query.Columns)
         {

@@ -90,7 +90,7 @@ public partial class HolonRepository
                             var keys = new object[query.Grouping.Key.Columns.Count]; bytes += 32;
                             for (var index = 0; index < keys.Length; index++)
                             {
-                                keys[index] = reader.IsDBNull(position) ? null : DecodeProjectionCell(reader.GetValue(position), query.Grouping.Key.Columns[index].Path.ValueType);
+                                keys[index] = reader.IsDBNull(position) ? null : DecodeProjectionCell(reader.GetValue(position), query.Grouping.Key.Columns[index].ValueType);
                                 position++; Reserve(keys[index]);
                             }
                             var values = new object[query.Columns.Count];
