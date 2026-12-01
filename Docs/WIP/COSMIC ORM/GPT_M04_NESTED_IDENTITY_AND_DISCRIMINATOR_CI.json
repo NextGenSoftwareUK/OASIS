@@ -1,0 +1,164 @@
+{
+  "CANONICAL_ID_COLUMN": {
+    "source": "d34478a84c7f784759c304328dd25673fae17455",
+    "core": "65cdceb0ef2c917546d176adbfd9d80499776369",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46571422153",
+    "artifact": 15450922488,
+    "sha256": "507f344ef1124a666da9fdc5a983b27b258af951c1adcb3cb6214e436f9c7c1a",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "test": "NativeNHibernateXmlModelsRoundtripThroughSharedOwners (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "XmlMappingsRejectUnsupportedDeclarationsAtomically",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeNHibernateXmlModelsRoundtripThroughSharedOwners (Neo4jOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeNHibernateXmlModelsRoundtripThroughSharedOwners (MongoDBOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "d34478a84c7f784759c304328dd25673fae17455",
+      "core": "65cdceb0ef2c917546d176adbfd9d80499776369",
+      "nativePassed": 3,
+      "managedPassed": 1,
+      "testReceipts": {
+        "MongoDBOASIS-nhibernate-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "SQLLiteDBOASIS-nhibernate-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "Neo4jOASIS-nhibernate-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        }
+      },
+      "actualWeb4Compiled": true,
+      "sharedDatabaseCalls": 0
+    }
+  },
+  "DISCRIMINATOR_RETRY": {
+    "source": "3b30701dd15b8aef632dc620a6c9f2ca5cb20fef",
+    "core": "65cdceb0ef2c917546d176adbfd9d80499776369",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46571804767",
+    "artifact": 15451182716,
+    "sha256": "21a8e9d91477b215a51d1bd123715bde744e9a4ef50bc19bda4805219e81a62a",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (Neo4jOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "3b30701dd15b8aef632dc620a6c9f2ca5cb20fef",
+      "core": "65cdceb0ef2c917546d176adbfd9d80499776369",
+      "nativePassed": 3,
+      "testReceipts": {
+        "MongoDBOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "SQLLiteDBOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "Neo4jOASIS-xml-inheritance-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        }
+      },
+      "actualWeb4Compiled": true,
+      "sharedDatabaseCalls": 0
+    }
+  },
+  "POCO_ID_COLUMN": {
+    "source": "f14084b8842528e3097394f85cf1b7bc534ad426",
+    "core": "53f91065b98faffd58f72721c715bbf47e8ce80d",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46572565105",
+    "artifact": 15451601323,
+    "sha256": "bce826c5f2e8c946e015241f96831a645bc6ac9dc2466008914403c7fdad3e17",
+    "conclusion": "success",
+    "outcomes": [
+      {
+        "test": "NativeOrdinaryClassXmlMappingsUseNativeIdentityAndReadPolicies (Neo4jOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeOrdinaryClassXmlMappingsUseNativeIdentityAndReadPolicies (MongoDBOASIS)",
+        "outcome": "Passed"
+      },
+      {
+        "test": "NativeOrdinaryClassXmlMappingsUseNativeIdentityAndReadPolicies (SQLLiteDBOASIS)",
+        "outcome": "Passed"
+      }
+    ],
+    "qualification": {
+      "source": "f14084b8842528e3097394f85cf1b7bc534ad426",
+      "core": "53f91065b98faffd58f72721c715bbf47e8ce80d",
+      "nativePassed": 3,
+      "testReceipts": {
+        "MongoDBOASIS-ordinary-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "SQLLiteDBOASIS-ordinary-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        },
+        "Neo4jOASIS-ordinary-xml-native.json": {
+          "nativeProviderVerified": true,
+          "exactCleanupVerified": true
+        }
+      },
+      "actualWeb4Compiled": true,
+      "sharedDatabaseCalls": 0
+    }
+  },
+  "SUPERSEDED_DISCRIMINATOR_FIXTURE": {
+    "source": "febfaa10bf436a8daa87f43af7e6cd4500e794a3",
+    "core": "7cd2da10bc256a10dc6910a69f627597b69743fd",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46569526118",
+    "artifact": 15449842608,
+    "sha256": "3cb118745a7ee9037671bb8524517fcf9431db913399c93d7fab081b31543b38",
+    "conclusion": "failure",
+    "outcomes": [
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (Neo4jOASIS)",
+        "outcome": "Failed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (MongoDBOASIS)",
+        "outcome": "Failed"
+      },
+      {
+        "test": "NativeXmlInheritanceUsesPolymorphicProviderMappings (SQLLiteDBOASIS)",
+        "outcome": "Failed"
+      }
+    ],
+    "fixtureFailureLines": [
+      42,
+      82,
+      116,
+      713
+    ]
+  }
+}
