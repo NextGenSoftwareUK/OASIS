@@ -5,7 +5,7 @@ on:
     branches: [work/cosmic-cql-ton-public]
     paths:
       - "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CosmicProjectedSetContractTests.cs"
-      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CosmicProjectedSetContractTests.cs"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CosmicMixedNumericAggregateTests.Grouping.cs"
       - ".github/workflows/qualify-cql-projected-set-contract.yml"
   workflow_dispatch:
 
@@ -54,6 +54,10 @@ jobs:
             if ($LASTEXITCODE) { throw 'Selected-set contract failed' }
             [xml]$report = Get-Content TestResults/SetContract/entry.trx
             if ($report.TestRun.ResultSummary.Counters.passed -ne '5' -or $report.TestRun.ResultSummary.Counters.total -ne '5') { throw 'All five selected-set wire and changed-route controls must pass' }
+            dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~CosmicMixedNumericAggregateTests' --results-directory TestResults/SetContract --logger 'trx;LogFileName=mixed-grouped.trx'
+            if ($LASTEXITCODE) { throw 'Mixed projected grouping contract failed' }
+            [xml]$grouped = Get-Content TestResults/SetContract/mixed-grouped.trx
+            if (-not ($grouped.TestRun.Results.UnitTestResult | Where-Object { $_.testName -like '*MixedGroupKeyRequiresTheExactComputedProjection' -and $_.outcome -eq 'Passed' })) { throw 'Computed group-key identity regression was not verified' }
             dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI /m:2 /nr:false /p:UseSharedCompilation=false
             if ($LASTEXITCODE) { throw 'Actual WEB4 composition failed to compile' }
           }
@@ -61,6 +65,8 @@ jobs:
         if: always()
         with:
           name: cql-projected-set
-          path: OASIS/TestResults/SetContract/entry.trx
+          path: |
+            OASIS/TestResults/SetContract/entry.trx
+            OASIS/TestResults/SetContract/mixed-grouped.trx
           if-no-files-found: ignore
           retention-days: 2

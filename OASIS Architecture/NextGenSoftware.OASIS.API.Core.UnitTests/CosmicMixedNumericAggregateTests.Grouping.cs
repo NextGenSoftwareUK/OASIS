@@ -289,7 +289,7 @@ public sealed partial class CosmicMixedNumericAggregateTests
         var key = CosmicProjectionSelection<Holon>.Create("Key", selectedKey).Result;
         var different = CosmicProjectionSelection<Holon>.Create("Projected", differentKey).Result;
         var exact = CosmicProjectionSelection<Holon>.Create("Projected", selectedKey).Result;
-        var group = source.GroupByColumns(new[] { key }).Result;
+        var group = source.GroupByMixedProjectionColumns(new[] { key }).Result;
         var grouped = group.SelectColumns(new[] {
             CosmicGroupedBinding<Holon, CosmicProjectionRecord>.Key(group, "Key", 0).Result }).Result;
         var wrong = CosmicMixedProjectionResults.PrepareGrouping(source.SelectColumns(new[] { different }).Result, grouped);
