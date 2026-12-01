@@ -1,0 +1,20 @@
+{
+  "verification": {
+    "run": 46556744609,
+    "source": "ef57fb4e712e736b8a2b6fd309ce1d61dfda3899",
+    "provider": "Neo4jOASIS",
+    "conclusion": "success",
+    "artifact": 15444029509,
+    "sha256": "ba358ccc625fd3c7893c4830901479b27b4bc2c8f9b7ff500ba225e8d016032f",
+    "nativeOutcomes": [
+      "Passed"
+    ],
+    "nativeCleanup": true,
+    "nativeProvider": true,
+    "sqlVisibilityCheckpoint": true,
+    "checkpoints": 22,
+    "hostedTextCheckpoint": true
+  },
+  "controlledDraft": true,
+  "liveDevelopmentVerified": false
+}
