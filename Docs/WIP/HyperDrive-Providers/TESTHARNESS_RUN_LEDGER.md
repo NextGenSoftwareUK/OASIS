@@ -1,6 +1,6 @@
 # Provider TestHarness run ledger
 
-Runs passing: **55/172** (2026-12-01, run 46552861453).
+Runs passing: **61/172** (2026-12-01, run 46560055158).
 
 Every harness runs in CI (`.github/workflows/provider-testharness-run.yml`, `Scripts/CI/run_testharnesses.py`) against
 backend containers on localhost; outbound traffic from the harness processes is rejected, so none can reach or write to a
@@ -22,24 +22,27 @@ real remote service.
 - Runs 46536434296 to 46548148266: Neo4j, Azurite, RavenDB and Couchbase backends; Apollo server launcher fixed; five
   harness factories now take key and server-list settings and report why construction failed; 53 passes, 4 crashes.
 - Run 46552861453: Couchbase passes (its harness now connects to 127.0.0.1, where the container is published), 55 passes.
+- Runs 46556401142 and 46560055158: Redis-compatible servers (each on its own port) and Kubo with a throwaway record key per
+  run; IPFS graph saves now activate first instead of failing with a null reference; 61 passes.
 - Harness input faults (not provider bugs, left as they are): SQLite harness saves a new holon with a local-time
   DeletedDate, which the provider rejects by design.
 
 ## Open work, in order
 
 1. The 4 crashes need a Mapbox token, a Celestia node, the TON node setting, or command-line arguments (BlueSky).
-2. Remaining local backends (Redis family with its encryption key setting, Matrix room, GUN relay, chain devnets).
+2. Remaining local backends (MinIO image fixed after this run, Matrix room, GUN relay, XRPL and Zcash nodes, chain
+   devnets).
 3. Rows that need accounts or keys: `PROVIDER-API-KEYS-2026-11-30` in ACTIONS-FOR-DAVID.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 55 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
+| pass | 61 | Exit 0 with no error text (a heuristic; only rows with a local backend or a local file store prove real operations) |
 | errors-reported | 11 | Ran, but reported an error |
 | crash | 4 | Non-zero exit or unhandled exception |
-| needs-config | 53 | Stops for missing configuration or credentials |
-| needs-backend | 48 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
+| needs-config | 44 | Stops for missing configuration or credentials |
+| needs-backend | 51 | Cannot reach a server: a public service (blocked on purpose) or a backend not started yet |
 | timeout | 1 | Did not finish in 45 s |
 
 ## Harnesses
@@ -60,12 +63,16 @@ real remote service.
 | COSMOSOASIS | pass | 0 |  |
 | CouchbaseOASIS | pass | 0 |  |
 | CouchDBOASIS | pass | 0 |  |
+| DragonflyOASIS | pass | 0 |  |
 | DuckDBOASIS | pass | 0 |  |
 | ElasticsearchOASIS | pass | 0 |  |
 | FilecoinOASIS | pass | 0 |  |
+| GarnetOASIS | pass | 0 |  |
 | GitcoinPassportOASIS | pass | 0 |  |
 | GOMapOASIS | pass | 0 |  |
 | InfluxDBOASIS | pass | 0 |  |
+| IPFSOASIS | pass | 0 |  |
+| KeyDBOASIS | pass | 0 |  |
 | LensV2OASIS | pass | 0 |  |
 | LitestreamOASIS | pass | 0 |  |
 | LitProtocolOASIS | pass | 0 |  |
@@ -88,6 +95,7 @@ real remote service.
 | QdrantOASIS | pass | 0 |  |
 | RadixOASIS | pass | 0 |  |
 | RavenDBOASIS | pass | 0 |  |
+| RedisOASIS | pass | 0 |  |
 | ScyllaDBOASIS | pass | 0 |  |
 | SOLIDOASIS | pass | 0 |  |
 | SolrOASIS | pass | 0 |  |
@@ -97,6 +105,7 @@ real remote service.
 | TheGraphOASIS | pass | 0 |  |
 | TimescaleDBOASIS | pass | 0 |  |
 | TypesenseOASIS | pass | 0 |  |
+| ValKeyOASIS | pass | 0 |  |
 | WeaviateOASIS | pass | 0 |  |
 | Web3CoreOASIS | pass | 0 |  |
 | WorldIDOASIS | pass | 0 |  |
@@ -113,21 +122,22 @@ real remote service.
 | MoralisOASIS | errors-reported | 0 | FAIL  activate: Moralis API activation failed. |
 | MotherDuckOASIS | errors-reported | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duckdb.org/v1. |
 | NostrOASIS | errors-reported | 0 | FAIL  activate: NostrOASIS could not reach its store: Nostr storage requires explicit relays, a secret key and a record encryption key. |
-| SOLANAOASIS | errors-reported | 0 | [01:41:17] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
+| SOLANAOASIS | errors-reported | 0 | [02:41:36] MintNFTAsync Error: SolanaOASIS is not activated; ActivateProvider must succeed before minting. |
 | SQLLiteDBOASIS | errors-reported | 0 | Saving failed! Reason: The graph write did not commit: SQLite deletion timestamps must be UTC, or the empty DateTime.MinValue sentinel. |
 | TRONOASIS | errors-reported | 0 | Activation: Error activating TRON provider: Invalid URI: The URI is empty. |
 | ActivityPubOASIS | needs-backend | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AlchemyOASIS | needs-backend | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
 | AlgoliaOASIS | needs-backend | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
-| AlgorandOASIS | needs-backend | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-idx.algonode.cloud:443) |
-| AllProviders | needs-backend | 0 | Unknown Error Occured In OASISBootLoader In Method RegisterProviderInternal. Reason: System.ArgumentException: Neo4j requires an explicit connection string, use |
+| AlgorandOASIS | needs-backend | 0 | FAIL  activate: AlgorandOASIS: Error activating: Network is unreachable (mainnet-api.algonode.cloud:443) |
 | AppwriteOASIS | needs-backend | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
 | AptosOASIS | needs-backend | 0 | Error: Error activating Aptos provider: Error making request to https://api.mainnet.aptoslabs.com/v1 |
 | AzureCosmosDBOASIS | needs-backend | -6 | Error Loading Avatar By Email! Reason: Error in EnsureDbSetupAsync in AzureCosmosDBOASIS Provider. Reason: System.Net.Http.HttpRequestException: Connection refu |
 | BitcoinOASIS | needs-backend | 0 | Error: Error activating Bitcoin provider: Network is unreachable (blockstream.info:443) |
 | CargoOASIS | needs-backend | 0 | Error: Name or service not known (api2.cargo.build:443) |
 | CloudflareD1OASIS | needs-backend | 0 | FAIL  activate: CloudflareD1OASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
+| CloudflareOASIS | needs-backend | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudinaryOASIS | needs-backend | 0 | FAIL: CloudinaryOASIS: Error activating — Connection refused (api.cloudinary.com:443) |
+| CosmosBlockChainOASIS | needs-backend | 0 | Error: CosmosBlockChainOASIS could not reach its store: Cosmos storage requires its owner signing key. |
 | DatabricksOASIS | needs-backend | 0 | FAIL: DatabricksOASIS: ActivateProviderAsync failed: Name or service not known (dbc-abc.cloud.databricks.com:443) |
 | DiscordOASIS | needs-backend | 0 | FAIL  activate: Connection refused (discord.com:443) |
 | DruidOASIS | needs-backend | 0 | FAIL: DruidOASIS could not reach its store: Connection refused (localhost:8888) |
@@ -145,6 +155,7 @@ real remote service.
 | LoomOASIS | needs-backend | 0 | FAIL  activate: LoomOASIS: Error activating provider: Name or service not known (api.loom.com:443) |
 | MarqoOASIS | needs-backend | 0 | FAIL: MarqoOASIS could not reach its store: Connection refused (localhost:8882) |
 | MilvusOASIS | needs-backend | 0 | FAIL: MilvusOASIS: ActivateProviderAsync failed: Connection refused (localhost:19530) |
+| MinIOOASIS | needs-backend | 0 | FAIL: MinIOOASIS could not reach its store: Connection refused (localhost:9000) |
 | NEAROASIS | needs-backend | 0 | Error: Error activating NEAR provider: NEAR SDK operation failed: fetch failed |
 | OrbitDBOASIS | needs-backend | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | OrionProtocolOASIS | needs-backend | 0 | Error: Error activating OrionProtocolOASIS: Network is unreachable (trade.orionprotocol.io:443) |
@@ -157,6 +168,7 @@ real remote service.
 | RedshiftOASIS | needs-backend | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SafeOASIS | needs-backend | 0 | FAIL  activate: Connection refused (api.safe.global:443) |
 | SEEDSOASIS | needs-backend | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIOOASIS Prov |
+| SuiOASIS | needs-backend | 0 | Error: SuiOASIS could not reach its store: fetch failed |
 | SuiZkLoginOASIS | needs-backend | 0 | FAIL  activate: Connection refused (fullnode.mainnet.sui.io:443) |
 | TelosOASIS | needs-backend | 0 | ✅ Provider Activated: Failed |
 | UpstashOASIS | needs-backend | 0 | Activation Result: Failed - UpstashOASIS: Connection refused (test.upstash.io:443) |
@@ -165,6 +177,7 @@ real remote service.
 | ZillizOASIS | needs-backend | 0 | FAIL: ZillizOASIS: ActivateProviderAsync failed: Name or service not known (in01-abc.aws-us-west-2.vectordb.zillizcloud.com:443) |
 | ZkSyncSSOOASIS | needs-backend | 0 | FAIL  activate: Connection refused (mainnet.era.zksync.io:443) |
 | AbstractOASIS | needs-config | 0 | FAIL  activate: Error activating AbstractOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
+| AllProviders | needs-config | timeout | Unknown Error Occured In OASISBootLoader In Method RegisterProviderInternal. Reason: System.ArgumentException: Neo4j requires an explicit connection string, use |
 | ArweaveOASIS | needs-config | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a JWK wallet. |
 | AWSOASIS | needs-config | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | AztecOASIS | needs-config | 0 | FAIL  activate: AztecOASIS could not reach its store: Aztec storage requires an explicit OasisKv contract, storage account, Kubo endpoint and record encryption  |
@@ -175,22 +188,15 @@ real remote service.
 | BNBChainOASIS | needs-config | 0 | ❌ Provider activation failed: Error activating BNBChainOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contr |
 | CardanoOASIS | needs-config | 0 | Error: CardanoOASIS could not reach its store: Cardano storage requires an explicit Blockfrost-compatible API, signing key, Kubo endpoint and record encryption  |
 | CeramicOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: CERAMICOASIS_SERVICE_URL is required. |
-| CloudflareOASIS | needs-config | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | ConvexOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployment. |
-| CosmosBlockChainOASIS | needs-config | 0 | Error: CosmosBlockChainOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
-| DragonflyOASIS | needs-config | 0 | FAIL: DragonflyOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | ElrondOASIS | needs-config | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage account key |
 | FantomOASIS | needs-config | 0 | ❌ Provider activation failed: Error activating FantomOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contrac |
 | FirebaseOASIS | needs-config | 0 | FAIL  activate: FirebaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress mu |
-| GarnetOASIS | needs-config | 0 | FAIL: GarnetOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | GoogleCloudOASIS | needs-config | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https://cloud.go |
 | HashgraphOASIS | needs-config | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configuration. |
-| IPFSOASIS | needs-config | 0 | SaveHolon: IPFS selected graph save failed: Private storage encryption key must be configured separately from the signing key. |
-| KeyDBOASIS | needs-config | 0 | FAIL: KeyDBOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | LineaOASIS | needs-config | 0 | Error: Error activating LineaOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | MatrixOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Could not construct MatrixOASIS - A Matrix room ID (!opaque:server) is required. (Parameter 'roomId') |
 | MidenOASIS | needs-config | 0 | FAIL  activate: MidenOASIS could not reach its store: Miden storage requires an explicit node RPC endpoint, storage account, Kubo endpoint and record encryption |
-| MinIOOASIS | needs-config | 0 | FAIL: MinIOOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | MonadOASIS | needs-config | 0 | FAIL  activate: Error activating MonadOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | Neo4jOASIS.Aura | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
 | NeonOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
@@ -199,21 +205,18 @@ real remote service.
 | OracleDBOASIS | needs-config | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
 | PocketBaseOASIS | needs-config | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress  |
 | PolygonOASIS | needs-config | 0 | Error: Error activating PolygonOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
-| RedisOASIS | needs-config | 0 | FAIL: RedisOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | RootstockOASIS | needs-config | 0 | Error: Error activating RootstockOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | ScrollOASIS | needs-config | 0 | Error: Error activating ScrollOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | ScuttlebuttOASIS | needs-config | 0 | ❌ Error in Scuttlebutt Provider Test Harness: Set OASIS_SSB_STORAGE_TOKEN. |
 | SeiOASIS | needs-config | 0 | FAIL  activate: Error activating SeiOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
 | StarknetOASIS | needs-config | 0 | FAIL  activate: StarknetOASIS could not reach its store: Starknet storage requires an explicit RPC, OasisKv contract, deployed storage account key, Kubo endpoin |
 | StellarOASIS | needs-config | 0 | FAIL  activate: StellarOASIS could not reach its store: Stellar storage requires an explicit Horizon endpoint, network passphrase, Ed25519 storage key, Kubo end |
-| SuiOASIS | needs-config | 0 | Error: SuiOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | SupabaseOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: Set SUPABASEOASIS_SUPABASEURL and SUPABASEOASIS_APIKEY for the disposable Supabase test project. |
 | TablelandOASIS | needs-config | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
 | ThreeFoldOASIS | needs-config | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
 | TursoOASIS | needs-config | 0 | FAIL  activate: TursoOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or BaseAddress must  |
 | UrbitOASIS | needs-config | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
-| ValKeyOASIS | needs-config | 0 | FAIL: ValKeyOASIS could not reach its store: Private storage encryption key must be configured separately from the signing key. |
 | XRPLOASIS | needs-config | 0 | Error: XRPLOASIS could not reach its store: XRPL storage requires an explicit RPC endpoint, Ed25519 storage key, Kubo endpoint and record encryption key. |
 | ZcashOASIS | needs-config | 0 | FAIL  activate: ZcashOASIS could not reach its store: Zcash storage requires an explicit storage address, Kubo endpoint and record encryption key. |
 | ZkSyncOASIS | needs-config | 0 | Error: Error activating zkSyncOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and deployed contract address. |
