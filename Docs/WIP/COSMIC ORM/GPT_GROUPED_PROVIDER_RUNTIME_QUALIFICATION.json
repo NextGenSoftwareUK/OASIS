@@ -1,0 +1,26 @@
+{
+  "release": {
+    "source": "6d07cf577bb830994ba5b5befa2e4bc0fff34d6b",
+    "imageSource": "0bc2c641fab6e54f2243b9e65b65cdc49a68289f",
+    "development": "2d97e1cc0d07d879241af0066eb991021ce22e6b",
+    "units": 46552891530,
+    "package": 46554848464,
+    "digest": "sha256:7123c3165daa2b9e1a99b91e683f2a5a2f3f05393c80c2e97722e931e0cd73ea"
+  },
+  "package": {
+    "source": "0bc2c641fab6e54f2243b9e65b65cdc49a68289f",
+    "run": 46554848464,
+    "artifact": 15443670235,
+    "receiptSha256": "4415618f6434552314959696268cc49fbd21e4a72c4e23ef3ad75a44b884bcbb",
+    "digest": "sha256:7123c3165daa2b9e1a99b91e683f2a5a2f3f05393c80c2e97722e931e0cd73ea",
+    "tag": "ghcr.io/nextgensoftwareuk/oasis-web4:0bc2c641fab6e54f2243b9e65b65cdc49a68289f-teaching",
+    "ownedContainerAbsent": true
+  },
+  "units": {
+    "source": "0bc2c641fab6e54f2243b9e65b65cdc49a68289f",
+    "workflowRevision": "3cfd4f0fb59e925d6f5570773030d53dbb9aae5d",
+    "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46552891530"
+  },
+  "testsPassed": 1470,
+  "liveAcceptance": false
+}

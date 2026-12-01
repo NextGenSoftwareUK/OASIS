@@ -522,3 +522,7 @@ The scoped rollout restored mixed computed grouping tests and their Ask prompt a
 ### Restricted CouchDB catalogue on Development
 
 Development `a38141a2` contains the restricted CouchDB key dispatch repair. Its runtime source `6b674af8` passed 1,465 WEB4 unit tests and the immutable teaching-package check. The package receipt confirms owned container cleanup. Railway reported WEB4 success on descendant `2d97e1cc` and the public health endpoint returned HTTP 200. Authenticated CouchDB sandbox acceptance remains open. [Unit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547106216) · [Package CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46549291863) · [Evidence](GPT_COUCHDB_RUNTIME_DEVELOPMENT_ROLLOUT.json).
+
+### Grouped SQL and index-host package qualification
+
+The grouped runtime candidate `0bc2c641` passed 1,470 WEB4 unit tests and the immutable teaching-package check after incorporating the current Couchbase and Apollo runtime changes. The exact package digest and fixture cleanup were verified. Live Development execution remains open. [Unit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46552891530) · [Package CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46554848464) · [Evidence](GPT_GROUPED_PROVIDER_RUNTIME_QUALIFICATION.json).
