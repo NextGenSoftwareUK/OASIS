@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+- 2026-11-30 - land: WEB8 dev boot fix, idle sleep, DynamoDB and Oracle virtual queries. WEB8: SQLite creates its folder
+  and an ambiguous system account is no longer registered again. Idle sleep: `ONODE.HostProfile.IdleSleep` (off by
+  default) pauses workers and closes MongoDB connections; unit tests include a real local MongoDB; WEB6-WEB10 build.
+  Not yet verified on Railway. Virtual queries: DynamoDB run 46559968922, Oracle run 46575632556.
+  Usage protocol: scheduled-run test fixed; the suite is still being repaired.
+
 ## 2026-11-30 - Virtual mapping queries for MySQL/MariaDB and CouchDB
 
 A saved connection can now back a virtual mapping on PlanetScaleOASIS (MySQL 8.4 and MariaDB 11.4, run 46555391331) and

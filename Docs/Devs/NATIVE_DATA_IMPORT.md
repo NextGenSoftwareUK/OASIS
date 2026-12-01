@@ -372,6 +372,10 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Needs `dynamodb:ListTables`, `DescribeTable` and `Scan`. A table whose ARN is in another account than `accountId` is refused.
 - Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
+- Also supports virtual holon mappings with a saved connection (`DynamoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in DynamoDB as the filter of a consistent scan and matches are ordered by identity before the limit. A query reads
+  the whole table (and its read capacity); tables over 100,000 items are refused. Ends-with, length and date predicates
+  are refused, and integer comparisons also match fractional numbers. Test: `DynamoVirtualQueryTests` (same workflow).
 - Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
 
 ## Cassandra and ScyllaDB (`Providers/Shared/NativeImport`)
@@ -516,6 +520,9 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 - Whole numbers and decimals keep their precision where they fit; binary columns are base64.
 - `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
+- Also supports virtual holon mappings with a saved connection (`OracleDBOASIS.NativeDataQuery.cs`): typed predicates run
+  in Oracle before the primary-key ordered limit, and rows keep their import identity. `CHAR` columns are not matched
+  as text and an empty string is NULL, as Oracle stores it. Test: `OracleVirtualQueryTests` (same workflow).
 
 ## Couchbase (`CouchbaseOASIS.NativeDataImport.cs`)
 
