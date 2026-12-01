@@ -253,6 +253,8 @@ Collection snapshots replace constructor-initialized custom/plain property value
 
 ## NHibernate XML mapping import
 
+A Holon `<id>` may use a nested `<column name="Id"/>` with an assigned generator. The identity stays the canonical Guid `Id`. A discriminator can also use one nested `column` element. Each mapping declares its column once, either as the attribute or as the element.
+
 ```csharp
 var admittedTypes = new Dictionary<string, Type> { ["Customer"] = typeof(CustomerHolon) };
 var imported = builder.ImportNHibernateXml(xml, admittedTypes);
