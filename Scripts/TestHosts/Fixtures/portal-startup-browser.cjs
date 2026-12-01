@@ -276,6 +276,9 @@ async function main(){
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
+  let markMenuHeld, releaseMenu, menuRequests=0;
+  const menuSeen=new Promise(resolve=>{markMenuHeld=resolve;});
+  const menuGate=new Promise(resolve=>{releaseMenu=resolve;});
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
@@ -495,6 +498,13 @@ async function main(){
     return route.continue({url:proxy5Origin+url.pathname+url.search});
    }
    if(popupGroup==='map-renderer'&&url.origin==='https://unpkg.com'&&['/maplibre-gl@6.19.0/dist/maplibre-gl.mjs','/maplibre-gl@6.19.0/dist/maplibre-gl.css','/maplibre-gl@6.19.0/dist/maplibre-gl-worker.mjs'].includes(url.pathname))return route.continue();
+   if(popupGroup==='startup-timing'&&url.origin===origin&&/^\/assets\/components\/side-nav-(?:old|new)\.html$/.test(url.pathname)){
+    assert.equal(++menuRequests,1);
+    const response=await route.fetch();
+    markMenuHeld(response.status());
+    await menuGate;
+    return route.fulfill({response});
+   }
    if(url.origin===origin||['data:','blob:'].includes(url.protocol)||['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.continue();
    otherServices.push(request.method()+' '+url.origin+url.pathname);return route.abort();
    } catch (error) {
@@ -622,6 +632,13 @@ async function main(){
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
+  if(popupGroup==='startup-timing'){
+   stage='Hold the real side navigation fragment';
+   assert.equal(await Promise.race([menuSeen,page.waitForTimeout(10000).then(()=>assert.fail('No side-menu request'))]),200);
+   stage='Beam in while the actual side navigation is held';
+   await page.locator('#login-email').waitFor({state:'attached'});
+   assert.equal(await page.locator('.js-side-nav').count(),0);
+  }
   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
   await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(account.password);
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
@@ -629,6 +646,14 @@ async function main(){
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  if(popupGroup==='startup-timing'){
+   stage='Confirm real sign-in completed before the menu was inserted';
+   assert.equal((await authentication).status,200);
+   assert.equal(await page.locator('.js-side-nav').count(),0);
+   releaseMenu();
+   await page.locator('.js-side-nav').waitFor({state:'attached'});
+   assert.equal(menuRequests,1);
+  }
   if(!["subscription-order-labels","subscription-usage-opt-out","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
