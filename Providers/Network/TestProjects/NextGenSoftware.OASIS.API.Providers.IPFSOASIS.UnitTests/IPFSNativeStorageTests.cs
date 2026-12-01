@@ -535,10 +535,10 @@ public class IPFSNativeStorageTests
                     await ipfs.SaveAvatarDetailToFile(nativeDetail);
                     ownedCids.Add(nativeDetail.ProviderUniqueStorageKey[ProviderType.IPFSOASIS]); ownedCids.Add(dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress);
                 }
-                var saved=await sqlite.SaveAvatarAsync(new Avatar {Id=id,Username="owned-sqlite-primary",Email="sqlite@example.invalid",IsActive=true,
+                var saved=await sqlite.SaveAvatarAsync(new Avatar {Id=id,Username="owned-sqlite-primary-"+id.ToString("N"),Email=id.ToString("N")+"@sqlite.example.invalid",IsActive=true,
                     AvatarType=new EnumValue<AvatarType>(AvatarType.User),DeletedByAvatarId=Guid.NewGuid()});
                 Assert.False(saved.IsError,saved.Message);
-                var savedDetail=await sqlite.SaveAvatarDetailAsync(new AvatarDetail {Id=id,Username="owned-sqlite-primary",XP=999,Karma=77,IsActive=true});
+                var savedDetail=await sqlite.SaveAvatarDetailAsync(new AvatarDetail {Id=id,Username="owned-sqlite-primary-"+id.ToString("N"),XP=999,Karma=77,IsActive=true});
                 Assert.False(savedDetail.IsError,savedDetail.Message);
                 dna.OASIS.HyperDriveMode=HyperDriveModes.V2;
                 dna.OASIS.SubscriptionConfig=new SubscriptionConfig {PlanType="Gold"};

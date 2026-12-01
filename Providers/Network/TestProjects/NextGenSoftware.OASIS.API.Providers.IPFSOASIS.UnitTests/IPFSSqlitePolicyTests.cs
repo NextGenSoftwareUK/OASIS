@@ -27,7 +27,10 @@ public sealed class IPFSSqlitePolicyTests
     {
         const string endpoint="http://127.0.0.1:18547";
         if(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_RPC")!=endpoint) throw new InvalidOperationException("Existing owned IPFS runner required.");
-        var path=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_DNA_PATH")!);
+        // Each case owns its own fixture folder beside the runner's DNA path.
+        var runner=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_DNA_PATH")!);
+        var path=Path.Combine(Path.GetDirectoryName(runner)!,$"policy-{synchronous}-{ipfsPrimary}","owned-dna.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var work=Path.GetDirectoryName(path)!;var dbPath=Path.Combine(work,"v2-routing.db");
         if(Path.GetFileName(path)!="owned-dna.json" || !Directory.Exists(work) || File.Exists(path) || File.Exists(dbPath))
             throw new InvalidOperationException("Existing/unexpected fixed fixture requires inspection; no reset.");
