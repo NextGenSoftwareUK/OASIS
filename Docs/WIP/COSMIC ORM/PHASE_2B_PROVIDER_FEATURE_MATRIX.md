@@ -48,9 +48,13 @@ interface matrix is `PROVIDER_COSMIC_CAPABILITY_MATRIX.md`.
 | Fly Managed Postgres | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46531041559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46531041559) |
 | Nile (local Nile engine) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536103387](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536103387) |
 | pgvector | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536102835](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536102835) |
+| Oracle Database (Free 23ai) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46539526709](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46539526709) |
+| ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095) |
+| PouchDB (CouchDB 3.5 server) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46548397914](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46548397914) |
+| Litestream (local SQLite) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46545939306](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46545939306) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
-Total: 198/264 features native and verified (24 providers).
+Total: 238/308 features native and verified (28 providers).
 
 PostgreSQL-family CQL now opens connections through each provider's own `CreateConnection` profile (found by Nile); PostgreSQL 46536203266, TimescaleDB 46536210531, Fly 46536217181 and Neon 46536243911 re-verified on that fix.
 
@@ -96,6 +100,13 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
   cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
 - **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
   (8/11; metadata refused because its JSON type cannot be checked). Verified in CI 46525941406 (tables provisioned WAL/DEDUP by the workflow).
+- **ArcadeDB:** holons are one opaque `doc` string. Each save also writes typed `cqlName`/`cqlDescription`, null-first order keys and `cqlDeleted`/`cqlVersion`; records saved before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until re-saved. Metadata stays refused (it exists only inside `doc`).
+- **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
+- **PouchDB:** reuses the CouchDB Mango compiler with camelCase top-level names (PouchDB's stored shape); field ordering refused as for CouchDB. CouchDB re-verified on that change (46550137879).
+- **Firebase (Realtime Database):** REST queries allow one `orderBy` with one `equalTo`/range per request and no AND/OR, so content composition is refused by design (identity reads only).
+- **DynamoDB, PocketBase:** holons are one opaque `data_json` string attribute/field, which DynamoDB filter expressions and PocketBase filters cannot inspect. Native content needs typed attributes written on every holon write path (DynamoDB: writer, conditional writes and replica apply; PocketBase: collection fields). Queued after the simpler providers; identity reads meanwhile.
+- **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
+- **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
