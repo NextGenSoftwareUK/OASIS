@@ -42,7 +42,7 @@ Isolated browser tests passed for the Avatar Search directory-to-conversation ha
 
 ## 2026-12-01 - OAPP Launcher and dependency map links
 
-Isolated browser run 46547434904 verified the exact app both through a direct Launcher permalink and from its dependency map link, with WEB5 readback. [Evidence](OPORTAL_LAUNCHER_PERMALINK_2026-12-01.md). Hosted verification remains open.
+Isolated browser run 46547434904 verified the exact app both through a direct Launcher permalink and from its dependency map link, with WEB5 readback. Run 46548443353 verified one WEB5 detail response across real token renewal. [Evidence](OPORTAL_LAUNCHER_PERMALINK_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - Quests, Missions and Eggs tab links
 
