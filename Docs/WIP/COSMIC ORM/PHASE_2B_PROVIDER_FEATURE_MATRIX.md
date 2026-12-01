@@ -109,6 +109,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **PocketBase:** holons are one opaque `data_json` text field its filters cannot inspect; typed collection fields are owner-provisioned. Queued; identity reads meanwhile.
 - **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
 - **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
+- **Weaviate:** probe CI 46567565575 (1.27.5): exact Equal and NotEqual (missing included) are correct, but there is no `Not` operator, `Like` wildcards cannot be escaped (literal `*`/`?` unmatchable), text sort is case-insensitive (not ordinal), filter values hit stopwords (`LessThan "a"` fails) and IsNull treats `""` as null. At most Id, ==, != and paging (4/11) after a schema migration; deferred as low value, identity reads meanwhile.
 - **InfluxDB:** holon content is the `data_json` field of a time-series measurement; content would need the experimental Flux
   `json.parse` per row, so content queries stay refused by design (identity reads only).
 - **CockroachDB:** PostgreSQL-wire but `COLLATE "C"` and jsonb behaviour need their own proof; identity reads only until then.
