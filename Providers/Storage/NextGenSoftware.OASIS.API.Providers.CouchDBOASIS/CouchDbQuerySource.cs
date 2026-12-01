@@ -11,6 +11,8 @@ public sealed class CouchDbQuerySource : CouchDBOASIS, ICosmicReadOnlyQueryActiv
 {
     private readonly Guid probeId;
 
+    protected override bool UsesExactReadTransport => true;
+
     public CouchDbQuerySource(string origin, string username, string password, HttpClient client, Guid probeId)
         : base(origin, username, password, client)
     {
