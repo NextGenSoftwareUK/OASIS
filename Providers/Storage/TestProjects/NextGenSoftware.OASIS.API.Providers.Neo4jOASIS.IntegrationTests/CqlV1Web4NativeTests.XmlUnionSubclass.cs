@@ -25,6 +25,22 @@ public sealed partial class CqlV1Web4NativeTests
         </hibernate-mapping>
         """;
 
+    private const string TopLevelUnionSubclassXml = """
+        <hibernate-mapping xmlns="urn:nhibernate-mapping-2.2">
+          <union-subclass name="Text" extends="Root" table="UnionText">
+            <property name="Code" column="union_code" type="String"/>
+          </union-subclass>
+          <class name="Root" abstract="true">
+            <id name="Id" type="Guid" generator="assigned"/>
+            <property name="Score" column="union_score" type="Int64"/>
+          </class>
+          <union-subclass name="Flag" extends="Root" table="UnionFlag">
+            <property name="Enabled" column="union_enabled" type="Boolean"/>
+          </union-subclass>
+        </hibernate-mapping>
+        """;
+
+
     private static IReadOnlyDictionary<string, Type> UnionSubclassContracts() => new Dictionary<string, Type>
     {
         ["Root"] = typeof(ConcreteJourneyRoot),
@@ -37,6 +53,9 @@ public sealed partial class CqlV1Web4NativeTests
     {
         var builder = new CosmicModelBuilder();
         var conflicted = UnionSubclassXml.Replace("UnionFlag", "UnionText", StringComparison.Ordinal);
+        var detached = TopLevelUnionSubclassXml.Replace(
+            "extends=\"Root\"", "extends=\"Flag\"", StringComparison.Ordinal);
+        Assert.IsTrue(builder.ImportNHibernateXml(detached, UnionSubclassContracts()).IsError);
         Assert.IsTrue(builder.ImportNHibernateXml(conflicted, UnionSubclassContracts()).IsError);
         var imported = builder.ImportNHibernateXml(UnionSubclassXml, UnionSubclassContracts());
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
@@ -62,7 +81,7 @@ public sealed partial class CqlV1Web4NativeTests
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var builder = new CosmicModelBuilder();
-        var imported = builder.ImportNHibernateXml(UnionSubclassXml, UnionSubclassContracts());
+        var imported = builder.ImportNHibernateXml(TopLevelUnionSubclassXml, UnionSubclassContracts());
         Assert.IsFalse(imported.IsError, imported.Message + imported.Exception);
         var model = builder.Build();
         Assert.IsFalse(model.IsError, model.Message + model.Exception);
@@ -125,7 +144,7 @@ public sealed partial class CqlV1Web4NativeTests
         }
         return new NativeFixtureJourneyProof(4, 2, new Dictionary<string, bool>
         {
-            ["allowlistedXmlBuildsPhysicalManifest"] = true, ["realNativeCatalogueRegistered"] = true,
+            ["topLevelExtendsBuildsPhysicalManifest"] = true, ["realNativeCatalogueRegistered"] = true,
             ["abstractQueryMaterializesInheritedAndLeafProperties"] = true, ["nativePointReceiptsRetainStorageBinding"] = true
         });
     }

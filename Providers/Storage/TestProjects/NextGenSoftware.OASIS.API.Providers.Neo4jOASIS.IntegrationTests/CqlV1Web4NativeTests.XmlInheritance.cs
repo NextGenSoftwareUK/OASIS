@@ -13,22 +13,22 @@ public sealed partial class CqlV1Web4NativeTests
 
     private static CosmicModelBuilder TphXmlBuilder()
     {
-        const string xml="""
+        const string xml = """
             <hibernate-mapping xmlns='urn:nhibernate-mapping-2.2'>
+              <subclass name='Puppy' extends='Dog' discriminator-value='puppy'>
+                <property name='AgeWeeks' column='tph_age_weeks' type='integer'/>
+              </subclass>
               <class name='Animal' discriminator-value='animal'>
                 <id name='Id' type='Guid' generator='assigned'/>
                 <discriminator column='tph_kind' type='string'/>
                 <property name='Sound' column='tph_sound'/>
-                <subclass name='Dog' discriminator-value='dog'>
-                  <property name='Breed' column='tph_breed'/>
-                  <subclass name='Puppy' discriminator-value='puppy'>
-                    <property name='AgeWeeks' column='tph_age_weeks' type='integer'/>
-                  </subclass>
-                </subclass>
-                <subclass name='Cat' discriminator-value='cat'>
-                  <property name='Indoor' column='tph_indoor' type='boolean'/>
-                </subclass>
               </class>
+              <subclass name='Dog' extends='Animal' discriminator-value='dog'>
+                <property name='Breed' column='tph_breed'/>
+              </subclass>
+              <subclass name='Cat' extends='Animal' discriminator-value='cat'>
+                <property name='Indoor' column='tph_indoor' type='boolean'/>
+              </subclass>
             </hibernate-mapping>
             """;
         var contracts=new Dictionary<string,Type>{{"Animal",typeof(TphAnimalHolon)},{"Dog",typeof(TphDogHolon)},
