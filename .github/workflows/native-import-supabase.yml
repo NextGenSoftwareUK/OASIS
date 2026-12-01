@@ -2,11 +2,13 @@ name: Supabase native data import
 
 on:
   push:
-    branches: [work/native-import-supabase, Development]
+    branches: [work/native-import-supabase, work/virtual-supabase, Development]
     paths:
       - '.github/workflows/native-import-supabase.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/SupabaseOASIS.NativeDataImport.cs'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseNativeDataImportTests.cs'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/SupabaseOASIS.NativeDataQuery.cs'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseVirtualQueryTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -82,9 +84,9 @@ jobs:
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:19300/ >/dev/null
           OASIS_SUPABASE_NATIVE_IMPORT_JWT_SECRET="$secret" dotnet test \
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests" \
-            --filter "FullyQualifiedName~SupabaseNativeDataImportTests" \
+            --filter "FullyQualifiedName~SupabaseNativeDataImportTests|FullyQualifiedName~SupabaseVirtualQueryTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
-          grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+          grep -q 'passed="2"' "$RUNNER_TEMP/trx/import.trx"
       - name: The WEB4 reader registry offers Supabase
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \
