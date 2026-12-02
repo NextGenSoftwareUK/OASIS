@@ -469,6 +469,7 @@ jobs:
           - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
           - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
           - { chain: arweave, harness: ArweaveOASIS, dir: Storage }
+          - { chain: supabase, harness: SupabaseOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS

@@ -29,7 +29,7 @@ create() { # <name> <fields json>
     -d "{\"name\":\"$1\",\"type\":\"base\",\"fields\":$2,\"indexes\":[\"CREATE UNIQUE INDEX idx_$1_oasis_id ON $1 (oasis_id)\"]}")"
   [[ "$status" == 200 ]] || { echo "creating $1 returned $status: $(cat "$body")" >&2; exit 1; }
 }
-text='{"type":"text"'
+text='"type":"text"'
 create oasis_avatars "[{\"name\":\"oasis_id\",$text},{\"name\":\"username\",$text},{\"name\":\"email\",$text},{\"name\":\"is_deleted\",\"type\":\"bool\"},{\"name\":\"data_json\",$text,\"max\":0}]"
 create oasis_avatar_details "[{\"name\":\"oasis_id\",$text},{\"name\":\"username\",$text},{\"name\":\"email\",$text},{\"name\":\"data_json\",$text,\"max\":0}]"
 create oasis_holons "[{\"name\":\"oasis_id\",$text},{\"name\":\"parent_holon_id\",$text},{\"name\":\"holon_type\",\"type\":\"number\"},{\"name\":\"is_deleted\",\"type\":\"bool\"},{\"name\":\"data_json\",$text,\"max\":0}]"
