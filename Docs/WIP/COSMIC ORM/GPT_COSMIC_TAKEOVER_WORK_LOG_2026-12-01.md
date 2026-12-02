@@ -62,6 +62,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - ClickHouse native CQL over HTTPS with a test CA is green (46885604520): 43/248. EVM matrix second run (46885604251): the contract now compiles, but the Web3Core chains also need OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY; the workflow now sets it.
 
+- All 12 EVM chains pass native CQL on anvil with persisted-state restart (46891347989), and Elasticsearch 9.5.5 over its built-in TLS is green (46891348234): 55/248.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
