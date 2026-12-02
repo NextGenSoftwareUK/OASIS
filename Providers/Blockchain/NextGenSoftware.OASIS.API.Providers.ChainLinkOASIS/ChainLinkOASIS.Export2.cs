@@ -193,8 +193,22 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
         public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "UnlockToken not supported by ChainLink provider" };
         public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
-        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => new OASISResult<double> { IsError = true, Message = "GetBalance not supported by ChainLink provider" };
-        public Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request) => Task.FromResult(GetBalance(request));
+        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).GetAwaiter().GetResult();
+        public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request)
+        {
+            var result = new OASISResult<double>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                if (string.IsNullOrWhiteSpace(request?.WalletAddress)) { OASISErrorHandling.HandleError(ref result, "WalletAddress is required."); return result; }
+                // The ChainLink provider's chain is the EVM network behind its RPC endpoint: native balance in wei.
+                var wei = await _web3Client.Eth.GetBalance.SendRequestAsync(request.WalletAddress);
+                result.Result = (double)Nethereum.Util.UnitConversion.Convert.FromWei(wei.Value);
+                result.Message = "Native balance read over JSON-RPC (eth_getBalance).";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading balance: {ex.Message}", ex); }
+            return result;
+        }
         public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => new OASISResult<IList<IWalletTransaction>> { IsError = true, Message = "GetTransactions not supported by ChainLink provider" };
         public Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request) => Task.FromResult(GetTransactions(request));
         public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
@@ -222,7 +236,23 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default) => Task.FromResult(new OASISResult<(string, string)> { IsError = true, Message = "RestoreAccountAsync not supported by ChainLink provider" });
         public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "WithdrawAsync not supported by ChainLink provider" });
         public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "DepositAsync not supported by ChainLink provider" });
-        public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default) => Task.FromResult(new OASISResult<BridgeTransactionStatus> { IsError = true, Message = "GetTransactionStatusAsync not supported by ChainLink provider" });
+        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
+        {
+            var result = new OASISResult<BridgeTransactionStatus>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                var receipt = await _web3Client.Eth.Transactions.GetTransactionReceipt.SendRequestAsync(transactionHash);
+                if (receipt == null)
+                {
+                    var tx = await _web3Client.Eth.Transactions.GetTransactionByHash.SendRequestAsync(transactionHash);
+                    result.Result = tx == null ? BridgeTransactionStatus.NotFound : BridgeTransactionStatus.Pending;
+                }
+                else result.Result = receipt.Status != null && receipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Failed;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading transaction status: {ex.Message}", ex); }
+            return result;
+        }
 
         public OASISResult<ITransactionResponse> SendTransaction(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
         {
