@@ -38,6 +38,8 @@ public class RedisCoreStorageConformanceTests
         var result=await CoreStorageConformance.RunAsync(provider,"RedisOASIS","native",sync,Checkpoint,
             (id,synchronous)=>synchronous?Task.FromResult(provider.DeleteHolonSoft(id,false)):provider.DeleteHolonSoftAsync(id,false),expectedDefaultDeletion:"soft");
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
     [DataTestMethod] [DataRow(false)] [DataRow(true)]
     public async Task ReconcileKnownCoreSoftDeleteFixtures(bool sync)
