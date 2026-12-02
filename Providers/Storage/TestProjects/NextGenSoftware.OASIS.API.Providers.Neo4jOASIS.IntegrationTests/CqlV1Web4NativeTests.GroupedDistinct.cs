@@ -375,8 +375,9 @@ public sealed partial class CqlV1Web4NativeTests
                 var owned = ids.Select(id => id.ToString("D")).ToArray();
                 await (await session.RunAsync("MATCH (h:Holon) WHERE h.Id IN $owned DETACH DELETE h", new { owned })).ConsumeAsync();
                 await (await session.RunAsync("MATCH (v:OasisRecordVersion {Kind:'Holon'}) WHERE v.RecordId IN $owned DETACH DELETE v", new { owned })).ConsumeAsync();
-                var concrete = nativeJourneySuffix is "-concrete-partitions-native.json" or "-concrete-replica-native.json";
-                if (concrete)
+                // Every journey owns any concrete payload nodes it created (TPC, XML union-subclass); an orphan fails later reads'
+                // global concrete integrity check, so cleanup is never limited to named journeys.
+                var concrete = true;
                     await (await session.RunAsync(
                         "MATCH (p) WHERE NOT p:Holon AND p.Id IN $owned AND p.ConcreteRoute IS NOT NULL "
                         + "AND p.ConcretePartition IN labels(p) DETACH DELETE p", new { owned })).ConsumeAsync();

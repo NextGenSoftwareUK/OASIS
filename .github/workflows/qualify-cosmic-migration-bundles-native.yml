@@ -83,6 +83,8 @@ jobs:
         run: |
           set -euo pipefail
           export OASIS_CQL_MONGO_ENTITY_PROJECTION_ROOT="$PWD"
+          OASIS_SCAFFOLD_CSC_PATH="$(find "$(dirname "$(readlink -f "$(command -v dotnet)")")/sdk" -path '*/Roslyn/bincore/csc.dll' | sort -V | tail -1)"
+          test -f "$OASIS_SCAFFOLD_CSC_PATH"; export OASIS_SCAFFOLD_CSC_PATH; echo "compiler $OASIS_SCAFFOLD_CSC_PATH"
           mkdir -p TestResults/Neo4jCurrent
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~NativeMigrationBundlesCompileApplyAndReconcileAtomicHistory' --results-directory TestResults/Neo4jCurrent --logger 'trx;LogFileName=migration-bundles.trx'
           python3 - <<'PY'
