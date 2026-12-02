@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46832597815)
+## Counts (2026-12-02, run 46844800224)
 
-- **Full pass: 96/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 97/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 97/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 98/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -65,6 +65,7 @@ real remote service.
 - Run 46801470120: OrbitDB (storage service), Marqo and Appwrite (self-hosted) and Pinot (provider waits for the uploaded segment to come online) pass; 89 full passes.
 - Run 46816134307: EOSIO, Telos and SEEDS (local Antelope chain with the OASIS contract) and Eclipse (local Solana validator; its harness gets a 300 second limit because each write waits for a finalised transaction) pass; 93 full passes.
 - Run 46832597815: Pinecone (Pinecone Local), Zilliz (against the local Milvus) and Upstash (serverless-redis-http over its own Redis; the provider now sends plain application/json) pass, and RedisOASIS passes again now that Upstash no longer shares its database; 96 full passes.
+- Run 46844800224: Azure Cosmos DB (Linux emulator, its published well-known key) passes; Bitcoin recovered after Esplora needed longer to index; 97 full passes.
 
 ## Open work, in order
 
@@ -72,17 +73,16 @@ Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana (al
 Zcash, Aptos, Sui, Algorand and the TON sandbox, plus the local backend containers (Zilliz runs against the Milvus
 container; Upstash against serverless-redis-http over its own Redis). Cosmos, Cardano, Starknet, Bitcoin, Polkadot,
 Miden, Aztec, TRON, NEAR, SOLID (Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB
-(storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local) and EOSIO, Telos and SEEDS
-(local Antelope chain) run in their own parallel jobs, whose results replace the main job rows
-(`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further chains there. A harness whose chain
-finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain or server with a local fixture in
-the repository now runs.
+(storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local), Azure Cosmos DB (Linux
+emulator), Druid (local cluster) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
+whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
+chains there. A harness whose chain finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain
+or server with a local fixture in the repository now runs.
 
 1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server
    or an account (PLAN network API, BlueSky, Snowflake, Moralis) or are not storage providers. Web3CoreOASIS is an
    xUnit suite with no console entry point, so the harness runner cannot score it.
-2. Candidates for a further local fixture: Druid (a multi-container cluster), Fauna, Polybase, HoloOASIS (needs a
-   Holochain conductor), AzureCosmosDB (Linux emulator image).
+2. Candidates for a further local fixture: Fauna, Polybase, HoloOASIS (needs a Holochain conductor).
 3. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
 4. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
@@ -93,13 +93,13 @@ the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 96 | Full pass |
+| pass | 97 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 1 | Ran, but reported an error |
+| errors-reported | 2 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
 | needs-config | 25 | Stops for missing configuration or credentials |
-| needs-backend | 19 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -116,6 +116,7 @@ the repository now runs.
 | ArcadeDBOASIS | pass | yes | 0 |  |
 | AvalancheOASIS | pass | yes | 0 |  |
 | AztecOASIS | pass | yes | 0 |  |
+| AzureCosmosDBOASIS | pass | yes | 0 |  |
 | AzureStorageOASIS | pass | yes | 0 |  |
 | BasechainOASIS | pass | yes | 0 |  |
 | BaseOASIS | pass | yes | 0 |  |
@@ -205,6 +206,7 @@ the repository now runs.
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
+| DruidOASIS | errors-reported | no | 0 | FAIL: DruidOASIS could not reach its store: Druid SQL returned 500: {"error":"Unknown exception","errorMessage":"There are no available brokers. Pleas |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
@@ -233,13 +235,11 @@ the repository now runs.
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
 | UrbitOASIS | needs-config | no | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
-| AzureCosmosDBOASIS | needs-backend | no | -6 | Error Loading Avatar By Email! Reason: Error in EnsureDbSetupAsync in AzureCosmosDBOASIS Provider. Reason: System.Net.Http.HttpRequestException: The S |
 | CloudflareD1OASIS | needs-backend | no | 0 | FAIL  activate: CloudflareD1OASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudflareOASIS | needs-backend | no | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudinaryOASIS | needs-backend | no | 0 | FAIL: CloudinaryOASIS: Error activating — Connection refused (api.cloudinary.com:443) |
 | DatabricksOASIS | needs-backend | no | 0 | FAIL: DatabricksOASIS: ActivateProviderAsync failed: Name or service not known (dbc-abc.cloud.databricks.com:443) |
 | DiscordOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (discord.com:443) |
-| DruidOASIS | needs-backend | no | 0 | FAIL: DruidOASIS could not reach its store: Connection refused (localhost:8888) |
 | FarcasterOASIS | needs-backend | no | 0 | FAIL  activate: FarcasterOASIS: Error activating provider: Connection refused (api.neynar.com:443) |
 | FaunaOASIS | needs-backend | no | 0 | FAIL  activate: FaunaOASIS: Error activating — Name or service not known (db.fauna.com:443) |
 | HoloOASIS | needs-backend | no | 0 | Error in HoloNETClient.StartConductor method.. Error Details: System.Net.Http.HttpRequestException: Connection refused (github.com:443) |
@@ -251,7 +251,7 @@ the repository now runs.
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
 | StoryProtocolOASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
 | XataOASIS | needs-backend | no | 0 | FAIL: XataOASIS: ActivateProviderAsync failed: Name or service not known (workspace.region.xata.sh:443) |
-| SnowflakeOASIS | timeout | no | timeout | FAIL: SnowflakeOASIS: ActivateProviderAsync failed: Connecting was cancelled |
+| SnowflakeOASIS | timeout | no | timeout | --- Provider Activation --- |
 | ActivityPubOASIS | not-applicable | no | 0 | ❌ Activation failed: Error activating ActivityPub provider: Network is unreachable (mastodon.social:443) |
 | AkashOASIS | not-applicable | no | 0 | FAIL  activate: Name or service not known (api.akash.network:443) |
 | AlchemyOASIS | not-applicable | no | 0 | FAIL  activate: Connection refused (eth-mainnet.g.alchemy.com:443) |
