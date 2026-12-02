@@ -31,7 +31,7 @@ def main():
     if a.latest:
         import glob, os
         runs = []
-        for path in sorted(glob.glob(".github/workflows/*native-storage*.yml")):
+        for path in sorted(set(glob.glob(".github/workflows/*native-storage*.yml") + glob.glob(".github/workflows/*native-engine*.yml"))):
             # The REST runs endpoint is current; `gh run list` can lag behind recent runs.
             page = json.loads(gh("api", f"repos/{a.repo}/actions/workflows/{os.path.basename(path)}/runs?per_page=8&status=completed"))
             listed = [{"databaseId": run["id"], "workflowName": run["name"], "conclusion": run["conclusion"], "createdAt": run["created_at"]} for run in page["workflow_runs"]]
