@@ -14,7 +14,13 @@ Hosted acceptance (authenticated SQL and Ask Your Data on dev) is separate from 
 | M26 Schema migrations | ✅ native on all three (gpt-cosmic's runs) | 46234943108, 46237192613, 46242733759 |
 | M27 Migration bundles and history | ✅ native on all three | [46786088594](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46786088594) |
 
-Checklist parity is 163/168 (was 158/168). The five rows still open (M30, Q55, Q57, O04, O05) are not part of this takeover.
+| M30 EDMX import/export | ✅ native on all three | [46801921773](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46801921773) |
+| Q55 CASE/COALESCE | ✅ native on all three | 46801921773 |
+| Q57 LIKE and collation | ✅ native on all three; culture comparisons refused | 46801921773 |
+| O04 Savepoints | ✅ SQLite native, MongoDB/Neo4j refuse explicitly | 46801921773 |
+| O05 Isolation | ✅ native profiles, unsupported levels refused | 46801921773 |
+
+Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 ## 2026-12-01
 
@@ -27,6 +33,13 @@ Checklist parity is 163/168 (was 158/168). The five rows still open (M30, Q55, Q
 - M25 second round: each store natively refused to build the owner+contract unique index over a duplicate left by the contract phase. That is correct behaviour; the test's contract-phase duplicate now uses a third owner.
 - Hosted check on dev (David approved two test avatars in this session): used `POST /api/sandbox/session`, which creates verified test-prefixed avatars (sandbox-a35e66d6, sandbox-d8450bcf) that the sandbox cleanup service hard-deletes with their data after the retention period. Unauthenticated SQL was refused with 401 (correct). Ask returned CQL_ASK_DRAFT_FAILED: no AI token allowance on dev. The authenticated SQL calls used the wrong request field (`sql` instead of `query`), so they returned 400 and prove nothing; rerunning needs two more avatars, which is outside the approval. No records were written.
 - Join defect from the Tech Lead: the subscription usage protocol step "Verify native entity-selected All on three stores" failed with "join model must match its admitted source query". It was never flaky. The step runs only when the workflow is dispatched with source_ref, so the earlier push run had skipped it. Cause: whole-child navigation (SelectMany over Children) selects IHolon over a CosmicQuery<Holon> source, and the typed join materializer was given the result type instead of the source type. Fixed in Core 1c96b9c5; the step passed twice with source_ref set (46791799287, 46791823980).
+
+## 2026-12-02
+
+- Subscription usage protocol: the three native verification steps now run on push to Development (3be71b31). The first push run, 46798907751, ran and passed all three.
+- Took over M30, Q55, Q57, O04 and O05 (claims c40e7262). Their code was already in Core Development; what was missing was CI evidence. A wholesale merge of gpt-cosmic's Core branch was rejected: it would have deleted CosmicDistributedSnapshot and undone other Development changes.
+- New workflow `qualify-cosmic-last-five-native.yml` runs the savepoint, isolation, EDMX, CASE/COALESCE and LIKE suites. It also runs a new Q57 test proving culture-specific comparisons are refused when the query is built.
+- Round 1 failed to compile (my test assumed CosmicQuery.Create returns a result). Round 2: the EDMX tests needed two gpt-cosmic Core commits that admit the Microsoft.Data.SqlClient store provider and direct entity fragments; these were cherry-picked. One CASE test still expected a nullable comparison to be refused; general typed CASE now translates it, so the test now checks it natively. Round 3 passed 41/41 (46801921773).
 
 ## Open
 
