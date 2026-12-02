@@ -58,7 +58,9 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
             using var request = new HttpRequestMessage(HttpMethod.Post, _origin);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
             if (_syncToken != null) request.Headers.Add("upstash-sync-token", _syncToken);
-            request.Content = new StringContent(JsonSerializer.Serialize(command), Utf8, "application/json");
+            // Plain application/json: JSON has no charset parameter, and strict REST servers reject "; charset=utf-8".
+            request.Content = new StringContent(JsonSerializer.Serialize(command), Utf8);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             token.ThrowIfCancellationRequested();
             try
             {

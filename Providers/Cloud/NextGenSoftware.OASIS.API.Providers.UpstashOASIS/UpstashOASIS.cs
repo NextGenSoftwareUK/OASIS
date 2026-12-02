@@ -79,7 +79,9 @@ namespace NextGenSoftware.OASIS.API.Providers.UpstashOASIS
 
         private async Task<JsonElement> ExecAsync(System.Threading.CancellationToken cancellationToken, params object[] command)
         {
-            using var content = new StringContent(Ser(command), Encoding.UTF8, "application/json");
+            // Plain application/json: JSON has no charset parameter, and strict REST servers reject "; charset=utf-8".
+            using var content = new StringContent(Ser(command), Encoding.UTF8);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             using var resp = await _http.PostAsync($"{_restUrl}/", content, cancellationToken);
             var raw = await resp.Content.ReadAsStringAsync(cancellationToken);
             if (!resp.IsSuccessStatusCode) throw new Exception($"Upstash → {(int)resp.StatusCode}: {raw}");
