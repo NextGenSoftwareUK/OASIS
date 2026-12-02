@@ -41,9 +41,12 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
 
             private readonly Dictionary<Guid, ProviderType> _provider = new Dictionary<Guid, ProviderType>();
 
+            public readonly HashSet<ProviderType> Unavailable = new HashSet<ProviderType>();
+            public readonly List<ProviderType> Listed = new List<ProviderType>();
+
             public SandboxAvatarCleanup Cleanup(TimeSpan? retention = null, int cap = 50) => new SandboxAvatarCleanup(
                 () => Task.FromResult<IReadOnlyList<IAvatar>>(Avatars.ToList()),
-                (avatarId, provider) => Task.FromResult<IReadOnlyList<IHolon>>(Holons.Where(h => h.CreatedByAvatarId == avatarId && _provider[h.Id] == provider).Cast<IHolon>().ToList()),
+                (avatarId, provider) => { Listed.Add(provider); return Task.FromResult<IReadOnlyList<IHolon>>(Holons.Where(h => h.CreatedByAvatarId == avatarId && _provider[h.Id] == provider).Cast<IHolon>().ToList()); },
                 (holonId, avatarId, provider) =>
                 {
                     if (HolonsThatFailToDelete.Contains(holonId)) return Task.FromResult(false);
@@ -57,7 +60,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
                     Avatars.RemoveAll(a => a.Id == avatarId);
                     return Task.FromResult(true);
                 },
-                Providers, "sandbox-", "sandbox.oasisomniverse.one", retention ?? TimeSpan.FromHours(24), cap, () => Now);
+                Providers, "sandbox-", "sandbox.oasisomniverse.one", retention ?? TimeSpan.FromHours(24), cap, () => Now, provider => !Unavailable.Contains(provider));
         }
 
         [Fact]
@@ -97,6 +100,27 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.Contains(world.Avatars, a => a.Id == recent.Id);
             Assert.Contains(world.Avatars, a => a.Id == real.Id);
             Assert.Equal(new[] { recentHolon.Id, realHolon.Id }.OrderBy(i => i), world.Holons.Select(h => h.Id).OrderBy(i => i));
+        }
+
+        [Fact]
+        public async Task AnUnavailableProviderIsSkippedSoItIsNeverListedAndDoesNotKeepTheAvatar()
+        {
+            var world = new World();
+            world.Unavailable.Add(ProviderType.SQLLiteDBOASIS);
+            var first = Demo("first", TimeSpan.FromHours(30));
+            var second = Demo("second", TimeSpan.FromHours(31));
+            world.Avatars.AddRange(new IAvatar[] { first, second });
+            world.Own(first, ProviderType.MongoDBOASIS); world.Own(second, ProviderType.MongoDBOASIS);
+
+            var report = await world.Cleanup().SweepAsync();
+
+            Assert.Equal(2, report.AvatarsRemoved);
+            Assert.Equal(2, report.HolonsRemoved);
+            Assert.Empty(report.Failures);
+            Assert.Equal(new[] { ProviderType.SQLLiteDBOASIS }, report.ProvidersSkipped);
+            Assert.DoesNotContain(ProviderType.SQLLiteDBOASIS, world.Listed);
+            Assert.DoesNotContain("avatar:SQLLiteDBOASIS", world.Order);
+            Assert.Empty(world.Avatars);
         }
 
         [Fact]
