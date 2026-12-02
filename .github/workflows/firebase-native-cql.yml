@@ -1,0 +1,111 @@
+name: Firebase native CQL export restore
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests/FirebaseNativeCqlTests.cs"
+      - ".github/workflows/firebase-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Seed, export, restart, restore and query the Realtime Database emulator
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-firebase-cql.XXXXXXXX")"
+          server=""
+          stop() { if [[ -n "$server" ]] && kill -0 "$server" 2>/dev/null; then kill "$server"; wait "$server" || true; fi; server=""; }
+          trap 'stop; rm -rf -- "$fixture"' EXIT
+          curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar' -o "$fixture/database.jar"
+          (cd "$fixture"; echo 'b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f  database.jar' | sha256sum -c)
+          base='http://127.0.0.1:19091'; ns='cosmic-cql-demo'
+          owner=(-H 'Authorization: Bearer owner' -H 'Content-Type: application/json')
+          start() {
+            (cd "$fixture"; exec java -Xms64m -Xmx256m -jar database.jar --host 127.0.0.1 --port 19091 --single_project_mode Error) >>"$fixture/server.log" 2>&1 &
+            server=$!
+            for attempt in {1..40}; do
+              if curl -fsS --max-time 3 "${owner[@]}" "$base/.json?ns=$ns" >/dev/null 2>&1; then break; fi
+              [[ "$attempt" != 40 ]] || { cat "$fixture/server.log"; return 1; }
+              sleep 1
+            done
+            curl -fsS "${owner[@]}" -X PUT -d '{"rules":{".read":false,".write":false}}' "$base/.settings/rules.json?ns=$ns" >/dev/null
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$base/.json?ns=$ns")"
+            [[ "$code" == 401 || "$code" == 403 ]]
+          }
+          check() {
+            python3 - "$fixture/results/$1.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Firebase CQL test: {c}")
+          print("native Firebase CQL passed")
+          PY
+          }
+          export COSMIC_FIREBASE_ROOT="$fixture/root"
+          mkdir -m 700 "$COSMIC_FIREBASE_ROOT"
+          python3 -c 'import json,uuid,sys; json.dump({"ids":[str(uuid.uuid4()) for _ in range(4)],"actor":str(uuid.uuid4()),"missing":str(uuid.uuid4())},open(sys.argv[1],"w"))' "$COSMIC_FIREBASE_ROOT/identity.json"
+          project=Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests
+          start
+          COSMIC_FIREBASE_SEED=1 dotnet test "$project" --filter 'FullyQualifiedName~FirebaseNativeCqlTests' \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=seed.trx"
+          check seed
+          curl -fsS "${owner[@]}" "$base/.json?ns=$ns" > "$fixture/checkpoint.json"
+          seeded="$(python3 -c 'import json,sys,hashlib; print(hashlib.sha256(json.dumps(json.load(open(sys.argv[1])),sort_keys=True).encode()).hexdigest())' "$fixture/checkpoint.json")"
+          stop
+          start
+          test "$(curl -fsS "${owner[@]}" "$base/.json?ns=$ns")" = null
+          curl -fsS "${owner[@]}" -X PUT --data-binary @"$fixture/checkpoint.json" "$base/.json?ns=$ns" >/dev/null
+          restored="$(curl -fsS "${owner[@]}" "$base/.json?ns=$ns" | python3 -c 'import json,sys,hashlib; print(hashlib.sha256(json.dumps(json.load(sys.stdin),sort_keys=True).encode()).hexdigest())')"
+          test "$seeded" = "$restored"
+          dotnet test "$project" --no-build --filter 'FullyQualifiedName~FirebaseNativeCqlTests' \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=restore.trx"
+          check restore
+          stop
