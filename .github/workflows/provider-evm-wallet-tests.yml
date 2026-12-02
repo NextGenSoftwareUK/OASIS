@@ -10,6 +10,8 @@ on:
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
   pull_request:
@@ -18,6 +20,8 @@ on:
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
 permissions:
@@ -91,3 +95,27 @@ jobs:
         env:
           OASIS_CONNEXT_POSTGREST: http://127.0.0.1:3000
         run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
+
+  waku-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Initialise the Core submodule only
+        run: git submodule update --init "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Start a local nwaku node
+        run: |
+          docker run -d --name nwaku --network host wakuorg/nwaku:v0.34.0 \
+            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true \
+            --cluster-id=1 --num-shards-in-network=1 --nat=none --discv5-discovery=false --max-connections=5
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8645/debug/v1/info && break; sleep 2; done
+          docker logs nwaku | tail -5
+      - name: Run the Waku publish test
+        env:
+          OASIS_WAKU_REST: http://127.0.0.1:8645
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests --filter FullyQualifiedName~WakuPublishE2ETests

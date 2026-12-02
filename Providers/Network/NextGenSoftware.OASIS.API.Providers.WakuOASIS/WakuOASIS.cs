@@ -65,7 +65,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
                 var payloadBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
                 var topic = holon.MetaData.ContainsKey("waku_topic") ? holon.MetaData["waku_topic"]?.ToString() : _contentTopic;
                 var message = new { contentTopic = topic, payload = payloadBase64, version = 1 };
-                var response = await _httpClient.PostAsJsonAsync("/relay/v1/messages", message);
+                var response = await _httpClient.PostAsJsonAsync("/relay/v1/auto/messages", message);
                 if (response.IsSuccessStatusCode)
                 {
                     holon.MetaData["waku_content_topic"] = topic;
