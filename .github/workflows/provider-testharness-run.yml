@@ -158,6 +158,8 @@ jobs:
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
           sleep 30
+          # Redshift's GETDATE() is not in plain Postgres; the emulator gets the one built-in the provider calls.
+          docker exec redshift psql -U oasis -d oasis -c "CREATE FUNCTION getdate() RETURNS timestamp AS 'select now()::timestamp' LANGUAGE sql" || echo "::warning::redshift getdate() not created"
           # Postgres-family providers use incompatible "holons" tables, so each gets its own database.
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_timescale" || echo "::warning::timescale database not created"
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_postgresql" || echo "::warning::postgresql database not created"

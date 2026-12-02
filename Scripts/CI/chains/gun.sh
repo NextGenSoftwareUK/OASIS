@@ -7,7 +7,7 @@ mkdir -p "$dir"
 (cd "$dir" && npm init -y >/dev/null && npm install --no-audit --no-fund gun@0.2020.1240)
 cat > "$dir/relay.cjs" <<'JS'
 const server = require('http').createServer().listen(8765, '127.0.0.1');
-require('gun')({ web: server, file: process.env.GUN_DATA, radisk: false, localStorage: false });
+require('gun')({ web: server, file: process.env.GUN_DATA });
 JS
 (cd "$dir" && GUN_DATA="$dir/data" nohup node relay.cjs >"$dir/relay.log" 2>&1 &)
 for attempt in $(seq 1 30); do
