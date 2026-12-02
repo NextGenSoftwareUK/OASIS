@@ -468,6 +468,7 @@ jobs:
           - { chain: ceramic, harness: CeramicOASIS }
           - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
           - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
+          - { chain: arweave, harness: ArweaveOASIS, dir: Storage }
     defaults:
       run:
         working-directory: OASIS
