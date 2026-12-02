@@ -158,6 +158,8 @@ public static class HyperDriveFeatureConformance
         string Cell(params string[] steps) => steps.All(report.Passed.Contains) ? "pass" : "fail";
         Console.WriteLine($"HYPERDRIVE_MATRIX|{report.Provider}|mode={mode}|replication={Cell("replication-provider-to-peer", "replication-peer-to-provider")}" +
             $"|load-balancing={Cell("load-balancing")}|failover={Cell("failover-from-provider", "failover-to-provider")}");
+        if (!report.Succeeded)
+            Console.WriteLine($"HYPERDRIVE_FAILURE|{report.Provider}|{report.CurrentCase}|{report.FailureType}|{report.FailureContract}");
         return report;
     }
 
