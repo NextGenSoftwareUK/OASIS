@@ -108,7 +108,7 @@ jobs:
           status=0
           run() { # report name, project kind, filter
             timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$2" \
-              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m --filter "$3" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m --filter "$3" --logger "console;verbosity=detailed" \
               --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
           }
           export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \

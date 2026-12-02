@@ -73,7 +73,7 @@ jobs:
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
               -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
-              --filter "$filter" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+              --filter "$filter" --logger "console;verbosity=detailed" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
           done
           # Two journeys span processes: a write, a daemon restart and a read; and two concurrent writers, then a reader.
           integration() { # report name, filter
