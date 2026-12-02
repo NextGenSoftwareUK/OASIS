@@ -289,7 +289,8 @@
   "CivicOASIS": [
     {
       "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
-      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.civic.com/pass/custom-passes/using-the-api"
     }
   ],
   "CovalentOASIS": [
