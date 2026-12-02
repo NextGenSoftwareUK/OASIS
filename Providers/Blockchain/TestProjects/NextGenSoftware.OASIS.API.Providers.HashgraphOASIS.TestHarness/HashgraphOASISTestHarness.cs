@@ -20,6 +20,30 @@ namespace NextGenSoftware.OASIS.API.Providers.HashgraphOASIS.TestHarness
             Console.WriteLine("=== HashgraphOASIS Test Harness ===");
             Console.WriteLine("Testing HashgraphOASIS integration with OASIS...\n");
 
+            var localContract = Environment.GetEnvironmentVariable("OASIS_HEDERA_LOCAL_CONTRACT_ID");
+
+            if (!string.IsNullOrWhiteSpace(localContract))
+            {
+                // The Hiero local node with the OASIS storage contract deployed (Scripts/CI/chains/hedera.sh): one real round trip,
+                // configured exactly as the native storage suite configures it (local operator 0.0.2, consensus node 0.0.3).
+                var signingKey = Environment.GetEnvironmentVariable("OASIS_HEDERA_LOCAL_SIGNING_KEY")!;
+                var encryptionKey = Environment.GetEnvironmentVariable("OASIS_HEDERA_LOCAL_ENCRYPTION_KEY")!;
+                var configuration = new HederaStorageConfiguration
+                {
+                    ContractId = localContract,
+                    OperatorAccountId = "0.0.2",
+                    SigningKeyType = "der",
+                    SigningKeyResolver = () => signingKey,
+                    EncryptionKeyResolver = () => Convert.FromBase64String(encryptionKey),
+                    GasLimit = 4_000_000,
+                    MaxFeeTinybars = 10_000_000_000
+                };
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new HashgraphOASIS(
+                    "http://127.0.0.1:5551", "local", "298",
+                    consensusNodes: new Dictionary<string, string> { ["127.0.0.1:50211"] = "0.0.3" }, storageConfiguration: configuration));
+                return;
+            }
+
             _provider = new HashgraphOASIS();
 
             try

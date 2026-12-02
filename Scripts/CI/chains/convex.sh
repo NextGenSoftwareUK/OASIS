@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Starts a self-hosted Convex backend, deploys the provider's companion (its pinned convex 1.48.0 CLI) and writes the Convex harness settings to $1.
+set -euo pipefail
+settings="$1"
+companion="$PWD/Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS/Companion"
+docker run -d --name convex -p 127.0.0.1:3210:3210 -p 127.0.0.1:3211:3211 ghcr.io/get-convex/convex-backend:latest >/dev/null
+docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/get-convex/convex-backend:latest
+for attempt in $(seq 1 90); do
+  if curl -fsS http://127.0.0.1:3210/version >/dev/null 2>&1; then break; fi
+  [[ "$attempt" != 90 ]] || { docker logs --tail 40 convex; exit 1; }
+  sleep 2
+done
+admin="$(docker exec convex ./generate_admin_key.sh | tail -1)"
+[[ -n "$admin" ]]
+npm ci --prefix "$companion" --no-audit --no-fund
+(cd "$companion" && CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$admin" \
+  npx --no-install convex dev --once --typecheck disable --codegen disable)
+printf 'CONVEXOASIS_DEPLOYMENTURL=http://127.0.0.1:3210\nCONVEXOASIS_DEPLOYKEY=%s\nOASIS_CONVEX_STORAGE_KEY=%s\n' "$admin" "$(head -c 32 /dev/urandom | base64 -w0)" > "$settings"

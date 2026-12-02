@@ -479,6 +479,8 @@ jobs:
           - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
           - { chain: googlecloud, harness: GoogleCloudOASIS, dir: Cloud }
           - { chain: elrond, harness: ElrondOASIS }
+          - { chain: hedera, harness: HashgraphOASIS }
+          - { chain: convex, harness: ConvexOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS
