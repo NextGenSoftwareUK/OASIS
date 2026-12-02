@@ -12,6 +12,8 @@ on:
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
   pull_request:
@@ -22,6 +24,8 @@ on:
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
 permissions:
@@ -180,3 +184,48 @@ jobs:
         env:
           OASIS_WAKU_REST: http://127.0.0.1:8645
         run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests --filter FullyQualifiedName~WakuPublishE2ETests
+
+  threefold-zdb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and start 0-db (zdb) from the official source
+        run: |
+          src="$RUNNER_TEMP/0-db"
+          git clone --depth 1 https://github.com/threefoldtech/0-db "$src"
+          make -C "$src" > "$RUNNER_TEMP/zdb-build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/zdb-build.log"; exit 1; }
+          bin="$(find "$src" -type f -name zdbd -perm -u+x | head -1)"
+          [[ -n "$bin" ]]
+          "$bin" --listen 127.0.0.1 --port 9900 --mode user --data "$RUNNER_TEMP/zdb-data" --index "$RUNNER_TEMP/zdb-index" > "$RUNNER_TEMP/zdb.log" 2>&1 &
+          for i in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/9900) 2>/dev/null && break; sleep 1; done
+      - name: Run the zdb backend test
+        env:
+          OASIS_ZDB_HOST: 127.0.0.1
+          OASIS_ZDB_PORT: '9900'
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests --filter FullyQualifiedName~ZdbKeyValueBackendTests
