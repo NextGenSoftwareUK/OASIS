@@ -473,6 +473,7 @@ jobs:
           - { chain: firebase, harness: FirebaseOASIS, dir: Cloud }
           - { chain: blockstack, harness: BlockStackOASIS }
           - { chain: tableland, harness: TablelandOASIS, dir: Network }
+          - { chain: urbit, harness: UrbitOASIS, dir: Other }
     defaults:
       run:
         working-directory: OASIS
