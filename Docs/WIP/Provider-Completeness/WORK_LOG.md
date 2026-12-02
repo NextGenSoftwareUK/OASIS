@@ -1,6 +1,6 @@
 # Provider completeness work log
 
-Progress: 11496/12003 methods done (507 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 0/12441 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
+Progress: 11299/12003 methods done (704 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 0/12441 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
 
 ## 2026-12-02
 - Audited every provider project under `Providers/`. Live `NotImplementedException`: none (168 hits are all commented-out code). Real gap: 1055 short stub bodies returning not-supported/placeholder/simulated results, led by `PutAsync`/`DeleteAsync` (65 providers), avatar-detail loads, import/export, near-me searches.
@@ -28,3 +28,4 @@ Progress: 11496/12003 methods done (507 not done, 254 providers, heuristic audit
 - Cited N/A verdicts added: ReservoirOASIS, QuickNodeOASIS, DuneAnalyticsOASIS, TenderlyOASIS (official API references; see the matrix section). 11418/12003 done, 585 not done.
 - Cited N/A verdicts added: LayerZeroOASIS (LayerZero Scan API), StoryProtocolOASIS (Story read API), PolygonIDOASIS (Privado ID issuer node API). WorldID not sourced: official docs not retrievable via search. nwaku fixture moved to cluster 0 (cluster 1 preset mounts RLN, which needs Ethereum RPC). 11480/12003 done, 523 not done.
 - Cited N/A: AkashOASIS (Console API reference). Not sourced (docs not confirming absence): Discord (users, guilds, channels, messages exist so avatar-detail loads are implementable), SubQuery (no canonical API reference found), Chainlink Functions. 11496/12003 done, 507 not done.
+- Audit tightened again: multi-line refusals that only return an error (no await/HTTP/SDK call; e.g. Moralis NFT send/mint/burn 'Data API is read-only', Decentraland/Sandbox, Bittensor/Ritual/EigenLayer, Chainlink Functions) were counted real before and are now not done. Honest totals 11299/12003, 704 not done.
