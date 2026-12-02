@@ -60,6 +60,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Azure Blob on Azurite native CQL is green (46879830721): 42/248. The EVM matrix (46879830825) passed only for Ethereum. The other eleven chain tests deploy the compiled Web3Core contract from TestResults/EthereumCqlCurrent/web3-storage.json, which only the local runner produced. The workflow now compiles it with pinned solc 0.8.26 (the script also checks the shipping ABI matches the source).
 
+- ClickHouse native CQL over HTTPS with a test CA is green (46885604520): 43/248. EVM matrix second run (46885604251): the contract now compiles, but the Web3Core chains also need OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY; the workflow now sets it.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
