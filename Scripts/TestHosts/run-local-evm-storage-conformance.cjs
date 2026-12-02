@@ -37,7 +37,10 @@ async function main() {
     const errors = (compiled.errors || []).filter(error => error.severity === 'error');
     if (errors.length) throw new Error(errors.map(error => error.formattedMessage).join('\n'));
     const artifact = compiled.contracts[entry].Web3CoreOASIS;
-    const factory = new ethers.ContractFactory(artifact.abi, artifact.evm.bytecode.object, owner);
+    // The provider caches identical eth_getTransactionCount calls briefly, so consecutive deploys could reuse a nonce;
+    // NonceManager assigns them locally from the confirmed count.
+    const deployer = new ethers.NonceManager(owner);
+    const factory = new ethers.ContractFactory(artifact.abi, artifact.evm.bytecode.object, deployer);
     const contractsByCase = {};
     for (const name of ['EthereumOASIS', 'ArbitrumOASIS', 'PolygonOASIS', 'OptimismOASIS', 'BaseOASIS', 'LineaOASIS', 'ScrollOASIS', 'zkSyncOASIS', 'AbstractOASIS', 'BerachainOASIS', 'FantomOASIS', 'MonadOASIS', 'RootstockOASIS', 'SeiOASIS', 'FhenixOASIS', 'BasechainOASIS', 'RoninOASIS', 'ImmutableZkEVMOASIS']) {
       for (const mode of ['SYNC', 'ASYNC']) {

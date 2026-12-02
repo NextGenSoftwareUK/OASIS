@@ -87,7 +87,7 @@ public static class HyperDriveFeatureConformance
             {
                 var router = new OASISHyperDrive(Manager(replicate: true));
                 var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[0], Name = marker + "-out" }, type));
-                Require(!saved.IsError && !saved.IsWarning, $"routed save through the provider: {saved.Message}");
+                Require(!saved.IsError && !saved.IsWarning, $"routed save through the provider: {saved.Message} {string.Join(" | ", saved.InnerMessages ?? new List<string>())} {(saved.MetaData != null && saved.MetaData.TryGetValue("hyperDriveReplication", out var detail) ? detail : "")}");
                 created.Add(replicated[0]);
                 Require((await Read(provider, replicated[0])).Name == marker + "-out", "record on the provider");
                 Require((await Read(peer, replicated[0])).Name == marker + "-out", "record replicated to the peer");
@@ -96,7 +96,7 @@ public static class HyperDriveFeatureConformance
             {
                 var router = new OASISHyperDrive(Manager(replicate: true));
                 var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[1], Name = marker + "-in" }, ProviderType.SQLLiteDBOASIS));
-                Require(!saved.IsError && !saved.IsWarning, $"routed save through the peer: {saved.Message}");
+                Require(!saved.IsError && !saved.IsWarning, $"routed save through the peer: {saved.Message} {string.Join(" | ", saved.InnerMessages ?? new List<string>())} {(saved.MetaData != null && saved.MetaData.TryGetValue("hyperDriveReplication", out var detail) ? detail : "")}");
                 created.Add(replicated[1]);
                 Require((await Read(peer, replicated[1])).Name == marker + "-in", "record on the peer");
                 Require((await Read(provider, replicated[1])).Name == marker + "-in", "record replicated to the provider");
