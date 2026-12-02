@@ -470,6 +470,8 @@ jobs:
           - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
           - { chain: arweave, harness: ArweaveOASIS, dir: Storage }
           - { chain: supabase, harness: SupabaseOASIS, dir: Cloud }
+          - { chain: firebase, harness: FirebaseOASIS, dir: Cloud }
+          - { chain: blockstack, harness: BlockStackOASIS }
     defaults:
       run:
         working-directory: OASIS
