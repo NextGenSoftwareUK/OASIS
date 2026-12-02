@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.TestHarness
 
             var activated = await provider.ActivateProviderAsync();
             Console.WriteLine(activated.IsError
-                ? $"FAIL  activate: {activated.Message}"
+                ? $"FAIL  activate: {activated.Message}\n{activated.Exception}"
                 : "PASS  activate");
 
             if (activated.IsError)
