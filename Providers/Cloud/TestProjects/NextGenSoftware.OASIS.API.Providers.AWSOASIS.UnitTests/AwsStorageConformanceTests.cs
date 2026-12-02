@@ -70,6 +70,8 @@ public class AwsStorageConformanceTests
         {
             var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint,expectedDefaultDeletion:name=="AWSS3OASIS"?null:"absent");
             Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         }
         finally {if(provider is IDisposable disposable)disposable.Dispose();}
     }

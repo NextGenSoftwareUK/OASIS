@@ -33,4 +33,7 @@
   <ItemGroup>
     <Compile Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.OASISBootLoader\CloudProviderFactory.Google.cs" Link="Production\CloudProviderFactory.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+  </ItemGroup>
 </Project>

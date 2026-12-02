@@ -40,6 +40,8 @@ public class CloudflareStorageConformanceTests
                 (id, sync) => sync ? Task.FromResult(provider.DeleteHolonSoft(id, false)) : provider.DeleteHolonSoftAsync(id, false),
                 expectedDefaultDeletion: "soft");
             Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
             // No sleeps or local read cache: native visibility/rate-limit failures must remain visible.
             Assert.AreEqual(0, (await native.ListKeysAsync(prefix)).Count, "Independent native listing must confirm cleanup.");
         }

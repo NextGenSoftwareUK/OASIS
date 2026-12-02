@@ -232,6 +232,8 @@ public class AzureStorageConformanceTests
         var checkpoint=new AtomicConformanceCheckpoint<CoreStorageConformance.Report>(reportPath);
         var result=await CoreStorageConformance.RunAsync(provider,"AzureStorageOASIS","native",synchronous,checkpoint.WriteAsync,expectedDefaultDeletion:"absent");
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType+": "+result.FailureContract);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         Assert.IsTrue(result.FixtureCleanupComplete);
         await AssertEmptyContainers();
     }
