@@ -25,7 +25,7 @@ public sealed class CqlFederationKeyRingContainerTests : IDisposable
         var request = new CertificateRequest("CN=x07-env", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var created = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         var path = Path.Combine(directory, "ring.pfx");
-        File.WriteAllBytes(path, created.Export(X509ContentType.Pkcs12, password));
+        System.IO.File.WriteAllBytes(path, created.Export(X509ContentType.Pkcs12, password));
         return path;
     }
 
@@ -106,12 +106,12 @@ public sealed class CqlFederationKeyRingContainerTests : IDisposable
             var state = State(host);
             var token = host.Codec.Protect(state);
             Assert.False(token.IsError, token.Message);
-            File.WriteAllText(file, JsonSerializer.Serialize(new { token = token.Result, actor = state.Actor, lineage = state.Lineage }));
+            System.IO.File.WriteAllText(file, JsonSerializer.Serialize(new { token = token.Result, actor = state.Actor, lineage = state.Lineage }));
             verdict = "issued";
         }
         else
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(file));
             var token = doc.RootElement.GetProperty("token").GetString();
             var actor = doc.RootElement.GetProperty("actor").GetGuid();
             var read = host.Read(token, actor);
@@ -128,6 +128,6 @@ public sealed class CqlFederationKeyRingContainerTests : IDisposable
                 verdict = "refused";
             }
         }
-        File.WriteAllText(Path.Combine(exchange, $"verdict-{role}-{Environment.MachineName}.txt"), verdict);
+        System.IO.File.WriteAllText(Path.Combine(exchange, $"verdict-{role}-{Environment.MachineName}.txt"), verdict);
     }
 }
