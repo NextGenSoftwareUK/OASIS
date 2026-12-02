@@ -150,7 +150,9 @@ public sealed partial class CqlV1Web4NativeTests
 
             var invoice = Record<ContractUniqueInvoiceHolon>(firstOwner);
             var order = Record<ContractUniqueOrderHolon>(firstOwner);
-            var duplicate = Record<ContractUniqueInvoiceHolon>(firstOwner);
+            // Contract scope ignores owners, so its duplicate uses a third owner: still refused, and once saved after
+            // the drop it cannot collide with the later owner+contract index built over the same store.
+            var duplicate = Record<ContractUniqueInvoiceHolon>(ownerScoped ? firstOwner : Guid.NewGuid());
             var otherOwner = Record<ContractUniqueInvoiceHolon>(secondOwner);
             try
             {
