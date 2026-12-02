@@ -170,9 +170,14 @@ public sealed partial class CqlV1Web4NativeTests
             }
             finally
             {
-                var dropped = await operation.ExecuteAsync(declaration, CosmicNativeIndexOperation.Drop);
-                Assert.IsFalse(dropped.IsError, dropped.Message + dropped.Exception);
-                Assert.IsFalse(dropped.Result.Exists);
+                var current = await operation.ExecuteAsync(declaration, CosmicNativeIndexOperation.Inspect);
+                Assert.IsFalse(current.IsError, current.Message + current.Exception);
+                if (current.Result.Exists)
+                {
+                    var dropped = await operation.ExecuteAsync(declaration, CosmicNativeIndexOperation.Drop);
+                    Assert.IsFalse(dropped.IsError, dropped.Message + dropped.Exception);
+                    Assert.IsFalse(dropped.Result.Exists);
+                }
                 var after = await operation.ExecuteAsync(declaration, CosmicNativeIndexOperation.Inspect);
                 Assert.IsFalse(after.IsError, after.Message + after.Exception);
                 Assert.IsFalse(after.Result.Exists);
