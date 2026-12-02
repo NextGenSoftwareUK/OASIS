@@ -31,4 +31,13 @@ cli=(cleos --url "$endpoint" --wallet-url http://127.0.0.1:18900)
 "${cli[@]}" wallet import --private-key "$private"
 "${cli[@]}" create account eosio oasisfixture "$public" "$public"
 "${cli[@]}" set contract oasisfixture Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/SmartContracts/build/oasis oasis.wasm oasis.abi -p oasisfixture@active
+# The set-contract transaction is only "executed locally": wait until the node serves the contract's ABI and has produced a few more blocks.
+head="$(curl -fsS "$endpoint/v1/chain/get_info" | jq -r .head_block_num)"
+for attempt in $(seq 1 60); do
+  abi="$(curl -fsS -X POST "$endpoint/v1/chain/get_abi" -d '{"account_name":"oasisfixture"}' || true)"
+  now="$(curl -fsS "$endpoint/v1/chain/get_info" | jq -r .head_block_num)"
+  if jq -e '(["setdetail","softdetail","harddetail"] - [.abi.actions[].name]) == []' <<< "$abi" >/dev/null 2>&1 && (( now >= head + 4 )); then break; fi
+  [[ "$attempt" != 60 ]] || { echo "the OASIS contract was not confirmed on the local chain" >&2; tail -40 "$fixture/node.log"; exit 1; }
+  sleep 1
+done
 printf 'OASIS_ANTELOPE_ENDPOINT=%s\nOASIS_ANTELOPE_ACCOUNT=oasisfixture\nOASIS_ANTELOPE_CHAIN_ID=%s\nOASIS_ANTELOPE_PRIVATE_KEY=%s\n' "$endpoint" "$chain_id" "$private" > "$settings"
