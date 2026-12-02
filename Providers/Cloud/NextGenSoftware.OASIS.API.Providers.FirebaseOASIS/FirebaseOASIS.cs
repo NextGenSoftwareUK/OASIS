@@ -577,7 +577,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
                 try
                 {
                     using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
-                    response.EnsureSuccessStatusCode();
+                    if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Firebase rejected the holon write with {(int)response.StatusCode} {response.StatusCode}: {await response.Content.ReadAsStringAsync()}", null, response.StatusCode);
                     var acknowledged = JsonNode.Parse(await ReadFirebaseAcknowledgement(response));
                     if (!JsonNode.DeepEquals(payload, acknowledged))
                         throw new System.IO.InvalidDataException("Firebase acknowledgement differs from the proposed holon write.");

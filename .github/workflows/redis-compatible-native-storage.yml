@@ -79,7 +79,7 @@ jobs:
             Dragonfly)
               slug=dragonfly; port=19681
               image=ghcr.io/dragonflydb/dragonfly@sha256:94891bb22ce2fb0f7a5a3ff1bb3b2fbbc5830e2523293e47723d87fa3e5b1184
-              server=(dragonfly --logtostderr --dbfilename=)
+              server=(dragonfly --logtostderr --dbfilename= --proactor_threads=1)
               ;;
             Garnet)
               slug=garnet; port=19682
