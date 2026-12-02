@@ -1,5 +1,11 @@
 # HyperDrive/provider current status
 
+- 2026-12-02 - OASISSystemAccountId: boot now discards any configured value and finds the system account by its email, so a
+  stale id (Railway carried 40361570-4d60-467a-92f7-213e93698369, matching no record) is never trusted. Every repository DNA copy
+  and the STAR ODK templates already hold it empty; the DNA reference and the C# property say so. Railway: set `OASIS.OASISSystemAccountId`
+  to an empty string in `OASIS_DNA_JSON` for production, dev and staging (optional; boot ignores it). New hosted Mongo test: avatar
+  records removed from the store leave their published change history readable and capture healthy (verified on the next Development CI run).
+
 - 2026-12-02 - Duplicate OASIS SYSTEM accounts removed with David's go-ahead, each after a verified JSON backup kept outside the repo:
   production had 126 (kept 1, deleted 125 plus their 125 avatar details), dev had 5,619 (kept 1, deleted 5,618 plus 5,614 details), staging
   had 1 (nothing to do). Cause: every service boot that found no single account registered another with a random id; the
