@@ -151,11 +151,15 @@ jobs:
           run libsql -p 127.0.0.1:8089:8080 ghcr.io/tursodatabase/libsql-server:latest
           run milvus -p 127.0.0.1:19530:19530 --security-opt seccomp:unconfined -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd -e ETCD_CONFIG_PATH=/milvus/configs/embedEtcd.yaml -e COMMON_STORAGETYPE=local -e DEPLOY_MODE=STANDALONE --entrypoint sh milvusdb/milvus:v2.5.4 -c "printf 'listen-client-urls: http://0.0.0.0:2379\nadvertise-client-urls: http://0.0.0.0:2379\n' > /milvus/configs/embedEtcd.yaml && exec milvus run standalone"
           run nostr -p 127.0.0.1:7777:8080 scsibug/nostr-rs-relay:0.9.0
-          for port in 8812 8100 8089 19530 7777 8545 5001 6380 6381 6382 3278 9002 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          # RedshiftOASIS speaks the Postgres protocol; its harness connects to port 5439 as oasis.
+          run redshift -p 127.0.0.1:5439:5432 -e POSTGRES_USER=oasis -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=oasis postgres:17
+          for port in 5439 8812 8100 8089 19530 7777 8545 5001 6380 6381 6382 3278 9002 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
           sleep 30
+          # Redshift's GETDATE() is not in plain Postgres; the emulator gets the one built-in the provider calls.
+          docker exec redshift psql -U oasis -d oasis -c "CREATE FUNCTION getdate() RETURNS timestamp AS 'select now()::timestamp' LANGUAGE sql" || echo "::warning::redshift getdate() not created"
           # Postgres-family providers use incompatible "holons" tables, so each gets its own database.
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_timescale" || echo "::warning::timescale database not created"
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_postgresql" || echo "::warning::postgresql database not created"
@@ -439,6 +443,9 @@ jobs:
           - { chain: aztec, harness: AztecOASIS }
           - { chain: tron, harness: TRONOASIS }
           - { chain: near, harness: NEAROASIS }
+          - { chain: solid, harness: SOLIDOASIS, dir: Network }
+          - { chain: celestia, harness: CelestiaOASIS, dir: Network }
+          - { chain: gun, harness: GUNOASIS, dir: Other }
     defaults:
       run:
         working-directory: OASIS
@@ -484,7 +491,7 @@ jobs:
       - name: Build this chain's TestHarness
         run: |
           set -euo pipefail
-          project="Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.harness }}.TestHarness"
+          project="Providers/${{ matrix.dir || 'Blockchain' }}/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.harness }}.TestHarness"
           dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:m -clp:"Summary;ErrorsOnly"
           find "$project/bin" -name package-lock.json -not -path '*/node_modules/*' -print0 |
             while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && npm ci --no-audit --no-fund) || echo "::warning::npm ci failed for $lock"; done
