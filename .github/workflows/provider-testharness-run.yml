@@ -439,6 +439,8 @@ jobs:
           - { chain: aztec, harness: AztecOASIS }
           - { chain: tron, harness: TRONOASIS }
           - { chain: near, harness: NEAROASIS }
+          - { chain: solid, harness: SOLIDOASIS, dir: Network }
+          - { chain: celestia, harness: CelestiaOASIS, dir: Network }
     defaults:
       run:
         working-directory: OASIS
@@ -484,7 +486,7 @@ jobs:
       - name: Build this chain's TestHarness
         run: |
           set -euo pipefail
-          project="Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.harness }}.TestHarness"
+          project="Providers/${{ matrix.dir || 'Blockchain' }}/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.harness }}.TestHarness"
           dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:m -clp:"Summary;ErrorsOnly"
           find "$project/bin" -name package-lock.json -not -path '*/node_modules/*' -print0 |
             while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && npm ci --no-audit --no-fund) || echo "::warning::npm ci failed for $lock"; done
