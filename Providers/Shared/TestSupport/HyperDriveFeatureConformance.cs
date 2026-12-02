@@ -34,7 +34,7 @@ public static class HyperDriveFeatureConformance
     }
 
     /// <summary>The provider must already be reachable; it is activated here, and left activated.</summary>
-    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native")
+    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native", Func<Guid, Task> purgeSoftDeleted = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         var report = new Report { Provider = type.ToString() };
@@ -153,7 +153,7 @@ public static class HyperDriveFeatureConformance
         {
             foreach (var id in created)
             {
-                try { await provider.DeleteHolonAsync(id); } catch { }
+                try { await provider.DeleteHolonAsync(id); if (purgeSoftDeleted != null) await purgeSoftDeleted(id); } catch { }
             }
             try { if (peer != null) { await peer.DeActivateProviderAsync(); peer.Dispose(); } } catch { }
             try { directory.Delete(recursive: true); } catch { }

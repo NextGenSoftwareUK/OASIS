@@ -208,6 +208,8 @@ public class IpfsCoreStorageConformanceTests
                 }, expectedDefaultDeletion:"soft");
             Assert.True(result.Succeeded, result.CurrentCase + ": " + result.FailureType);
             Assert.True(result.FixtureCleanupComplete);
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
             File.Delete(journalPath);
         }
         finally { OASISDNAManager.OASISDNA = priorDna; OASISDNAManager.OASISDNAPath = priorPath; }
