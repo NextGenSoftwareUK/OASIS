@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46902062341)
+## Counts (2026-12-02, run 46933596863)
 
-- **Full pass: 115/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 116/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 118/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 120/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -72,6 +72,7 @@ real remote service.
 - Run 46890038759: Tableland (local Hardhat chain and validator on Node 20) and Urbit (offline fake ship ~zod) pass; NEAR failed once with a broken pipe in the previous run and passed again here; 113 full passes.
 - Run 46896567242: Radix passes against a local Babylon network (its harness now runs the local storage test whenever the network is configured and prints PASS and FAIL lines); 114 full passes.
 - Run 46902062341: Filecoin passes against a local Lotus FEVM devnet with the Web3Core storage contracts deployed; 115 full passes.
+- Run 46933596863: Elrond (MultiversX chain simulator), Web3Core (its xUnit-only harness is now a console round trip through the shared EVM base provider) and Google Cloud (Storage via fake-gcs-server, which the provider now selects explicitly from STORAGE_EMULATOR_HOST, and Firestore via its emulator on Java 21) pass. BigQuery's own emulator rejects the provider's MERGE (a type check real BigQuery does not apply to these STRING parameters), so BigQuery stays on the accounts list. 118 full passes.
 
 ## Open work, in order
 
@@ -80,7 +81,7 @@ Zcash, Aptos, Sui, Algorand and the TON sandbox, plus the local backend containe
 container; Upstash against serverless-redis-http over its own Redis). Cosmos, Cardano, Starknet, Bitcoin, Polkadot,
 Miden, Aztec, TRON, NEAR, SOLID (Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB
 (storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local), Azure Cosmos DB (Linux
-emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx), Firebase (Realtime Database emulator), BlockStack (local Gaia hub), Tableland (local Hardhat and validator on Node 20), Urbit (offline fake ship), Radix (local Babylon network), Filecoin (local Lotus FEVM devnet) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
+emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx), Firebase (Realtime Database emulator), BlockStack (local Gaia hub), Tableland (local Hardhat and validator on Node 20), Urbit (offline fake ship), Radix (local Babylon network), Filecoin (local Lotus FEVM devnet), Elrond (MultiversX chain simulator), Google Cloud (fake-gcs-server and the Firestore emulator) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
 whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
 chains there. A harness whose chain finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain
 or server with a local fixture in the repository now runs.
@@ -99,12 +100,12 @@ or server with a local fixture in the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 115 | Full pass |
+| pass | 118 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
-| no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 1 | Ran, but reported an error |
+| no-proof | 0 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| errors-reported | 2 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
-| needs-config | 8 | Stops for missing configuration or credentials |
+| needs-config | 5 | Stops for missing configuration or credentials |
 | needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -149,12 +150,14 @@ or server with a local fixture in the repository now runs.
 | DynamoDBOASIS | pass | yes | 0 |  |
 | EclipseOASIS | pass | yes | 0 |  |
 | ElasticsearchOASIS | pass | yes | 0 |  |
+| ElrondOASIS | pass | yes | 0 |  |
 | EOSIOOASIS | pass | yes | 0 |  |
 | EthereumOASIS | pass | yes | 0 |  |
 | FantomOASIS | pass | yes | 0 |  |
 | FilecoinOASIS | pass | yes | 0 |  |
 | FirebaseOASIS | pass | yes | 0 |  |
 | GarnetOASIS | pass | yes | 0 |  |
+| GoogleCloudOASIS | pass | yes | 0 |  |
 | GUNOASIS | pass | yes | 0 |  |
 | InfluxDBOASIS | pass | yes | 0 |  |
 | IPFSOASIS | pass | yes | 0 |  |
@@ -224,18 +227,16 @@ or server with a local fixture in the repository now runs.
 | UrbitOASIS | pass | yes | 0 |  |
 | ValKeyOASIS | pass | yes | 0 |  |
 | WeaviateOASIS | pass | yes | 0 |  |
+| Web3CoreOASIS | pass | yes | 0 |  |
 | XRPLOASIS | pass | yes | 0 |  |
 | ZcashOASIS | pass | yes | 0 |  |
 | ZillizOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| Web3CoreOASIS | no-proof | no | 0 | (no output) |
+| BigQueryOASIS | errors-reported | yes | 0 | FAIL Save: BigQuery record save failed; inspect its original outcome before replay. \| cause: The service bigquery has thrown an exception. No HttpStat |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
-| BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
-| ElrondOASIS | needs-config | no | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage a |
-| GoogleCloudOASIS | needs-config | no | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https: |
 | HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
