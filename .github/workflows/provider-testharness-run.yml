@@ -460,6 +460,7 @@ jobs:
           - { chain: antelope-telos, harness: TelosOASIS, setup: antelope }
           - { chain: antelope-seeds, harness: SEEDSOASIS, dir: Other, setup: antelope }
           - { chain: pinecone, harness: PineconeOASIS, dir: Storage }
+          - { chain: cosmosdb, harness: AzureCosmosDBOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS
