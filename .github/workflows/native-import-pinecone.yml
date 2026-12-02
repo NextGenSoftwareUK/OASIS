@@ -2,7 +2,7 @@ name: Pinecone native data import
 
 on:
   push:
-    branches: [work/native-import-pinecone, Development, work/virtual-scan]
+    branches: [work/native-import-pinecone, Development]
     paths:
       - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/native-import-pinecone.yml'
