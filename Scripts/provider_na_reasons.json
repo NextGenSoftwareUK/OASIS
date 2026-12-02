@@ -203,5 +203,11 @@
       "reason": "Chainlink is an oracle network (price feeds, VRF, Functions, CCIP); LINK is a fixed-supply ERC-677 token with no mint/burn/lock/unlock, the network has no deposit/withdraw or NFT contracts of its own, and JSON-RPC offers no per-address transaction history (needs an indexer).",
       "pattern": "^((Mint|Burn|Lock|Unlock)(Token|NFT)|DepositAsync|DepositNFTAsync|WithdrawAsync|GetTransactions|LoadOnChainNFTData|MintNFT|BurnNFT)$"
     }
+  ],
+  "FlowOASIS": [
+    {
+      "reason": "The Flow access node REST API has no per-account transaction listing (needs an indexer such as Flowscan); it is the only Flow wallet method with no backend call.",
+      "pattern": "^GetTransactions(Async)?$"
+    }
   ]
 }

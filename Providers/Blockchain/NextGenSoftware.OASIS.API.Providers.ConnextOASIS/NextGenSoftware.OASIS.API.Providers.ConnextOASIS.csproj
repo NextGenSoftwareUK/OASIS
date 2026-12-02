@@ -33,4 +33,7 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Nethereum.Signer" Version="7.0.0" />
+  </ItemGroup>
 </Project>

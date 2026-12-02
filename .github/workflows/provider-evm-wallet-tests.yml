@@ -1,12 +1,14 @@
 name: provider-evm-wallet-tests
 
-# Runs the ChainLink wallet end-to-end tests (balance, transaction status) against a disposable local anvil node.
+# Runs the ChainLink wallet tests against a disposable anvil node and the Connext transfer tests against real PostgREST over Postgres.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
 permissions:
@@ -35,3 +37,48 @@ jobs:
           OASIS_EVM_RPC: http://127.0.0.1:8545
           OASIS_EVM_FUNDED_ADDRESS: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
         run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests --filter FullyQualifiedName~ChainLinkWalletTests
+
+  connext-transfers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Initialise the Core submodule only
+        run: git submodule update --init "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Seed the transfers table
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role web_anon nologin;
+          create table public.transfers (transfer_id text primary key, status text, origin_domain text, destination_domain text, origin_sender text, xcall_timestamp bigint, xcall_transaction_hash text);
+          insert into public.transfers values
+            ('0x' || repeat('a',64), 'Executed', '6648936', '1869640809', '0x1111111111111111111111111111111111111111', 1700000000, '0x' || repeat('d',64)),
+            ('0x' || repeat('b',64), 'XCalled', '6648936', '1869640809', '0x1111111111111111111111111111111111111111', 1700000100, '0x' || repeat('e',64));
+          grant usage on schema public to web_anon;
+          grant select on public.transfers to web_anon;
+          SQL
+      - name: Start PostgREST
+        run: |
+          docker run -d --name postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:postgres@127.0.0.1:5432/postgres" \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=web_anon -e PGRST_SERVER_PORT=3000 \
+            postgrest/postgrest:v12.2.3
+          for i in $(seq 1 30); do curl -sf "http://127.0.0.1:3000/transfers?limit=1" && break; sleep 1; done
+      - name: Run Connext tests
+        env:
+          OASIS_CONNEXT_POSTGREST: http://127.0.0.1:3000
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests

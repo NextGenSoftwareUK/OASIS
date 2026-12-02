@@ -18,7 +18,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests
         {
             var rpc = Environment.GetEnvironmentVariable("OASIS_EVM_RPC");
             var funded = Environment.GetEnvironmentVariable("OASIS_EVM_FUNDED_ADDRESS");
-            if (string.IsNullOrWhiteSpace(rpc) || string.IsNullOrWhiteSpace(funded)) return null;
+            if (string.IsNullOrWhiteSpace(rpc) || string.IsNullOrWhiteSpace(funded))
+            {
+                Assert.True(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true", "The CI job must provide the anvil fixture.");
+                return null;
+            }
             Assert.True(new Uri(rpc).IsLoopback, "The fixture must be a local node.");
             return (rpc, funded);
         }

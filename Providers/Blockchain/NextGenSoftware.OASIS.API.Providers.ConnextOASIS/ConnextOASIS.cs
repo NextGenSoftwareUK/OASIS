@@ -204,14 +204,67 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest req) { var r = new OASISResult<double>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest req) { var r = new OASISResult<double>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest req) { var r = new OASISResult<IList<IWalletTransaction>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest req) { var r = new OASISResult<IList<IWalletTransaction>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() { var r = new OASISResult<IKeyPairAndWallet>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() { var r = new OASISResult<IKeyPairAndWallet>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest req) => GetTransactionsAsync(req).GetAwaiter().GetResult();
+        /// <summary>Transfers whose origin sender is the wallet, newest first, from the Connext PostgREST transfers table.</summary>
+        public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest req)
+        {
+            var r = new OASISResult<IList<IWalletTransaction>>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(req?.WalletAddress)) { OASISErrorHandling.HandleError(ref r, "WalletAddress is required."); return r; }
+                var rows = await GetAsync<JArray>($"transfers?origin_sender=eq.{Uri.EscapeDataString(req.WalletAddress)}&order=xcall_timestamp.desc&limit=100");
+                var list = new List<IWalletTransaction>();
+                foreach (var row in rows ?? new JArray())
+                {
+                    var id = row["transfer_id"]?.ToString() ?? "";
+                    long.TryParse(row["xcall_timestamp"]?.ToString(), out var ts);
+                    list.Add(new NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Response.WalletTransaction
+                    {
+                        TransactionId = new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(id)).AsSpan(0, 16)),
+                        NativeTransactionId = id,
+                        FromWalletAddress = row["origin_sender"]?.ToString(),
+                        ToWalletAddress = row["destination_domain"]?.ToString(),
+                        NativeOperation = "xcall",
+                        NativeExecutionResult = row["status"]?.ToString(),
+                        ProviderType = Core.Enums.ProviderType.ConnextOASIS,
+                        CreatedDate = ts > 0 ? DateTimeOffset.FromUnixTimeSeconds(ts).UtcDateTime : default,
+                        Description = $"Connext transfer {id} from domain {row["origin_domain"]} to domain {row["destination_domain"]}"
+                    });
+                }
+                r.Result = list; r.Message = $"Retrieved {list.Count} Connext transfers.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error reading Connext transfers: {ex.Message}", ex); }
+            return r;
+        }
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => GenerateKeyPairAsync().GetAwaiter().GetResult();
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync()
+        {
+            // Connext runs on EVM chains: secp256k1 key, address derived from the public key.
+            var key = Nethereum.Signer.EthECKey.GenerateKey();
+            var r = new OASISResult<IKeyPairAndWallet>(new NextGenSoftware.Utilities.KeyHelper.KeyPairAndWallet { PrivateKey = key.GetPrivateKey(), PublicKey = Convert.ToHexString(key.GetPubKey()).ToLowerInvariant(), WalletAddressLegacy = key.GetPublicAddress() }) { Message = "EVM secp256k1 key pair generated." };
+            return Task.FromResult(r);
+        }
         public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amt, string addr, string key) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amt, string addr) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string hash, System.Threading.CancellationToken token = default) { var r = new OASISResult<BridgeTransactionStatus>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string hash, System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<BridgeTransactionStatus>();
+            try
+            {
+                // The id is the Connext transfer id or the origin xcall transaction hash.
+                var e = Uri.EscapeDataString(hash ?? "");
+                var rows = await GetAsync<JArray>($"transfers?transfer_id=eq.{e}");
+                if (rows == null || rows.Count == 0) rows = await GetAsync<JArray>($"transfers?xcall_transaction_hash=eq.{e}");
+                if (rows == null || rows.Count == 0) { r.Result = BridgeTransactionStatus.NotFound; return r; }
+                var status = rows[0]["status"]?.ToString() ?? "";
+                r.Result = status.StartsWith("Completed", StringComparison.OrdinalIgnoreCase) || status.Equals("Executed", StringComparison.OrdinalIgnoreCase) || status.Equals("Reconciled", StringComparison.OrdinalIgnoreCase)
+                    ? BridgeTransactionStatus.Completed
+                    : status.Contains("Fail", StringComparison.OrdinalIgnoreCase) ? BridgeTransactionStatus.Failed : BridgeTransactionStatus.Pending;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error reading Connext transfer status: {ex.Message}", ex); }
+            return r;
+        }
     }
 }
