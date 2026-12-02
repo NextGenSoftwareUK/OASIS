@@ -452,6 +452,9 @@ jobs:
           - { chain: pinot, harness: PinotOASIS, dir: Storage }
           - { chain: marqo, harness: MarqoOASIS, dir: Storage }
           - { chain: appwrite, harness: AppwriteOASIS, dir: Cloud }
+          - { chain: antelope-eosio, harness: EOSIOOASIS, setup: antelope }
+          - { chain: antelope-telos, harness: TelosOASIS, setup: antelope }
+          - { chain: antelope-seeds, harness: SEEDSOASIS, dir: Other, setup: antelope }
     defaults:
       run:
         working-directory: OASIS
