@@ -1,4 +1,4 @@
-name: Qualify migration bundles: generated module compile/invoke and history (M27)
+name: Qualify M27 migration bundles - generated module compile, invoke and history
 
 on:
   push:
