@@ -23,10 +23,13 @@ def main():
     ap.add_argument("--repo", default="NextGenSoftwareUK/OASIS")
     ap.add_argument("--out", default="Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md")
     ap.add_argument("--merge", action="store_true")
+    ap.add_argument("--dispatched", type=int, default=0, help="read the latest N workflow_dispatch runs of Development instead of one commit")
     a = ap.parse_args()
     commit = a.commit or json.loads(gh("api", f"repos/{a.repo}/commits/Development"))["sha"]
     runs = json.loads(gh("run", "list", "--repo", a.repo, "--commit", commit, "--limit", "300", "--json", "databaseId,workflowName,conclusion"))
     results = {}
+    if a.dispatched:
+        runs = list(reversed(json.loads(gh("run", "list", "--repo", a.repo, "--branch", "Development", "--event", "workflow_dispatch", "--limit", str(a.dispatched), "--json", "databaseId,workflowName,conclusion"))))
     if a.merge:
         try:
             for row in open(a.out, encoding="utf-8"):

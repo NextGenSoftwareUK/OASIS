@@ -88,7 +88,7 @@ jobs:
             OASIS_FLOW_SERVICE_ADDRESS="$address" OASIS_FLOW_SERVICE_KEY="$key" OASIS_FLOW_SDK_BRIDGE="$PWD/$bridge"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.IntegrationTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false \
-            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=normal"
+            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=detailed"
           python3 - "$fixture/results/flow.trx" <<'PY'
           import sys
           import xml.etree.ElementTree as ET

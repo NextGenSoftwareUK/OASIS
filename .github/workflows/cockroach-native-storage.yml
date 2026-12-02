@@ -87,7 +87,7 @@ jobs:
           export OASIS_COCKROACH_CI_FIXTURE="$fixture"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-CockroachStorage -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstCockroach" /p:CockroachDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstCockroach" /p:CockroachDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native CockroachDB storage verification failed." }
             }'
           for mode in async sync; do

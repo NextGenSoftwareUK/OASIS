@@ -131,7 +131,7 @@ jobs:
               sleep 2
             done
             [[ "$ready" == true ]] || { echo "$PROVIDER did not become ready."; exit 1; }
-            dotnet test "$project" --configuration Release --no-build \
+            dotnet test "$project" --logger "console;verbosity=detailed" --configuration Release --no-build \
               --filter "FullyQualifiedName~$PROVIDER"NativeStorageConformanceTests \
               --logger "trx;LogFileName=native-$mode.trx" --results-directory "$fixture"
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/storage-$mode.json" >/dev/null

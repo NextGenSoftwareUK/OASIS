@@ -139,7 +139,7 @@ jobs:
           export OASIS_NATIVE_REPORT_DIRECTORY="$fixture"
           pwsh -NoProfile -Command '
             & ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-RedisCompatibleNative -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" -p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~$($env:PROVIDER)CoreStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=native.trx" --results-directory $env:OASIS_NATIVE_REPORT_DIRECTORY
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" --logger "console;verbosity=detailed" -p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~$($env:PROVIDER)CoreStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=native.trx" --results-directory $env:OASIS_NATIVE_REPORT_DIRECTORY
               if ($LASTEXITCODE) { throw "Selected native storage suite failed." }
               [xml]$report=Get-Content -LiteralPath (Join-Path $env:OASIS_NATIVE_REPORT_DIRECTORY "native.trx") -Raw
               $counts=$report.SelectSingleNode(("//*[local-name()=" + [char]34 + "Counters" + [char]34 + "]"))

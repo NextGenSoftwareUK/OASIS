@@ -662,3 +662,11 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - The dev preview served the committed avatar-switch fixes for Inventory (14336701), Missions and Quests (e7f50519). Owned WEB5 popup verification remains open.
 - Checkout-return token renewal passed its focused regression on OPORTAL dev fd079db2. Preview 8174921510 served the matching asset. Live Stripe checkout and paid activation remain open.
 - Successful Railway dev deployments included the WEB4 retention and WEB6 catalogue revisions. Hosted purge behavior and effective pricing activation remain open. No shared data was queried.
+
+### 2 December HyperDrive failover, replication and load balancing matrix (track 5)
+
+- `HyperDriveFeatureConformance` pairs each provider with a real SQLite peer and proves auto replication in both directions, round-robin load balancing and failover. It is wired into 117 native provider tests (report mode; `OASIS_HYPERDRIVE_STRICT=1` makes a failure fail the test).
+- First CI result: replication and load balancing passed, failover failed on every provider. Root cause was the runner, not HyperDrive: it simulated an outage with DeActivateProviderAsync and the router reactivates a deactivated provider before routing. It now uses ProviderFaultGate, the product's own fault injection. Failover passed on Cassandra, CockroachDB, Meilisearch, Milvus, Weaviate, Avalanche, BNB Chain, SEEDS, Scuttlebutt and TRON.
+- The runner's records broke each workflow's own empty-store and owned-tombstone checks. Fixed by running the features after the test's checks and purging the runner's rows per provider (Redis family, Neon, Firebase, SQL Server, NEAR so far).
+- Passing MSTest runs hide console output, so the matrix lines were missing for most passing workflows. Workflows now use detailed verbosity where they name the logger; the matrix script reads the latest dispatched runs (`--dispatched N`).
+- Open: re-run the failing workflows (Redis-compatible, Valkey, Neon, Firebase, SQL Server, NEAR, Cosmos, Solana) and the providers that still print no line; hosted Upstash source needs a fresh seed (COSMIC).

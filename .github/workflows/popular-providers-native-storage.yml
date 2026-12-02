@@ -386,7 +386,7 @@ jobs:
           project="$(ls -d Providers/*/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests | head -1)"
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_NATIVE_PASSWORD="$password"
           dotnet test "$project" -p:NativeStorageConformance=true --filter "FullyQualifiedName~${PROVIDER}NativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done
@@ -424,7 +424,7 @@ jobs:
           if [[ "$PROVIDER" == Radix ]]; then
             radix_persistence() {
               OASIS_RADIX_PERSISTENCE_PHASE="$1" dotnet test "$project" --no-build -p:NativeStorageConformance=true \
-                --filter "FullyQualifiedName~RadixNativeStoragePersistenceTests" --logger "console;verbosity=normal"
+                --filter "FullyQualifiedName~RadixNativeStoragePersistenceTests" --logger "console;verbosity=detailed"
             }
             radix_persistence write
             docker restart "$container" >/dev/null

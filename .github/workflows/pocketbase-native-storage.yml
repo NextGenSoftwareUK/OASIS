@@ -171,7 +171,7 @@ jobs:
           export POCKETBASE_TEST_RESULTS="$fixture/results"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-PocketBaseStorage -Operation {
-              dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests" --filter "FullyQualifiedName~CoreStorageSuiteAgainstNativePocketBase" /m:2 /nr:false /p:UseSharedCompilation=false --logger "trx;LogFileName=pocketbase.trx" --results-directory $env:POCKETBASE_TEST_RESULTS
+              dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests" --logger "console;verbosity=detailed" --filter "FullyQualifiedName~CoreStorageSuiteAgainstNativePocketBase" /m:2 /nr:false /p:UseSharedCompilation=false --logger "trx;LogFileName=pocketbase.trx" --results-directory $env:POCKETBASE_TEST_RESULTS
               if ($LASTEXITCODE -ne 0) { throw "PocketBase native storage verification failed." }
             }'
           python3 - "$POCKETBASE_TEST_RESULTS/pocketbase.trx" <<'PY'

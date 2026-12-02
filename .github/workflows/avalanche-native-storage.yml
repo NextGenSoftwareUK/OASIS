@@ -98,7 +98,7 @@ jobs:
             $settings = Get-Content -Raw (Join-Path $env:OASIS_AVALANCHE_CI_FIXTURE settings.json) | ConvertFrom-Json -AsHashtable
             foreach ($entry in $settings.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-AvalancheStorage -Operation {
-              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~AvalancheNativeStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~AvalancheNativeStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native Avalanche storage verification failed." }
             }'
           for mode in async sync; do

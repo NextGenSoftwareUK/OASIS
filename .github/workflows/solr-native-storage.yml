@@ -63,7 +63,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Run the Solr unit tests
-        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false
+        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests" --logger "console;verbosity=detailed" -m:2 -nr:false -p:UseSharedCompilation=false
 
       - name: Verify shared storage against Solr
         shell: bash
