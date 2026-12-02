@@ -112,7 +112,26 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
         public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
         {
             var r = new OASISResult<ITransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS SendTokenAsync not yet implemented");
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.FromWalletAddress) || string.IsNullOrWhiteSpace(request.ToWalletAddress) || string.IsNullOrWhiteSpace(request.OwnerPrivateKey) || request.Amount <= 0)
+                { OASISErrorHandling.HandleError(ref r, "FromWalletAddress, ToWalletAddress, OwnerPrivateKey and a positive Amount are required."); return r; }
+                var host = new Uri(_accessNodeRestUrl).Host;
+                var network = Uri.CheckHostName(host) != UriHostNameType.Dns || host == "localhost" || host.StartsWith("127.") ? "emulator"
+                    : _accessNodeRestUrl.Contains("testnet", StringComparison.OrdinalIgnoreCase) ? "testnet" : "mainnet";
+                var result = await new FlowSdkBridge().InvokeAsync(new
+                {
+                    operation = "transferFlow",
+                    endpoint = _accessNodeRestUrl,
+                    network,
+                    signer = new { address = request.FromWalletAddress, privateKey = request.OwnerPrivateKey, keyId = 0, algorithm = "ECDSA_P256" },
+                    to = request.ToWalletAddress,
+                    amount = request.Amount.ToString("0.########", CultureInfo.InvariantCulture)
+                });
+                r.Result = new NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses.TransactionResponse { TransactionResult = result.GetProperty("transactionId").GetString() };
+                r.Message = "FLOW transferred by a sealed Flow transaction signed through the pinned FCL bridge.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error sending FLOW: {ex.Message}", ex); }
             return r;
         }
 

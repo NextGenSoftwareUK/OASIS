@@ -54,4 +54,34 @@ public sealed class FlowTokenWalletTests
         Assert.IsFalse(result.IsError, result.Message);
         Assert.AreEqual(BridgeTransactionStatus.NotFound, result.Result);
     }
+
+    private sealed class SendRequest : NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests.ISendWeb3TokenRequest
+    {
+        public Guid Web3TokenId { get; set; }
+        public string FromTokenAddress { get; set; } = "";
+        public string FromWalletAddress { get; set; } = "";
+        public string ToWalletAddress { get; set; } = "";
+        public decimal Amount { get; set; }
+        public string MemoText { get; set; } = "";
+        public string OwnerPublicKey { get; init; } = "";
+        public string OwnerPrivateKey { get; init; } = "";
+        public string OwnerSeedPhrase { get; init; } = "";
+    }
+
+    [TestMethod]
+    public async Task SendTokenSealsAFlowTransferOnTheEmulator()
+    {
+        var (node, account) = Emulator();
+        var key = Environment.GetEnvironmentVariable("OASIS_FLOW_SERVICE_KEY");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(key));
+        var provider = new FlowOASIS(node);
+        var before = (await provider.GetBalanceAsync(new BalanceRequest { WalletAddress = account })).Result;
+        // The emulator service account pays itself 1 FLOW: the transfer must seal and report Completed.
+        var sent = await provider.SendTokenAsync(new SendRequest { FromWalletAddress = account, ToWalletAddress = account, Amount = 1m, OwnerPrivateKey = key! });
+        Assert.IsFalse(sent.IsError, sent.Message);
+        var status = await provider.GetTransactionStatusAsync(sent.Result.TransactionResult);
+        Assert.AreEqual(BridgeTransactionStatus.Completed, status.Result);
+        var after = (await provider.GetBalanceAsync(new BalanceRequest { WalletAddress = account })).Result;
+        Assert.IsTrue(after <= before, "Only the transaction fee may leave the account.");
+    }
 }
