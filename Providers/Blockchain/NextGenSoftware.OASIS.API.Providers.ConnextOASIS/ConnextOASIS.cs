@@ -30,9 +30,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         private readonly HttpClient _http;
         private readonly string _postgrestUrl;
         private bool _isActivated;
+        private readonly string _rpcUrl;
 
-        public ConnextOASIS(string postgrestUrl = "https://postgrest.mainnet.connext.ninja")
+        public ConnextOASIS(string postgrestUrl = "https://postgrest.mainnet.connext.ninja", string rpcUrl = null)
         {
+            _rpcUrl = rpcUrl;
             _postgrestUrl = postgrestUrl?.TrimEnd('/') ?? "https://postgrest.mainnet.connext.ninja";
             _http = new HttpClient { BaseAddress = new Uri(_postgrestUrl + "/") };
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -202,8 +204,22 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest req) { var r = new OASISResult<double>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest req) { var r = new OASISResult<double>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest req) => GetBalanceAsync(req).GetAwaiter().GetResult();
+        /// <summary>Native balance of the wallet on the EVM chain behind the optional RPC endpoint (eth_getBalance).</summary>
+        public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest req)
+        {
+            var r = new OASISResult<double>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(_rpcUrl)) { OASISErrorHandling.HandleError(ref r, "Pass an EVM rpcUrl to ConnextOASIS to read wallet balances."); return r; }
+                if (string.IsNullOrWhiteSpace(req?.WalletAddress)) { OASISErrorHandling.HandleError(ref r, "WalletAddress is required."); return r; }
+                var wei = await new Nethereum.Web3.Web3(_rpcUrl).Eth.GetBalance.SendRequestAsync(req.WalletAddress);
+                r.Result = (double)Nethereum.Util.UnitConversion.Convert.FromWei(wei.Value);
+                r.Message = "Native balance read over JSON-RPC (eth_getBalance).";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error reading balance: {ex.Message}", ex); }
+            return r;
+        }
         public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest req) => GetTransactionsAsync(req).GetAwaiter().GetResult();
         /// <summary>Transfers whose origin sender is the wallet, newest first, from the Connext PostgREST transfers table.</summary>
         public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest req)

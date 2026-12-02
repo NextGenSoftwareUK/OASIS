@@ -46,5 +46,22 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
             Assert.False(result.IsError, result.Message);
             Assert.Matches("^0x[0-9a-fA-F]{40}$", result.Result.WalletAddressLegacy);
         }
+    
+        private sealed class BalanceRequest : NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests.IGetWeb3WalletBalanceRequest
+        {
+            public string WalletAddress { get; set; } = "";
+        }
+
+        [Fact]
+        public async Task GetBalanceReadsFundedAccountOverRpc()
+        {
+            var rpc = Environment.GetEnvironmentVariable("OASIS_EVM_RPC");
+            var funded = Environment.GetEnvironmentVariable("OASIS_EVM_FUNDED_ADDRESS");
+            Assert.False(string.IsNullOrWhiteSpace(rpc) || string.IsNullOrWhiteSpace(funded), "The CI job must provide the anvil fixture.");
+            Assert.True(new Uri(rpc!).IsLoopback);
+            var result = await new ConnextOASIS(Rest(), rpc).GetBalanceAsync(new BalanceRequest { WalletAddress = funded! });
+            Assert.False(result.IsError, result.Message);
+            Assert.True(result.Result > 0);
+        }
     }
 }
