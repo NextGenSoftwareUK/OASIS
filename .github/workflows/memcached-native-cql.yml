@@ -58,8 +58,8 @@ jobs:
           set -euo pipefail
           state="$(mktemp -d "$RUNNER_TEMP/oasis-memcached-cql.XXXXXXXX")"
           container=""
-          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state"' EXIT
-          export OASIS_MEMCACHED_CQL_STATE="$state/source"; mkdir -m 700 "$OASIS_MEMCACHED_CQL_STATE"
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state" /var/tmp/oasis-memcached-cql' EXIT
+          export OASIS_MEMCACHED_CQL_STATE=/var/tmp/oasis-memcached-cql; rm -rf "$OASIS_MEMCACHED_CQL_STATE"; mkdir -m 700 "$OASIS_MEMCACHED_CQL_STATE"
           # Memcached is memory-only by design, so reuse is a second process against the same live server, not a restart.
           container="$(docker run -d -p 127.0.0.1:11239:11211 memcached:1.6.39 -m 64)"
           for attempt in $(seq 1 30); do (echo stats; sleep 0.2) | nc -q1 127.0.0.1 11239 | grep -q uptime && break; sleep 1; done
