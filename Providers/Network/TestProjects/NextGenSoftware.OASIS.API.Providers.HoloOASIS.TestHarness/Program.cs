@@ -11,6 +11,16 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var adminUri = Environment.GetEnvironmentVariable("OASIS_HOLO_ADMIN_URI");
+
+            if (!string.IsNullOrWhiteSpace(adminUri))
+            {
+                // A local Holochain 0.7.1 conductor (Scripts/CI/chains/holo.sh): the provider installs the shipped OASIS hApp through
+                // the admin interface on activation, then one real save and load round trip runs.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new HoloOASIS(adminUri));
+                return;
+            }
+
             Console.WriteLine("🚀 Holo OASIS Provider Test Harness");
             Console.WriteLine("====================================");
             Console.WriteLine();
