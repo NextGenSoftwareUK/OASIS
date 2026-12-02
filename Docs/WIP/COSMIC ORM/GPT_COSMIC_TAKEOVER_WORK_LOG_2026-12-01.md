@@ -58,6 +58,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Ethereum (46874726265), CockroachDB (46874725294) and Chroma (46874725293) native CQL are green: 41/248. Ethereum now runs with persisted-state restart on anvil; the Linux path fix was the last blocker.
 
+- Azure Blob on Azurite native CQL is green (46879830721): 42/248. The EVM matrix (46879830825) passed only for Ethereum. The other eleven chain tests deploy the compiled Web3Core contract from TestResults/EthereumCqlCurrent/web3-storage.json, which only the local runner produced. The workflow now compiles it with pinned solc 0.8.26 (the script also checks the shipping ABI matches the source).
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
