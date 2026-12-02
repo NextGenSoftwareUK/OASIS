@@ -23,13 +23,20 @@ def main():
     ap.add_argument("--repo", default="NextGenSoftwareUK/OASIS")
     ap.add_argument("--out", default="Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md")
     ap.add_argument("--merge", action="store_true")
-    ap.add_argument("--dispatched", type=int, default=0, help="read the latest N workflow_dispatch runs of Development instead of one commit")
+    ap.add_argument("--latest", action="store_true", help="read the latest completed run of every *native-storage* workflow instead of one commit")
     a = ap.parse_args()
     commit = a.commit or json.loads(gh("api", f"repos/{a.repo}/commits/Development"))["sha"]
     runs = json.loads(gh("run", "list", "--repo", a.repo, "--commit", commit, "--limit", "300", "--json", "databaseId,workflowName,conclusion"))
     results = {}
-    if a.dispatched:
-        runs = sorted(json.loads(gh("run", "list", "--repo", a.repo, "--event", "workflow_dispatch", "--limit", str(a.dispatched), "--json", "databaseId,workflowName,conclusion,createdAt")), key=lambda run: run["createdAt"])
+    if a.latest:
+        import glob, os
+        runs = []
+        for path in sorted(glob.glob(".github/workflows/*native-storage*.yml")):
+            # The REST runs endpoint is current; `gh run list` can lag behind recent runs.
+            page = json.loads(gh("api", f"repos/{a.repo}/actions/workflows/{os.path.basename(path)}/runs?per_page=8&status=completed"))
+            listed = [{"databaseId": run["id"], "workflowName": run["name"], "conclusion": run["conclusion"], "createdAt": run["created_at"]} for run in page["workflow_runs"]]
+            runs.extend(listed)
+        runs.sort(key=lambda run: run["createdAt"])
     if a.merge:
         try:
             for row in open(a.out, encoding="utf-8"):
