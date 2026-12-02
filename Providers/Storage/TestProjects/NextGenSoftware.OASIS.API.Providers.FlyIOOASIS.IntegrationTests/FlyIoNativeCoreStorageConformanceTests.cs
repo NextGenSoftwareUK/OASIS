@@ -45,6 +45,8 @@ public sealed class FlyIoNativeCoreStorageConformanceTests
         Console.WriteLine("FLYIO_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(identityVerified);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         // Exact fixture maintenance follows the shipping default-delete checks; it never replaces them.
         await using var db=new NpgsqlConnection(settings.ConnectionString);await db.OpenAsync();
         await using var transaction=await db.BeginTransactionAsync();

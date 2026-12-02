@@ -62,6 +62,8 @@ public sealed class AuraNativeCoreStorageConformanceTests
         Console.WriteLine("AURA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         var remaining=await ValidateNativeGraph(requireMarker:true);Console.WriteLine("AURA_NATIVE_GRAPH:"+JsonSerializer.Serialize(new{sync=synchronous,remainingNativeDataNodes=0,retainedSchemaMarkers=remaining}));
         await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="Neo4jOASIS.Aura",providerKeyRoundTrip=identityVerified,remainingNativeDataNodes=0,retainedSchemaMarkers=remaining,falseCodeGenerationAdmissionRemoved=true}));
     }
