@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46787748411)
+## Counts (2026-12-02, run 46801470120)
 
-- **Full pass: 85/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 86/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 89/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 90/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -62,34 +62,37 @@ real remote service.
 - Run 46751640758: The Mongo, Neo4j and COSMOSOASIS harnesses save and load for real instead of printing banners or counting random lookups; a TRON job exists but its deployment still fails; 79 full passes.
 - Run 46774779791: TRON (waits for the node's first block), NEAR (local sandbox with the contract deployed) and Cardano (waits for the devnet to index funding) pass; the Miden stack restarts cleanly on its own intermittent bootstrap failure; 81 full passes.
 - Run 46787748411: SOLID (local Community Solid Server), Celestia (local devnet), Redshift (Postgres emulator with getdate()) and GUN (local relay) pass; 85 full passes.
+- Run 46801470120: OrbitDB (storage service), Marqo and Appwrite (self-hosted) and Pinot (provider waits for the uploaded segment to come online) pass; 89 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
 Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden, Aztec, TRON, NEAR, SOLID
-(Community Solid Server), Celestia (local devnet) and GUN (local relay) run in their own parallel jobs, whose
-results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
-chains there. Every chain or server with a local fixture in the repository now runs.
+(Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB (storage service), Pinot, Marqo and
+Appwrite (self-hosted) run in their own parallel jobs, whose results replace the main job rows (`Scripts/CI/chains/`,
+`Scripts/CI/merge_harness_results.py`); add further chains there. Every chain or server with a local fixture in the
+repository now runs.
 
 1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server
    or an account (PLAN network API, BlueSky, Snowflake, Moralis) or are not storage providers.
-2. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
+2. Candidates for a further local fixture: Druid, the Antelope-style chains (Telos, EOSIO, SEEDS), Fauna, Polybase.
+3. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
-3. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
-4. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
+4. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
+5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
    their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 85 | Full pass |
+| pass | 89 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 1 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
 | needs-config | 25 | Stops for missing configuration or credentials |
-| needs-backend | 30 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-backend | 26 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -99,6 +102,7 @@ chains there. Every chain or server with a local fixture in the repository now r
 |---|---|---|---|---|
 | AbstractOASIS | pass | yes | 0 |  |
 | AlgorandOASIS | pass | yes | 0 |  |
+| AppwriteOASIS | pass | yes | 0 |  |
 | AptosOASIS | pass | yes | 0 |  |
 | ArangoDBOASIS | pass | yes | 0 |  |
 | ArbitrumOASIS | pass | yes | 0 |  |
@@ -134,6 +138,7 @@ chains there. Every chain or server with a local fixture in the repository now r
 | LineaOASIS | pass | yes | 0 |  |
 | LitestreamOASIS | pass | yes | 0 |  |
 | LocalFileOASIS | pass | yes | 0 |  |
+| MarqoOASIS | pass | yes | 0 |  |
 | MeilisearchOASIS | pass | yes | 0 |  |
 | MemcachedOASIS | pass | yes | 0 |  |
 | MidenOASIS | pass | yes | 0 |  |
@@ -148,7 +153,9 @@ chains there. Every chain or server with a local fixture in the repository now r
 | NostrOASIS | pass | yes | 0 |  |
 | OpenSearchOASIS | pass | yes | 0 |  |
 | OptimismOASIS | pass | yes | 0 |  |
+| OrbitDBOASIS | pass | yes | 0 |  |
 | PgVectorOASIS | pass | yes | 0 |  |
+| PinotOASIS | pass | yes | 0 |  |
 | PlanetScaleOASIS | pass | yes | 0 |  |
 | PolkadotOASIS | pass | yes | 0 |  |
 | PolygonOASIS | pass | yes | 0 |  |
@@ -212,7 +219,6 @@ chains there. Every chain or server with a local fixture in the repository now r
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
 | UrbitOASIS | needs-config | no | 0 | FAIL  activate: UrbitOASIS could not reach its store: UrbitOASIS needs the ship's +code to log in to Eyre. |
 | AlgoliaOASIS | needs-backend | no | 0 | FAIL: AlgoliaOASIS: Error activating — Name or service not known (appid-dsn.algolia.net:443) |
-| AppwriteOASIS | needs-backend | no | 0 | FAIL  activate: AppwriteOASIS could not reach its store: Connection refused (127.0.0.1:1) |
 | AzureCosmosDBOASIS | needs-backend | no | -6 | Error Loading Avatar By Email! Reason: Error in EnsureDbSetupAsync in AzureCosmosDBOASIS Provider. Reason: System.Net.Http.HttpRequestException: The S |
 | CloudflareD1OASIS | needs-backend | no | 0 | FAIL  activate: CloudflareD1OASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
 | CloudflareOASIS | needs-backend | no | 0 | FAIL  activate: CloudflareOASIS could not reach its store: Network is unreachable (api.cloudflare.com:443) |
@@ -229,11 +235,8 @@ chains there. Every chain or server with a local fixture in the repository now r
 | LensOASIS | needs-backend | no | 0 | FAIL  activate: LensOASIS: Error activating provider: Network is unreachable (api.lens.xyz:443) |
 | LensV2OASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api-v2.lens.dev:443) |
 | LoomOASIS | needs-backend | no | 0 | FAIL  activate: LoomOASIS: Error activating provider: Name or service not known (api.loom.com:443) |
-| MarqoOASIS | needs-backend | no | 0 | FAIL: MarqoOASIS could not reach its store: Connection refused (localhost:8882) |
 | MotherDuckOASIS | needs-backend | no | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duck |
-| OrbitDBOASIS | needs-backend | no | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | PineconeOASIS | needs-backend | no | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
-| PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
 | SEEDSOASIS | needs-backend | no | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIO |
 | StoryProtocolOASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
