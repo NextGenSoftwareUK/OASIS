@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46844800224)
+## Counts (2026-12-02, run 46855240641)
 
-- **Full pass: 97/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 98/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 103/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 105/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -66,6 +66,7 @@ real remote service.
 - Run 46816134307: EOSIO, Telos and SEEDS (local Antelope chain with the OASIS contract) and Eclipse (local Solana validator; its harness gets a 300 second limit because each write waits for a finalised transaction) pass; 93 full passes.
 - Run 46832597815: Pinecone (Pinecone Local), Zilliz (against the local Milvus) and Upstash (serverless-redis-http over its own Redis; the provider now sends plain application/json) pass, and RedisOASIS passes again now that Upstash no longer shares its database; 96 full passes.
 - Run 46844800224: Azure Cosmos DB (Linux emulator, its published well-known key) passes; Bitcoin recovered after Esplora needed longer to index; 97 full passes.
+- Run 46855240641: Druid (local cluster once a broker answers SQL), AWS (DynamoDB Local; the harness now reads its settings from the environment), Neon (local Postgres), Matrix (Synapse), Ceramic (ceramic-one fixture) and OracleDB (Oracle Free) pass; 103 full passes.
 
 ## Open work, in order
 
@@ -93,12 +94,12 @@ or server with a local fixture in the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 97 | Full pass |
-| no-round-trip | 1 | Reported success, but not both a save and a load |
-| no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
-| errors-reported | 2 | Ran, but reported an error |
+| pass | 103 | Full pass |
+| no-round-trip | 2 | Reported success, but not both a save and a load |
+| no-proof | 2 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| errors-reported | 1 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
-| needs-config | 25 | Stops for missing configuration or credentials |
+| needs-config | 18 | Stops for missing configuration or credentials |
 | needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -115,6 +116,7 @@ or server with a local fixture in the repository now runs.
 | ArbitrumOASIS | pass | yes | 0 |  |
 | ArcadeDBOASIS | pass | yes | 0 |  |
 | AvalancheOASIS | pass | yes | 0 |  |
+| AWSOASIS | pass | yes | 0 |  |
 | AztecOASIS | pass | yes | 0 |  |
 | AzureCosmosDBOASIS | pass | yes | 0 |  |
 | AzureStorageOASIS | pass | yes | 0 |  |
@@ -125,6 +127,7 @@ or server with a local fixture in the repository now runs.
 | CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
 | CelestiaOASIS | pass | yes | 0 |  |
+| CeramicOASIS | pass | yes | 0 |  |
 | ChromaOASIS | pass | yes | 0 |  |
 | ClickHouseOASIS | pass | yes | 0 |  |
 | CockroachDBOASIS | pass | yes | 0 |  |
@@ -133,6 +136,7 @@ or server with a local fixture in the repository now runs.
 | CouchbaseOASIS | pass | yes | 0 |  |
 | CouchDBOASIS | pass | yes | 0 |  |
 | DragonflyOASIS | pass | yes | 0 |  |
+| DruidOASIS | pass | yes | 0 |  |
 | DuckDBOASIS | pass | yes | 0 |  |
 | DynamoDBOASIS | pass | yes | 0 |  |
 | EclipseOASIS | pass | yes | 0 |  |
@@ -149,6 +153,7 @@ or server with a local fixture in the repository now runs.
 | LitestreamOASIS | pass | yes | 0 |  |
 | LocalFileOASIS | pass | yes | 0 |  |
 | MarqoOASIS | pass | yes | 0 |  |
+| MatrixOASIS | pass | yes | 0 |  |
 | MeilisearchOASIS | pass | yes | 0 |  |
 | MemcachedOASIS | pass | yes | 0 |  |
 | MidenOASIS | pass | yes | 0 |  |
@@ -160,9 +165,11 @@ or server with a local fixture in the repository now runs.
 | NEAROASIS | pass | yes | 0 |  |
 | Neo4jOASIS | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
+| NeonOASIS | pass | yes | 0 |  |
 | NostrOASIS | pass | yes | 0 |  |
 | OpenSearchOASIS | pass | yes | 0 |  |
 | OptimismOASIS | pass | yes | 0 |  |
+| OracleDBOASIS | pass | yes | 0 |  |
 | OrbitDBOASIS | pass | yes | 0 |  |
 | PgVectorOASIS | pass | yes | 0 |  |
 | PineconeOASIS | pass | yes | 0 |  |
@@ -205,30 +212,24 @@ or server with a local fixture in the repository now runs.
 | ZillizOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
+| ScuttlebuttOASIS | no-round-trip | yes | 0 | Press any key to exit... |
+| Neo4jOASIS.Aura | no-proof | no | 0 | Holon not found in Neo4j. |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
-| DruidOASIS | errors-reported | no | 0 | FAIL: DruidOASIS could not reach its store: Druid SQL returned 500: {"error":"Unknown exception","errorMessage":"There are no available brokers. Pleas |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
-| AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
 | BlockStackOASIS | needs-config | no | 0 | Activate -> Success: False, Message: BlockStackOASIS could not reach its store: BlockStack storage requires an explicit Gaia hub URL, bucket key and r |
 | BNBChainOASIS | needs-config | no | 0 | ❌ Provider activation failed: Error activating BNBChainOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and depl |
-| CeramicOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: CERAMICOASIS_SERVICE_URL is required. |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
 | ElrondOASIS | needs-config | no | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage a |
 | FilecoinOASIS | needs-config | no | 0 |  |
 | FirebaseOASIS | needs-config | no | 0 | FAIL  activate: FirebaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Base |
 | GoogleCloudOASIS | needs-config | no | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https: |
 | HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
-| MatrixOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Could not construct MatrixOASIS - A Matrix room ID (!opaque:server) is required. (Parameter 'ro |
-| Neo4jOASIS.Aura | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set OASIS_AURA_URI to your Aura bolt URI. |
-| NeonOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set NEONOASIS_CONNECTIONSTRING to the disposable Neon test database. |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
-| OracleDBOASIS | needs-config | no | 0 | FAIL  activate: OracleDBOASIS: Error activating provider — ORA-50007: Connection string is not well-formed |
 | PocketBaseOASIS | needs-config | no | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Ba |
 | RadixOASIS | needs-config | no | 0 |  |
-| ScuttlebuttOASIS | needs-config | no | 0 | ❌ Error in Scuttlebutt Provider Test Harness: Set OASIS_SSB_STORAGE_TOKEN. |
 | SupabaseOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set SUPABASEOASIS_SUPABASEURL and SUPABASEOASIS_APIKEY for the disposable Supabase test project |
 | TablelandOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
