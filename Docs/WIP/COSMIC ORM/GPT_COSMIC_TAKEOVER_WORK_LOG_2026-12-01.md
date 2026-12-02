@@ -41,8 +41,11 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - New workflow `qualify-cosmic-last-five-native.yml` runs the savepoint, isolation, EDMX, CASE/COALESCE and LIKE suites. It also runs a new Q57 test proving culture-specific comparisons are refused when the query is built.
 - Round 1 failed to compile (my test assumed CosmicQuery.Create returns a result). Round 2: the EDMX tests needed two gpt-cosmic Core commits that admit the Microsoft.Data.SqlClient store provider and direct entity fragments; these were cherry-picked. One CASE test still expected a nullable comparison to be refused; general typed CASE now translates it, so the test now checks it natively. Round 3 passed 41/41 (46801921773).
 
+- Next phase started (Tech Lead, for David): the four open extensions X07, X10, X10a and X10b (9/13 done), then phase 2 (every parity feature on every provider). The hosted SQL rerun is dropped as optional.
+- X07: the shared key ring was never connected to WEB4, so continuation always returned CQL_CURSOR_UNAVAILABLE. `CqlFederationKeyRing.HostFromEnvironment` now builds the cursor host from four variables (key directory, certificate path and password, deployment contract SHA256). Startup registers it. If the variables are only partly set, or any of them is invalid, startup refuses; there is no ephemeral fallback. New workflow `qualify-cosmic-x07-key-ring-containers.yml`: one container issues a cursor, two fresh containers sharing the key volume read it, and a container with a different ring is refused. It also checks that every key is encrypted at rest. The cloud KMS protector is still waiting on David's account choice (ACTIONS-FOR-DAVID "COSMIC X07").
+
 ## Open
 
-- Hosted authenticated SQL rerun: needs David's OK for two more sandbox avatars.
+- X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
 - Hosted Ask: dev has no AI allowance for sandbox avatars (same blocker as the WEB6 free route in ACTIONS-FOR-DAVID).
 - Confirm the two sandbox avatars are gone after the sandbox retention sweep.

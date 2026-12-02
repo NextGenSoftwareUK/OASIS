@@ -447,6 +447,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 var offlineGrantIssuer = new Services.HyperDriveOfflineSessionGrantIssuer(offlineGrantSettings);
                 services.AddSingleton<Services.IHyperDriveOfflineSessionGrantIssuer>(offlineGrantIssuer);
             }
+            // COSMIC X07: shared, certificate-protected federation cursor key ring (all hosts mount one key volume).
+            var cursorHost = Services.Cql.CqlFederationKeyRing.HostFromEnvironment();
+            if (cursorHost.IsError)
+                throw new System.InvalidOperationException($"{cursorHost.ErrorCode}: {cursorHost.Message}", cursorHost.Exception);
+            if (cursorHost.Result != null)
+                services.AddSingleton(cursorHost.Result);
             services.AddSingleton<Services.HyperDrive.HyperDriveHostedProviderAccessor>();
             services.AddHostedService<Services.HyperDrive.OASISInitializationHostedService>();
             // Registered on every WEB4, but it does nothing unless that node's DNA has OASIS.Sandbox.Enabled (see SandboxCleanupHostedService).
