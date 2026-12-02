@@ -476,6 +476,7 @@ jobs:
           - { chain: urbit, harness: UrbitOASIS, dir: Other }
           - { chain: radix, harness: RadixOASIS }
           - { chain: filecoin, harness: FilecoinOASIS }
+          - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
     defaults:
       run:
         working-directory: OASIS
