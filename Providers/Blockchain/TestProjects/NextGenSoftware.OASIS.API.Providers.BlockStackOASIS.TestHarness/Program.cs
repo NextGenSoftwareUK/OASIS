@@ -8,6 +8,17 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var gaiaHub = Environment.GetEnvironmentVariable("OASIS_GAIA_HUB");
+
+            if (!string.IsNullOrWhiteSpace(gaiaHub))
+            {
+                // A local Gaia hub (Scripts/CI/chains/blockstack.sh): one real encrypted save and load round trip with fresh keys.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new BlockStackOASIS(
+                    gaiaHub, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant(),
+                    System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
+                return;
+            }
+
             Console.WriteLine("🚀 BlockStack OASIS Provider Test Harness");
             Console.WriteLine("=========================================");
             Console.WriteLine();
