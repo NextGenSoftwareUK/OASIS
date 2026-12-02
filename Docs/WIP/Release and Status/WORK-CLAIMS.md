@@ -612,3 +612,6 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Virtual mappings (native query in place) for QuestDBOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-questdb | 2026-12-01 | DONE 2026-12-01: on Development, real QuestDB run 46701619146 |
 | Virtual mappings (native query in place) for InfluxDBOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-influx | 2026-12-01 | DONE 2026-12-01: on Development, real InfluxDB run 46713323774 |
 | Virtual mappings (native query in place) for ChromaOASIS | Native data virtual mappings (phase 2c) | local: HyperDrive provider programme (Claude) | work/virtual-chroma | 2026-12-01 | DONE 2026-12-01: on Development, real Chroma run 46724890450 |
+| COSMIC X07 key ring host wiring + two-container acceptance | COSMIC ORM | local: COSMIC takeover (Claude) | work/cosmic-x07 | 2026-12-02 08:30 | IN PROGRESS (KMS part blocked on David) |
+| COSMIC phase 2 provider matrix + tracks 3/4 totals | COSMIC ORM | local: COSMIC takeover (Claude) | work/cosmic-x07 | 2026-12-02 09:00 | IN PROGRESS |
+| WEB4 CQL sandbox track 9 (every provider end to end) | COSMIC ORM | local: COSMIC takeover (Claude) | work/cosmic-x07 | 2026-12-02 09:00 | IN PROGRESS (hosted checks need David's direct OK) |
