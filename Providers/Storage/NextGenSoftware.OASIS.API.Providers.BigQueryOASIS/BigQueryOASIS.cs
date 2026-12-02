@@ -62,12 +62,16 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
             var result = new OASISResult<bool>();
             try
             {
-                // BIGQUERY_EMULATOR_HOST (a local emulator) is honoured when set; otherwise the default Google credentials are used.
-                _client = await new BigQueryClientBuilder
+                // BIGQUERY_EMULATOR_HOST (host:port of a local emulator) selects it, with no Google credentials; otherwise the
+                // default Google credentials and the public endpoint are used.
+                var builder = new BigQueryClientBuilder { ProjectId = _projectId };
+                var emulatorHost = Environment.GetEnvironmentVariable("BIGQUERY_EMULATOR_HOST");
+                if (!string.IsNullOrWhiteSpace(emulatorHost))
                 {
-                    ProjectId = _projectId,
-                    EmulatorDetection = Google.Api.Gax.EmulatorDetection.EmulatorOrProduction
-                }.BuildAsync();
+                    builder.BaseUri = "http://" + emulatorHost + "/bigquery/v2/";
+                    builder.Credential = Google.Apis.Auth.OAuth2.GoogleCredential.FromAccessToken("emulator");
+                }
+                _client = await builder.BuildAsync();
                 await _client.GetOrCreateDatasetAsync(_dataset);
 
                 foreach (var table in new[] { CollAvatars, CollAvatarDetails, CollHolons })

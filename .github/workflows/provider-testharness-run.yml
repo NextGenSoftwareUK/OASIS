@@ -477,6 +477,7 @@ jobs:
           - { chain: radix, harness: RadixOASIS }
           - { chain: filecoin, harness: FilecoinOASIS }
           - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
+          - { chain: googlecloud, harness: GoogleCloudOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS
