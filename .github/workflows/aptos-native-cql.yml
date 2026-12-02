@@ -1,0 +1,105 @@
+name: Aptos native CQL on a local testnet restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests/AptosCql*.cs"
+      - ".github/workflows/aptos-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Local Aptos testnet with the oasis module, seed, restart over the same test dir, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq socat >/dev/null
+          tools="$(mktemp -d "$RUNNER_TEMP/aptos-cql.XXXXXXXX")"
+          node_pid=""; relay=""
+          stop() { if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; node_pid=""; fi; }
+          trap 'stop; [[ -n "$relay" ]] && kill "$relay" 2>/dev/null; rm -rf -- "$tools"' EXIT
+          curl -fsSL -o "$tools/aptos.zip" https://github.com/aptos-labs/aptos-core/releases/download/aptos-cli-v9.6.0/aptos-cli-9.6.0-Ubuntu-24.04-x86_64.zip
+          unzip -q "$tools/aptos.zip" -d "$tools/bin"; aptos="$tools/bin/aptos"
+          start() {
+            (cd "$tools" && "$aptos" node run-local-testnet --with-faucet $1 --assume-yes --no-txn-stream --test-dir "$tools/testnet" >> "$tools/node.log" 2>&1) &
+            node_pid=$!
+            for attempt in $(seq 1 120); do
+              if curl -fsS http://127.0.0.1:8080/v1 >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8081/ >/dev/null 2>&1; then return 0; fi
+              sleep 2
+            done
+            tail -40 "$tools/node.log"; return 1
+          }
+          socat TCP-LISTEN:18080,fork,reuseaddr,bind=127.0.0.1 TCP:127.0.0.1:8080 & relay=$!
+          start --force-restart
+          repo="$PWD"
+          workdir="$tools/account"; mkdir -p "$workdir"; cp -r Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/contracts/. "$workdir"/
+          cd "$workdir"
+          "$aptos" init --profile oasis --network local --assume-yes >/dev/null
+          address="$(sed -n 's/^ *account: *//p' .aptos/config.yaml | head -1)"
+          key="$(sed -n 's/^ *private_key: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' .aptos/config.yaml | head -1)"
+          [[ -n "$address" && -n "$key" ]]
+          "$aptos" move publish --profile oasis --named-addresses oasis=oasis --assume-yes >/dev/null
+          "$aptos" move run --profile oasis --function-id "0x${address#0x}::oasis::initialize" --assume-yes >/dev/null
+          cd "$repo"
+          export OASIS_APTOS_CQL_STATE="$tools/source" OASIS_APTOS_PRIVATE_KEY="${key#ed25519-priv-}"
+          echo "::add-mask::$OASIS_APTOS_PRIVATE_KEY"
+          mkdir -m 700 "$OASIS_APTOS_CQL_STATE"
+          genesis="$(curl -fsS 'http://127.0.0.1:8080/v1/blocks/by_height/0?with_transactions=false' | python3 -c 'import json,sys; print(json.load(sys.stdin)["block_hash"])')"
+          printf '{"address":"%s","genesis":"%s"}' "${address#0x}" "$genesis" > "$OASIS_APTOS_CQL_STATE/environment.json"
+          project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests
+          for phase in seed restart; do
+            if [[ "$phase" == restart ]]; then stop; sleep 3; start ""; fi
+            dotnet test "$project" --filter 'FullyQualifiedName~AptosCqlNativeTests' \
+              --results-directory "$tools/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$tools/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Aptos CQL test: {c}")
+          print("native Aptos CQL passed")
+          PY
+          done
+          test -f "$OASIS_APTOS_CQL_STATE/demo-seed.json"
