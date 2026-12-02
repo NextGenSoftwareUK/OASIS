@@ -2088,3 +2088,11 @@ Rows not listed here need no account: they are local servers or chains still to 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
 - What you need to do: for any you want covered, create a free or test account and put its key in a GitHub Actions secret named `OASIS_<PROVIDER>_TEST_KEY` (never in git), then tell the COSMIC session the secret names.
 - Unblocks: native CQL cells for those providers on track 3.
+
+## PROVIDER-COMPLETENESS-ACCOUNTS-2026-12-02 - Accounts and keys that real end-to-end tests need (provider completeness track)
+
+Status: open, 2 December 2026. Not urgent: these providers keep their implemented methods but cannot get a passing CI end-to-end test until a test account exists. Engineering continues with providers that have local engines meanwhile. Never paste the keys in chat; add them as GitHub Actions secrets in the OASIS repo.
+
+1. Livepeer Studio: create a free account at https://livepeer.studio, make an API key, and add it as the secret `LIVEPEER_STUDIO_API_KEY`. Needed for LivepeerOASIS SaveHolon/SaveHolons (asset and stream creation) tests.
+2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
+3. Waku needs nothing from you: CI will run a local nwaku node container.
