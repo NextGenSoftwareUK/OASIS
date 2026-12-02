@@ -449,6 +449,7 @@ jobs:
           - { chain: orbitdb, harness: OrbitDBOASIS, dir: Other }
           - { chain: pinot, harness: PinotOASIS, dir: Storage }
           - { chain: marqo, harness: MarqoOASIS, dir: Storage }
+          - { chain: appwrite, harness: AppwriteOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS
