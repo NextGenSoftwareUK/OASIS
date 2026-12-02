@@ -27,7 +27,8 @@
   "LayerZeroOASIS": [
     {
       "reason": "The LayerZero Scan API is a read-only cross-chain message explorer (messages by guid or address); it has no avatar, record, key-value, export, import or geolocation store, and writing a message needs an on-chain endpoint send, not an API call.",
-      "pattern": ".*"
+      "pattern": ".*",
+      "source": "https://docs.layerzero.network/v2/tools/layerzeroscan/api"
     }
   ],
   "PushProtocolOASIS": [
@@ -39,13 +40,15 @@
   "PolygonIDOASIS": [
     {
       "reason": "Polygon ID is a verifiable-credential and identity protocol (issuer node, schemas, claims); it has no native token, balance, transfer, bridge or key-value operations. Token and wallet use belongs to PolygonOASIS.",
-      "pattern": "^((Mint|Burn|Lock|Unlock|Send)Token(Async)?|GetBalance(Async)?|GetTransactions(Async)?|GetTransactionStatusAsync|DepositAsync|WithdrawAsync|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^((Mint|Burn|Lock|Unlock|Send)Token(Async)?|GetBalance(Async)?|GetTransactions(Async)?|GetTransactionStatusAsync|DepositAsync|WithdrawAsync|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.privado.id/docs/issuer-node/issuer-node-api/claim/apis"
     }
   ],
   "StoryProtocolOASIS": [
     {
       "reason": "Story Protocol registers IP assets and licences on-chain; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.story.foundation/api-reference/protocol/ipassets/get-an-ipasset"
     }
   ],
   "LivepeerOASIS": [
@@ -69,7 +72,8 @@
   "LitProtocolOASIS": [
     {
       "reason": "Lit Protocol provides threshold encryption and access control; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://developer.litprotocol.com/sdk/access-control/intro"
     }
   ],
   "LensV2OASIS": [
@@ -81,7 +85,8 @@
   "GitcoinPassportOASIS": [
     {
       "reason": "Gitcoin Passport's API returns a humanity score and stamps for an address; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.passport.xyz/building-with-passport/passport-api-v2/api-reference"
     }
   ],
   "SuiZkLoginOASIS": [
@@ -105,31 +110,36 @@
   "AkashOASIS": [
     {
       "reason": "Akash's API manages compute deployments and leases; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://akash.network/docs/api-documentation/console-api/api-reference/"
     }
   ],
   "AlchemyOASIS": [
     {
       "reason": "Alchemy exposes node and NFT/enhanced JSON-RPC APIs; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://www.alchemy.com/docs/ethereum/ethereum-api-overview"
     }
   ],
   "ENSOASIS": [
     {
       "reason": "ENS resolves and registers names on Ethereum; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.ens.domains/web/subgraph"
     }
   ],
   "InfuraOASIS": [
     {
       "reason": "Infura is a JSON-RPC node gateway; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.infura.io/reference/ethereum/json-rpc-methods"
     }
   ],
   "SafeOASIS": [
     {
       "reason": "Safe's transaction service manages multisig wallets and their transactions; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.safe.global/core-api/transaction-service-reference"
     }
   ],
   "FarcasterOASIS": [
@@ -147,25 +157,29 @@
   "TenderlyOASIS": [
     {
       "reason": "Tenderly provides simulation, debugging and monitoring APIs; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.tenderly.co/simulations/overview"
     }
   ],
   "BittensorOASIS": [
     {
       "reason": "Bittensor exposes subnet neurons and inference over its network; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://bittensor.com/docs/concepts/network"
     }
   ],
   "RitualOASIS": [
     {
       "reason": "Ritual provides on-chain AI inference; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.ritual.net/infernet/overview"
     }
   ],
   "EigenLayerOASIS": [
     {
       "reason": "EigenLayer manages restaking operators and strategies; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.eigenlayer.xyz/eigenlayer/overview/key-terms"
     }
   ],
   "DecentralandOASIS": [
@@ -197,5 +211,278 @@
       "reason": "Loom serves video messages and comments; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
-  ]
+  ],
+  "ChainLinkOASIS": [
+    {
+      "reason": "Chainlink is an oracle network (price feeds, VRF, Functions, CCIP); LINK is a fixed-supply ERC-677 token with no mint/burn/lock/unlock, the network has no deposit/withdraw or NFT contracts of its own, and JSON-RPC offers no per-address transaction history (needs an indexer).",
+      "pattern": "^((Mint|Burn|Lock|Unlock)(Token|NFT)|DepositAsync|DepositNFTAsync|WithdrawAsync|GetTransactions|LoadOnChainNFTData|MintNFT|BurnNFT)$"
+    }
+  ],
+  "FlowOASIS": [
+    {
+      "reason": "The Flow access node REST API has no per-account transaction listing (needs an indexer such as Flowscan); it is the only Flow wallet method with no backend call.",
+      "pattern": "^GetTransactions(Async)?$"
+    }
+  ],
+  "AlgorandOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"AlgorandOASIS: Geolocation is not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "BaseOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"Geospatial queries not supported on Base blockchain\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "HolonymOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "ProofOfHumanityOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "SelfProtocolOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "GOMapOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "MapLibreOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "AnkrOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"AnkrOASIS is a read-only multi-chain RPC and data API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://www.ankr.com/docs/api-reference/"
+    }
+  ],
+  "BlockscoutOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"BlockscoutOASIS is a read-only block explorer API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.blockscout.com/devs/apis/rest"
+    }
+  ],
+  "CelestiaOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"CelestiaOASIS: Geolocation not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "CivicOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "CovalentOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"CovalentOASIS is a read-only multi-chain data API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://goldrush.dev/products/foundational-api/"
+    }
+  ],
+  "DuneAnalyticsOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.dune.com/api-reference"
+    }
+  ],
+  "EASOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "EclipseOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"EclipseOASIS: Geolocation not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "GoldskyOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"GoldskyOASIS is a read-only subgraph indexing API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.goldsky.com/subgraphs/graphql-endpoints"
+    }
+  ],
+  "MoralisStreamsOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "NansenOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"NansenOASIS is a read-only wallet analytics API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.nansen.ai/api/overview"
+    }
+  ],
+  "PinataOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "PolybaseOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"PolybaseOASIS: Geolocation not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "PrivyOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"PrivyOASIS: Geolocation not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "QuickNodeOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://www.quicknode.com/docs/ethereum"
+    }
+  ],
+  "ReclaimProtocolOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "ReservoirOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.reservoir.tools/reference/overview"
+    }
+  ],
+  "ZapperOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"ZapperOASIS is a read-only DeFi portfolio API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "IntelOpenVINOOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "SEEDSOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "BlueSkyOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"BlueSkyOASIS: Geolocation is not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "MatrixOASIS": [
+    {
+      "reason": "The provider's own code records this limitation: \"MatrixOASIS: Geolocation is not supported.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "CloudinaryOASIS": [
+    {
+      "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
+      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    }
+  ],
+  "_ignore": {
+    "reason": "Not interface methods: private/static helpers and properties the heuristic mistook for stubs (Neo4j driver helpers, WriteJson, ChainIdFor, Signature).",
+    "names": [
+      "IsSimpleUriScheme",
+      "IsRoutingUri",
+      "ToDouble",
+      "NextDouble",
+      "CheckVersionRange",
+      "WriteJson",
+      "ChainIdFor",
+      "Signature"
+    ]
+  },
+  "_demote": {
+    "reason": "Load-and-filter geolocation fallbacks (and any method that depends on a load-all that returns an explicit 'no identity/record store' error). Implemented, but they count as not done until (a) a CI test passes against the real backend and (b) where the backend has a native geo/indexed query it is used instead (Polybase and TheGraph: official query docs for a range filter not yet confirmed - The Graph supports where-suffix filters https://thegraph.com/docs/querying/graphql-api/ but the Graph Network subgraph entities carry no coordinates).",
+    "methods": {
+      "LivepeerOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "PolybaseOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "PrivyOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "WakuOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "AlgorandOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "EclipseOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "LensOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "LoomOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "TheGraphOASIS": [
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "BaseOASIS": [
+        "GetAvatarsNearMe"
+      ]
+    }
+  },
+  "_verified_real": {
+    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs.",
+    "methods": {
+      "ActivityPubOASIS": [
+        "LoadAccountBatchAsync",
+        "LoadAccountDetailBatchAsync",
+        "LoadAvatarByProviderKeyAsync",
+        "LoadAvatarByUsernameAsync",
+        "LoadStatusBatchAsync",
+        "LoadAvatarDetailByUsernameAsync"
+      ],
+      "DaprOASIS": [
+        "ListKeysAsync"
+      ]
+    }
+  }
 }
