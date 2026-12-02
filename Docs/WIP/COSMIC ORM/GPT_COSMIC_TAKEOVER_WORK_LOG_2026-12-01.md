@@ -52,6 +52,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - Gap queue (46 providers with no workflow that runs their tests) is written into PHASE2_PROVIDER_MATRIX.md. New workflows: DuckDB and LocalFile (seed, then a fresh process reuses the files), encrypted S3 on MinIO (seed, container restart, reuse) and Ethereum on anvil (seed, restart from persisted chain state, reuse with the same block height). Most of the remaining gap providers have no CQL test yet. Those that are cloud-only (LanceDB Cloud, Snowflake, Redshift, Databricks, MotherDuck, Pinata, Cloudinary and similar) need accounts, logged in ACTIONS-FOR-DAVID.
 - DuckDB, LocalFile and S3 native CQL are green (46858656114, 46858656143): 36/248. Ethereum's first run found that its integration test project did not compile. It linked the BootLoader EVM factory without referencing nine EVM provider projects, and its tests called Avalanche, Rootstock and Base demo helpers that had never been written. Both are fixed and the project builds. NATS JetStream had no CQL test; a native one now exists, and `nats-native-cql.yml` runs it across a JetStream file-store restart. Snowflake (no free emulator) and ENS (needs the full ENS contract set or a mainnet key) stay on the account list.
 
+- NATS JetStream native CQL is green across a file-store restart (46864044362): 37/248. The Ethereum rerun was missed because the workflow path filter excluded the csproj; the filter now covers the whole test project.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
