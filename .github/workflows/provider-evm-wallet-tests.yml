@@ -1,0 +1,37 @@
+name: provider-evm-wallet-tests
+
+# Runs the ChainLink wallet end-to-end tests (balance, transaction status) against a disposable local anvil node.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
+      - '.github/workflows/provider-evm-wallet-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  chainlink-wallet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Initialise the Core submodule only
+        run: git submodule update --init "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Start anvil
+        run: |
+          anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 && break; sleep 1; done
+      - name: Run ChainLink wallet tests
+        env:
+          OASIS_EVM_RPC: http://127.0.0.1:8545
+          OASIS_EVM_FUNDED_ADDRESS: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests --filter FullyQualifiedName~ChainLinkWalletTests
