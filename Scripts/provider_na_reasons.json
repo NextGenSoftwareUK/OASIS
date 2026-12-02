@@ -485,5 +485,11 @@
         "ListKeysAsync"
       ]
     }
+  },
+  "_fake_backend": {
+    "reason": "Providers whose methods call an OASIS-shaped REST API that the named backend does not serve; every method is effectively a stub until rewritten against the real backend.",
+    "providers": {
+      "ThreeFoldOASIS": "Calls {api}/avatars/... which no ThreeFold product serves; rewrite against TFChain (Substrate) for identity/records and 0-db (zdb) or the Grid S3 gateway for holon storage."
+    }
   }
 }

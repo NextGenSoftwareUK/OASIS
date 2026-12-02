@@ -59,11 +59,14 @@ if os.path.exists(na_file):
     ignore=set(verdicts.pop('_ignore',{}).get('names',[]))
     demote=verdicts.pop('_demote',{}).get('methods',{})
     vreal=verdicts.pop('_verified_real',{}).get('methods',{})
+    fake=verdicts.pop('_fake_backend',{}).get('providers',{})
     for key,ms in res.items():
         for n in list(ms):
             if n in ignore and ms[n]=='stub': del ms[n]
         for n in vreal.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
             if n in ms: ms[n]='real'
+        if key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.','') in fake:
+            for n in ms: ms[n]='unverified' if ms[n]=='real' else ms[n]
         for n in demote.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
             if ms.get(n)=='real': ms[n]='unverified'
         for entry in verdicts.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
