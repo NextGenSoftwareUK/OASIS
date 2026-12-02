@@ -2088,4 +2088,5 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 
 1. Livepeer Studio: create a free account at https://livepeer.studio, make an API key, and add it as the secret `LIVEPEER_STUDIO_API_KEY`. Needed for LivepeerOASIS SaveHolon/SaveHolons (asset and stream creation) tests.
 2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
-3. Waku needs nothing from you: CI will run a local nwaku node container.
+3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
+4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
