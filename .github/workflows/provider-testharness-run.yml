@@ -472,6 +472,8 @@ jobs:
           - { chain: supabase, harness: SupabaseOASIS, dir: Cloud }
           - { chain: firebase, harness: FirebaseOASIS, dir: Cloud }
           - { chain: blockstack, harness: BlockStackOASIS }
+          - { chain: tableland, harness: TablelandOASIS, dir: Network }
+          - { chain: urbit, harness: UrbitOASIS, dir: Other }
     defaults:
       run:
         working-directory: OASIS
@@ -509,6 +511,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
+      # @tableland/local bundles Hardhat 2.22, which supports Node 18/20 only (its fixture refuses other majors).
+      - uses: actions/setup-node@v5
+        if: matrix.chain == 'tableland'
+        with:
+          node-version: '20.18.0'
           package-manager-cache: false
       - uses: software-mansion/setup-scarb@v1
         if: matrix.chain == 'starknet'
