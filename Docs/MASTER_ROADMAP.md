@@ -1,0 +1,38 @@
+# OASIS Master Roadmap and Progress Tracker
+
+This is the one place to track every open track of work toward the full OASIS end-to-end demo. Progress is always written as done/total. Each session updates its own rows whenever it pushes. The detailed matrices are in the linked documents.
+
+Last updated: 2026-12-02
+
+## Tracks
+
+| # | Track | Owner session | Progress | Detail document |
+|---|---|---|---|---|
+| 1 | COSMIC parity, core matrix | COSMIC | 168/168 (done 2026-12-01) | `Docs/WIP/COSMIC ORM/CQL_COMPLETION_ROADMAP.md` |
+| 2 | COSMIC extensions | COSMIC | 7/13 | `Docs/WIP/COSMIC ORM/COSMIC_ORM_IMPLEMENTATION_ROADMAP.md` |
+| 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | 244 native cells across 29 providers; total cells to be set by COSMIC | `Docs/WIP/COSMIC ORM/` |
+| 4 | Import and virtual mapping on every provider | COSMIC | virtual mapping about 23 providers; native importers 63; totals to be set | `Docs/WIP/COSMIC ORM/` |
+| 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | to be set (providers × 3) | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
+| 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | to be set (methods) | `Docs/Devs/Provider-Completeness-Matrix.md` |
+| 7 | TestHarness full pass | TestHarness | 85/145 | TestHarness work log |
+| 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
+
+## Blocked on David
+
+The master list is `Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md`. Every session adds its blocked items there; the summary below points to it.
+
+Each session adds the exact item here: which account, key or decision, and what it unblocks.
+
+- Harness test accounts (about 29 tests): list kept by TestHarness
+- Schema steps (copy-ready commands already given)
+- Dependabot dismissals (22)
+- DNS CNAMEs
+- npm publish of the SDKs and MCP server
+- AI allowance for the dev WEB6 Ask mode
+- Optional: the GitHub environment Railway tokens for the gated release workflow
+
+## Rules for updating
+
+- Write progress only as done/total, and set a real total as soon as it is known.
+- Update your row and its detail document in the same push as the work.
+- Docs go on both Development and master.
