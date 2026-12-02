@@ -2,7 +2,7 @@ name: Firebase native data import
 
 on:
   push:
-    branches: [work/native-import-firebase, Development]
+    branches: [work/native-import-firebase, Development, work/virtual-scan2]
     paths:
       - '.github/workflows/native-import-firebase.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS/FirebaseOASIS.NativeDataImport.cs'
