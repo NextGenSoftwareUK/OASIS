@@ -57,9 +57,12 @@ na_file=os.path.join(os.path.dirname(os.path.abspath(__file__)),'provider_na_rea
 if os.path.exists(na_file):
     verdicts=json.load(open(na_file))
     ignore=set(verdicts.pop('_ignore',{}).get('names',[]))
+    demote=verdicts.pop('_demote',{}).get('methods',{})
     for key,ms in res.items():
         for n in list(ms):
             if n in ignore and ms[n]=='stub': del ms[n]
+        for n in demote.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
+            if ms.get(n)=='real': ms[n]='unverified'
         for entry in verdicts.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
             rx=re.compile(entry['pattern'])
             for n,s in ms.items():

@@ -1211,8 +1211,16 @@ mutation Post($request: OnchainPostRequest!) {
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result,
-                "LensOASIS: Geolocation is not supported - Lens Protocol profiles carry no location data.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
             return result;
         }
 
