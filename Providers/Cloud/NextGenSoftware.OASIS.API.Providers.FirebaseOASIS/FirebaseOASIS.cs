@@ -610,7 +610,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
             {
                 result.Exception = ex;
                 if (ex is FirebaseRepresentationException) result.ErrorCode = "FIREBASE_REPRESENTATION_UNSUPPORTED";
-                OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: Error saving holon '{holon?.Name}': {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: Error saving holon '{holon?.Name}': {ex.Message}{(ex.InnerException == null ? "" : " Cause: " + ex.InnerException.Message)}");
             }
             return result;
         }
