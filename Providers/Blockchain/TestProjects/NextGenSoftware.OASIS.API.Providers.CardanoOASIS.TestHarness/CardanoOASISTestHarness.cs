@@ -27,7 +27,14 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS.TestHarness
                 var funded = await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(http,
                     Environment.GetEnvironmentVariable("OASIS_LOCAL_CARDANO_TOPUP_URL"), new { address, adaAmount = 10000 });
                 funded.EnsureSuccessStatusCode();
-                await Task.Delay(15000);
+                // Wait until the devnet has indexed the funding rather than guessing how long that takes.
+                for (var attempt = 0; ; attempt++)
+                {
+                    var utxos = await http.GetStringAsync(localApi.TrimEnd('/') + "/addresses/" + address + "/utxos");
+                    if (utxos.Trim().StartsWith("[{")) break;
+                    if (attempt >= 120) throw new TimeoutException("The Cardano devnet did not index the harness funding.");
+                    await Task.Delay(2000);
+                }
                 await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.CardanoOASIS.CardanoOASIS(localApi, null, "devnet", signingKey,
                     Environment.GetEnvironmentVariable("OASIS_LOCAL_CARDANO_KUBO"), System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
                 return;

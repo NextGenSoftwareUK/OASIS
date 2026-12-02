@@ -39,7 +39,16 @@ for attempt in $(seq 1 90); do
   sleep 2
 done
 [[ "$genesis" == "$expected_genesis" ]]
-echo "TRE latest block time: $(curl -fsS -X POST http://127.0.0.1:9090/wallet/getnowblock | jq -r '.block_header.raw_data.timestamp')  runner time: $(date +%s%3N)"
+# A fresh TRE only has its genesis block until it starts producing blocks; a deployment built before that is rejected
+# for its timestamps. Wait for a head block within a minute of now.
+for attempt in $(seq 1 150); do
+  head="$(curl -fsS -X POST http://127.0.0.1:9090/wallet/getnowblock | jq -r '.block_header.raw_data.timestamp // 0')"
+  now="$(date +%s%3N)"
+  echo "TRE head block time: $head  runner time: $now"
+  if (( head > now - 60000 && head < now + 60000 )); then break; fi
+  [[ "$attempt" != 150 ]]
+  sleep 2
+done
 printf '%s\n' "OASIS_LOCAL_TRON_RPC=http://127.0.0.1:9090" "OASIS_LOCAL_TRON_FULL_GRPC=http://127.0.0.1:50051" \
   "OASIS_LOCAL_TRON_SOLIDITY_GRPC=http://127.0.0.1:50052" "OASIS_LOCAL_TRON_GENESIS=$genesis" \
   "OASIS_LOCAL_TRON_CHAIN_ID=0x${genesis: -8}" "OASIS_LOCAL_TRON_BYTECODE=$work/storage.hex" \

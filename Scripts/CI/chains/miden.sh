@@ -11,7 +11,13 @@ for service in node validator genesis ntx-builder remote-prover funding-service 
   name="$(tr 'a-z-' 'A-Z_' <<<"$service")"
   export "MIDEN_${name}_IMAGE=ghcr.io/0xmiden/miden-${service}:${version}"
 done
-(cd "$node_source" && docker compose -p oasis-miden up -d --quiet-pull sequencer funding-service)
+# The stack's own bootstrap-validator container now and then exits on a first start; a clean start is the remedy it expects.
+for attempt in 1 2 3; do
+  if (cd "$node_source" && docker compose -p oasis-miden up -d --quiet-pull sequencer funding-service); then break; fi
+  [[ "$attempt" != 3 ]]
+  echo "::warning::the Miden stack did not start (attempt $attempt); starting it again from scratch"
+  (cd "$node_source" && docker compose -p oasis-miden down -v --remove-orphans) || true
+done
 docker run -d --name kubo -p 127.0.0.1:5001:5001 \
   ipfs/kubo@sha256:97ece99cfccea95613ab3634f761d0200e9e8b1f49294b5428e19b5b9056759d daemon --offline >/dev/null
 for attempt in $(seq 1 120); do
