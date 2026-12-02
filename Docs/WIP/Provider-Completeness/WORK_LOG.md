@@ -1,6 +1,6 @@
 # Provider completeness work log
 
-Progress: 11349/12003 methods done (654 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 11/12003 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
+Progress: 11354/12003 methods done (649 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 11/12003 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
 
 ## 2026-12-02
 - Audited every provider project under `Providers/`. Live `NotImplementedException`: none (168 hits are all commented-out code). Real gap: 1055 short stub bodies returning not-supported/placeholder/simulated results, led by `PutAsync`/`DeleteAsync` (65 providers), avatar-detail loads, import/export, near-me searches.
