@@ -1,0 +1,34 @@
+# Work log: takeover of gpt-cosmic's parity rows (M04, M21, M25, M26, M27)
+
+The GPT agents are out of tokens until Friday, so a Claude session took over the five rows gpt-cosmic had claimed. Branch `work/claude-cosmic-takeover` (parent) and the same branch name in the Core submodule. Claims updated on `claims` in be087ecc.
+
+Hosted acceptance (authenticated SQL and Ask Your Data on dev) is blocked until David answers about creating test avatars on dev. Nothing here needs it: these rows count on native CI evidence on MongoDB, SQLite and Neo4j.
+
+## Progress
+
+| Row | State | Evidence |
+|---|---|---|
+| M04 NHibernate XML | ✅ native on all three; unsupported XML refused explicitly | [46786088572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46786088572), 72/72 |
+| M21 Table-per-concrete-type | ✅ native on all three (gpt-cosmic's runs); hosted acceptance open | 46256175489, 46263408700, 46270195200 |
+| M25 Indexes and unique constraints | ✅ native on all three, including new contract scope | [46788795622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46788795622), 10/10 |
+| M26 Schema migrations | ✅ native on all three (gpt-cosmic's runs) | 46234943108, 46237192613, 46242733759 |
+| M27 Migration bundles and history | ✅ native on all three | [46786088594](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46786088594) |
+
+Checklist parity is 163/168 (was 158/168). The five rows still open (M30, Q55, Q57, O04, O05) are not part of this takeover.
+
+## 2026-12-01
+
+- Took over the five claims (claims be087ecc).
+- M27: the generated-module compile and invoke test was already on Development and had never run in CI. Added `qualify-cosmic-migration-bundles-native.yml` to run it on all three stores.
+- M25: added contract-scoped uniqueness (Core a0203d9e). `HasContractUniqueIndex` puts the stored hierarchy discriminator into the native unique tuple, so different contracts can share a value but one contract cannot repeat it. `HasOwnerContractUniqueIndex` does owner and contract together. A contract outside a discriminator hierarchy has no stored contract identity, so the model build refuses it. No new provider code was needed, because all three providers already enforce unique metadata members natively. New test `CqlV1Web4NativeTests.ContractUniqueModelIndex.cs` and workflow `qualify-cosmic-contract-unique-index-native.yml`, which also re-runs the existing collection and owner unique suites.
+- M04: added `qualify-cosmic-nhibernate-xml-all-native.yml`, which runs every NHibernate XML suite on all three stores. That includes typed inverse one-to-many collections, which were implemented but never qualified.
+
+- First CI round failed on all three rows, each for a real reason, all fixed. M27: the workflow did not give the test the SDK compiler path. M25: the contract discriminator was read before the model had its hierarchies (Core 537cab5d now reads the builder). M04: a joined-subclass test mutation no longer matched the nested key form, and the Neo4j fixture only deleted concrete payload nodes for two named suites, so the XML union-subclass suite left orphans that failed later reads. The cleanup now runs for every suite.
+- M25 second round: each store natively refused to build the owner+contract unique index over a duplicate left by the contract phase. That is correct behaviour; the test's contract-phase duplicate now uses a third owner.
+- Hosted check on dev (David approved two test avatars in this session): used `POST /api/sandbox/session`, which creates verified test-prefixed avatars (sandbox-a35e66d6, sandbox-d8450bcf) that the sandbox cleanup service hard-deletes with their data after the retention period. Unauthenticated SQL was refused with 401 (correct). Ask returned CQL_ASK_DRAFT_FAILED: no AI token allowance on dev. The authenticated SQL calls used the wrong request field (`sql` instead of `query`), so they returned 400 and prove nothing; rerunning needs two more avatars, which is outside the approval. No records were written.
+
+## Open
+
+- Hosted authenticated SQL rerun: needs David's OK for two more sandbox avatars.
+- Hosted Ask: dev has no AI allowance for sandbox avatars (same blocker as the WEB6 free route in ACTIONS-FOR-DAVID).
+- Confirm the two sandbox avatars are gone after the sandbox retention sweep.
