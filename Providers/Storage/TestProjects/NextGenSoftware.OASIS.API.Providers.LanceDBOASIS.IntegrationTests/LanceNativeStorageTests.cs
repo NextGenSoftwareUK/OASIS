@@ -34,6 +34,8 @@ public class LanceNativeStorageTests
             File.Move(reportPath + ".next", reportPath, true);
         }, expectedDefaultDeletion: "absent");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType + " " + report.FailureContract);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         Assert.AreEqual(26, report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.IsNull(provider.SdkProcessId, "Deactivation must stop the owned SDK worker.");

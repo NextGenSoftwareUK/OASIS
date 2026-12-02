@@ -145,6 +145,8 @@ public class DuckDbStorageConformanceTests
         var result = await CoreStorageConformance.RunAsync(provider, "DuckDBOASIS", "native", synchronous, checkpoint.WriteAsync,
             (id, sync) => sync ? Task.FromResult(provider.DeleteHolonSoft(id, softDelete: false)) : provider.DeleteHolonSoftAsync(id, softDelete: false), expectedDefaultDeletion: "soft");
         Assert.IsTrue(result.Succeeded, result.CurrentCase + ": " + result.FailureType + ": " + result.FailureContract);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         Assert.IsTrue(result.FixtureCleanupComplete);
     }
 }
