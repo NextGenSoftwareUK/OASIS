@@ -29,7 +29,7 @@ def main():
     runs = json.loads(gh("run", "list", "--repo", a.repo, "--commit", commit, "--limit", "300", "--json", "databaseId,workflowName,conclusion"))
     results = {}
     if a.dispatched:
-        runs = list(reversed(json.loads(gh("run", "list", "--repo", a.repo, "--branch", "Development", "--event", "workflow_dispatch", "--limit", str(a.dispatched), "--json", "databaseId,workflowName,conclusion"))))
+        runs = sorted(json.loads(gh("run", "list", "--repo", a.repo, "--event", "workflow_dispatch", "--limit", str(a.dispatched), "--json", "databaseId,workflowName,conclusion,createdAt")), key=lambda run: run["createdAt"])
     if a.merge:
         try:
             for row in open(a.out, encoding="utf-8"):
