@@ -68,6 +68,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Aptos native CQL on a local testnet with the published oasis module and a same-directory restart is green (46902874201): 57/248.
 
+- Meilisearch 1.56.0 over TLS is green (46921701256): 58/248. Its test was stale: since 4c3d1016 the provider adds identity-filter settings tasks when it activates, so a fixed total of 7 tasks no longer held. It now counts tasks by type (3 index creations, 4 document tasks, at most one settings update per index). Memcached needs the runner's admission receipts and admits one fresh volatile generation per run, so its workflow is now a single phase on a fresh server. InfluxDB 2.7 over TLS workflow added.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
