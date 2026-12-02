@@ -10,7 +10,7 @@ docker run -d --name bigquery -p 127.0.0.1:9050:9050 ghcr.io/goccy/bigquery-emul
 curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar' -o "$dir/firestore.jar"
 echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  firestore.jar' | (cd "$dir" && sha256sum -c)
 (cd "$dir" && nohup java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port 18080 --webchannel_port 18081 --websocket_port 18082 --project_id demo >"$dir/firestore.log" 2>&1 &)
-curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18080/ >/dev/null
+curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18080/ >/dev/null || { cat "$dir/firestore.log"; exit 1; }
 curl -sS --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:4443/storage/v1/b >/dev/null
 curl -fsS -X POST -H 'Content-Type: application/json' -d '{"name":"oasis-storage"}' 'http://127.0.0.1:4443/storage/v1/b?project=demo' >/dev/null
 curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:9050/bigquery/v2/projects/demo/datasets/oasis_data >/dev/null

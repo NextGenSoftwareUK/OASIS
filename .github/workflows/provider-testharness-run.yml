@@ -523,6 +523,12 @@ jobs:
         with:
           node-version: '20.18.0'
           package-manager-cache: false
+      # The Cloud Firestore emulator jar needs Java 21 (the native Google Cloud workflow installs the same).
+      - uses: actions/setup-java@v4
+        if: matrix.chain == 'googlecloud'
+        with:
+          distribution: temurin
+          java-version: '21'
       - uses: software-mansion/setup-scarb@v1
         if: matrix.chain == 'starknet'
         with:

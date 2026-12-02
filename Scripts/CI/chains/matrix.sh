@@ -6,6 +6,8 @@ settings="$1"
 image=matrixdotorg/synapse:v1.138.0
 dir="$RUNNER_TEMP/synapse"
 mkdir -p "$dir"
+# Docker Hub occasionally times out issuing a pull token; retry the pull a few times before giving up.
+for attempt in 1 2 3 4; do docker pull -q "$image" && break; [[ "$attempt" != 4 ]]; sleep 15; done
 docker run --rm -v "$dir:/data" -e SYNAPSE_SERVER_NAME=oasis.test -e SYNAPSE_REPORT_STATS=no "$image" generate
 sudo python3 - "$dir/homeserver.yaml" <<'PY'
 import sys
