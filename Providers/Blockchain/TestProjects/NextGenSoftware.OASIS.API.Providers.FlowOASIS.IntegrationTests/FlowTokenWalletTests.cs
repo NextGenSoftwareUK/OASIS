@@ -1,0 +1,57 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
+
+namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS.IntegrationTests;
+
+/// <summary>
+/// Real-backend tests for the Flow wallet methods (balance, transaction status, key generation). Balance and status run
+/// against the disposable Flow emulator fixture (OASIS_FLOW_ACCESS_NODE / OASIS_FLOW_SERVICE_ADDRESS, loopback only);
+/// key generation needs no backend.
+/// </summary>
+[TestClass, DoNotParallelize]
+public sealed class FlowTokenWalletTests
+{
+    private sealed class BalanceRequest : NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests.IGetWeb3WalletBalanceRequest
+    {
+        public string WalletAddress { get; set; } = "";
+    }
+
+    private static (string node, string account) Emulator()
+    {
+        var node = Environment.GetEnvironmentVariable("OASIS_FLOW_ACCESS_NODE");
+        var account = Environment.GetEnvironmentVariable("OASIS_FLOW_SERVICE_ADDRESS");
+        if (string.IsNullOrWhiteSpace(node) || string.IsNullOrWhiteSpace(account))
+            Assert.Inconclusive("Requires the disposable Flow emulator CI fixture.");
+        Assert.IsTrue(new Uri(node!).IsLoopback);
+        return (node!, account!);
+    }
+
+    [TestMethod]
+    public async Task GenerateKeyPairReturnsP256KeyMaterial()
+    {
+        var a = await new FlowOASIS().GenerateKeyPairAsync();
+        var b = await new FlowOASIS().GenerateKeyPairAsync();
+        Assert.IsFalse(a.IsError, a.Message);
+        Assert.AreEqual(64, a.Result.PrivateKey.Length);
+        Assert.AreEqual(128, a.Result.PublicKey.Length);
+        Assert.AreNotEqual(a.Result.PrivateKey, b.Result.PrivateKey);
+    }
+
+    [TestMethod]
+    public async Task GetBalanceReadsServiceAccountFromEmulator()
+    {
+        var (node, account) = Emulator();
+        var result = await new FlowOASIS(node).GetBalanceAsync(new BalanceRequest { WalletAddress = account });
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.IsTrue(result.Result > 0, "The emulator service account is funded.");
+    }
+
+    [TestMethod]
+    public async Task GetTransactionStatusReportsNotFoundForUnknownTransaction()
+    {
+        var (node, _) = Emulator();
+        var result = await new FlowOASIS(node).GetTransactionStatusAsync(new string('0', 64));
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual(BridgeTransactionStatus.NotFound, result.Result);
+    }
+}
