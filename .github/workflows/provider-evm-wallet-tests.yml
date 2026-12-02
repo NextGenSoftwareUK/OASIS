@@ -220,7 +220,7 @@ jobs:
           src="$RUNNER_TEMP/0-db"
           git clone --depth 1 https://github.com/threefoldtech/0-db "$src"
           make -C "$src" > "$RUNNER_TEMP/zdb-build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/zdb-build.log"; exit 1; }
-          bin="$(find "$src" -type f -name zdbd -perm -u+x | head -1)"
+          bin="$(find "$src" -type f \( -name zdbd -o -name zdb \) -perm -u+x | head -1)"; echo "zdb binary: $bin"
           [[ -n "$bin" ]]
           "$bin" --listen 127.0.0.1 --port 9900 --mode user --data "$RUNNER_TEMP/zdb-data" --index "$RUNNER_TEMP/zdb-index" > "$RUNNER_TEMP/zdb.log" 2>&1 &
           for i in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/9900) 2>/dev/null && break; sleep 1; done
