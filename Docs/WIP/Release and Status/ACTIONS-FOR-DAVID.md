@@ -2032,7 +2032,7 @@ Status: open.
 
 ## HARNESS-PROVIDER-ACCOUNTS-2026-12-01 - Free-tier accounts and GitHub secrets for the provider harnesses that need them
 
-- Context: provider TestHarness runs are at 103/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
+- Context: provider TestHarness runs are at 109/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
 - What you need to do: only for the services you want verified, create the account, then add each value in GitHub > Settings > Secrets and variables > Actions under exactly the name shown. Use a new, empty, throwaway project, bucket or database for each (the harness writes records). Never put values in source or chat.
 - Then (agent work, no action from you): a separate CI job that passes these secrets to just that harness, with network access to that one service. The current run blocks all outbound traffic, so adding secrets alone changes nothing.
 - Plans and free tiers change: "free tier" below is what each service has offered, so check before signing up, and skip any that now asks for payment.
@@ -2054,8 +2054,6 @@ Status: open.
 | DatabricksOASIS | Databricks Free Edition | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
 | LanceDBOASIS | LanceDB Cloud | `LANCEDB_URL`, `LANCEDB_API_KEY`, `LANCEDB_PROJECT` |
 | MotherDuckOASIS | MotherDuck | `MOTHERDUCK_TOKEN`, `MOTHERDUCK_DB` |
-| Neo4jOASIS.Aura | Neo4j Aura Free | `OASIS_AURA_URI`, `OASIS_AURA_USERNAME`, `OASIS_AURA_PASSWORD` |
-| SupabaseOASIS | Supabase | `SUPABASEOASIS_SUPABASEURL`, `SUPABASEOASIS_APIKEY` |
 | XataOASIS | Xata | `XATA_URL`, `XATA_API_KEY` |
 | TelegramOASIS | A Telegram bot from @BotFather | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL` |
 | DiscordOASIS | A Discord bot and a private test server | `DISCORDOASIS_BOTTOKEN`, `DISCORDOASIS_GUILDID` |
