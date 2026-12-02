@@ -2082,3 +2082,9 @@ Status: open.
 | EOSIOOASIS, TelosOASIS, SEEDSOASIS, RadixOASIS, HashgraphOASIS, ElrondOASIS, BNBChainOASIS, FilecoinOASIS | funded testnet accounts, unless the agent can run each chain locally (to be tried first) | none yet |
 
 Rows not listed here need no account: they are local servers or chains still to be added by an agent (for example Bitcoin, Polkadot, NEAR, TRON, Miden, Aztec, Matrix, GUN, SOLID, PocketBase, Druid, Marqo), or harness faults.
+
+## COSMIC X10, X10a, X10b and sandbox track 9: hosted acceptance needs your direct OK - 2026-12-02 (COSMIC session)
+
+- Context: the native parts of the replica recovery and late-enrollment work are proven. What is left is acceptance on hosted dev: production-like uncommitted transport writes, tenant isolation, automatic cutover. Sandbox track 9 also needs the original-owner private paired-browser and replica checks for each provider. Dev shares the Atlas cluster with production, so these writes need your approval given directly in the COSMIC session; an approval relayed by another session does not count.
+- What you need to do: tell the COSMIC session directly how many test avatars and test records it may create on dev, and confirm it must delete them afterwards. Example: "yes, up to N sandbox avatars and 200 test records, delete afterwards".
+- Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
