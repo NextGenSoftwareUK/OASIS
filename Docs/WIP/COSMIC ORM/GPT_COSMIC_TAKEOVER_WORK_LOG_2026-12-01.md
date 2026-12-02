@@ -54,6 +54,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - NATS JetStream native CQL is green across a file-store restart (46864044362): 37/248. The Ethereum rerun was missed because the workflow path filter excluded the csproj; the filter now covers the whole test project.
 
+- Cassandra native CQL is green (46869466901): 38/248. Ethereum still failed to compile on Linux. A project reference used `zkSyncOASIS` but the folder is `ZkSyncOASIS`; Windows hid the case difference. Now fixed. CockroachDB native CQL workflow added. Found 142 CQL test classes that no workflow names; this list is the next queue.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
