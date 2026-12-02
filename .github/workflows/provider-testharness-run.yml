@@ -475,6 +475,7 @@ jobs:
           - { chain: tableland, harness: TablelandOASIS, dir: Network }
           - { chain: urbit, harness: UrbitOASIS, dir: Other }
           - { chain: radix, harness: RadixOASIS }
+          - { chain: filecoin, harness: FilecoinOASIS }
     defaults:
       run:
         working-directory: OASIS
