@@ -173,7 +173,7 @@ jobs:
         run: |
           docker run -d --name nwaku --network host wakuorg/nwaku:v0.34.0 \
             --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true \
-            --cluster-id=0 --num-shards-in-network=1 --nat=extip:127.0.0.1 --rln-relay=false --discv5-discovery=false --max-connections=5
+            --cluster-id=0 --num-shards-in-network=1 --shard=0 --nat=extip:127.0.0.1 --rln-relay=false --discv5-discovery=false --max-connections=5
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8645/debug/v1/info && break; sleep 2; done
           docker logs nwaku | tail -5
       - name: Run the Waku publish test
