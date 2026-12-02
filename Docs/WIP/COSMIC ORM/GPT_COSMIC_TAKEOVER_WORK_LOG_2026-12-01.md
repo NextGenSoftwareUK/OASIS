@@ -56,6 +56,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Cassandra native CQL is green (46869466901): 38/248. Ethereum still failed to compile on Linux. A project reference used `zkSyncOASIS` but the folder is `ZkSyncOASIS`; Windows hid the case difference. Now fixed. CockroachDB native CQL workflow added. Found 142 CQL test classes that no workflow names; this list is the next queue.
 
+- Ethereum (46874726265), CockroachDB (46874725294) and Chroma (46874725293) native CQL are green: 41/248. Ethereum now runs with persisted-state restart on anvil; the Linux path fix was the last blocker.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
