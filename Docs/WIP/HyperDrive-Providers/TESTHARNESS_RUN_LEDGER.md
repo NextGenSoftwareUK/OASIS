@@ -290,3 +290,19 @@ or server with a local fixture in the repository now runs.
 | WorldIDOASIS | not-applicable | no | 0 | FAIL  activate: WorldIDOASIS: WORLDID_APP_ID must be set. |
 | WRLD3DOASIS | not-applicable | no | 0 | Press any key to exit... |
 | ZkSyncSSOOASIS | not-applicable | no | 0 | FAIL  activate: Connection refused (mainnet.era.zksync.io:443) |
+
+## Resume point (paused 2026-12-02 at the weekly usage limit)
+
+- Landed: 119/145 applicable full passes (run 46946249969, work/harness-run aaadfe37), on Development and master.
+- In flight, not landed: run 46962824323 on work/harness-run c6a2f246 (Convex backend `latest` matching the 1.48 CLI,
+  Holo against a local Holochain 0.7.1 conductor, ThreeFold against MinIO as its QSS S3 gateway). On resume: read
+  that run's `harness-results` artifact, fix what it shows, and land it with the scratch `land.py` procedure
+  (merge the verified work/harness-run commit into Development, update this ledger, ACTIONS-FOR-DAVID and
+  MASTER_ROADMAP track 7 on Development and master).
+- Pushes to work/harness-run stopped starting runs on 2026-12-02; dispatch with
+  `gh workflow run provider-testharness-run.yml --ref work/harness-run`.
+- Holo: the `hc sandbox` flags in Scripts/CI/chains/holo.sh are untested; check the job log first.
+- Convex: the backend image is `ghcr.io/convex/convex-backend:latest` (logged digest in the job); pin it to that
+  digest once a run passes.
+- Remaining after these: rows needing accounts or hosted services (ACTIONS-FOR-DAVID
+  HARNESS-PROVIDER-ACCOUNTS-2026-12-01), BigQuery (emulator rejects the provider MERGE; needs an account).
