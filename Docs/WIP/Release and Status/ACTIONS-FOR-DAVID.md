@@ -2032,7 +2032,7 @@ Status: open.
 
 ## HARNESS-PROVIDER-ACCOUNTS-2026-12-01 - Free-tier accounts and GitHub secrets for the provider harnesses that need them
 
-- Context: provider TestHarness runs are at 118/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
+- Context: provider TestHarness runs are at 119/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
 - What you need to do: only for the services you want verified, create the account, then add each value in GitHub > Settings > Secrets and variables > Actions under exactly the name shown. Use a new, empty, throwaway project, bucket or database for each (the harness writes records). Never put values in source or chat.
 - Then (agent work, no action from you): a separate CI job that passes these secrets to just that harness, with network access to that one service. The current run blocks all outbound traffic, so adding secrets alone changes nothing.
 - Plans and free tiers change: "free tier" below is what each service has offered, so check before signing up, and skip any that now asks for payment.
@@ -2065,7 +2065,6 @@ Status: open.
 | SnowflakeOASIS | Snowflake 30-day trial | `SNOWFLAKE_CONN` |
 | FaunaOASIS | Fauna's hosted service has been discontinued: decide whether to retire the provider | none |
 | LensOASIS, LensV2OASIS, LoomOASIS, StoryProtocolOASIS | Developer access on each platform | `LENSOASIS_ACCESSTOKEN`, `LENSV2OASIS_ACCESSTOKEN`, `LOOMOASIS_ACCESSTOKEN`, `STORYPROTOCOLOASIS_APIKEY` |
-| EOSIOOASIS, TelosOASIS, SEEDSOASIS, RadixOASIS, HashgraphOASIS, ElrondOASIS, BNBChainOASIS, FilecoinOASIS | funded testnet accounts, unless the agent can run each chain locally (to be tried first) | none yet |
 
 Rows not listed here need no account: they are local servers or chains still to be added by an agent (for example Bitcoin, Polkadot, NEAR, TRON, Miden, Aztec, Matrix, GUN, SOLID, PocketBase, Druid, Marqo), or harness faults.
 

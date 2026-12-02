@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46933596863)
+## Counts (2026-12-02, run 46946249969)
 
-- **Full pass: 118/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 120/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 119/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 121/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -73,6 +73,7 @@ real remote service.
 - Run 46896567242: Radix passes against a local Babylon network (its harness now runs the local storage test whenever the network is configured and prints PASS and FAIL lines); 114 full passes.
 - Run 46902062341: Filecoin passes against a local Lotus FEVM devnet with the Web3Core storage contracts deployed; 115 full passes.
 - Run 46933596863: Elrond (MultiversX chain simulator), Web3Core (its xUnit-only harness is now a console round trip through the shared EVM base provider) and Google Cloud (Storage via fake-gcs-server, which the provider now selects explicitly from STORAGE_EMULATOR_HOST, and Firestore via its emulator on Java 21) pass. BigQuery's own emulator rejects the provider's MERGE (a type check real BigQuery does not apply to these STRING parameters), so BigQuery stays on the accounts list. 118 full passes.
+- Run 46946249969: Hashgraph passes against the Hiero local node with the OASIS storage contract deployed. Container starts now retry image pulls, after a GHCR outage failed Garnet, Turso, Pinecone and Convex in the previous run. ThreeFold is marked as being rewritten against real ThreeFold infrastructure. 119 full passes.
 
 ## Open work, in order
 
@@ -81,15 +82,18 @@ Zcash, Aptos, Sui, Algorand and the TON sandbox, plus the local backend containe
 container; Upstash against serverless-redis-http over its own Redis). Cosmos, Cardano, Starknet, Bitcoin, Polkadot,
 Miden, Aztec, TRON, NEAR, SOLID (Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB
 (storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local), Azure Cosmos DB (Linux
-emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx), Firebase (Realtime Database emulator), BlockStack (local Gaia hub), Tableland (local Hardhat and validator on Node 20), Urbit (offline fake ship), Radix (local Babylon network), Filecoin (local Lotus FEVM devnet), Elrond (MultiversX chain simulator), Google Cloud (fake-gcs-server and the Firestore emulator) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
+emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx), Firebase (Realtime Database emulator), BlockStack (local Gaia hub), Tableland (local Hardhat and validator on Node 20), Urbit (offline fake ship), Radix (local Babylon network), Filecoin (local Lotus FEVM devnet), Elrond (MultiversX chain simulator), Google Cloud (fake-gcs-server and the Firestore emulator), Hashgraph (Hiero local node) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
 whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
 chains there. A harness whose chain finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain
 or server with a local fixture in the repository now runs.
 
 1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server
-   or an account (PLAN network API, BlueSky, Snowflake, Moralis) or are not storage providers. Web3CoreOASIS is an
-   xUnit suite with no console entry point, so the harness runner cannot score it.
-2. Candidates for a further local fixture: Fauna, Polybase, HoloOASIS (needs a Holochain conductor).
+   or an account (PLAN network API, BlueSky, Snowflake, Moralis) or are not storage providers.
+2. Candidates for a further local fixture: HoloOASIS (needs a Linux Holochain conductor provisioned before egress is
+   blocked). ThreeFoldOASIS: provider being rewritten against real ThreeFold infrastructure (it calls an OASIS-shaped
+   REST API that no ThreeFold product serves), so it is not an account item. BigQueryOASIS: the goccy emulator rejects
+   the provider MERGE with a type error although its schema and parameters are all STRING (an emulator limitation), so
+   it needs a real BigQuery account.
 3. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
 4. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
@@ -100,12 +104,12 @@ or server with a local fixture in the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 118 | Full pass |
+| pass | 119 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 0 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 2 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
-| needs-config | 5 | Stops for missing configuration or credentials |
+| needs-config | 4 | Stops for missing configuration or credentials |
 | needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -159,6 +163,7 @@ or server with a local fixture in the repository now runs.
 | GarnetOASIS | pass | yes | 0 |  |
 | GoogleCloudOASIS | pass | yes | 0 |  |
 | GUNOASIS | pass | yes | 0 |  |
+| HashgraphOASIS | pass | yes | 0 |  |
 | InfluxDBOASIS | pass | yes | 0 |  |
 | IPFSOASIS | pass | yes | 0 |  |
 | KeyDBOASIS | pass | yes | 0 |  |
@@ -237,7 +242,6 @@ or server with a local fixture in the repository now runs.
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
-| HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
