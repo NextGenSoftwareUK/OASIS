@@ -10,7 +10,7 @@ on:
     branches: [Development]
     paths:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/**"
-      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumCql*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/**"
       - ".github/workflows/ethereum-native-cql.yml"
 
 permissions:
