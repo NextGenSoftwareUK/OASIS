@@ -35,7 +35,7 @@ def run(protocol=False,derived=False):
         bridge=publish/'LanceDbSdkBridge'
         command(['sh',bridge/'install-sdk.sh',bridge],env)
         selection='DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance' if derived else 'ShippingConstructorUsesRealLanceSdk'
-        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=normal','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
+        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=detailed','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
         outcomes=ET.parse(fixture/'results/lance.trx').findall('.//{*}UnitTestResult')
         assert len(outcomes)==(1 if derived else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
         if derived:

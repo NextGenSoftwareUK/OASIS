@@ -50,7 +50,7 @@ async function main() {
 
     await new Promise((resolve, reject) => {
       const test = spawn('dotnet', [
-        'test', project, '--no-build', '/p:IncludeCoreStorageConformance=true',
+        'test', project, '--no-build', '--logger', 'console;verbosity=detailed', '/p:IncludeCoreStorageConformance=true',
         '--filter', 'FullyQualifiedName~EvmStorageConformanceTests'
       ], {
         cwd: root, stdio: 'inherit',
