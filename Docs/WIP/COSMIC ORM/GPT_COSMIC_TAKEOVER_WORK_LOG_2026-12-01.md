@@ -2,7 +2,7 @@
 
 The GPT agents are out of tokens until Friday, so a Claude session took over the five rows gpt-cosmic had claimed. Branch `work/claude-cosmic-takeover` (parent) and the same branch name in the Core submodule. Claims updated on `claims` in be087ecc.
 
-Hosted acceptance (authenticated SQL and Ask Your Data on dev) is blocked until David answers about creating test avatars on dev. Nothing here needs it: these rows count on native CI evidence on MongoDB, SQLite and Neo4j.
+Hosted acceptance (authenticated SQL and Ask Your Data on dev) is separate from the store columns: these rows count on native CI evidence on MongoDB, SQLite and Neo4j. Its state is under Open.
 
 ## Progress
 
