@@ -446,5 +446,20 @@
         "GetAvatarsNearMe"
       ]
     }
+  },
+  "_verified_real": {
+    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs.",
+    "methods": {
+      "ActivityPubOASIS": [
+        "LoadAccountBatchAsync",
+        "LoadAccountDetailBatchAsync",
+        "LoadAvatarByProviderKeyAsync",
+        "LoadAvatarByUsernameAsync",
+        "LoadStatusBatchAsync"
+      ],
+      "DaprOASIS": [
+        "ListKeysAsync"
+      ]
+    }
   }
 }
