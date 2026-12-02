@@ -2,8 +2,9 @@ name: BigQuery native data import
 
 on:
   push:
-    branches: [work/native-import-bigquery, Development]
+    branches: [work/native-import-bigquery, Development, work/virtual-scan]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/native-import-bigquery.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS/BigQueryOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests/BigQueryNativeDataImportTests.cs'

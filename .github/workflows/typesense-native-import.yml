@@ -3,8 +3,9 @@ name: Typesense native data import
 on:
   workflow_dispatch:
   push:
-    branches: [Development]
+    branches: [Development, work/virtual-scan]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/typesense-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS/TypesenseOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.IntegrationTests/TypesenseNativeImportAcceptanceTests.cs'

@@ -89,7 +89,6 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
 | PostgreSQL, TimescaleDB, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Neon, Nile, Fly.io Managed Postgres (`NeonOASIS`, `NileOASIS`, `FlyIOOASIS`) | The same settings and behaviour as PostgreSQL |
-| Weaviate | `url` (https origin), `apiKey` (optional), `classes` (optional, comma separated). A connection is required |
 | SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
 | SurrealDB | `url` (https origin), `namespace`, `database`, `username`, `password`, `tables` (optional). SurrealDB 2. A connection is required |
 | Chroma | `url` (https origin), `token`, `tenant`, `database`, `collections` (all optional but `url`). A connection is required |
@@ -112,7 +111,6 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
 | Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
-| BigQuery | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
 | Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |
 | PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
@@ -744,8 +742,17 @@ ordered row limit, without writing anything. Import works for the providers belo
 | Redis, Upstash, Vercel KV | Key-value stores: filtering would mean scanning every key on the caller's server |
 | Firebase Realtime Database | Its queries order and filter one child at a time and need an index rule on the caller's database |
 | RavenDB | A dynamic query creates an index on the caller's database, which is a write |
-| Weaviate | Text filters match word tokens unless the class was created with particular indexing options |
-| Meilisearch, Typesense | Not built: filtering and a stable order depend on attributes the caller must have declared |
-| Milvus, Zilliz, Pinecone | Not built: no stable key-ordered filtered read to apply the limit to |
-| BigQuery | Not built: BigQuery has no local engine to verify against |
+
+## Virtual mappings by scan (Weaviate, Meilisearch, Typesense, Milvus, Zilliz, Pinecone, BigQuery)
+
+These servers cannot filter exactly in every setting (text matching that ignores case or word boundaries, no stable key order, no
+query by field at all), so a virtual mapping reads the caller's source in the same order import pages it and checks each record against
+the typed predicates in OASIS (`Providers/Shared/NativeImport/NativeScanQuery.cs`). The first matches in that order are returned, so
+the answer is exact. Nothing is imported or written.
+
+- Equality, inequality and (for numbers and UTC dates) ordering; string `Contains`, `StartsWith`, `EndsWith` (ordinal) and UTF-16 length.
+  A missing, null or differently typed field does not satisfy a predicate, so its negation is true.
+- The scan is bounded to 5,000 records. If that many are read without finding enough matches the query fails with
+  `NATIVE_QUERY_SCAN_LIMIT` rather than answering from part of the data; narrow the source or the predicates.
+- Tests: the import acceptance test of each provider, on its real server (Zilliz shares Milvus's).
 
