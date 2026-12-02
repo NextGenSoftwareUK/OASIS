@@ -478,6 +478,7 @@ jobs:
           - { chain: filecoin, harness: FilecoinOASIS }
           - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
           - { chain: googlecloud, harness: GoogleCloudOASIS, dir: Cloud }
+          - { chain: elrond, harness: ElrondOASIS }
     defaults:
       run:
         working-directory: OASIS
