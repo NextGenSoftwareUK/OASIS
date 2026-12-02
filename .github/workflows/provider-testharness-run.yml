@@ -114,7 +114,11 @@ jobs:
       - name: Start local backends on localhost
         run: |
           set -u
-          run() { docker run -d --name "$1" "${@:2}" >/dev/null || echo "::warning::$1 did not start"; }
+          # Registries (GHCR, Docker Hub) occasionally fail a pull; a failed pull starts no container, so retry the whole run.
+          run() {
+            for attempt in 1 2 3 4; do docker run -d --name "$1" "${@:2}" >/dev/null && return 0; sleep 15; done
+            echo "::warning::$1 did not start"
+          }
           run qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.12.4
           run meilisearch -p 127.0.0.1:7700:7700 -e MEILI_NO_ANALYTICS=true getmeili/meilisearch:v1.11
           run weaviate -p 127.0.0.1:8087:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
@@ -479,6 +483,8 @@ jobs:
           - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
           - { chain: googlecloud, harness: GoogleCloudOASIS, dir: Cloud }
           - { chain: elrond, harness: ElrondOASIS }
+          - { chain: hedera, harness: HashgraphOASIS }
+          - { chain: convex, harness: ConvexOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS
