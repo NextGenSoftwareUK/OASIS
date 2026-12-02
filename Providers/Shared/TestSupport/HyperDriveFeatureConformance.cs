@@ -77,7 +77,7 @@ public static class HyperDriveFeatureConformance
                 // Outages use the product's own fault injection (the sandbox gate), which the router honours for the requesting avatar.
                 ProviderFaultGate.Enable();
                 faultAvatar = Guid.NewGuid();
-                Require(!(await provider.ActivateProviderAsync()).IsError, "provider activation");
+                var activated = await provider.ActivateProviderAsync(); Require(!activated.IsError, $"provider activation: {activated.Message}");
                 Require(!(await peer.ActivateProviderAsync()).IsError, "peer activation");
             });
 
@@ -87,7 +87,7 @@ public static class HyperDriveFeatureConformance
             {
                 var router = new OASISHyperDrive(Manager(replicate: true));
                 var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[0], Name = marker + "-out" }, type));
-                Require(!saved.IsError && !saved.IsWarning, "routed save through the provider");
+                Require(!saved.IsError && !saved.IsWarning, $"routed save through the provider: {saved.Message}");
                 created.Add(replicated[0]);
                 Require((await Read(provider, replicated[0])).Name == marker + "-out", "record on the provider");
                 Require((await Read(peer, replicated[0])).Name == marker + "-out", "record replicated to the peer");
@@ -96,7 +96,7 @@ public static class HyperDriveFeatureConformance
             {
                 var router = new OASISHyperDrive(Manager(replicate: true));
                 var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[1], Name = marker + "-in" }, ProviderType.SQLLiteDBOASIS));
-                Require(!saved.IsError && !saved.IsWarning, "routed save through the peer");
+                Require(!saved.IsError && !saved.IsWarning, $"routed save through the peer: {saved.Message}");
                 created.Add(replicated[1]);
                 Require((await Read(peer, replicated[1])).Name == marker + "-in", "record on the peer");
                 Require((await Read(provider, replicated[1])).Name == marker + "-in", "record replicated to the provider");
