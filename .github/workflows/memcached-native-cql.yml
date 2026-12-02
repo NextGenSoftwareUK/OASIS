@@ -1,4 +1,4 @@
-name: Memcached native CQL seed and reuse
+name: Memcached native CQL on a fresh volatile generation
 
 on:
   workflow_dispatch:
@@ -73,7 +73,8 @@ jobs:
               seedSha256=hashlib.sha256(seed.read_bytes()).hexdigest(), port=11239, lifecycle="active-volatile", dataset="canonical synthetic fixture")))
           PY
           project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests
-          for phase in seed reuse; do
+          # Each run admits one fresh volatile generation (as the local runner does), so there is one phase.
+          for phase in seed; do
             dotnet test "$project" --filter 'FullyQualifiedName~MemcachedCqlNativeTests' \
               --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
             python3 - "$state/results/$phase.trx" <<'PY'
