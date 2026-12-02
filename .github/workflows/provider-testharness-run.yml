@@ -108,6 +108,8 @@ jobs:
           with open(os.environ['RUNNER_TEMP'] + '/harness-solana.env', 'w') as out:
               out.write('OASIS_LOCAL_SOLANA_RPC=http://127.0.0.1:18899\n')
               out.write('SOLANA_PRIVATE_KEY=%s\nSOLANA_PUBLIC_KEY=%s\n' % (base58(secret), base58(secret[32:])))
+              # EclipseOASIS is a Solana-virtual-machine chain: its harness runs against the same local validator.
+              out.write('ECLIPSEOASIS_RPCURL=http://127.0.0.1:18899\nECLIPSEOASIS_PRIVATEKEY=%s\nECLIPSEOASIS_PUBLICKEY=%s\n' % (base58(secret), base58(secret[32:])))
           PY
       - name: Start local backends on localhost
         run: |
