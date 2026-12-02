@@ -1,5 +1,9 @@
 # HyperDrive/provider current status
 
+- 2026-12-02 - Virtual mappings by bounded exact scan (NativeScanQuery) for Weaviate, Meilisearch, Typesense, Milvus, Pinecone and
+  BigQuery, each verified on its real server or emulator (runs 46846748515, 46846748517, 46846748342, 46846748408, 46846748354,
+  46846748214). Zilliz uses the same code as Milvus; its own hosted acceptance needs a Zilliz account (David). On Development.
+
 - 2026-12-02 - OASISSystemAccountId: boot now discards any configured value and finds the system account by its email, so a
   stale id (Railway carried 40361570-4d60-467a-92f7-213e93698369, matching no record) is never trusted. Every repository DNA copy
   and the STAR ODK templates already hold it empty; the DNA reference and the C# property say so. Railway: set `OASIS.OASISSystemAccountId`
