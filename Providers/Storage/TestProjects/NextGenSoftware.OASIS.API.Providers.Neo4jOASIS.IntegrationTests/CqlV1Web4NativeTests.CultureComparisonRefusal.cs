@@ -12,9 +12,7 @@ public sealed partial class CqlV1Web4NativeTests
     [TestMethod]
     public void CultureSpecificTextComparisonsAreRefusedWhileOrdinalFormsAreAdmitted()
     {
-        var root = CosmicQuery<Holon>.Create();
-        Assert.IsFalse(root.IsError, root.Message);
-        var query = root.Result;
+        var query = CosmicQuery<Holon>.Create();
         Assert.IsTrue(query.Where(row => row.Name.Equals("value", StringComparison.CurrentCulture)).IsError, "Equals CurrentCulture");
         Assert.IsTrue(query.Where(row => row.Name.StartsWith("value", StringComparison.CurrentCulture)).IsError, "StartsWith CurrentCulture");
         Assert.IsTrue(query.Where(row => row.Name.Contains("value", StringComparison.CurrentCulture)).IsError, "Contains CurrentCulture");
