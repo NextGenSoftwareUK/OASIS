@@ -436,7 +436,8 @@ internal static class Program
             StorageEncryptionKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant()
         });
         var activated = await radixOASIS.ActivateProviderAsync();
-        if (activated.IsError) { WriteError(activated.Message); Environment.ExitCode = 1; return; }
+        if (activated.IsError) { WriteError(activated.Message); Console.WriteLine("FAIL  activate: " + activated.Message); Environment.ExitCode = 1; return; }
+        Console.WriteLine("PASS  activate");
 
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), Username = "radix-" + suffix, Email = $"radix-{suffix}@example.invalid" };
@@ -452,15 +453,17 @@ internal static class Program
         };
         foreach (var check in checks)
         {
-            if (await check.Run()) WriteSuccess(check.Name);
-            else { WriteError(check.Name); Environment.ExitCode = 1; }
+            if (await check.Run()) { WriteSuccess(check.Name); Console.WriteLine("PASS  " + check.Name); }
+            else { WriteError(check.Name); Console.WriteLine("FAIL  " + check.Name); Environment.ExitCode = 1; }
         }
         await radixOASIS.DeActivateProviderAsync();
     }
 
     private static async Task Main(string[] args)
     {
-        if (args.Length > 0 && args[0] == "localnet-storage")
+        // The harness runner passes no arguments: a local Babylon network named in the environment selects the storage run.
+        if ((args.Length > 0 && args[0] == "localnet-storage")
+            || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_RADIX_CORE_API")))
         {
             await Run_TestLocalnetStorage();
             return;
