@@ -477,7 +477,8 @@
         "LoadAccountDetailBatchAsync",
         "LoadAvatarByProviderKeyAsync",
         "LoadAvatarByUsernameAsync",
-        "LoadStatusBatchAsync"
+        "LoadStatusBatchAsync",
+        "LoadAvatarDetailByUsernameAsync"
       ],
       "DaprOASIS": [
         "ListKeysAsync"
