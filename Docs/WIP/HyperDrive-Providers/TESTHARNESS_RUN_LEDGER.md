@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46870314667)
+## Counts (2026-12-02, run 46877792356)
 
-- **Full pass: 109/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 110/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 111/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 112/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -68,6 +68,7 @@ real remote service.
 - Run 46844800224: Azure Cosmos DB (Linux emulator, its published well-known key) passes; Bitcoin recovered after Esplora needed longer to index; 97 full passes.
 - Run 46855240641: Druid (local cluster once a broker answers SQL), AWS (DynamoDB Local; the harness now reads its settings from the environment), Neon (local Postgres), Matrix (Synapse), Ceramic (ceramic-one fixture) and OracleDB (Oracle Free) pass; 103 full passes.
 - Run 46870314667: BNB Chain (local Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j; the harness is now a real round trip), Scuttlebutt, PocketBase and Supabase (PostgREST behind an nginx gateway) pass; the Antelope job waits for the contract to confirm before the harness runs, which fixed a Telos race; 109 full passes.
+- Run 46877792356: Firebase (Realtime Database emulator, addressed by namespace) and BlockStack (local Gaia hub) pass; 111 full passes.
 
 ## Open work, in order
 
@@ -76,7 +77,7 @@ Zcash, Aptos, Sui, Algorand and the TON sandbox, plus the local backend containe
 container; Upstash against serverless-redis-http over its own Redis). Cosmos, Cardano, Starknet, Bitcoin, Polkadot,
 Miden, Aztec, TRON, NEAR, SOLID (Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB
 (storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local), Azure Cosmos DB (Linux
-emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
+emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx), Firebase (Realtime Database emulator), BlockStack (local Gaia hub) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
 whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
 chains there. A harness whose chain finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain
 or server with a local fixture in the repository now runs.
@@ -95,12 +96,12 @@ or server with a local fixture in the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 109 | Full pass |
+| pass | 111 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 1 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
-| needs-config | 14 | Stops for missing configuration or credentials |
+| needs-config | 12 | Stops for missing configuration or credentials |
 | needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -126,6 +127,7 @@ or server with a local fixture in the repository now runs.
 | BaseOASIS | pass | yes | 0 |  |
 | BerachainOASIS | pass | yes | 0 |  |
 | BitcoinOASIS | pass | yes | 0 |  |
+| BlockStackOASIS | pass | yes | 0 |  |
 | BNBChainOASIS | pass | yes | 0 |  |
 | CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
@@ -147,6 +149,7 @@ or server with a local fixture in the repository now runs.
 | EOSIOOASIS | pass | yes | 0 |  |
 | EthereumOASIS | pass | yes | 0 |  |
 | FantomOASIS | pass | yes | 0 |  |
+| FirebaseOASIS | pass | yes | 0 |  |
 | GarnetOASIS | pass | yes | 0 |  |
 | GUNOASIS | pass | yes | 0 |  |
 | InfluxDBOASIS | pass | yes | 0 |  |
@@ -223,11 +226,9 @@ or server with a local fixture in the repository now runs.
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
-| BlockStackOASIS | needs-config | no | 0 | Activate -> Success: False, Message: BlockStackOASIS could not reach its store: BlockStack storage requires an explicit Gaia hub URL, bucket key and r |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
 | ElrondOASIS | needs-config | no | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage a |
 | FilecoinOASIS | needs-config | no | 0 |  |
-| FirebaseOASIS | needs-config | no | 0 | FAIL  activate: FirebaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Base |
 | GoogleCloudOASIS | needs-config | no | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https: |
 | HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
