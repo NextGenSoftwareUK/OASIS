@@ -1,5 +1,14 @@
 # HyperDrive/provider current status
 
+- 2026-12-02 - Duplicate OASIS SYSTEM accounts removed with David's go-ahead, each after a verified JSON backup kept outside the repo:
+  production had 126 (kept 1, deleted 125 plus their 125 avatar details), dev had 5,619 (kept 1, deleted 5,618 plus 5,614 details), staging
+  had 1 (nothing to do). Cause: every service boot that found no single account registered another with a random id; the
+  boot now registers none while several match, and uses an email-derived id otherwise. The kept record is the oldest valid active one
+  (no record had the derived id; boot finds it by email). HyperDrive capture and sync rows that mention deleted ids
+  (146 each in production) were left untouched. Sandbox cleanup now skips providers that are unavailable on its node
+  (Neo4j listed 15 times per sweep on production). WEB6 pricing catalogue reads work outside HyperDrive V2 (read from
+  the default provider); a priced request on dev is still to be verified after this deploys.
+
 - 2026-12-01 - ChromaOASIS supports virtual holon mappings (equality and numeric order; not-equal refused), verified on a real
   Chroma server (run 46724890450). On Development; not yet released.
 
