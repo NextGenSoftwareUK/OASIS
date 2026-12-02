@@ -66,6 +66,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Couchbase Community 7.6.2 native CQL with restart is green (46896777455): 56/248.
 
+- Aptos native CQL on a local testnet with the published oasis module and a same-directory restart is green (46902874201): 57/248.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
