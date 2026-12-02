@@ -94,5 +94,12 @@ for p,r,t,st,na in sorted(rows,key=lambda x:-len(x[3])):
 o.append("\n## Stub methods by provider\n")
 for p,r,t,st,na in rows:
     if st:o.append(f"- **{p.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.','')}**: "+", ".join(st))
+# cited N/A verdicts
+_v=json.load(open(na_file)) if os.path.exists(na_file) else {}
+_c=[(k,e['source'],e['reason']) for k,v in _v.items() if isinstance(v,list) for e in v if e.get('source')]
+o.append('')
+o.append('## N/A verdicts with an official source')
+o.append('')
+o += [f'- **{k}**: {r} Source: {s}' for k,s,r in _c] or ['- none yet']
 open(doc,'w',encoding='utf-8',newline='\n').write("\n".join(o)+"\n")
 print(R+NA,T,S)
