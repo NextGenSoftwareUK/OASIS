@@ -40,6 +40,7 @@ public static class HyperDriveFeatureConformance
         var report = new Report { Provider = type.ToString() };
         var directory = Directory.CreateTempSubdirectory("oasis-hyperdrive-features-");
         var created = new List<Guid>();
+        var faultAvatar = Guid.Empty;
         SQLLiteDBOASIS? peer = null;
         async Task Step(string name, Func<Task> operation) { report.CurrentCase = name; await operation(); report.Passed.Add(name); }
         try
@@ -73,6 +74,9 @@ public static class HyperDriveFeatureConformance
 
             await Step("activate", async () =>
             {
+                // Outages use the product's own fault injection (the sandbox gate), which the router honours for the requesting avatar.
+                ProviderFaultGate.Enable();
+                faultAvatar = Guid.NewGuid();
                 Require(!(await provider.ActivateProviderAsync()).IsError, "provider activation");
                 Require(!(await peer.ActivateProviderAsync()).IsError, "peer activation");
             });
@@ -114,28 +118,28 @@ public static class HyperDriveFeatureConformance
             await Step("failover-from-provider", async () =>
             {
                 var router = new OASISHyperDrive(Manager(failover: true));
-                Require(!(await provider.DeActivateProviderAsync()).IsError, "taking the provider down");
+                OASISRequestContext.CurrentAvatarId = faultAvatar; ProviderFaultGate.Fault(faultAvatar, type, TimeSpan.FromMinutes(5));
                 try
                 {
                     var loaded = await Route<IHolon>(router, Load(replicated[0], type));
                     Require(!loaded.IsError && loaded.Result != null && loaded.Result.Id == replicated[0], "read survives the provider outage");
-                    Require(router.LastFailoverDiagnostic?.SelectedProvider == ProviderType.SQLLiteDBOASIS, "the peer served the failed-over read");
+                    Require(router.LastFailoverDiagnostic?.SelectedProvider == ProviderType.SQLLiteDBOASIS, $"the peer served the failed-over read (selected={router.LastFailoverDiagnostic?.SelectedProvider}, served={loaded.MetaData?.GetValueOrDefault("hyperDriveRoute")}, diagnostic={Newtonsoft.Json.JsonConvert.SerializeObject(router.LastFailoverDiagnostic)})");
                 }
-                finally { Require(!(await provider.ActivateProviderAsync()).IsError, "bringing the provider back"); }
+                finally { ProviderFaultGate.Restore(faultAvatar, type); }
                 var recovered = await Route<IHolon>(new OASISHyperDrive(Manager(failover: true)), Load(replicated[0], type));
                 Require(!recovered.IsError && recovered.Result != null, "the provider serves again after recovery");
             });
             await Step("failover-to-provider", async () =>
             {
                 var router = new OASISHyperDrive(Manager(failover: true));
-                Require(!(await peer.DeActivateProviderAsync()).IsError, "taking the peer down");
+                OASISRequestContext.CurrentAvatarId = faultAvatar; ProviderFaultGate.Fault(faultAvatar, ProviderType.SQLLiteDBOASIS, TimeSpan.FromMinutes(5));
                 try
                 {
                     var loaded = await Route<IHolon>(router, Load(replicated[1], ProviderType.SQLLiteDBOASIS));
                     Require(!loaded.IsError && loaded.Result != null && loaded.Result.Id == replicated[1], "read survives the peer outage");
                     Require(router.LastFailoverDiagnostic?.SelectedProvider == type, "the provider served the failed-over read");
                 }
-                finally { Require(!(await peer.ActivateProviderAsync()).IsError, "bringing the peer back"); }
+                finally { ProviderFaultGate.Restore(faultAvatar, ProviderType.SQLLiteDBOASIS); }
             });
             report.CurrentCase = "complete";
             report.Succeeded = true;
