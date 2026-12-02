@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46774779791)
+## Counts (2026-12-02, run 46787748411)
 
-- **Full pass: 81/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 82/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 85/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 86/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -61,17 +61,18 @@ real remote service.
 - Run 46741415180: Aztec runs a real round trip on a local network; the per-chain jobs now have an eight minute harness limit (Miden finishes its last step close to three); 76 full passes.
 - Run 46751640758: The Mongo, Neo4j and COSMOSOASIS harnesses save and load for real instead of printing banners or counting random lookups; a TRON job exists but its deployment still fails; 79 full passes.
 - Run 46774779791: TRON (waits for the node's first block), NEAR (local sandbox with the contract deployed) and Cardano (waits for the devnet to index funding) pass; the Miden stack restarts cleanly on its own intermittent bootstrap failure; 81 full passes.
+- Run 46787748411: SOLID (local Community Solid Server), Celestia (local devnet), Redshift (Postgres emulator with getdate()) and GUN (local relay) pass; 85 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden, Aztec, TRON and NEAR run in their
-own parallel jobs, whose results replace the main job rows (`Scripts/CI/chains/`,
-`Scripts/CI/merge_harness_results.py`); add further chains there. Every chain with a local fixture in the repository
-now runs.
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden, Aztec, TRON, NEAR, SOLID
+(Community Solid Server), Celestia (local devnet) and GUN (local relay) run in their own parallel jobs, whose
+results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
+chains there. Every chain or server with a local fixture in the repository now runs.
 
-1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server or an
-   account (SOLID pod, BlueSky, Celestia node, Snowflake, Moralis) or are not storage providers.
+1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server
+   or an account (PLAN network API, BlueSky, Snowflake, Moralis) or are not storage providers.
 2. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
 3. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
@@ -82,13 +83,13 @@ now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 81 | Full pass |
+| pass | 85 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
-| no-proof | 2 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 1 | Ran, but reported an error |
-| crash | 2 | Non-zero exit or unhandled exception |
+| crash | 1 | Non-zero exit or unhandled exception |
 | needs-config | 25 | Stops for missing configuration or credentials |
-| needs-backend | 32 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-backend | 30 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -111,6 +112,7 @@ now runs.
 | BitcoinOASIS | pass | yes | 0 |  |
 | CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
+| CelestiaOASIS | pass | yes | 0 |  |
 | ChromaOASIS | pass | yes | 0 |  |
 | ClickHouseOASIS | pass | yes | 0 |  |
 | CockroachDBOASIS | pass | yes | 0 |  |
@@ -125,6 +127,7 @@ now runs.
 | EthereumOASIS | pass | yes | 0 |  |
 | FantomOASIS | pass | yes | 0 |  |
 | GarnetOASIS | pass | yes | 0 |  |
+| GUNOASIS | pass | yes | 0 |  |
 | InfluxDBOASIS | pass | yes | 0 |  |
 | IPFSOASIS | pass | yes | 0 |  |
 | KeyDBOASIS | pass | yes | 0 |  |
@@ -155,11 +158,13 @@ now runs.
 | QuestDBOASIS | pass | yes | 0 |  |
 | RavenDBOASIS | pass | yes | 0 |  |
 | RedisOASIS | pass | yes | 0 |  |
+| RedshiftOASIS | pass | yes | 0 |  |
 | RootstockOASIS | pass | yes | 0 |  |
 | ScrollOASIS | pass | yes | 0 |  |
 | ScyllaDBOASIS | pass | yes | 0 |  |
 | SeiOASIS | pass | yes | 0 |  |
 | SOLANAOASIS | pass | yes | 0 |  |
+| SOLIDOASIS | pass | yes | 0 |  |
 | SolrOASIS | pass | yes | 0 |  |
 | SQLLiteDBOASIS | pass | yes | 0 |  |
 | SQLServerDBOASIS | pass | yes | 0 |  |
@@ -178,11 +183,9 @@ now runs.
 | ZcashOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| SOLIDOASIS | no-proof | no | 0 | Press any key to exit... |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
-| CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
@@ -221,7 +224,6 @@ now runs.
 | EOSIOOASIS | needs-backend | no | -6 | Run_SendTransactionAsync-->SendTransactionAsync()-->Failed... |
 | FarcasterOASIS | needs-backend | no | 0 | FAIL  activate: FarcasterOASIS: Error activating provider: Connection refused (api.neynar.com:443) |
 | FaunaOASIS | needs-backend | no | 0 | FAIL  activate: FaunaOASIS: Error activating — Name or service not known (db.fauna.com:443) |
-| GUNOASIS | needs-backend | no | 0 | FAIL  activate: GUNOASIS could not reach its store: Unable to connect to the remote server |
 | HoloOASIS | needs-backend | no | 0 | Error in HoloNETClient.StartConductor method.. Error Details: System.Net.Http.HttpRequestException: Connection refused (github.com:443) |
 | LanceDBOASIS | needs-backend | no | 0 | FAIL: LanceDBOASIS could not reach its store: Name or service not known (db.lancedb.com:443) |
 | LensOASIS | needs-backend | no | 0 | FAIL  activate: LensOASIS: Error activating provider: Network is unreachable (api.lens.xyz:443) |
@@ -233,7 +235,6 @@ now runs.
 | PineconeOASIS | needs-backend | no | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
 | PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
 | PolybaseOASIS | needs-backend | no | 0 | FAIL  activate: Connection refused (testnet.polybase.xyz:443) |
-| RedshiftOASIS | needs-backend | no | 0 | FAIL: RedshiftOASIS: ActivateProviderAsync failed: Failed to connect to 127.0.0.1:5439 |
 | SEEDSOASIS | needs-backend | no | 0 | ❌ Failed to activate SEEDS provider: SEEDSOASIS could not activate its Telos storage transport. Error occured in ActivateProviderAsync method in EOSIO |
 | StoryProtocolOASIS | needs-backend | no | 0 | FAIL  activate: Name or service not known (api.storyprotocol.xyz:443) |
 | TelosOASIS | needs-backend | no | 0 | ✅ Provider Activated: Failed |
