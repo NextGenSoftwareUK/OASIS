@@ -72,6 +72,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Memcached native CQL is green on a fresh volatile generation (46926502940): 59/248. InfluxDB first run: the snapshot read the parent_holon_id column, which the projected record can lack. It now reads it optionally, and snapshot equality across the restart is unchanged.
 
+- InfluxDB 2.7 over TLS native CQL is green (46933819484): 60/248. Second test drift fixed: the stored holon JSON uses `Id` casing. Garnet (generation-2 fixture admission) and Sui (needs a second dedicated storage object) are larger and are recorded as separate items.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
