@@ -1,4 +1,4 @@
-name: Ethereum native CQL on anvil restart
+name: EVM chains native CQL on anvil restart
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
     branches: [Development]
     paths:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/**"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/**"
       - ".github/workflows/ethereum-native-cql.yml"
 
@@ -19,6 +20,11 @@ permissions:
 jobs:
   native-cql:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chain: [Ethereum, Arbitrum, Avalanche, BNBChain, Base, Fantom, Linea, Monad, Optimism, Polygon, Rootstock, Scroll]
+    name: native-cql (${{ matrix.chain }})
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -78,18 +84,18 @@ jobs:
               blocks="$(curl -fsS -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:18547 | python3 -c 'import json,sys; print(int(json.load(sys.stdin)["result"],16))')"
               [[ "$blocks" == "$seeded_blocks" ]] || { echo "chain state not restored: $blocks vs $seeded_blocks"; exit 1; }
             fi
-            dotnet test "$project" --filter 'FullyQualifiedName~EthereumCqlNativeTests' \
+            dotnet test "$project" --filter "FullyQualifiedName~.${{ matrix.chain }}CqlNativeTests" \
               --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
             python3 - "$state/results/$phase.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
           if c["total"] != "1" or c["passed"] != "1":
-              raise SystemExit(f"Expected one passing native Ethereum CQL test: {c}")
+              raise SystemExit(f"Expected one passing native EVM CQL test: {c}")
           print("native Ethereum CQL passed")
           PY
             seeded_blocks="$(curl -fsS -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' http://127.0.0.1:18547 | python3 -c 'import json,sys; print(int(json.load(sys.stdin)["result"],16))')"
             sleep 2
             docker stop "$container" >/dev/null
           done
-          dotnet test "$project" --no-build --filter 'FullyQualifiedName~EthereumCqlTests|FullyQualifiedName~EthereumCqlRpcTests' \
-            --results-directory "$state/results" --logger "trx;LogFileName=controls.trx"
+          if [[ "${{ matrix.chain }}" == Ethereum ]]; then dotnet test "$project" --no-build --filter 'FullyQualifiedName~EthereumCqlTests|FullyQualifiedName~EthereumCqlRpcTests' \
+            --results-directory "$state/results" --logger "trx;LogFileName=controls.trx"; fi
