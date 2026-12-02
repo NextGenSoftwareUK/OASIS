@@ -103,7 +103,7 @@ jobs:
           export OASIS_SUPABASE_LOCAL_CREDENTIAL_TEST=1 OASIS_SUPABASE_LOCAL_STORAGE_CONFORMANCE=1
           project="Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests"
           run() { # name, expected count, filter
-            dotnet test "$project" -p:SupabaseRoutingTests=true -m:2 -nr:false -p:UseSharedCompilation=false --filter "$3"               --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
+            dotnet test "$project" -p:SupabaseRoutingTests=true -m:2 -nr:false -p:UseSharedCompilation=false --filter "$3"               --logger "console;verbosity=detailed" --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
             # Every selected test must run and pass; a skipped or inconclusive one is not a pass.
             grep -q "<Counters total=\"$2\" executed=\"$2\" passed=\"$2\"" "$RUNNER_TEMP/trx/$1.trx"
           }
