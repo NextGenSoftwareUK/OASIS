@@ -263,6 +263,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                 using var json = JsonDocument.Parse(body);
                 var status = json.RootElement.TryGetProperty("status", out var s) ? s.GetString() : null;
                 var error = json.RootElement.TryGetProperty("error_message", out var e) ? e.GetString() : null;
+                if (string.IsNullOrEmpty(status) || string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Unknown", StringComparison.OrdinalIgnoreCase))
+                {
+                    // The result endpoint reports unknown ids as Pending; the transaction endpoint answers 404 for them.
+                    using var known = await RestClient.GetAsync($"{_accessNodeRestUrl}/v1/transactions/{transactionHash}", token);
+                    if (known.StatusCode == System.Net.HttpStatusCode.NotFound) { r.Result = BridgeTransactionStatus.NotFound; return r; }
+                }
                 r.Result = string.Equals(status, "Expired", StringComparison.OrdinalIgnoreCase) ? BridgeTransactionStatus.Expired
                     : string.Equals(status, "Sealed", StringComparison.OrdinalIgnoreCase) ? (string.IsNullOrEmpty(error) ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Failed)
                     : BridgeTransactionStatus.Pending;
