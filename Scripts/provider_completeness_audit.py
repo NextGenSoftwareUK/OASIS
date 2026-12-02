@@ -35,9 +35,17 @@ for cat in os.listdir(root):
         pp=os.path.join(cp,prov)
         if not os.path.isdir(pp):continue
         ms={}
+        # honour <Compile Remove="..."/> in the provider's project files: removed files are not built
+        import fnmatch,glob as _g
+        removed=[]
+        for _cp in _g.glob(os.path.join(pp,'*.csproj')):
+            _x=open(_cp,encoding='utf-8',errors='ignore').read()
+            for _blk in re.findall(r'<ItemGroup(?![^>]*Condition)[^>]*>(.*?)</ItemGroup>',_x,re.S):
+                removed+=[r for r in re.findall(r'<Compile\s+Remove="([^"]+)"(?![^>]*Condition)',_blk) if '*' not in r.replace('ThreeFoldOASIS*','')]
         for dp,dn,fn in os.walk(pp):
             dn[:]=[d for d in dn if d not in skipdirs and 'Test' not in d]
             for f in fn:
+                if any(fnmatch.fnmatch(os.path.relpath(os.path.join(dp,f),pp).replace(os.sep,'/'),r.replace(chr(92),'/')) for r in removed): continue
                 if not f.endswith('.cs') or 'Test' in f or '_Legacy' in f or re.search(r'Public\w*(Source|Reader)\.cs$',f):continue
                 try:t=open(os.path.join(dp,f),encoding='utf-8',errors='ignore').read()
                 except:continue
