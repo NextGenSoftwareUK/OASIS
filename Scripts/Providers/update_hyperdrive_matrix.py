@@ -44,8 +44,16 @@ def main():
                 if m and m.group(1) not in ("Provider",): results[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
         except FileNotFoundError: pass
     for run in runs:
-        try: log = gh("run", "view", str(run["databaseId"]), "--repo", a.repo, "--log")
-        except subprocess.CalledProcessError: continue
+        log = None
+        for attempt in range(3):
+            try:
+                log = gh("run", "view", str(run["databaseId"]), "--repo", a.repo, "--log")
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                continue
+        if log is None:
+            print(f"warning: could not read the log of run {run['databaseId']} ({run['workflowName']}); its lines are missing", file=sys.stderr)
+            continue
         for m in LINE.finditer(log):
             results[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
     done = sum(v == "pass" for row in results.values() for v in row[1:])
