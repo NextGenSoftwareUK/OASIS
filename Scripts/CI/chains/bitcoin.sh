@@ -10,9 +10,10 @@ docker run -d --name kubo -p 127.0.0.1:5001:5001 \
   ipfs/kubo@sha256:97ece99cfccea95613ab3634f761d0200e9e8b1f49294b5428e19b5b9056759d daemon --offline >/dev/null
 api=http://127.0.0.1:3002/regtest/api
 bitcoin() { docker exec esplora /srv/explorer/bitcoin/bin/bitcoin-cli -conf=/data/.bitcoin.conf -datadir=/data/bitcoin -regtest "$@"; }
-for attempt in $(seq 1 90); do
+# Esplora indexes the regtest chain before it answers; under load that takes minutes, so wait up to eight.
+for attempt in $(seq 1 240); do
   if curl -fsS "$api/blocks/tip/height" >/dev/null 2>&1 && curl -fsS -X POST http://127.0.0.1:5001/api/v0/version >/dev/null 2>&1; then break; fi
-  [[ "$attempt" != 90 ]]
+  [[ "$attempt" != 240 ]] || { docker logs --tail 40 esplora; docker logs --tail 20 kubo; exit 1; }
   sleep 2
 done
 bitcoin -named createwallet wallet_name=oasis-regtest >/dev/null

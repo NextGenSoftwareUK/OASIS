@@ -75,7 +75,7 @@ YAML
 docker compose -f "$dir/compose.yaml" up -d
 for attempt in $(seq 1 120); do
   if curl -fsS http://127.0.0.1:8888/status/health | grep -q true \
-     && [[ "$(curl -fsS http://127.0.0.1:8888/druid/indexer/v1/workers | jq length)" -ge 1 ]]; then exit 0; fi
+     && [[ "$(curl -fsS http://127.0.0.1:8888/druid/indexer/v1/workers | jq length)" -ge 1 ]]      && curl -fsS -X POST -H 'Content-Type: application/json' -d '{"query":"SELECT 1"}' http://127.0.0.1:8888/druid/v2/sql >/dev/null; then exit 0; fi
   sleep 5
 done
 docker compose -f "$dir/compose.yaml" logs --tail 30
