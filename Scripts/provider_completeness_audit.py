@@ -52,6 +52,15 @@ for cat in os.listdir(root):
                     rank={'real':0,'na':1,'stub':2}
                     ms[n]= new if cur is None or rank[new]<rank[cur] else cur
         res[cat+'/'+prov]=ms
+# apply recorded N/A verdicts (backend limitations)
+na_file=os.path.join(os.path.dirname(os.path.abspath(__file__)),'provider_na_reasons.json')
+if os.path.exists(na_file):
+    verdicts=json.load(open(na_file))
+    for key,ms in res.items():
+        for entry in verdicts.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
+            rx=re.compile(entry['pattern'])
+            for n,s in ms.items():
+                if s=='stub' and rx.match(n): ms[n]='na'
 json.dump(res,open(sys.argv[1] if len(sys.argv)>1 else 'provider_matrix.json','w'))
 print('done',len(res))
 

@@ -1,0 +1,27 @@
+{
+  "_doc": "Verdicts for methods the audit flags as stubs. Each entry names a provider (project folder suffix without the NextGenSoftware.OASIS.API.Providers. prefix), the methods that are N/A, and the backend limitation. Only add an entry when the backend genuinely cannot do it.",
+  "ConnextOASIS": [
+    {
+      "reason": "Connext's public PostgREST indexer only exposes read-only cross-chain transfer records; it has no OASIS avatar/holon record store to write or query, so record-store methods are refused explicitly.",
+      "pattern": "^(LoadAvatar.*|DeleteAvatar.*|SaveAvatar.*|Import.*|Export.*)$"
+    },
+    {
+      "reason": "Connext moves existing assets between chains (xcall/NXTP); it has no mint, burn, lock or unlock operation.",
+      "pattern": "^(Mint|Burn|Lock|Unlock)Token(Async)?$"
+    }
+  ],
+  "WorldIDOASIS": [
+    {
+      "reason": "World ID proofs are produced on the user's device and checked by the Developer Portal; the portal API has no endpoint to create, update or delete a nullifier or verification record, so write methods are refused.",
+      "pattern": "^(Save.*|Delete.*|Import.*|PutAsync)$"
+    },
+    {
+      "reason": "The Developer Portal API reads a single nullifier by app id and nullifier hash; it has no list, export, email or geolocation query.",
+      "pattern": "^(LoadAll.*|Export.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|LoadAvatarDetailByUsername.*|GetAvatarsNearMe|GetHolonsNearMe)$"
+    },
+    {
+      "reason": "World ID is privacy-preserving: the portal resolves a record only by its nullifier hash string (LoadAvatarByProviderKey/LoadHolon(providerKey) are implemented); it has no Guid, metadata, free-text or key-value index to query.",
+      "pattern": "^(LoadAvatarDetailAsync|LoadHolonsByMetaDataAsync|SearchAsync|GetAsync|VerifyAsync)$"
+    }
+  ]
+}
