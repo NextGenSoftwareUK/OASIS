@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46855240641)
+## Counts (2026-12-02, run 46870314667)
 
-- **Full pass: 103/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 105/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 109/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 110/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -67,6 +67,7 @@ real remote service.
 - Run 46832597815: Pinecone (Pinecone Local), Zilliz (against the local Milvus) and Upstash (serverless-redis-http over its own Redis; the provider now sends plain application/json) pass, and RedisOASIS passes again now that Upstash no longer shares its database; 96 full passes.
 - Run 46844800224: Azure Cosmos DB (Linux emulator, its published well-known key) passes; Bitcoin recovered after Esplora needed longer to index; 97 full passes.
 - Run 46855240641: Druid (local cluster once a broker answers SQL), AWS (DynamoDB Local; the harness now reads its settings from the environment), Neon (local Postgres), Matrix (Synapse), Ceramic (ceramic-one fixture) and OracleDB (Oracle Free) pass; 103 full passes.
+- Run 46870314667: BNB Chain (local Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j; the harness is now a real round trip), Scuttlebutt, PocketBase and Supabase (PostgREST behind an nginx gateway) pass; the Antelope job waits for the contract to confirm before the harness runs, which fixed a Telos race; 109 full passes.
 
 ## Open work, in order
 
@@ -75,7 +76,7 @@ Zcash, Aptos, Sui, Algorand and the TON sandbox, plus the local backend containe
 container; Upstash against serverless-redis-http over its own Redis). Cosmos, Cardano, Starknet, Bitcoin, Polkadot,
 Miden, Aztec, TRON, NEAR, SOLID (Community Solid Server), Celestia (local devnet), GUN (local relay), OrbitDB
 (storage service), Pinot, Marqo, Appwrite (self-hosted), Pinecone (Pinecone Local), Azure Cosmos DB (Linux
-emulator), Druid (local cluster) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
+emulator), Druid (local cluster), BNB Chain (Anvil), Arweave (arlocal), Neo4j Aura (local Neo4j), Scuttlebutt, Matrix (Synapse), Ceramic, PocketBase, OracleDB (Oracle Free), Supabase (PostgREST behind nginx) and EOSIO, Telos and SEEDS (local Antelope chain) run in their own parallel jobs,
 whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add further
 chains there. A harness whose chain finalises slowly gets its own limit with `HARNESS_TIMEOUT_<NAME>`. Every chain
 or server with a local fixture in the repository now runs.
@@ -94,12 +95,12 @@ or server with a local fixture in the repository now runs.
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 103 | Full pass |
-| no-round-trip | 2 | Reported success, but not both a save and a load |
-| no-proof | 2 | Exit 0 and no failure text, but nothing shows an operation succeeded |
+| pass | 109 | Full pass |
+| no-round-trip | 1 | Reported success, but not both a save and a load |
+| no-proof | 1 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 1 | Ran, but reported an error |
 | crash | 1 | Non-zero exit or unhandled exception |
-| needs-config | 18 | Stops for missing configuration or credentials |
+| needs-config | 14 | Stops for missing configuration or credentials |
 | needs-backend | 17 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
@@ -115,6 +116,7 @@ or server with a local fixture in the repository now runs.
 | ArangoDBOASIS | pass | yes | 0 |  |
 | ArbitrumOASIS | pass | yes | 0 |  |
 | ArcadeDBOASIS | pass | yes | 0 |  |
+| ArweaveOASIS | pass | yes | 0 |  |
 | AvalancheOASIS | pass | yes | 0 |  |
 | AWSOASIS | pass | yes | 0 |  |
 | AztecOASIS | pass | yes | 0 |  |
@@ -124,6 +126,7 @@ or server with a local fixture in the repository now runs.
 | BaseOASIS | pass | yes | 0 |  |
 | BerachainOASIS | pass | yes | 0 |  |
 | BitcoinOASIS | pass | yes | 0 |  |
+| BNBChainOASIS | pass | yes | 0 |  |
 | CardanoOASIS | pass | yes | 0 |  |
 | CassandraOASIS | pass | yes | 0 |  |
 | CelestiaOASIS | pass | yes | 0 |  |
@@ -164,6 +167,7 @@ or server with a local fixture in the repository now runs.
 | MongoOASIS | pass | yes | 0 |  |
 | NEAROASIS | pass | yes | 0 |  |
 | Neo4jOASIS | pass | yes | 0 |  |
+| Neo4jOASIS.Aura | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
 | NeonOASIS | pass | yes | 0 |  |
 | NostrOASIS | pass | yes | 0 |  |
@@ -175,6 +179,7 @@ or server with a local fixture in the repository now runs.
 | PineconeOASIS | pass | yes | 0 |  |
 | PinotOASIS | pass | yes | 0 |  |
 | PlanetScaleOASIS | pass | yes | 0 |  |
+| PocketBaseOASIS | pass | yes | 0 |  |
 | PolkadotOASIS | pass | yes | 0 |  |
 | PolygonOASIS | pass | yes | 0 |  |
 | PostgreSQLOASIS | pass | yes | 0 |  |
@@ -186,6 +191,7 @@ or server with a local fixture in the repository now runs.
 | RedshiftOASIS | pass | yes | 0 |  |
 | RootstockOASIS | pass | yes | 0 |  |
 | ScrollOASIS | pass | yes | 0 |  |
+| ScuttlebuttOASIS | pass | yes | 0 |  |
 | ScyllaDBOASIS | pass | yes | 0 |  |
 | SEEDSOASIS | pass | yes | 0 |  |
 | SeiOASIS | pass | yes | 0 |  |
@@ -197,6 +203,7 @@ or server with a local fixture in the repository now runs.
 | StarknetOASIS | pass | yes | 0 |  |
 | StellarOASIS | pass | yes | 0 |  |
 | SuiOASIS | pass | yes | 0 |  |
+| SupabaseOASIS | pass | yes | 0 |  |
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TelosOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
@@ -212,15 +219,11 @@ or server with a local fixture in the repository now runs.
 | ZillizOASIS | pass | yes | 0 |  |
 | ZkSyncOASIS | pass | yes | 0 |  |
 | PLANOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| ScuttlebuttOASIS | no-round-trip | yes | 0 | Press any key to exit... |
-| Neo4jOASIS.Aura | no-proof | no | 0 | Holon not found in Neo4j. |
 | Web3CoreOASIS | no-proof | no | 0 | (no output) |
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
-| ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
 | BlockStackOASIS | needs-config | no | 0 | Activate -> Success: False, Message: BlockStackOASIS could not reach its store: BlockStack storage requires an explicit Gaia hub URL, bucket key and r |
-| BNBChainOASIS | needs-config | no | 0 | ❌ Provider activation failed: Error activating BNBChainOASIS through Web3CoreOASIS. Reason: The EVM provider requires an RPC URI, private key and depl |
 | ConvexOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set CONVEXOASIS_DEPLOYMENTURL and CONVEXOASIS_DEPLOYKEY for the disposable Convex test deployme |
 | ElrondOASIS | needs-config | no | 0 | ❌ Failed to activate Elrond provider: ElrondOASIS could not reach its store: MultiversX storage requires an explicit proxy, chain id, funded storage a |
 | FilecoinOASIS | needs-config | no | 0 |  |
@@ -228,9 +231,7 @@ or server with a local fixture in the repository now runs.
 | GoogleCloudOASIS | needs-config | no | 0 | FAIL  activate: Error activating Google Cloud provider: Your default credentials were not found. To set up Application Default Credentials, see https: |
 | HashgraphOASIS | needs-config | no | 0 | Error: HashgraphOASIS could not reach its store: Hedera storage requires an explicit contract, operator, signing key, encryption key and fee configura |
 | ONION-Protocol | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: ONION_SERVICE_URL is required. |
-| PocketBaseOASIS | needs-config | no | 0 | FAIL  activate: PocketBaseOASIS: Error activating provider — An invalid request URI was provided. Either the request URI must be an absolute URI or Ba |
 | RadixOASIS | needs-config | no | 0 |  |
-| SupabaseOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: Set SUPABASEOASIS_SUPABASEURL and SUPABASEOASIS_APIKEY for the disposable Supabase test project |
 | TablelandOASIS | needs-config | no | -6 | Unhandled exception. System.InvalidOperationException: TABLELAND_RPC_URL is required. |
 | TelegramOASIS | needs-config | no | 0 | ❌ Test harness error: TELEGRAM_BOT_TOKEN is required. |
 | ThreeFoldOASIS | needs-config | no | 0 | ❌ Error in ThreeFold Provider Test Harness: ThreeFold QSS connection string is required. (Parameter 'connectionString') |
