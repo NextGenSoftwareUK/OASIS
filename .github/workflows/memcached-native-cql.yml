@@ -63,6 +63,15 @@ jobs:
           # Memcached is memory-only by design, so reuse is a second process against the same live server, not a restart.
           container="$(docker run -d -p 127.0.0.1:11239:11211 memcached:1.6.39 -m 64)"
           for attempt in $(seq 1 30); do (echo stats; sleep 0.2) | nc -q1 127.0.0.1 11239 | grep -q uptime && break; sleep 1; done
+          # Same admission receipts run-cosmic-memcached-linux.py writes before the test: the canonical seed and the active volatile generation.
+          python3 - "$OASIS_MEMCACHED_CQL_STATE" <<'PY'
+          import hashlib, json, sys, uuid, pathlib
+          state = pathlib.Path(sys.argv[1])
+          seed = state / "demo-seed.json"
+          seed.write_text(json.dumps(dict(Actor=str(uuid.uuid4()), Ids=[str(uuid.uuid4()) for _ in range(3)], DeletedId=str(uuid.uuid4()))))
+          (state / "active-generation.pending.json").write_text(json.dumps(dict(generation=str(uuid.uuid4()), runtimeSha256="memcached:1.6.39",
+              seedSha256=hashlib.sha256(seed.read_bytes()).hexdigest(), port=11239, lifecycle="active-volatile", dataset="canonical synthetic fixture")))
+          PY
           project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests
           for phase in seed reuse; do
             dotnet test "$project" --filter 'FullyQualifiedName~MemcachedCqlNativeTests' \
