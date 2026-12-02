@@ -731,22 +731,13 @@ The generated mapping supplies `BuildModel`, `ReadNativeRecord` and `CreateImpor
 
 A generated `CosmicPocoContext` queries imported OASIS envelopes through real native providers. It does not directly bind LINQ to the original application table, collection or label. That source can still be read through the native import/source APIs; virtual mappings remain the separate workflow for querying data without a full import. Automatic relationships, arbitrary nested schemas and full database-designer compatibility are not claimed by this scalar slice. Current verification and deployment status is recorded in `Docs/WIP/COSMIC ORM/GPT_M28_SCAFFOLD_LEDGER_2026-11-29.md`.
 
-## Virtual mappings: providers without them
+## Virtual mappings by scan
 
-Virtual mappings query a caller's data in place. A provider gets them only when its server can filter exactly, before an
-ordered row limit, without writing anything. Import works for the providers below; virtual mappings do not.
-
-| Providers | Why |
-|---|---|
-| ActivityPub, Arweave, IPFS, SOLID, Solana, Azure Storage, Amazon S3 and Tigris, Google Cloud Storage | Object, file or log stores: no server-side filter over record fields |
-| Redis, Upstash, Vercel KV | Key-value stores: filtering would mean scanning every key on the caller's server |
-| Firebase Realtime Database | Its queries order and filter one child at a time and need an index rule on the caller's database |
-| RavenDB | A dynamic query creates an index on the caller's database, which is a write |
-
-## Virtual mappings by scan (Weaviate, Meilisearch, Typesense, Milvus, Zilliz, Pinecone, BigQuery)
-
-These servers cannot filter exactly in every setting (text matching that ignores case or word boundaries, no stable key order, no
-query by field at all), so a virtual mapping reads the caller's source in the same order import pages it and checks each record against
+Every provider that imports but whose server cannot filter exactly in every setting (text matching that ignores case or word boundaries, no
+stable key order, no query by field at all, or no query at all) answers a virtual mapping by scan. These are Weaviate, Meilisearch,
+Typesense, Milvus, Zilliz, Pinecone, BigQuery, Redis, Upstash, Vercel KV, Firebase Realtime Database, RavenDB (which would otherwise create an
+index on the caller's database), Azure Storage, Google Cloud Storage, Amazon S3 and the S3-compatible stores (Tigris and the rest), IPFS, Arweave,
+SOLID, ActivityPub and Solana. A virtual mapping reads the caller's source in the same order import pages it and checks each record against
 the typed predicates in OASIS (`Providers/Shared/NativeImport/NativeScanQuery.cs`). The first matches in that order are returned, so
 the answer is exact. Nothing is imported or written.
 
@@ -754,5 +745,7 @@ the answer is exact. Nothing is imported or written.
   A missing, null or differently typed field does not satisfy a predicate, so its negation is true.
 - The scan is bounded to 5,000 records. If that many are read without finding enough matches the query fails with
   `NATIVE_QUERY_SCAN_LIMIT` rather than answering from part of the data; narrow the source or the predicates.
-- Tests: the import acceptance test of each provider, on its real server (Zilliz shares Milvus's).
+- Tests: the scan's rules are unit tested (`WeaviateNativeScanQueryTests`); the import acceptance test of Weaviate, Meilisearch, Typesense, Milvus (and Zilliz, which shares it),
+  Pinecone, BigQuery, Azure Storage, Google Cloud Storage, Firebase and RavenDB also queries its real server or emulator. The others share the same adapter and
+  the same rules, and their import tests prove the read.
 

@@ -2,7 +2,7 @@ name: Azure Blob native data import
 
 on:
   push:
-    branches: [work/native-import-azureblob, Development]
+    branches: [work/native-import-azureblob, Development, work/virtual-scan2]
     paths:
       - '.github/workflows/native-import-azureblob.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS/AzureStorageOASIS.NativeDataImport.cs'
