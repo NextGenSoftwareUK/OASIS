@@ -72,13 +72,13 @@ public sealed class TypesenseNativeStorageConformanceTests
         Assert.IsTrue(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
-        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         foreach (var collection in new[] { "oasis_holons", "oasis_avatars", "oasis_avatar_details" })
         {
             using var count = JsonDocument.Parse(await client.GetStringAsync($"/collections/{collection}"));
             Assert.AreEqual(0L, count.RootElement.GetProperty("num_documents").GetInt64(), $"Native collection {collection} must be empty.");
         }
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

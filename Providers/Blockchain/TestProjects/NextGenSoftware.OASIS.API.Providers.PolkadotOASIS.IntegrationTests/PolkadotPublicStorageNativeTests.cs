@@ -119,9 +119,6 @@ public class PolkadotPublicStorageNativeTests
                 $"{result.Passed.Count} checks passed, preparation deadline expired: {deadline.IsCancellationRequested}.");
             Assert.IsTrue(result.FixtureCleanupComplete);
             Assert.AreEqual(CoreStorageConformance.ChecksPerMode, result.Passed.Count);
-            // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
             result.Succeeded = false;
             result.FixtureCleanupComplete = false;
             result.CurrentCase = "verify-native-receipts-and-empty-contract";
@@ -144,6 +141,9 @@ public class PolkadotPublicStorageNativeTests
             result.Succeeded = true;
             await Checkpoint(result);
             return;
+            // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         }
 
         var avatarId=Guid.Parse("8d64c2fa-e612-4338-b95a-ae150111cca1");

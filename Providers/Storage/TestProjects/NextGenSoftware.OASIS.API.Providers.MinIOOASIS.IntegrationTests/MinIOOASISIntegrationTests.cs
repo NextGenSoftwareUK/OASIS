@@ -44,11 +44,11 @@ public class MinIOOASISIntegrationTests
         using var provider = new NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS(client, bucket, () => key, "oasis-conformance/");
         var report = await CoreStorageConformance.RunAsync(provider, "MinIOOASIS", "native", synchronous, checkpoint.WriteAsync, cleanupSoftDeletedFixture: (id, sync) => sync ? Task.FromResult(provider.DeleteHolonSoft(id, false)) : provider.DeleteHolonSoftAsync(id, false), expectedDefaultDeletion: "soft");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         var after = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket, MaxKeys = 1 });
         Assert.AreEqual(System.Net.HttpStatusCode.OK, after.HttpStatusCode);
         Assert.AreEqual(0, after.S3Objects.Count, "Successful fixture cleanup must leave the bucket empty.");
         Assert.IsFalse(after.IsTruncated);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

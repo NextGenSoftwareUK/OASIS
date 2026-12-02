@@ -37,9 +37,6 @@ public sealed class PlanetScaleMySqlStorageConformanceTests
             $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
-        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
 
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -59,5 +56,8 @@ public sealed class PlanetScaleMySqlStorageConformanceTests
         }
         await transaction.CommitAsync();
         Console.WriteLine($"Verified 26 {database} checks and three empty native tables.");
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

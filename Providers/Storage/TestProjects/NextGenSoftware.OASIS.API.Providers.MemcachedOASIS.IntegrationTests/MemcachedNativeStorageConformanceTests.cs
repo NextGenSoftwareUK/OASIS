@@ -39,9 +39,6 @@ public sealed class MemcachedNativeStorageConformanceTests
             $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
-        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
 
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
         var configuration = new MemcachedClientConfiguration(logger, new MemcachedClientOptions
@@ -60,5 +57,8 @@ public sealed class MemcachedNativeStorageConformanceTests
             Assert.AreEqual(1, (int)absent.StatusCode);
             Assert.IsNull(absent.Exception);
         }
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

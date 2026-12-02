@@ -38,9 +38,6 @@ public sealed class MilvusNativeStorageConformanceTests
             $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
-        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
 
         using var client = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:19531/"), Timeout = TimeSpan.FromSeconds(15) };
         async Task<JsonElement> NativeAsync(string operation, object request)
@@ -73,5 +70,8 @@ public sealed class MilvusNativeStorageConformanceTests
             });
             Assert.AreEqual(0, remaining.GetProperty("data").GetArrayLength(), $"Native collection {collection} must be empty.");
         }
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

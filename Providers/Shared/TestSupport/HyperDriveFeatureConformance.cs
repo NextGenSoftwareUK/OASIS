@@ -153,7 +153,7 @@ public static class HyperDriveFeatureConformance
         {
             foreach (var id in created)
             {
-                try { await provider.DeleteHolonAsync(id); if (purgeSoftDeleted != null) await purgeSoftDeleted(id); } catch { }
+                try { var deleted = await provider.DeleteHolonAsync(id); if (deleted.IsError) Console.WriteLine($"HYPERDRIVE_CLEANUP|{type}|{id}|delete failed: {deleted.Message}"); if (purgeSoftDeleted != null) await purgeSoftDeleted(id); } catch (Exception cleanupError) { Console.WriteLine($"HYPERDRIVE_CLEANUP|{type}|{id}|{cleanupError.GetType().Name}: {cleanupError.Message}"); }
             }
             try { if (peer != null) { await peer.DeActivateProviderAsync(); peer.Dispose(); } } catch { }
             try { directory.Delete(recursive: true); } catch { }

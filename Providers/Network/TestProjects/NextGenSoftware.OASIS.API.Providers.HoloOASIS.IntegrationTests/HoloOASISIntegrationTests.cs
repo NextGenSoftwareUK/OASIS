@@ -41,10 +41,10 @@ public class HoloOASISIntegrationTests
         var report = await CoreStorageConformance.RunAsync(provider, "HoloOASIS", "native", sync, Checkpoint);
         Assert.True(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} [{report.FailureContract}]");
         Assert.Equal(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
+        Assert.True(report.FixtureCleanupComplete);
         // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
-        Assert.True(report.FixtureCleanupComplete);
     }
 
     [Fact]

@@ -38,10 +38,10 @@ public class S3FamilyConformanceTests
                 ? Task.FromResult(minio.DeleteHolonSoft(id, false)) : minio.DeleteHolonSoftAsync(id, false),
             expectedDefaultDeletion: minio == null ? "absent" : "soft");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "controlled");
-        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         Assert.AreEqual(26, report.Passed.Count);
         Assert.AreEqual(0, client.Objects.Count, "Controlled fixtures must leave no encrypted records/indexes.");
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "controlled");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 
     [DataTestMethod]
