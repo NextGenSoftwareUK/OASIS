@@ -10,8 +10,8 @@ Last updated: 2026-12-02
 |---|---|---|---|---|
 | 1 | COSMIC parity, core matrix | COSMIC | 168/168 (done 2026-12-01) | `Docs/WIP/COSMIC ORM/CQL_COMPLETION_ROADMAP.md` |
 | 2 | COSMIC extensions | COSMIC | 9/13 (open: X07 KMS account from David; X10, X10a, X10b hosted acceptance) | `Docs/WIP/COSMIC ORM/COSMIC_ORM_IMPLEMENTATION_ROADMAP.md` |
-| 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | 244 native cells across 29 providers; total cells to be set by COSMIC | `Docs/WIP/COSMIC ORM/` |
-| 4 | Import and virtual mapping on every provider | COSMIC | virtual mapping about 23 providers; native importers 63; totals to be set | `Docs/WIP/COSMIC ORM/` |
+| 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | CQL query in source: 133/248 provider projects (SQL and Ask compile to the same CQL); CI-verified count is next | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
+| 4 | Import and virtual mapping on every provider | COSMIC | native import in source: 41/248 provider projects; general virtual mapping 3/248 (MongoDB, SQLite, Neo4j) | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
 | 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | to be set (providers × 3) | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
 | 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 11722/12393 methods done (671 stubs, heuristic, 254 providers); e2e tests 0/12393 | `Docs/Devs/Provider-Completeness-Matrix.md` |
 | 7 | TestHarness full pass | TestHarness | 85/145 | TestHarness work log |
