@@ -80,7 +80,25 @@ jobs:
           }
           for phase in seed restart; do
             start
-            if [[ "$phase" == seed ]]; then export COSMIC_POCKETBASE_SEED=1; else unset COSMIC_POCKETBASE_SEED; fi
+            if [[ "$phase" == seed ]]; then
+              export COSMIC_POCKETBASE_SEED=1
+              python3 - "$password" <<'PY'
+          import json, sys, urllib.request
+          def call(path, body, token=None):
+              headers = {"Content-Type": "application/json"}
+              if token: headers["Authorization"] = token
+              req = urllib.request.Request("http://127.0.0.1:18090" + path, json.dumps(body).encode(), headers)
+              return json.load(urllib.request.urlopen(req))
+          token = call("/api/collections/_superusers/auth-with-password",
+                       {"identity": "cosmic-demo@example.invalid", "password": sys.argv[1]})["token"]
+          fields = [{"name": n, "type": k} for n, k in [("oasis_id", "text"), ("parent_holon_id", "text"),
+                    ("holon_type", "number"), ("is_deleted", "bool"), ("data_json", "text")]]
+          fields[-1]["max"] = 4000000
+          call("/api/collections", {"name": "oasis_holons", "type": "base", "fields": fields,
+               "indexes": ["CREATE UNIQUE INDEX idx_cosmic_oasis_id ON oasis_holons (oasis_id)"]}, token)
+          print("created oasis_holons")
+          PY
+            else unset COSMIC_POCKETBASE_SEED; fi
             dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests               --filter 'FullyQualifiedName~PocketBaseNativeCqlTests' --results-directory "$fixture/results"               --logger "trx;LogFileName=$phase.trx"
             python3 - "$fixture/results/$phase.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
