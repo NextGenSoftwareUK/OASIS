@@ -2082,3 +2082,9 @@ Rows not listed here need no account: they are local servers or chains still to 
 - Context: the native parts of the replica recovery and late-enrollment work are proven. What is left is acceptance on hosted dev: production-like uncommitted transport writes, tenant isolation, automatic cutover. Sandbox track 9 also needs the original-owner private paired-browser and replica checks for each provider. Dev shares the Atlas cluster with production, so these writes need your approval given directly in the COSMIC session; an approval relayed by another session does not count.
 - What you need to do: tell the COSMIC session directly how many test avatars and test records it may create on dev, and confirm it must delete them afterwards. Example: "yes, up to N sandbox avatars and 200 test records, delete afterwards".
 - Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
+
+## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
+
+- Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
+- What you need to do: for any you want covered, create a free or test account and put its key in a GitHub Actions secret named `OASIS_<PROVIDER>_TEST_KEY` (never in git), then tell the COSMIC session the secret names.
+- Unblocks: native CQL cells for those providers on track 3.
