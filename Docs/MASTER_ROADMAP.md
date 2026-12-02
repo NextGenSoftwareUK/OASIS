@@ -13,7 +13,7 @@ Last updated: 2026-12-02
 | 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | 244 native cells across 29 providers; total cells to be set by COSMIC | `Docs/WIP/COSMIC ORM/` |
 | 4 | Import and virtual mapping on every provider | COSMIC | virtual mapping about 23 providers; native importers 63; totals to be set | `Docs/WIP/COSMIC ORM/` |
 | 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | to be set (providers × 3) | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
-| 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | to be set (methods) | `Docs/Devs/Provider-Completeness-Matrix.md` |
+| 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 13358/14413 methods real (1055 stubs, heuristic, 258 providers); e2e tests 0/14413 | `Docs/Devs/Provider-Completeness-Matrix.md` |
 | 7 | TestHarness full pass | TestHarness | 85/145 | TestHarness work log |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
 
