@@ -27,7 +27,8 @@
   "LayerZeroOASIS": [
     {
       "reason": "The LayerZero Scan API is a read-only cross-chain message explorer (messages by guid or address); it has no avatar, record, key-value, export, import or geolocation store, and writing a message needs an on-chain endpoint send, not an API call.",
-      "pattern": ".*"
+      "pattern": ".*",
+      "source": "https://docs.layerzero.network/v2/tools/layerzeroscan/api"
     }
   ],
   "PushProtocolOASIS": [
@@ -39,13 +40,15 @@
   "PolygonIDOASIS": [
     {
       "reason": "Polygon ID is a verifiable-credential and identity protocol (issuer node, schemas, claims); it has no native token, balance, transfer, bridge or key-value operations. Token and wallet use belongs to PolygonOASIS.",
-      "pattern": "^((Mint|Burn|Lock|Unlock|Send)Token(Async)?|GetBalance(Async)?|GetTransactions(Async)?|GetTransactionStatusAsync|DepositAsync|WithdrawAsync|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^((Mint|Burn|Lock|Unlock|Send)Token(Async)?|GetBalance(Async)?|GetTransactions(Async)?|GetTransactionStatusAsync|DepositAsync|WithdrawAsync|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.privado.id/docs/issuer-node/issuer-node-api/claim/apis"
     }
   ],
   "StoryProtocolOASIS": [
     {
       "reason": "Story Protocol registers IP assets and licences on-chain; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$",
+      "source": "https://docs.story.foundation/api-reference/protocol/ipassets/get-an-ipasset"
     }
   ],
   "LivepeerOASIS": [
