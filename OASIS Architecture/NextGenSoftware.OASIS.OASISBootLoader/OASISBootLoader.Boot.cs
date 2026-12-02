@@ -294,6 +294,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(ProviderManager.Instance.GetProviderAutoFailOverListForCheckIfOASISSystemAccountExists());
 
                         LoggingManager.BeginLogAction($"Looking For OASIS System Account For Email {SYSTEM_EMAIL}...", LogType.Info);
+                        // The system account is found by its email. A configured id is only ever a copy of an earlier lookup, so one
+                        // that no longer matches a record (it was deleted or never existed) is dropped rather than trusted.
+                        OASISDNA.OASIS.OASISSystemAccountId = null;
                         OASISResult<IAvatar> oasisSystemAccountResult = await AvatarManager.Instance.LoadAvatarByEmailAsync(SYSTEM_EMAIL);
                         ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(currentProviderFailOverList);
 
