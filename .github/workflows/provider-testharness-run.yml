@@ -153,8 +153,10 @@ jobs:
           run libsql -p 127.0.0.1:8089:8080 ghcr.io/tursodatabase/libsql-server:latest
           run milvus -p 127.0.0.1:19530:19530 --security-opt seccomp:unconfined -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd -e ETCD_CONFIG_PATH=/milvus/configs/embedEtcd.yaml -e COMMON_STORAGETYPE=local -e DEPLOY_MODE=STANDALONE --entrypoint sh milvusdb/milvus:v2.5.4 -c "printf 'listen-client-urls: http://0.0.0.0:2379\nadvertise-client-urls: http://0.0.0.0:2379\n' > /milvus/configs/embedEtcd.yaml && exec milvus run standalone"
           run nostr -p 127.0.0.1:7777:8080 scsibug/nostr-rs-relay:0.9.0
-          # Upstash REST in front of the Redis container above (serverless-redis-http speaks the Upstash REST protocol).
-          run srh -p 127.0.0.1:8079:80 --link redis:redis -e SRH_MODE=env -e SRH_TOKEN=local-token -e SRH_CONNECTION_STRING=redis://redis:6379 hiett/serverless-redis-http:0.0.10
+          # Upstash REST in front of its own Redis (serverless-redis-http speaks the Upstash REST protocol); not the Redis above,
+          # because RedisOASIS refuses a database that holds another provider's keys.
+          run redis-upstash redis:7.4
+          run srh -p 127.0.0.1:8079:80 --link redis-upstash:redis-upstash -e SRH_MODE=env -e SRH_TOKEN=local-token -e SRH_CONNECTION_STRING=redis://redis-upstash:6379 hiett/serverless-redis-http:0.0.10
           # RedshiftOASIS speaks the Postgres protocol; its harness connects to port 5439 as oasis.
           run redshift -p 127.0.0.1:5439:5432 -e POSTGRES_USER=oasis -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=oasis postgres:17
           for port in 8079 5439 8812 8100 8089 19530 7777 8545 5001 6380 6381 6382 3278 9002 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
