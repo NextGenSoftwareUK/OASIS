@@ -64,6 +64,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - All 12 EVM chains pass native CQL on anvil with persisted-state restart (46891347989), and Elasticsearch 9.5.5 over its built-in TLS is green (46891348234): 55/248.
 
+- Couchbase Community 7.6.2 native CQL with restart is green (46896777455): 56/248.
+
 ## Open
 
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
