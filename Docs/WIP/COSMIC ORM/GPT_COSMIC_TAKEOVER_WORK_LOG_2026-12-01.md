@@ -48,6 +48,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - Sandbox track 9 added at 62/226. Its hosted paired-browser and replica checks need David's direct OK, logged in ACTIONS-FOR-DAVID.
 - Phase 2, CI-verified native CQL: the earlier figure of 12 missed the `qualify-cosmic-*-breadth-native` workflows. The correct count is 30/248, counted conservatively: chain readers with controls-only CI are not counted until each is checked. Firebase, PocketBase and Supabase had native CQL tests that no workflow ran. New workflows `pocketbase-native-cql.yml`, `supabase-native-cql.yml` and `firebase-native-cql.yml` seed native records and query them through CQL. They then restart (or, for the in-memory RTDB emulator, export and explicitly re-import) and query again. First PocketBase run: the holon collection did not exist; the workflow now creates it before seeding.
 - Push cadence slip: the 09:05 push came 20 minutes after the 08:45 compile fix. Batches are now held to 30 minutes.
+- PocketBase, Supabase and Firebase native CQL are green (46853290589, 46853290701, 46853290842). Native CQL is CI-verified on 33/248.
+- Gap queue (46 providers with no workflow that runs their tests) is written into PHASE2_PROVIDER_MATRIX.md. New workflows: DuckDB and LocalFile (seed, then a fresh process reuses the files), encrypted S3 on MinIO (seed, container restart, reuse) and Ethereum on anvil (seed, restart from persisted chain state, reuse with the same block height). Most of the remaining gap providers have no CQL test yet. Those that are cloud-only (LanceDB Cloud, Snowflake, Redshift, Databricks, MotherDuck, Pinata, Cloudinary and similar) need accounts, logged in ACTIONS-FOR-DAVID.
 
 ## Open
 
