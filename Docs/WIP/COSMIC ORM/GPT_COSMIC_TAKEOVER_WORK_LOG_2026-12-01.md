@@ -43,6 +43,9 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 
 - Next phase started (Tech Lead, for David): the four open extensions X07, X10, X10a and X10b (9/13 done), then phase 2 (every parity feature on every provider). The hosted SQL rerun is dropped as optional.
 - X07: the shared key ring was never connected to WEB4, so continuation always returned CQL_CURSOR_UNAVAILABLE. `CqlFederationKeyRing.HostFromEnvironment` now builds the cursor host from four variables (key directory, certificate path and password, deployment contract SHA256). Startup registers it. If the variables are only partly set, or any of them is invalid, startup refuses; there is no ephemeral fallback. New workflow `qualify-cosmic-x07-key-ring-containers.yml`: one container issues a cursor, two fresh containers sharing the key volume read it, and a container with a different ring is refused. It also checks that every key is encrypted at rest. The cloud KMS protector is still waiting on David's account choice (ACTIONS-FOR-DAVID "COSMIC X07").
+- X07 CI: the first run failed to compile (`File` resolved to another type in that namespace; my local check had hidden the exit code behind `tail`). The fix (9c570f76) went to Development straight away. Two more workflow fixes: build into the test project's own folder, and read the root-owned key files with sudo. The run [46846617195](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46846617195) passed all four containers. X07 stays red only for the KMS protector.
+- Phase 2: `Scripts/Cosmic/phase2_provider_matrix.py` writes `PHASE2_PROVIDER_MATRIX.md`. In source, CQL query is in 133/248 provider projects and native import in 41/248. MASTER_ROADMAP tracks 3 and 4 now have real totals. The CI-verified count per provider comes next.
+- Sandbox track 9 added at 62/226. Its hosted paired-browser and replica checks need David's direct OK, logged in ACTIONS-FOR-DAVID.
 
 ## Open
 
