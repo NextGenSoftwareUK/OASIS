@@ -47,7 +47,9 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build WEB4 unit tests once
         working-directory: OASIS
-        run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -c Release -o "$RUNNER_TEMP/x07-bin"
+        run: |
+          dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -c Release
+          cp -r ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/bin/Release/net10.0 "$RUNNER_TEMP/x07-bin"
       - name: Key-ring unit tests on the runner
         working-directory: OASIS
         run: dotnet test "$RUNNER_TEMP/x07-bin/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.dll" --filter "FullyQualifiedName~CqlFederationKeyRing" --logger "trx;LogFileName=x07-unit.trx" --results-directory "$RUNNER_TEMP/x07-results"
