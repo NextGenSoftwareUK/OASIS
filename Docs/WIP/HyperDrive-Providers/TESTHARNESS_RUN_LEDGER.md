@@ -1,9 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-01, run 46751640758)
+## Counts (2026-12-01, run 46774779791)
 
-- **Full pass: 79/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 80/145 applicable.** Activation reported success, whether or not anything was then stored.
+- **Full pass: 81/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Activates: 82/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
@@ -60,37 +60,35 @@ real remote service.
 - Run 46731466261: Polkadot saves and loads through the provider's record-storage preparation scope on a local contracts node; 75 full passes.
 - Run 46741415180: Aztec runs a real round trip on a local network; the per-chain jobs now have an eight minute harness limit (Miden finishes its last step close to three); 76 full passes.
 - Run 46751640758: The Mongo, Neo4j and COSMOSOASIS harnesses save and load for real instead of printing banners or counting random lookups; a TRON job exists but its deployment still fails; 79 full passes.
+- Run 46774779791: TRON (waits for the node's first block), NEAR (local sandbox with the contract deployed) and Cardano (waits for the devnet to index funding) pass; the Miden stack restarts cleanly on its own intermittent bootstrap failure; 81 full passes.
 
 ## Open work, in order
 
 Local networks in the main run job: Anvil (EVM chains and Avalanche), Solana, Stellar, XRPL, Zcash, Aptos, Sui,
-Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden and Aztec run in their own parallel
-jobs, whose results replace the main job rows (`Scripts/CI/chains/`, `Scripts/CI/merge_harness_results.py`); add
-further chains there.
+Algorand and the TON sandbox. Cosmos, Cardano, Starknet, Bitcoin, Polkadot, Miden, Aztec, TRON and NEAR run in their
+own parallel jobs, whose results replace the main job rows (`Scripts/CI/chains/`,
+`Scripts/CI/merge_harness_results.py`); add further chains there. Every chain with a local fixture in the repository
+now runs.
 
-1. TRON: the local TRE network starts, but the shipped deployment rejects its timestamps ("TRON deployment timestamps
-   are invalid"); TRE reports no latest block (`getnowblock` has no header) when the harness deploys. The harness job
-   (`Scripts/CI/chains/tron.sh`) is in place; the cause on the node side is still to find.
-2. NEAR: the sandbox deployment lives in `Scripts/TestHosts/near-local/run-fresh-managed-lifecycle.mjs`, which runs the
-   whole verification; the harness needs its own deploy step.
-3. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. Several are non-storage or
-   need a server or account (SOLID pod, BlueSky, Celestia node, Snowflake).
-4. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
+1. `no-round-trip`, `no-proof`, `errors-reported`, `crash` and `timeout` rows: see the table. They need a server or an
+   account (SOLID pod, BlueSky, Celestia node, Snowflake, Moralis) or are not storage providers.
+2. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
-5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
+3. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
+4. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
    their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 
 ## Summary
 
 | Status | Count | Meaning |
 |---|---|---|
-| pass | 79 | Full pass |
+| pass | 81 | Full pass |
 | no-round-trip | 1 | Reported success, but not both a save and a load |
 | no-proof | 2 | Exit 0 and no failure text, but nothing shows an operation succeeded |
 | errors-reported | 1 | Ran, but reported an error |
-| crash | 3 | Non-zero exit or unhandled exception |
+| crash | 2 | Non-zero exit or unhandled exception |
 | needs-config | 25 | Stops for missing configuration or credentials |
-| needs-backend | 33 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
+| needs-backend | 32 | Cannot reach a server: a public service (blocked on purpose) or a backend not started |
 | timeout | 1 | Did not finish in 45 s |
 | not-applicable | 27 | Non-storage provider (per PROVIDER_MATRIX.md) or not a provider; excluded from the total |
 
@@ -141,6 +139,7 @@ further chains there.
 | MonadOASIS | pass | yes | 0 |  |
 | MongoDBOASIS | pass | yes | 0 |  |
 | MongoOASIS | pass | yes | 0 |  |
+| NEAROASIS | pass | yes | 0 |  |
 | Neo4jOASIS | pass | yes | 0 |  |
 | Neo4jOASIS2 | pass | yes | 0 |  |
 | NostrOASIS | pass | yes | 0 |  |
@@ -170,6 +169,7 @@ further chains there.
 | SurrealDBOASIS | pass | yes | 0 |  |
 | TimescaleDBOASIS | pass | yes | 0 |  |
 | TONOASIS | pass | yes | 0 |  |
+| TRONOASIS | pass | yes | 0 |  |
 | TursoOASIS | pass | yes | 0 |  |
 | TypesenseOASIS | pass | yes | 0 |  |
 | ValKeyOASIS | pass | yes | 0 |  |
@@ -183,7 +183,6 @@ further chains there.
 | MoralisDBOASIS | errors-reported | no | 0 | Error: Moralis API activation failed. |
 | BlueSkyOASIS | crash | no | 1 | usage: save <guid> <name> \| load <guid> \| delete <guid> \| post <text> |
 | CelestiaOASIS | crash | no | 2 | Set OASIS_CELESTIA_URL and OASIS_CELESTIA_TOKEN (see fixture/start-celestia.sh) and try again. |
-| TRONOASIS | crash | no | -6 | Unhandled exception. System.InvalidOperationException: TRON deployment timestamps are invalid. |
 | ArweaveOASIS | needs-config | no | 0 | FAIL  activate: Error occurred in ArweaveOASIS Provider in ActivateProviderAsync. Reason: ArweaveOASIS is a writable storage provider and requires a J |
 | AWSOASIS | needs-config | no | -6 | Unhandled exception. System.ArgumentException: Explicit credentials require an access key and secret key. |
 | BigQueryOASIS | needs-config | no | 0 | FAIL: BigQueryOASIS: ActivateProviderAsync failed: Your default credentials were not found. To set up Application Default Credentials, see https://clo |
@@ -230,7 +229,6 @@ further chains there.
 | LoomOASIS | needs-backend | no | 0 | FAIL  activate: LoomOASIS: Error activating provider: Name or service not known (api.loom.com:443) |
 | MarqoOASIS | needs-backend | no | 0 | FAIL: MarqoOASIS could not reach its store: Connection refused (localhost:8882) |
 | MotherDuckOASIS | needs-backend | no | 0 | FAIL: DuckDBOASIS: ActivateProviderAsync failed: DuckDBOpen failed: IO Error: Failed to download extension "motherduck" at URL "http://extensions.duck |
-| NEAROASIS | needs-backend | no | 0 | Error: Error activating NEAR provider: NEAR SDK operation failed: fetch failed |
 | OrbitDBOASIS | needs-backend | no | 0 | FAIL  activate: OrbitDBOASIS could not reach its store: Connection refused (localhost:3999) |
 | PineconeOASIS | needs-backend | no | 0 | FAIL: PineconeOASIS could not reach its store: Connection refused (oasis-storage-abc123.svc.us-east-1-aws.pinecone.io:443) |
 | PinotOASIS | needs-backend | no | 0 | FAIL: PinotOASIS could not reach its store: Connection refused (localhost:9099) |
