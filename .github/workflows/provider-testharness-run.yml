@@ -446,6 +446,10 @@ jobs:
           - { chain: solid, harness: SOLIDOASIS, dir: Network }
           - { chain: celestia, harness: CelestiaOASIS, dir: Network }
           - { chain: gun, harness: GUNOASIS, dir: Other }
+          - { chain: orbitdb, harness: OrbitDBOASIS, dir: Other }
+          - { chain: pinot, harness: PinotOASIS, dir: Storage }
+          - { chain: marqo, harness: MarqoOASIS, dir: Storage }
+          - { chain: appwrite, harness: AppwriteOASIS, dir: Cloud }
     defaults:
       run:
         working-directory: OASIS

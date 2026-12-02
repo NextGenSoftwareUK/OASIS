@@ -138,13 +138,19 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
             if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Pinot rejected the segment upload ({(int)response.StatusCode}): {body}");
 
             var deadline = DateTime.UtcNow + WriteDeadline;
-            while ((await LatestAsync(key, cancellationToken))?.Sequence != sequence)
+            while (!await ServesAsync(key, sequence, cancellationToken))
             {
                 if (DateTime.UtcNow > deadline) throw new TimeoutException("Pinot did not serve the uploaded segment in time.");
                 await Task.Delay(250, cancellationToken);
             }
         }
         finally { _writes.Release(); }
+    }
+
+    private async Task<bool> ServesAsync(string key, string sequence, CancellationToken cancellationToken)
+    {
+        try { return (await LatestAsync(key, cancellationToken))?.Sequence == sequence; }
+        catch (PinotSegmentUnavailableException) { return false; }
     }
 
     private async Task<JsonDocument> QueryAsync(string sql, CancellationToken cancellationToken)
@@ -157,6 +163,8 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
         {
             var message = errors.GetRawText();
             doc.Dispose();
+            if (message.Contains("\"errorCode\":305", StringComparison.Ordinal))
+                throw new PinotSegmentUnavailableException($"Pinot query failed: {message}");
             throw new IOException($"Pinot query failed: {message}");
         }
         return doc;
