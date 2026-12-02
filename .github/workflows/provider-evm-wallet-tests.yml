@@ -3,6 +3,15 @@ name: provider-evm-wallet-tests
 # Runs the ChainLink wallet tests against a disposable anvil node and the Connext transfer tests against real PostgREST over Postgres.
 on:
   workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
+      - '.github/workflows/provider-evm-wallet-tests.yml'
+
   pull_request:
     paths:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
