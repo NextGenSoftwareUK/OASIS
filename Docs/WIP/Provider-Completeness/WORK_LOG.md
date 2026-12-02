@@ -1,6 +1,6 @@
 # Provider completeness work log
 
-Progress: 11398/12003 methods done (605 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 0/12441 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
+Progress: 11418/12003 methods done (585 not done, 254 providers, heuristic audit); end-to-end tests passed in CI 0/12441 (Flow x4 incl. send, ChainLink x2, Connext x3 are written and queued in CI). Rule: a method counts N/A only when `Scripts/provider_na_reasons.json` cites an official doc/SDK source proving the backend cannot do it; own-code "not supported" messages do not count. Regenerate with `python3 Scripts/provider_completeness_audit.py out.json`.
 
 ## 2026-12-02
 - Audited every provider project under `Providers/`. Live `NotImplementedException`: none (168 hits are all commented-out code). Real gap: 1055 short stub bodies returning not-supported/placeholder/simulated results, led by `PutAsync`/`DeleteAsync` (65 providers), avatar-detail loads, import/export, near-me searches.
@@ -25,3 +25,4 @@ Progress: 11398/12003 methods done (605 not done, 254 providers, heuristic audit
 - Cited N/A verdicts added: AlchemyOASIS, InfuraOASIS, CovalentOASIS (GoldRush), BlockscoutOASIS - 11388/12003 done, 615 not done.
 - Cited N/A verdicts added: AnkrOASIS (https://www.ankr.com/docs/api-reference/), GoldskyOASIS (https://docs.goldsky.com/subgraphs/graphql-endpoints), NansenOASIS (https://docs.nansen.ai/api/overview).
 - FINDING: ZapperOASIS targets a service that has been wound down. Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper) says Zapper stops all services, including the GraphQL API at build.zapper.xyz, on 3 August 2026, and Zapper's legacy REST docs say that API is being sunset. The provider cannot work against its backend; recommended action: re-point it to Zerion or Octav (both document a REST portfolio endpoint) or retire it from the catalogue. Not yet done; needs a decision from the CQL/provider owners before any removal.
+- Cited N/A verdicts added: ReservoirOASIS, QuickNodeOASIS, DuneAnalyticsOASIS, TenderlyOASIS (official API references; see the matrix section). 11418/12003 done, 585 not done.
