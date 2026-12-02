@@ -78,6 +78,7 @@ jobs:
           test "$(cat "$root/exchange/verdict-read-x07-read-3.txt")" = read
           test "$(cat "$root/exchange/verdict-foreign-x07-foreign-4.txt")" = refused
           ls "$root/keys"/key-*.xml
+          sudo chmod -R a+r "$root/keys"
           grep -l EncryptedXml "$root/keys"/key-*.xml
           if grep -L EncryptedXml "$root/keys"/key-*.xml | grep -q .; then echo "unencrypted key at rest"; exit 1; fi
           python3 - "$root/exchange/trx" <<'PY'
