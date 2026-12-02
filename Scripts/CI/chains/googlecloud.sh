@@ -14,4 +14,4 @@ curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0
 curl -sS --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:4443/storage/v1/b >/dev/null
 curl -fsS -X POST -H 'Content-Type: application/json' -d '{"name":"oasis-storage"}' 'http://127.0.0.1:4443/storage/v1/b?project=demo' >/dev/null
 curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:9050/bigquery/v2/projects/demo/datasets/oasis_data >/dev/null
-printf 'STORAGE_EMULATOR_HOST=http://127.0.0.1:4443\nFIRESTORE_EMULATOR_HOST=127.0.0.1:18080\nBIGQUERY_EMULATOR_HOST=127.0.0.1:9050\nGOOGLECLOUDOASIS_PROJECTID=demo\nGOOGLECLOUDOASIS_BUCKETNAME=oasis-storage\nGOOGLECLOUDOASIS_BIGQUERYDATASETID=oasis_data\n' > "$settings"
+printf 'STORAGE_EMULATOR_HOST=http://127.0.0.1:4443\nFIRESTORE_EMULATOR_HOST=127.0.0.1:18080\nBIGQUERY_EMULATOR_HOST=127.0.0.1:9050\nGOOGLECLOUDOASIS_PROJECTID=demo\nGOOGLECLOUDOASIS_BUCKETNAME=oasis-storage\nGOOGLECLOUDOASIS_BIGQUERYDATASETID=oasis_data\nGOOGLECLOUDOASIS_ENABLEBIGQUERY=false\n' > "$settings"

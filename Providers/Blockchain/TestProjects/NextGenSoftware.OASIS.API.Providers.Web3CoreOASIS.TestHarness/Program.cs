@@ -14,7 +14,12 @@ public static class Program
     {
         Console.WriteLine("Web3CoreOASIS Test Harness");
         if (await LocalChainRoundTrip.RunAsync("Web3CoreOASIS",
-                (rpc, key, contract, chainId) => new Web3CoreOASISBaseProvider(rpc, key, contract, chainId)))
+                (rpc, key, contract, chainId) => new Web3CoreOASISBaseProvider(rpc, key, contract, chainId)
+                {
+                    ProviderName = "Web3CoreOASIS",
+                    ProviderType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(
+                        NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Web3CoreOASIS)
+                }))
             return 0;
         Console.WriteLine("Set OASIS_LOCAL_EVM_RPC (a local EVM chain with the OASIS storage contract) and try again.");
         return 2;

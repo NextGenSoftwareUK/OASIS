@@ -56,7 +56,13 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
                 if (_enableStorage)
                 {
                     // STORAGE_EMULATOR_HOST (a local emulator) is honoured when set, as for Firestore and BigQuery below.
-                    var storageBuilder=new StorageClientBuilder {EmulatorDetection=EmulatorDetection.EmulatorOrProduction};
+                    var storageBuilder=new StorageClientBuilder();
+                    var storageEmulator=Environment.GetEnvironmentVariable("STORAGE_EMULATOR_HOST");
+                    if(!string.IsNullOrWhiteSpace(storageEmulator))
+                    {
+                        storageBuilder.BaseUri=storageEmulator.TrimEnd('/')+"/storage/v1/";
+                        storageBuilder.UnauthenticatedAccess=true;
+                    }
                     if(!string.IsNullOrWhiteSpace(_credentialsPath)) storageBuilder.CredentialsPath=_credentialsPath;
                     _storageClient = await storageBuilder.BuildAsync();
                     
