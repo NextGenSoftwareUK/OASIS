@@ -474,6 +474,7 @@ jobs:
           - { chain: blockstack, harness: BlockStackOASIS }
           - { chain: tableland, harness: TablelandOASIS, dir: Network }
           - { chain: urbit, harness: UrbitOASIS, dir: Other }
+          - { chain: radix, harness: RadixOASIS }
     defaults:
       run:
         working-directory: OASIS
