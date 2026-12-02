@@ -23,5 +23,179 @@
       "reason": "World ID is privacy-preserving: the portal resolves a record only by its nullifier hash string (LoadAvatarByProviderKey/LoadHolon(providerKey) are implemented); it has no Guid, metadata, free-text or key-value index to query.",
       "pattern": "^(LoadAvatarDetailAsync|LoadHolonsByMetaDataAsync|SearchAsync|GetAsync|VerifyAsync)$"
     }
+  ],
+  "LayerZeroOASIS": [
+    {
+      "reason": "The LayerZero Scan API is a read-only cross-chain message explorer (messages by guid or address); it has no avatar, record, key-value, export, import or geolocation store, and writing a message needs an on-chain endpoint send, not an API call.",
+      "pattern": ".*"
+    }
+  ],
+  "PushProtocolOASIS": [
+    {
+      "reason": "The Push Protocol REST API serves channels and notifications for an address; it has no avatar, record, key-value, export, import or geolocation store and no delete. Sending notifications (SaveHolonsAsync) is real signer-backed work and stays a stub.",
+      "pattern": "^(?!SaveHolonsAsync$).*"
+    }
+  ],
+  "PolygonIDOASIS": [
+    {
+      "reason": "Polygon ID is a verifiable-credential and identity protocol (issuer node, schemas, claims); it has no native token, balance, transfer, bridge or key-value operations. Token and wallet use belongs to PolygonOASIS.",
+      "pattern": "^((Mint|Burn|Lock|Unlock|Send)Token(Async)?|GetBalance(Async)?|GetTransactions(Async)?|GetTransactionStatusAsync|DepositAsync|WithdrawAsync|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "StoryProtocolOASIS": [
+    {
+      "reason": "Story Protocol registers IP assets and licences on-chain; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "LivepeerOASIS": [
+    {
+      "reason": "Livepeer's API manages video assets and streams; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "WakuOASIS": [
+    {
+      "reason": "Waku is a p2p messaging network (relay/store topics); it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store, and messages cannot be deleted.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "DiscordOASIS": [
+    {
+      "reason": "The Discord API exposes users, guilds, channels and messages; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "LitProtocolOASIS": [
+    {
+      "reason": "Lit Protocol provides threshold encryption and access control; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "LensV2OASIS": [
+    {
+      "reason": "Lens is a social graph API (profiles, publications); it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "GitcoinPassportOASIS": [
+    {
+      "reason": "Gitcoin Passport's API returns a humanity score and stamps for an address; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "SuiZkLoginOASIS": [
+    {
+      "reason": "Sui zkLogin derives a wallet address from an OAuth proof; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "ZkSyncSSOOASIS": [
+    {
+      "reason": "zkSync SSO manages passkey smart accounts; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "TheGraphOASIS": [
+    {
+      "reason": "The Graph serves read-only subgraph GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "AkashOASIS": [
+    {
+      "reason": "Akash's API manages compute deployments and leases; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "AlchemyOASIS": [
+    {
+      "reason": "Alchemy exposes node and NFT/enhanced JSON-RPC APIs; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "ENSOASIS": [
+    {
+      "reason": "ENS resolves and registers names on Ethereum; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "InfuraOASIS": [
+    {
+      "reason": "Infura is a JSON-RPC node gateway; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "SafeOASIS": [
+    {
+      "reason": "Safe's transaction service manages multisig wallets and their transactions; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "FarcasterOASIS": [
+    {
+      "reason": "Farcaster hubs serve casts, users and reactions; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "ChainlinkFunctionsOASIS": [
+    {
+      "reason": "Chainlink Functions runs off-chain compute requests; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "TenderlyOASIS": [
+    {
+      "reason": "Tenderly provides simulation, debugging and monitoring APIs; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "BittensorOASIS": [
+    {
+      "reason": "Bittensor exposes subnet neurons and inference over its network; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "RitualOASIS": [
+    {
+      "reason": "Ritual provides on-chain AI inference; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "EigenLayerOASIS": [
+    {
+      "reason": "EigenLayer manages restaking operators and strategies; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "DecentralandOASIS": [
+    {
+      "reason": "Decentraland's API serves parcels, estates and scenes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "TheSandboxOASIS": [
+    {
+      "reason": "The Sandbox's API serves LAND and asset data; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "SubqueryOASIS": [
+    {
+      "reason": "SubQuery serves read-only indexed GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "ActivityPubOASIS": [
+    {
+      "reason": "ActivityPub federates actors and activities over HTTP inboxes/outboxes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
+  ],
+  "LoomOASIS": [
+    {
+      "reason": "Loom serves video messages and comments; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    }
   ]
 }
