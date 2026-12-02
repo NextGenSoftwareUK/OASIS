@@ -465,6 +465,9 @@ jobs:
           - { chain: druid, harness: DruidOASIS, dir: Storage }
           - { chain: scuttlebutt, harness: ScuttlebuttOASIS, dir: Network }
           - { chain: matrix, harness: MatrixOASIS, dir: Social }
+          - { chain: ceramic, harness: CeramicOASIS }
+          - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
+          - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
     defaults:
       run:
         working-directory: OASIS
