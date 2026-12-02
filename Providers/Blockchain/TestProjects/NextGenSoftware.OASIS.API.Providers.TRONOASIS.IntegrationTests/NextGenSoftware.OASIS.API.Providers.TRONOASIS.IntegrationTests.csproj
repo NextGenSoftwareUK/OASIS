@@ -49,4 +49,7 @@
     <PackageReference Include="MSTest.TestFramework" Version="3.1.1" Condition="'$(TronRoutingTests)' == 'true'" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(TronRoutingTests)' == 'true'" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+  </ItemGroup>
 </Project>

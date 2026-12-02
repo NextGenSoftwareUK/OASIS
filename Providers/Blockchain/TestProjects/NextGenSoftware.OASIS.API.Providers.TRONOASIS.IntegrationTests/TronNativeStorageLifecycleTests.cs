@@ -92,6 +92,9 @@ public partial class TronNativeStorageLifecycleTests
         Assert.True(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}");
         Assert.True(report.FixtureCleanupComplete);
         Assert.Equal(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded) throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         if (fresh)
         {
             report.CurrentCase = "native-contract-cleanup";

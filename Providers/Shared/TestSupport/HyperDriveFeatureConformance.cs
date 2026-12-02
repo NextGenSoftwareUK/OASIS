@@ -34,7 +34,7 @@ public static class HyperDriveFeatureConformance
     }
 
     /// <summary>The provider must already be reachable; it is activated here, and left activated.</summary>
-    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type)
+    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native")
     {
         ArgumentNullException.ThrowIfNull(provider);
         var report = new Report { Provider = type.ToString() };
@@ -154,6 +154,10 @@ public static class HyperDriveFeatureConformance
             try { if (peer != null) { await peer.DeActivateProviderAsync(); peer.Dispose(); } } catch { }
             try { directory.Delete(recursive: true); } catch { }
         }
+        // One machine-readable line per provider, which Scripts/Providers/update_hyperdrive_matrix.py reads from the CI log.
+        string Cell(params string[] steps) => steps.All(report.Passed.Contains) ? "pass" : "fail";
+        Console.WriteLine($"HYPERDRIVE_MATRIX|{report.Provider}|mode={mode}|replication={Cell("replication-provider-to-peer", "replication-peer-to-provider")}" +
+            $"|load-balancing={Cell("load-balancing")}|failover={Cell("failover-from-provider", "failover-to-provider")}");
         return report;
     }
 
