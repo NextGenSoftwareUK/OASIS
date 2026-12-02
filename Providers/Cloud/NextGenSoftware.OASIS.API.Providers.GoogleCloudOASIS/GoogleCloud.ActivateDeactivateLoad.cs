@@ -55,7 +55,14 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
                 // Initialize Google Cloud Storage client if enabled
                 if (_enableStorage)
                 {
+                    // STORAGE_EMULATOR_HOST (a local emulator) is honoured when set, as for Firestore and BigQuery below.
                     var storageBuilder=new StorageClientBuilder();
+                    var storageEmulator=Environment.GetEnvironmentVariable("STORAGE_EMULATOR_HOST");
+                    if(!string.IsNullOrWhiteSpace(storageEmulator))
+                    {
+                        storageBuilder.BaseUri=storageEmulator.TrimEnd('/')+"/storage/v1/";
+                        storageBuilder.UnauthenticatedAccess=true;
+                    }
                     if(!string.IsNullOrWhiteSpace(_credentialsPath)) storageBuilder.CredentialsPath=_credentialsPath;
                     _storageClient = await storageBuilder.BuildAsync();
                     
@@ -85,6 +92,12 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
                 if (_enableBigQuery)
                 {
                     var bigQueryBuilder=new BigQueryClientBuilder {ProjectId=_projectId};
+                    var bigQueryEmulator=Environment.GetEnvironmentVariable("BIGQUERY_EMULATOR_HOST");
+                    if(!string.IsNullOrWhiteSpace(bigQueryEmulator))
+                    {
+                        bigQueryBuilder.BaseUri="http://"+bigQueryEmulator+"/bigquery/v2/";
+                        bigQueryBuilder.Credential=Google.Apis.Auth.OAuth2.GoogleCredential.FromAccessToken("emulator");
+                    }
                     if(!string.IsNullOrWhiteSpace(_credentialsPath)) bigQueryBuilder.CredentialsPath=_credentialsPath;
                     _bigQueryClient = await bigQueryBuilder.BuildAsync();
                     await _bigQueryClient.GetDatasetAsync(_bigQueryDatasetId);
