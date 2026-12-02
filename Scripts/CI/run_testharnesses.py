@@ -22,6 +22,11 @@ CONFIG = re.compile(r'is required|not set|missing|environment variable|must (be 
                     r'|requires an? |requires explicit |needs the |credentials|\+code|\bset [A-Z][A-Z0-9]*_[A-Z0-9_]+', re.I)
 
 
+def harness_timeout(short):
+    """HARNESS_TIMEOUT, or HARNESS_TIMEOUT_<NAME> for a chain whose every write waits for a finalised transaction."""
+    return int(os.environ.get('HARNESS_TIMEOUT_' + short.upper(), TIMEOUT))
+
+
 def harnesses():
     for project in sorted(glob.glob('Providers/*/TestProjects/*TestHarness/*.csproj')):
         folder = os.path.dirname(project)
@@ -30,7 +35,7 @@ def harnesses():
         yield os.path.basename(folder), dll
 
 
-def run(dll):
+def run(dll, timeout=TIMEOUT):
     import pty  # POSIX only; imported here so the classifier can be tested anywhere.
 
     # Many harnesses end with Console.ReadKey, which needs a terminal; give them one with Enter already typed.
@@ -38,7 +43,7 @@ def run(dll):
     os.write(terminal, b'\r' * 64)
     try:
         done = subprocess.run(['dotnet', os.path.basename(dll)], cwd=os.path.dirname(dll), stdin=stdin,
-                              capture_output=True, timeout=TIMEOUT)
+                              capture_output=True, timeout=timeout)
         return done.returncode, (done.stdout + done.stderr).decode('utf-8', 'replace')
     except subprocess.TimeoutExpired as expired:
         return 'timeout', ((expired.stdout or b'') + (expired.stderr or b'')).decode('utf-8', 'replace')
@@ -122,7 +127,7 @@ def main(out):
         if dll is None:
             rows.append((short, 'not-built', '', '', 'no'))
             continue
-        code, output = run(dll)
+        code, output = run(dll, harness_timeout(short))
         status, detail = classify(code, output)
         if short in excluded:
             status = 'not-applicable'
