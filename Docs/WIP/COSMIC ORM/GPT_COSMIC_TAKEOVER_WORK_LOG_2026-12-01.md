@@ -46,6 +46,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - X07 CI: the first run failed to compile (`File` resolved to another type in that namespace; my local check had hidden the exit code behind `tail`). The fix (9c570f76) went to Development straight away. Two more workflow fixes: build into the test project's own folder, and read the root-owned key files with sudo. The run [46846617195](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46846617195) passed all four containers. X07 stays red only for the KMS protector.
 - Phase 2: `Scripts/Cosmic/phase2_provider_matrix.py` writes `PHASE2_PROVIDER_MATRIX.md`. In source, CQL query is in 133/248 provider projects and native import in 41/248. MASTER_ROADMAP tracks 3 and 4 now have real totals. The CI-verified count per provider comes next.
 - Sandbox track 9 added at 62/226. Its hosted paired-browser and replica checks need David's direct OK, logged in ACTIONS-FOR-DAVID.
+- Phase 2, CI-verified native CQL: the earlier figure of 12 missed the `qualify-cosmic-*-breadth-native` workflows. The correct count is 30/248, counted conservatively: chain readers with controls-only CI are not counted until each is checked. Firebase, PocketBase and Supabase had native CQL tests that no workflow ran. New workflows `pocketbase-native-cql.yml`, `supabase-native-cql.yml` and `firebase-native-cql.yml` seed native records and query them through CQL. They then restart (or, for the in-memory RTDB emulator, export and explicitly re-import) and query again. First PocketBase run: the holon collection did not exist; the workflow now creates it before seeding.
+- Push cadence slip: the 09:05 push came 20 minutes after the 08:45 compile fix. Batches are now held to 30 minutes.
 
 ## Open
 
