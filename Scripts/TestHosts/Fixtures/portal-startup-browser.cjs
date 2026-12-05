@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -57,7 +57,7 @@ async function main(){
  let routeId,routeCreates=0,routeUpdates=0;
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
  let dataSearchRequests=0;const dataSearchRecords=[];let dataSearchForeignId;
- let dataExportRecordId;
+ let dataExportRecordId,dataParentId,dataChildId;
  const dataName='Owned portal record '+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
  if(api5){assert.equal(api5.hostname,'127.0.0.1');assert.equal(api5.protocol,'http:');}
  function readOwnedVerificationToken(username,avatarId){
@@ -508,6 +508,11 @@ async function main(){
       assert.equal(body.name,'Renamed owned walk');assert.equal(body.isPublic,false);
       assert.equal(body.providerType,'MongoDBOASIS');assert.equal(Object.keys(body.expectedRevisions).length,2);ownedOperation=true;
      }
+    }
+    if(popupGroup==='data-children'&&request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
+     const allowed=[account.avatar.id,dataParentId];
+     assert.deepEqual(request.postDataJSON(),{id:allowed[dataReads++],holonType:'All',loadChildren:false,recursive:false});
+     assert.ok(dataReads<=allowed.length);ownedOperation=true;
     }
     if(popupGroup==='data-export'&&request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
      assert.equal(++dataReads,1,'One real loaded-record browse; actions do not refetch');
@@ -2259,6 +2264,22 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: normal subscription Startup delivered app-owner usage, settings and billing with non-owner isolation and close.');
    return;
   }
+  if(popupGroup==='data-children'){
+   stage='Create an owned parent and child in Mongo';
+   const randomUUID=require('node:crypto').randomUUID;
+   dataParentId=randomUUID();dataChildId=randomUUID();
+   for(const [id,parentHolonId,name] of [[dataParentId,account.avatar.id,'Owned parent holon'],[dataChildId,dataParentId,'Owned linked child']]){
+    const operationId=randomUUID();
+    const response=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+     headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+     data:{holon:{id,name,parentHolonId,holonType:'Holon'},providerType:'MongoDBOASIS',saveChildren:false,recursive:false,
+      operationId,expectedRevisions:{[id]:null}}
+    });
+    assert.equal(response.status(),200);
+    const body=(await response.json()).result;
+    assert.equal(body.isSaved,true);assert.equal(body.result.id,id);
+   }
+  }
   if(popupGroup==='data-export'){
    stage='Data export actual record provision';
    dataExportRecordId=require('node:crypto').randomUUID();const operationId=require('node:crypto').randomUUID();
@@ -3160,6 +3181,36 @@ async function main(){
    await page.waitForFunction(n=>document.getElementById('data-modal-status').hidden&&
     document.querySelectorAll('#data-browse-grid .data-holon-card').length===n,raw.result.result.length);
    assert.equal(dataReads,1);
+   });
+   await checkPopup('DataChildren','#data-modal-close-btn',async()=>{
+    stage='Open the real stored parent record';
+    await page.locator('#dash-card-holons').click();
+    await page.locator('#data-browse-grid [data-holon-idx="'+dataParentId+'"]').click();
+    const detail=page.locator('#data-detail-panel');
+    await detail.getByText('Owned parent holon',{exact:true}).first().waitFor({state:'visible'});
+
+    stage='Load child holons from native WEB4';
+    const [reply]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holons-for-parent'&&
+     r.request().postDataJSON().id===dataParentId),detail.getByRole('button',{name:'Load child holons',exact:true}).click()]);
+    assert.equal(reply.status(),200);
+    const response=(await reply.json()).result;
+    assert.equal(response.isError,false);
+    assert.deepEqual(response.result.map(row=>row.id),[dataChildId]);
+
+    stage='Open the linked child and verify independent Mongo readback';
+    await detail.locator('[data-holon-idx="'+dataChildId+'"]').click();
+    assert.equal(await detail.locator('#data-detail-title').textContent(),'Owned linked child');
+    const read=await context.request.post(proxyOrigin+'/api/data/load-holon',{headers:{Authorization:'Bearer '+ownedToken},
+     data:{id:dataChildId,providerType:'MongoDBOASIS',loadChildren:false,recursive:false}});
+    assert.equal(read.status(),200);
+    const stored=(await read.json()).result;
+    assert.equal(stored.isError,false);assert.equal(stored.result.id,dataChildId);
+    assert.equal(stored.result.parentHolonId,dataParentId);
+    assert.equal(stored.result.createdByAvatarId,account.avatar.id);
+    assert.equal(dataReads,2);
+    await detail.locator('#data-detail-back-btn').click();
+    await detail.waitFor({state:'hidden'});
+    await page.locator('#data-browse-grid [data-holon-idx="'+dataParentId+'"]').waitFor({state:'visible'});
    });
    await checkPopup('DataExport','#data-modal-close-btn',async()=>{
     stage='Data export actual browse snapshot';
