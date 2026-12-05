@@ -154,7 +154,7 @@ public sealed class CloudflareNativeDataReader : INativeDataQueryProvider
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Workers KV read timed out. Try a narrower application prefix.");
         }
         catch (Exception cause) when (cause is CloudflareCommandRejectedException or ArgumentException or InvalidOperationException
-            or HttpRequestException or JsonException or IOException or FormatException)
+            or HttpRequestException or JsonException or InvalidDataException or IOException or FormatException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Workers KV application prefix could not be read.");
         }

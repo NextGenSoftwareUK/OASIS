@@ -129,7 +129,7 @@ public sealed class WakuNativeDataReader : INativeDataQueryProvider
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Waku Store read timed out.");
         }
         catch (Exception cause) when (cause is ArgumentException or InvalidOperationException or HttpRequestException
-            or JsonException or IOException or FormatException or KeyNotFoundException)
+            or JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Waku Store message or its application topics could not be verified.");
         }
