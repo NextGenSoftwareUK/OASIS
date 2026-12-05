@@ -843,3 +843,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify and fix OPORTAL Remember me session behavior | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 07:47 UTC | IN PROGRESS. Run: inspect inherited local persistence and implement distinct remembered and session-only browser sign-in behavior. |
 
 | Qualify Abstract end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
+
+| Qualify zkSync end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
