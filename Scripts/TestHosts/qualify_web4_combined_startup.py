@@ -86,6 +86,9 @@ def main():
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
+    sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    if sandbox_site:
+        assert o.profile == 'cql-api' and not web5_app and not os.environ.get('OASIS_STARTUP_PORTAL_ROOT'), 'Select only the isolated CQL sandbox browser.'
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
@@ -175,6 +178,22 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if sandbox_site:
+                sandbox_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
+                sandbox_dna['OASIS']['Sandbox']['Providers'] = 'MongoDBOASIS'
+                fixture_env['OASIS_DNA_JSON'] = json.dumps(sandbox_dna, separators=(',', ':'))
+                sandbox_admission = json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
+                query = sandbox_admission['routes'][0]['policy']
+                catalogue = query['pricingCatalogueVersion']
+                sandbox_admission['storageTariffs'] = [
+                    {'provider': 'MongoDBOASIS', 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
+                    for operation in ('SaveHolon', 'LoadHolon', 'ReadConditionalHolonWriteOutcome', 'ReadHolonWritePreparation')
+                ]
+                sandbox_admission['routes'].append({
+                    'method': 'POST', 'path': '/api/data/save-holon',
+                    'policy': dict(query, meterCategory='api.request', maximumProviderAttempts=16),
+                })
+                fixture_env['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -345,6 +364,25 @@ console.log(JSON.stringify(b));
         if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
+        if sandbox_site:
+            api_state = json.loads(docker('inspect', api).stdout)[0]
+            assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
+            private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
+            bridge = processes.enter_context(OwnedApiBridge(private_ip))
+            browser = run_owned_browser(
+                ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
+                dict(os.environ, OASIS_STARTUP_API_URL=bridge.url),
+            )
+            if browser.returncode:
+                raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
+            proof = json.loads(browser.stdout)
+            assert proof == {'originalOwnerRenderedPrivateRow': True, 'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
+            site_source = subprocess.check_output(['git', '-C', sandbox_site, 'rev-parse', 'HEAD'], text=True).strip()
+            assert re.fullmatch(r'[a-f0-9]{40}', site_source)
+            (out / 'sandbox-browser.json').write_text(json.dumps({
+                'source': package['source'], 'image': image, 'website': site_source,
+                'scope': 'owned runner only', 'checks': proof,
+            }, indent=2))
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
         if portal_root:

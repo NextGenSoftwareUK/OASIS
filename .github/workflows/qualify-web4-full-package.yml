@@ -120,6 +120,11 @@ on:
         required: false
         type: string
         default: ""
+      startup_sandbox:
+        description: Exact Web4Site SHA for the sandbox browser against owned WEB4
+        required: false
+        type: string
+        default: ""
       startup_popup_breadth:
         description: Only new Files, Wallet and Karma full-page reads; compatible authority-enabled image required
         required: false
@@ -218,6 +223,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/migration-wizard-bootstrap.cs "$RUNNER_TEMP/migration-wizard-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs "$RUNNER_TEMP/eggs-collection-bootstrap.cs"
           cp Scripts/TestHosts/Fixtures/portal-startup-browser.cjs "$RUNNER_TEMP/portal-startup-browser.cjs"
+          cp Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs "$RUNNER_TEMP/sandbox-startup-browser.cjs"
           cp Scripts/TestHosts/Fixtures/profile-browser-runtime.json "$RUNNER_TEMP/profile-browser-runtime.json"
           if [[ "$POPUP_GROUP" == map-search || "$POPUP_GROUP" == map-places-graphql ]]; then
             probe="$RUNNER_TEMP/oasis-map-search-owned"
@@ -246,6 +252,7 @@ jobs:
           cp "$RUNNER_TEMP/eggs-collection-bootstrap.cs" Scripts/TestHosts/Fixtures/eggs-collection-bootstrap.cs
           cp "$RUNNER_TEMP/startup-authentication.cjs" Scripts/TestHosts/Fixtures/startup-authentication.cjs
           cp "$RUNNER_TEMP/portal-startup-browser.cjs" Scripts/TestHosts/Fixtures/portal-startup-browser.cjs
+          cp "$RUNNER_TEMP/sandbox-startup-browser.cjs" Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs
       - name: Validate immutable portal browser selection
         if: inputs.startup_portal != ''
         env:
@@ -264,8 +271,28 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: oportal-startup-source
           persist-credentials: false
-      - name: Prepare owned pinned portal browser
-        if: inputs.startup_portal != ''
+      - name: Validate isolated sandbox browser inputs
+        if: inputs.startup_sandbox != ''
+        env:
+          SANDBOX_SOURCE: ${{ inputs.startup_sandbox }}
+          PORTAL_SOURCE: ${{ inputs.startup_portal }}
+          STARTUP: ${{ inputs.combined_startup }}
+          PACKAGE_PROFILE: ${{ inputs.package_profile }}
+        run: |
+          [[ "$SANDBOX_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test -z "$PORTAL_SOURCE"
+          test "$STARTUP" = true
+          test "$PACKAGE_PROFILE" = cql-api
+      - uses: actions/checkout@v7
+        if: inputs.startup_sandbox != ''
+        with:
+          repository: NextGenSoftwareUK/Web4Site
+          ref: ${{ inputs.startup_sandbox }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: sandbox-startup-source
+          persist-credentials: false
+      - name: Prepare owned pinned browser
+        if: inputs.startup_portal != '' || inputs.startup_sandbox != ''
         run: |
           set -euo pipefail
           command -v google-chrome >/dev/null
@@ -329,6 +356,7 @@ jobs:
           OASIS_STARTUP_POPUP_BREADTH: ${{ inputs.startup_popup_breadth }}
           OASIS_STARTUP_POPUP_GROUP: ${{ inputs.startup_popup_group }}
           OASIS_STARTUP_PORTAL_ROOT: ${{ inputs.startup_portal != '' && format('{0}/oportal-startup-source', github.workspace) || '' }}
+          OASIS_SANDBOX_SITE_ROOT: ${{ inputs.startup_sandbox != '' && format('{0}/sandbox-startup-source', github.workspace) || '' }}
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ github.workspace }}/portal-startup-owned/runtime
           OASIS_STARTUP_MAP_GRPC_PROBE: ${{ (inputs.startup_popup_group == 'map-search' || inputs.startup_popup_group == 'map-places-graphql') && format('{0}/oasis-map-search-owned/probe/MapSearchTransportProbe.dll', runner.temp) || '' }}
         run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile "$PACKAGE_PROFILE"
