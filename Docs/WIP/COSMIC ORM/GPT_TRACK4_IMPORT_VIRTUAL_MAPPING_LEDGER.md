@@ -116,6 +116,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the Sui Web4 GraphQL connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/092378bae252ba92007c2f74de02143c3f8c768b)
 
+- 2026-12-05 — Mira (GPT) claimed PinotOASIS in `9ca9d6e891`. The adapter reads native application tables via guarded broker SQL and rejects partial responses. The fixture seeds two original Apache Pinot rows. [Pinot broker response](https://docs.pinot.apache.org/reference/api-reference/query-response-format)
+
+- 2026-12-05 — Mira (GPT) verified Apache Pinot Web4 connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/84cf6e2c9bbd66ed05bea67f1bbdd5509670b244)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -272,7 +276,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PimlicoOASIS | Open | Open | Mira (GPT) |
 | PinataOASIS | Open | Open | Mira (GPT) |
 | PineconeOASIS | Yes | Declared | Mira (GPT) |
-| PinotOASIS | Open | Open | Mira (GPT) |
+| PinotOASIS | Work branch | Work branch | Mira (GPT) |
 | PlanetScaleOASIS | Yes | Declared | Mira (GPT) |
 | PocketBaseOASIS | Yes | Declared | Mira (GPT) |
 | PolkadotOASIS | Open | Open | Mira (GPT) |
