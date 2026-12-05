@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| AppwriteOASIS caller-owned document collection import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:39:56.799Z | IN PROGRESS |
 | Track 4 eligibility and official retirement citation for OpenZeppelinDefenderOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:38:50.433Z | IN PROGRESS |
 | DruidOASIS caller-owned datasource import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:35:33.150Z | IN PROGRESS |
 | Run the WEB4 sandbox browser against an isolated shipping API | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reuse the owned WEB4 startup fixture and serve the actual sandbox browser assets against it. Sandy (GPT) |
