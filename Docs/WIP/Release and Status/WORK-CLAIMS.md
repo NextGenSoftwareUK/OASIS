@@ -941,3 +941,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify deBridge end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify exact fulfilled public order records and original-owner private browser and replica paths. Sandy (GPT) |
 
 | Qualify Connext end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify exact Ethereum origin event metadata, original-owner pairing and replicas. Sandy (GPT) |
+| Verify the signed-in Account links in the shipping portal sidebar | OPORTAL sidebar navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:23 UTC | IN PROGRESS. Run: Mike (GPT) portal breadth session. Open Account links through the shipping sidebar and check each real WEB4 response. |
