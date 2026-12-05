@@ -81,6 +81,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `DecentralandOASIS` | Catalyst HTTPS `endpoint` and up to 16 immutable scene `entityIds`. Verifies raw SHA-256 CIDv1 content and projects title, base parcel, and content counts. [Decentraland content pointers](https://docs.decentraland.org/contributor/content/pointers) |
 | `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |
 | `EASOASIS` | Official Ethereum EASScan index. Supply up to 16 comma-separated `attestationUids`. Projects schema UID, addresses, transaction hash, timestamps and revocation status. [EAS GraphQL API](https://docs.attest.org/docs/developer-tools/api) |
+| `GUNOASIS` | Supply a secure `relayUrl` and up to 16 comma-separated graph `souls`. Reads native GUN nodes by soul and projects scalar or linked values as `node.<field>`. [GUN graph API](https://gun.eco/docs/Introduction) |
 | `AbstractOASIS` | Finalized contract-log fields on Abstract, chain ID 2741 or 11124. |
 | `BerachainOASIS` | Finalized contract-log fields on Berachain, chain ID 80094 or 80069. |
 | `SeiOASIS` | Finalized contract-log fields on Sei, chain ID 1329 or 1328. |
