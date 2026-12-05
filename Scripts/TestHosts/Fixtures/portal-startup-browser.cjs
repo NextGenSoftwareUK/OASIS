@@ -1702,13 +1702,15 @@ async function main(){
     const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.ok(token);
     const query='query($input: String!) { analyseSentiment(text: $input) }';
+    const directOperation=require('node:crypto').randomUUID();
     const direct=await context.request.post(proxy6Origin+'/graphql',{
-     headers:{Authorization:'Bearer '+token},data:{query,variables:{input:adapterInput}}
+     headers:{Authorization:'Bearer '+token,'Idempotency-Key':directOperation,'X-COSMIC-Operation-Id':directOperation},
+     data:{query,variables:{input:adapterInput}}
     });
     const directBody=await direct.json().catch(()=>null);
     const gqlError=directBody?.errors?.[0];
-    const errorCode=gqlError?.extensions?.code;
-    const text=String(gqlError?.message||directBody?.title||'');
+    const errorCode=gqlError?.extensions?.code||directBody?.errorCode||directBody?.code||directBody?.ErrorCode||directBody?.Code;
+    const text=String(gqlError?.message||directBody?.title||directBody?.message||directBody?.Message||'');
     const routingMessage=[
      [/does not exist|not defined|unknown field/i,'UNKNOWN_FIELD'],
      [/syntax|unexpected|parse/i,'GRAPHQL_PARSE'],
