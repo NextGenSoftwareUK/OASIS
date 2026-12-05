@@ -99,7 +99,8 @@ public sealed class SuiNativeDataReader : INativeDataQueryProvider
     private static async Task<JsonElement> QueryAsync(HttpClient client, string query, object? variables,
         CancellationToken token)
     {
-        using var response = await client.PostAsJsonAsync("", new { query, variables }, token);
+        object request = variables == null ? new { query } : new { query, variables };
+        using var response = await client.PostAsJsonAsync("", request, token);
         response.EnsureSuccessStatusCode();
         using var body = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
         if (body.RootElement.TryGetProperty("errors", out var errors) && errors.GetArrayLength() != 0)
