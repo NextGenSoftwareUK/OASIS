@@ -71,5 +71,6 @@ jobs:
           path: |
             sandbox-api-source/TestResults/Web4FullPackage/*.json
             sandbox-api-source/TestResults/Web4CombinedStartup/*.json
+            sandbox-api-source/TestResults/Web4CombinedStartup/process.log
           if-no-files-found: error
           retention-days: 7

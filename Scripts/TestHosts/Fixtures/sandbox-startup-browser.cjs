@@ -9,6 +9,7 @@ const { once } = require('node:events');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { randomUUID } = require('node:crypto');
+const { setTimeout: delay } = require('node:timers/promises');
 
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
 const forwardedHeaders = ['accept', 'authorization', 'content-type', 'cookie', 'idempotency-key', 'origin'];
@@ -168,9 +169,10 @@ async function run(tls) {
           saveChildren: false, autoReplicationMode: 'ON', waitForAutoReplicationResult: true
         });
         const holon = response.result;
-        return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic, version: holon?.version };
+        return { saved: response.isSaved, id: holon?.id, ownerId: holon?.createdByAvatarId,
+          isPublic: holon?.isPublic, version: holon?.version };
       }, { id, name: title });
-      assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false, version: 1 });
+      assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
       version = saved.version;
       function exactCopy(row) {
         assert.equal(row?.id, id);
@@ -183,7 +185,13 @@ async function run(tls) {
       exactCopy(sourceRows[0]);
       await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
       for (const provider of replicaProviders) {
-        const rows = await read(owner, id, provider);
+        const deadline = performance.now() + 15000;
+        let rows = await read(owner, id, provider);
+        while (rows.length === 0 && performance.now() < deadline) {
+          // The V2 replication outbox can deliver after the write acknowledgement.
+          await delay(1000);
+          rows = await read(owner, id, provider);
+        }
         assert.equal(rows.length, 1);
         exactCopy(rows[0]);
       }
