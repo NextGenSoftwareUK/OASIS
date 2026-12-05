@@ -26,9 +26,9 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Verify both Dashboard Map entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:51:45.466Z | IN PROGRESS. Native WEB4 CI 47573605124 uses portal 2691e57 and verifier 9942bca6d4. |
-| Verify Dashboard Settings HyperDrive and Clans quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:50:07.555Z | IN PROGRESS. Native WEB4 CI 47573468365 uses portal 2691e57 and verifier 5611fe7c86. |
-| Verify Dashboard ONET and ONODE quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:48:10.701Z | IN PROGRESS. Native WEB4 CI 47573340942 uses portal 2691e57 and verifier 68cdc98ada. |
+| Verify both Dashboard Map entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:51:45.466Z | IN PROGRESS. Native WEB4 CI 47573605124 uses portal 2691e57 and verifier 9942bca6d4. CI 47573886759 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
+| Verify Dashboard Settings HyperDrive and Clans quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:50:07.555Z | IN PROGRESS. Native WEB4 CI 47573468365 uses portal 2691e57 and verifier 5611fe7c86. CI 47573886206 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
+| Verify Dashboard ONET and ONODE quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:48:10.701Z | IN PROGRESS. Native WEB4 CI 47573340942 uses portal 2691e57 and verifier 68cdc98ada. CI 47573886316 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
 | GoldskyOASIS native hosted GraphQL subgraph entity import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:56:51.644Z | IN PROGRESS. Mira (GPT) |
 | SynapseOASIS caller-owned native RFQ transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:54:42.262Z | IN PROGRESS. Mira (GPT) |
 | LensV2OASIS native historical LensHub Polygon log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:52:33.327Z | IN PROGRESS. Mira (GPT) |
@@ -1011,7 +1011,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Verify Karma Ledger Escape after reopening persisted WEB4 activity | OPORTAL WEB4 Karma Ledger | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:34 UTC | DONE isolated WEB4 CI 47571935392. Reopen, exact native record, Escape, return to home, and cleanup passed. Ledger 6/6 staged on Development. |
 
-| Verify remaining Karma popup tabs refresh pagination and Escape | OPORTAL Karma popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:35 UTC | IN PROGRESS. CI 47572124431 on verifier d03899150f and portal 2691e57 checks native score and stats, Weightings, Akashic Records, paging, refresh and Escape. It retains the existing Ledger checks.  CI 47572124431 returned a non-200 native score or stats response. CI 47572682387 reports the precise endpoint class and status and sets an isolated seed request budget. CI 47573123744 on 2c93cf4f34 compares the persisted record description shown by the portal. |
+| Verify remaining Karma popup tabs refresh pagination and Escape | OPORTAL Karma popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:35 UTC | DONE f5b24d9fc4. Native WEB4 CI 47573123744 passed score, statistics, weighting, pagination, refresh and Escape. |
 
 | Log and test bounded Nostr relay handshake retries | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real loopback CI 47572426759: 8/8, zero skips. Logs each retry’s endpoint, attempt and delay. Sandy (GPT) |
 
