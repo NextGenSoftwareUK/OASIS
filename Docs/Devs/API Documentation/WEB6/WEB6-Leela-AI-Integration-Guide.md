@@ -452,7 +452,7 @@ You may be weighing two alternatives: a **model router** such as [OpenRouter](ht
 | WhatsApp, Telegram, Slack, Discord, Signal, Email | No | Yes | **Yes: signed webhooks, one-time avatar linking, per-chat conversation memory, voice notes transcribed and answered, every reply billed to that client's own capped grant** |
 | Scheduled / unattended runs | No | Built-in cron, unbilled and single-user | **Cron schedules per avatar, run exactly once across servers, each under a revocable, budget-capped grant, with results to a webhook or the client's chat** |
 | Spending control | Account-level credit balance | None | **Per-user plans, daily and monthly limits, per-grant monthly and per-operation caps, reserve-then-settle accounting on every call** |
-| Tools and interop | No | MCP client | **Any remote MCP server as agent tools, plus 508 MCP tools served at `/mcp`, A2A, ACP, ANP, LangGraph, OpenAI Agents, gRPC, GraphQL and webhooks** |
+| Tools and interop | No | MCP client | **Any remote MCP server as agent tools, plus 531 MCP tools served at `/mcp`, A2A, ACP, ANP, LangGraph, OpenAI Agents, gRPC, GraphQL and webhooks** |
 | Code execution | No | Local shell on one machine | **Isolated, metered sandboxes (E2B, Judge0, Daytona) as an agent tool, billed per millisecond to the client** |
 | Chat from the terminal | No | `hermes` | **`star chat`, with memory, skills, sandbox and MCP tools** |
 | Drop-in for existing code | OpenAI-compatible API | You adopt its runtime | **OpenAI-compatible `/v1/chat/completions`: LangChain, AutoGen and CrewAI work by changing the base URL** |
