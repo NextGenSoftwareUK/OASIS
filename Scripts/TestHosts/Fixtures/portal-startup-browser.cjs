@@ -3264,8 +3264,7 @@ async function main(){
     ['Dashboard','my-eggs','#eggs-my-grid',()=>page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('Eggs',{exact:true})}).click()],
     ['Legacy World','my-eggs','#eggs-my-grid',()=>openLegacySidebarLink('World','Eggs')]
    ];
-   for(const [entry,path,selector,open] of entries){
-    stage='Open the owned Egg from '+entry;
+   const readEggList=async(path,selector,open)=>{
     const [reply]=await Promise.all([
      page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()==='/api/eggs/'+path&&response.request().method()==='GET'),
      open()
@@ -3275,8 +3274,27 @@ async function main(){
     assert.equal(body.isError,false);
     assert.ok(body.result.some(item=>item.id===egg.id&&item.avatarId===account.avatar.id));
     await modal.locator(selector).getByText(location.name,{exact:true}).waitFor({state:'visible'});
+   };
+   for(const [entry,path,selector,open] of entries){
+    stage='Open the owned Egg from '+entry;
+    await readEggList(path,selector,open);
     await modal.locator('#eggs-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
+   }
+   if(!grouped){
+    const [,path,selector,open]=entries[0];
+    stage='Open the saved Egg before switching popup tabs';
+    await readEggList(path,selector,open);
+    stage='Load the persisted Egg through the All Eggs popup tab';
+    await readEggList('get-all-eggs','#eggs-all-grid',()=>modal.locator('[data-tab="all"]').click());
+    stage='Return to the persisted Egg through the My Eggs popup tab';
+    await readEggList('my-eggs','#eggs-my-grid',()=>modal.locator('[data-tab="my"]').click());
+    stage='Refresh the selected Eggs tab and read the exact stored Egg';
+    await readEggList('my-eggs','#eggs-my-grid',()=>modal.locator('#eggs-refresh-btn').click());
+    stage='Dismiss Eggs by Escape';
+    await page.keyboard.press('Escape');
+    await modal.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
    }
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'EggsNavigation',passed:true,stage:grouped?'Grouped My and All Eggs read the stored native Egg':'Dashboard and legacy World read the stored native Egg',closePassed:true}]));
