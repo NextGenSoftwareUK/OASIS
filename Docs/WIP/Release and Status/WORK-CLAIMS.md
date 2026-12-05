@@ -951,3 +951,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Reconcile accepted MFA code input and recovery-mode switch with Login inventory | OPORTAL Login | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:28 UTC | DONE isolated WEB4. Pinned verifiers for CI 46352422705 and 46419428676 used the exact code input and recovery-mode checkbox, then completed the native challenge. Login 16/17. |
 
 | Qualify ENS Offchain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public names and exact original-owner private paired browser and replicas. Sandy (GPT) |
+
+| Qualify Dapr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Provision the shipping Dapr and Garnet runtimes in owned CI, then verify native GUID queries, original-owner private pairing and replicas. Sandy (GPT) |
