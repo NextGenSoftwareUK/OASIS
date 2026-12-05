@@ -802,7 +802,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: current shipping WEB5 SDK cold detail read reports real native missing record and declared400, with legacy test-data configuration explicitly enabled. API contract scope only; no new popup or whole-portal credit.');
    return;
   }
-  const page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
+  let page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
   if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
@@ -978,7 +978,8 @@ async function main(){
    await beamIn.click();
    await remembered.locator('#login-email').fill(account.username);
    await remembered.locator('#login-password').fill(account.password);
-   await remembered.locator('#rememberMe').check();
+   await remembered.locator('label[for="rememberMe"]').click();
+   assert.equal(await remembered.locator('#rememberMe').isChecked(),true);
    await remembered.locator('#login-submit').click();
    await remembered.locator('#dashboard').waitFor({state:'visible'});
    assert.deepEqual(await loginState(remembered),{local:profileId,session:null});
@@ -1735,7 +1736,7 @@ async function main(){
    return;
   }
   if(popupGroup==='gifts'){
-   const popup=page.locator('#gifts-modal-block');
+   let popup=page.locator('#gifts-modal-block');
    const waitGift=(method,path)=>page.waitForResponse(response=>
     new URL(response.url()).pathname===path&&response.request().method()===method);
    const openGifts=async()=>{
@@ -1823,13 +1824,23 @@ async function main(){
    await popup.waitFor({state:'hidden'});
 
    stage='Sign in as the isolated gift recipient';
-   await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+   await page.close();
+   page=await context.newPage();
+   page.on('pageerror',()=>errors.push('page-error'));
    await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
    await page.locator('#login-email').waitFor({state:'attached'});
    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('#login-email').fill(recipient.username);
    await page.locator('#login-password').fill(recipient.password);
-   await page.locator('#login-submit').click();
+   const [recipientLogin]=await Promise.all([waitGift('POST','/api/avatar/authenticate'),page.locator('#login-submit').click()]);
+   httpFacts.push({path:'/api/avatar/authenticate',status:recipientLogin.status()});
+   assert.equal(recipientLogin.status(),200);
+   const loginBody=await recipientLogin.json();
+   assert.notEqual(loginBody.isError,true);
+   assert.notEqual(loginBody.result?.isError,true);
+   const signedRecipient=loginBody.result?.result??loginBody.result;
+   assert.equal(signedRecipient.id??signedRecipient.avatarId,recipient.avatar.id);
+   popup=page.locator('#gifts-modal-block');
    await page.waitForFunction(id=>document.body&&JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null')?.id===id,recipient.avatar.id);
    await openGifts();
 
