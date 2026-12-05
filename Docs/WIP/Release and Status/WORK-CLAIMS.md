@@ -1009,3 +1009,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify Karma Ledger Escape after reopening persisted WEB4 activity | OPORTAL WEB4 Karma Ledger | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:34 UTC | IN PROGRESS. CI 47571935392 on verifier 50eb5860a3 and portal 2691e57 reopens the ledger, reads an exact stored record from WEB4 and verifies keyboard dismissal. |
 
 | Verify remaining Karma popup tabs refresh pagination and Escape | OPORTAL Karma popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:35 UTC | IN PROGRESS. CI 47572124431 on verifier d03899150f and portal 2691e57 checks native score and stats, Weightings, Akashic Records, paging, refresh and Escape. It retains the existing Ledger checks. |
+
+| Log and test bounded Nostr relay handshake retries | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Follow up on 503 backoff observability and exercise real local WebSocket handshakes. Sandy (GPT) |
