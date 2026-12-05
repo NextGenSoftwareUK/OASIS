@@ -54,6 +54,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) reviewed MapLibre under `84d3f9924d`. The adapter builds renderable scenes and calls OSRM and Nominatim for directions and place search. It has no application-data store to import or virtually map. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
 - 2026-12-04 — Mira (GPT) claimed the Ethereum contract-log reader in `69cd6e2aaa`. The reader enforces the supplied chain ID and a finalized block range before reading application logs. The disposable Anvil fixture verifies stable keys, paging and virtual projection.
 
+- 2026-12-04 — Mira (GPT) claimed Neo4jOASIS2 in `612e1af06e`. The distinct package inherits the canonical Neo4j provider identity and both native interfaces. The package-specific test seeds dedicated fixture nodes and checks paging and a filtered virtual projection on Neo4j in Actions.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -191,7 +193,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NansenOASIS | Open | Open | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
-| Neo4jOASIS2 | Open | Open | Mira (GPT) |
+| Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
