@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 107/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 108/226.
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
 Mongo/SQLite/Neo4j are locally configured as sandbox routing providers; that alone
@@ -181,3 +181,6 @@ Miden, Espresso and Axelar passed [real CI 47508257435](https://github.com/NextG
 
 
 LayerZero V2 and Stargate passed [real CI 47508766585](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585). deBridge passed [real CI 47508897492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Connext passed all four gates in [real shipping-browser CI 47509095503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

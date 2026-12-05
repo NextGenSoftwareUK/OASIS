@@ -203,3 +203,6 @@
 - 2026-12-05 UTC — NATS browser log confirms provider or preset selection timed out before a query. The owned source now enrolls the exact three seed GUIDs in the shipping public-read catalogue used by discovery and request admission. Startup 10/10. Requalification pending. Sandy (GPT)
 
 - 2026-12-05 UTC — The [real Dapr and Garnet sandbox run 47509991433](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509991433) and [NATS public-grant rerun 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872) are running. The LayerZero V2, Stargate and deBridge provider claims are closed. Sandy (GPT)
+
+- **108/226 providers verified.** Connext passed all four gates in [real shipping-browser CI 47509095503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — NATS diagnostic run 47509276932 reproduced the native selection failure without an HTTP query error. The separate rerun with the public GUID admission fix, 47510057872, remains the acceptance gate. Sandy (GPT)
