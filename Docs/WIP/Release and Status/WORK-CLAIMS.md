@@ -849,7 +849,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Abstract end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47496041463 verified. Published in Development b7eb4e92a8 and master 4551995efb. Sandy (GPT) |
 
 | Qualify zkSync end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47496041463 verified. Published in Development b7eb4e92a8 and master 4551995efb. Sandy (GPT) |
-| Verify the hosted WEB6 Orchestrator deployment exposes its protected routes | OPORTAL WEB6 | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 07:51 UTC | IN PROGRESS. Run: 07:51 UTC signed-out dev health and Swagger returned 200, schema omitted the Orchestrator routes, GET list returned 404. Hosted acceptance pending deployment readback. |
+| Verify the hosted WEB6 Orchestrator deployment exposes its protected routes | OPORTAL WEB6 | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 07:51 UTC | DONE hosted route deployment. OpenAPI registers list and invoke; signed-out list returns 401. Authenticated hosted verification remains open. |
 
 | Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
 
