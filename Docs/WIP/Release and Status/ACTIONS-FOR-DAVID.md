@@ -2,6 +2,21 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## Website audit: decisions needed (2026-12-04)
+
+- Status: open. Raised by the website audit session.
+- oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
+- Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
+- OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
+  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
+- DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
+- The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
+- About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
+- api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
+- I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
+
 ## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
 
 Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
@@ -2100,17 +2115,33 @@ Rows not listed here need no account: they are local servers or chains still to 
 - What you need to do: for any you want covered, create a free or test account and put its key in a GitHub Actions secret named `OASIS_<PROVIDER>_TEST_KEY` (never in git), then tell the COSMIC session the secret names.
 - Unblocks: native CQL cells for those providers on track 3.
 
-## Website audit: decisions needed (2026-12-04)
+## PROVIDER-COMPLETENESS-ACCOUNTS-2026-12-02 - Accounts and keys that real end-to-end tests need (provider completeness track)
 
-- Status: open. Raised by the website audit session.
-- oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
-- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
-- Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
-- OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
-  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
-- DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
-- The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
-- About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
-- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
-- api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
-- I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
+Status: open, 2 December 2026. Not urgent: these providers keep their implemented methods but cannot get a passing CI end-to-end test until a test account exists. Engineering continues with providers that have local engines meanwhile. Never paste the keys in chat; add them as GitHub Actions secrets in the OASIS repo.
+
+1. Livepeer Studio: create a free account at https://livepeer.studio, make an API key, and add it as the secret `LIVEPEER_STUDIO_API_KEY`. Needed for LivepeerOASIS SaveHolon/SaveHolons (asset and stream creation) tests.
+2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
+3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
+4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
+5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+
+## GitBook docs are stale: re-point its GitHub sync (added 2026-12-04, open)
+
+Context: https://oasis-web4.gitbook.io/oasis-web4-docs still says "50+ providers", shows 2017-2025 milestone ranges and a "Last Updated: December 2024" status page, and its docs badge points at the old `max-build2` branch. The repo docs now say 238 provider projects, 531 MCP tools and the correct timeline (designed 2018, development 2019, alpha October 2020, v2.1 May 2022).
+Steps: in GitBook, open the space's Integrations > GitHub Sync and point it at `NextGenSoftwareUK/OASIS`, branch `master`, root `Docs/`. Then resync.
+Why it needs you: only the GitBook space admin can change the sync source.
+
+## lumina-j5-bootstrap licence wording (added 2026-12-04 by Docs Auditor (Claude), open)
+
+Context: `lumina-j5-bootstrap/README.md` says the project is MIT-licensed and links to a `LICENSE` file that does not exist in that folder. The repository root `LICENSE` is the HoloSource License v1.1.
+Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to the folder) or covered by HoloSource (then the README line should point to `../LICENSE`)? I have not changed it because it is a licensing decision.
+## SECURITY: rotate leaked secrets - 2026-12-04 (security audit session)
+
+- Context: the security audit found live secrets committed in `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.TestHarness/OASIS_DNA.json` and avatar wallet files in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/wallets*.json`. They are removed from the current tree on branch `security/audit-2026-12-04` but remain in git history (no history rewrite without your OK).
+- What you need to do:
+  1. Rotate the MongoDB Atlas user `OASISWEB4` password (oasisweb4 cluster), then update Railway `OASIS_DNA_JSON` and anywhere else it is used.
+  2. Revoke/regenerate the Telegram bot token (bot id 7927576561) in @BotFather and update deployed config.
+  3. Treat the wallets in the committed `wallets*.json` files as compromised: move any funds and stop using them.
+  4. Decide whether to purge these from git history (needs a force-push of shared branches).
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md`.
+- Status: closed 2026-12-05. David's decision (relayed by the Tech Lead session): these secrets are old, so no rotation is needed and history will not be purged. Removed from the current tree only.
