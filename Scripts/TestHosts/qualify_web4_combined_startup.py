@@ -431,6 +431,20 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                '57d24a31-780a-8414-96ed-59565c270815']
         catalogues.append(('DecentralandOASIS', None, None, ids, 30000, {}))
         environment['CQL_DECENTRALAND_SCENE_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621aa'
+    if 'SEEDSOASIS' in requested:
+        # Stable logical IDs for the reviewed Telos settings.
+        ids = ('756b679d-699d-8cfb-b4dd-5d50e9422f2d',
+               '183b4b03-56f3-8805-96e4-9d5fb87e5e1b',
+               'f0f2a18d-c29c-856c-a6a7-2459fc5f8175')
+        catalogues.append(('SEEDSOASIS', None, None, ids, 30000, {}))
+        environment['CQL_SEEDS_SETTINGS_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000003'
+    if 'PolygonIDOASIS' in requested:
+        # Stable logical IDs for the commit-pinned iden3 schemas.
+        ids = ('9527585e-cba0-8dc0-9343-bfb2ea5a79a1',
+               '95286e84-91bd-8cd0-839b-edb4b6636a43',
+               '9b845161-781d-857e-8e94-2e13c34c6f9f')
+        catalogues.append(('PolygonIDOASIS', None, None, ids, 30000, {}))
+        environment['CQL_POLYGON_ID_SCHEMA_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000004'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',

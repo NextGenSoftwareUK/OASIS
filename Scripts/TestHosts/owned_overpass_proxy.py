@@ -58,6 +58,8 @@ class OwnedOverpassProxy:
             'CloudinaryOASIS': ('res.cloudinary.com:443',),
             'OracleObjectStorageOASIS': ('objectstorage.us-phoenix-1.oraclecloud.com:443',),
             'MapLibreOASIS': ('demotiles.maplibre.org:443',),
+            'SEEDSOASIS': ('mainnet.telos.net:443',),
+            'PolygonIDOASIS': ('raw.githubusercontent.com:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),
