@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| AbstractOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:44.616Z | IN PROGRESS |
 | PolybaseOASIS self-hosted native collection import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:19:53.493Z | IN PROGRESS. Official v0 node fixture pinned at 2ba30639f6. C# reader and CI pushed 7ae861f67f. Web4 form test passed at 4af261e4b4. Mira (GPT) |
 | PolybaseOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:18:09.614Z | DONE. Official Polybase Rust node retains the shipping v0 collection endpoints and a single-node fixture. Self-hosted native collection work claimed separately. Mira (GPT) |
 | ReservoirOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:18:03.309Z | DONE. Hosted Reservoir NFT API sunset October 15 2025. The vendor published an open-source indexer, so self-hosted scope stays open. Recorded in the Track 4 ledger. Mira (GPT) |
