@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify remaining Holon Browser filters sorting Refresh detail return and Escape | OPORTAL Holon Browser popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:09:51.190Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify Provider Health Auto-poll start stop and Escape | OPORTAL Provider Health popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:08:51.105Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify Inventory Escape and the public STARNET asset types destination | OPORTAL Inventory popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:07:23.440Z | IN PROGRESS. Native WEB4 and WEB5 CI pending. |
 | Verify direct OApps Competition and Celestial Map with persisted native WEB5 data | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:04:53.525Z | IN PROGRESS. Native WEB5 CI pending. |
