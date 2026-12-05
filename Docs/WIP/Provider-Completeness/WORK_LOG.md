@@ -57,3 +57,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - PLANOASIS: David (via Tech Lead) says PLAN is fine. No rewrite; claim released and Tess told; PLANOASIS methods keep their audit status (the audit counts were never changed).
 - MidenOASIS GetTransactionsAsync returned an empty list as success; now an explicit error. Real path: Miden node gRPC SyncState (transaction summaries for given account ids) with a miden-node CI fixture; queued.
 - LocalFileOASIS ActivateProvider verified real (creates folders, write probe); recorded in _verified_real.
+- Mongo and Neo4j GetBoundHolonReplicationOutbox verified real (capture the native outbox; only the activation guard refuses).
