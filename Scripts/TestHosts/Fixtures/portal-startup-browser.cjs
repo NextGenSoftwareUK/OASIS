@@ -2724,26 +2724,31 @@ async function main(){
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
     await page.waitForURL(origin+'/portal.html');
-    stage='Dashboard OASIS AI shortcut opens the native model catalogue';
-    const [catalogue,subscription]=await Promise.all([
-     responseFor('GET','/v1/models'),
-     responseFor('GET','/api/subscription/subscriptions/me'),
-     page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click()
-    ]);
-    assert.equal(catalogue.status(),200);
-    assert.equal(subscription.status(),200);
-    const rawModels=await catalogue.json();
-    const modelList=rawModels.models||rawModels.result?.models;
-    assert.ok(Array.isArray(modelList));
-    const optionLabels=modelList.map(model=>model.name+' ('+(model.minPlanLabel??model.minPlan)+')');
-    await page.waitForFunction(labels=>{
-     const options=[...document.querySelectorAll('#ai-chat-model option')].map(option=>option.textContent);
-     return options.length===1&&options[0]==='No OpenServ chat models for this plan'||
-      options.length>0&&options.every(option=>labels.includes(option));
-    },optionLabels);
-    await modal.locator('#ai-modal-close-btn').click();
-    await modal.waitFor({state:'hidden'});
-    await page.waitForURL(origin+'/portal.html');
+    for(const [entry,openEntry] of [
+     ['Dashboard',()=>page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click()],
+     ['Legacy World',()=>openLegacySidebarLink('World','OASIS AI')]
+    ]){
+     stage=entry+' OASIS AI opens the native model catalogue';
+     const [catalogue,subscription]=await Promise.all([
+      responseFor('GET','/v1/models'),
+      responseFor('GET','/api/subscription/subscriptions/me'),
+      openEntry()
+     ]);
+     assert.equal(catalogue.status(),200);
+     assert.equal(subscription.status(),200);
+     const rawModels=await catalogue.json();
+     const modelList=rawModels.models||rawModels.result?.models;
+     assert.ok(Array.isArray(modelList));
+     const optionLabels=modelList.map(model=>model.name+' ('+(model.minPlanLabel??model.minPlan)+')');
+     await page.waitForFunction(labels=>{
+      const options=[...document.querySelectorAll('#ai-chat-model option')].map(option=>option.textContent);
+      return options.length===1&&options[0]==='No OpenServ chat models for this plan'||
+       options.length>0&&options.every(option=>labels.includes(option));
+     },optionLabels);
+     await modal.locator('#ai-modal-close-btn').click();
+     await modal.waitFor({state:'hidden'});
+     await page.waitForURL(origin+'/portal.html');
+    }
     assert.equal(adapterInvocations,1);
     assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_BROWSER_PROOF: Browser refreshed the owned adapter list and invoked the real WEB6 GraphQL sentiment API.');
@@ -3722,6 +3727,14 @@ async function main(){
     await page.locator('#comp-load-btn').click();assert.equal((await tournaments).status(),200);assert.equal((await stats).status(),200);
     await page.waitForFunction(()=>document.getElementById('comp-tournaments-list').textContent.includes('Registered'));
     assert.equal(reads.filter(r=>r.path==='/api/competition/tournaments').length-before,1,'Selected tournament refresh has no duplicate summary query');
+    stage='Open saved Competition rank from the legacy World submenu';
+    const competition=page.locator('#competition-modal-block');
+    await competition.locator('#competition-close-btn').click();
+    await competition.waitFor({state:'hidden'});
+    await openLegacySidebarLink('World','Competition');
+    await competition.locator('#comp-type-sel').selectOption('EggCollection');
+    await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1');
+
    });
    await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
     stage='Health actual endpoint rendering';
