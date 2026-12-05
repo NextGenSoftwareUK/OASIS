@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouped World Inventory with persisted native WEB4 and WEB5 items | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:50:06.246Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify the two generic Games entries in the legacy World menu | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:47:50.971Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped sidebar Beam in Sign up and OPORTAL HOME | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:46:36.043Z | IN PROGRESS. Native browser CI pending. CI 47578802754 uses verifier dc6a573525. |
 | Verify the grouped OASIS Platform submenu and public destinations | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:44:21.710Z | IN PROGRESS. Browser CI pending. CI 47578604891 uses verifier e331afc313. |
