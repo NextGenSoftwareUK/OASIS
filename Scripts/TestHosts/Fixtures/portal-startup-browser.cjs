@@ -354,7 +354,8 @@ async function main(){
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
   const realtimeHandshake=new Promise(resolve=>{realtimeSocketReady=resolve;});
-  if(popupGroup==='messaging-realtime'){
+  const usesOwnedMessagingSocket=['messaging-realtime','web4-direct-links','sidebar-web4'].includes(popupGroup);
+  if(usesOwnedMessagingSocket){
    const localSocketOrigin=proxyOrigin.replace(/^https:/,'wss:');
    proxy.on('upgrade',(request,browserSocket,browserHead)=>{
     const url=new URL(request.url,api);
@@ -695,6 +696,10 @@ async function main(){
       assert.equal(request.postDataJSON(),messageText);ownedOperation=true;
      }
     }
+    if(usesOwnedMessagingSocket&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+     const ticketLimit=popupGroup==='messaging-realtime'?2:4;
+     assert.ok(++realtimeTicketRequests<=ticketLimit,'Bounded isolated ticket requests');ownedOperation=true;
+    }
     if(popupGroup==='messaging-realtime'){
      if(request.method()==='GET'&&url.pathname.startsWith('/api/messaging/')){
       if(preventRealtimeCatchup)await realtimeCatchup;
@@ -702,9 +707,7 @@ async function main(){
       if(preventRealtimeCatchup)await realtimeCatchup;
       return route.fulfill({response:upstream});
      }
-     if(request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
-      assert.ok(++realtimeTicketRequests<=2,'Bounded isolated ticket requests');ownedOperation=true;
-     }
+
      if(request.method()==='POST'&&url.pathname==='/api/messaging/mark-messages-delivered'){
       const ids=request.postDataJSON();
       assert.equal(ids.length,1);
