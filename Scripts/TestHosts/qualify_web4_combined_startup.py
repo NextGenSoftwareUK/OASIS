@@ -178,6 +178,12 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if popup_group == 'gifts':
+                # Two fixture avatars and 50 native seed writes share one runner IP.
+                gift_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                rate=gift_dna['OASIS']['Security'].setdefault('RateLimiting',{})
+                rate['RequestsPerWindow']=200
+                fixture_env['OASIS_DNA_JSON']=json.dumps(gift_dna,separators=(',', ':'))
             if popup_group == 'mfa-restart':
                 mfa_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 mfa_dna['OASIS']['Security']['Mfa']={'Enabled':True}

@@ -1962,7 +1962,7 @@ async function main(){
    await page.keyboard.press('Escape');
    await popup.waitFor({state:'hidden'});
 
-   stage='Open the authenticated recipient’s persisted inbox';
+   stage='Open the authenticated recipient inbox';
    await page.close();
    page=recipientPage;
    popup=page.locator('#gifts-modal-block');
