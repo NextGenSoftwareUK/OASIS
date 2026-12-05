@@ -216,8 +216,8 @@ const dashboardData = {
 
 - **[STARNET Web UI Overview](../STARNET_WEB_UI_OVERVIEW.md)** - Complete UI guide
 - **[OAPP Builder Guide](./STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Builder interface
-- **[Analytics Guide](./ANALYTICS_GUIDE.md)** - Advanced analytics
-- **[User Management](./USER_MANAGEMENT_GUIDE.md)** - User administration
+- **Analytics Guide** - Advanced analytics
+- **User Management** - User administration
 
 ---
 

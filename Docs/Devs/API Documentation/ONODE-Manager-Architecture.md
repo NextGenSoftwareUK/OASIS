@@ -631,7 +631,7 @@ No installation — hosted at the OPORTAL Vercel URL. Automatically detects whet
 
 ## Releasing a New Version
 
-The GitHub Actions workflow at [`.github/workflows/release-onode-manager.yml`](../../.github/workflows/release-onode-manager.yml) triggers on a version tag.
+The GitHub Actions workflow at [`.github/workflows/release-onode-manager.yml`](../../../.github/workflows/release-onode-manager.yml) triggers on a version tag.
 
 ### Steps
 

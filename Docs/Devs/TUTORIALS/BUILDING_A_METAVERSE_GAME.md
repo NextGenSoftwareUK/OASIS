@@ -683,9 +683,9 @@ You've successfully built a complete metaverse game with:
 ## 🚀 **Next Steps**
 
 ### **Advanced Features**
-- **[Custom Provider Development](./CUSTOM_PROVIDER_DEVELOPMENT.md)** - Create custom providers
-- **[Enterprise Integration](./ENTERPRISE_INTEGRATION.md)** - Enterprise features
-- **[Performance Optimization](./PERFORMANCE_OPTIMIZATION.md)** - Advanced optimization
+- **Custom Provider Development** - Create custom providers
+- **Enterprise Integration** - Enterprise features
+- **Performance Optimization** - Advanced optimization
 
 ### **Community and Support**
 - **Discord**: Connect with other developers

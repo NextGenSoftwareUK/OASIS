@@ -2,7 +2,7 @@
 
 # COSMIC ORM implementation status
 
-Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](CURRENT_STATUS.md) owns release state and the exact next action.
+Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](../CURRENT_STATUS.md) owns release state and the exact next action.
 
 | Scope | Verified state | Remaining acceptance |
 |---|---|---|
@@ -26,4 +26,4 @@ Hosted PostgreSQL, Azure Cosmos and Oracle are deferred by David. Do not re-ask 
 
 Completed cohorts retain their original identities, intents, save ACKs and completion ACKs. Do not replay green native fixtures or resave acknowledged copies.
 
-[Provider-by-provider report](PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [Strict parity checklist](CQL_PARITY_CHECKLIST.md) · [Deferred work](AFTER_DEMO_BACKLOG.md) · [History](Archive/IMPLEMENTATION_STATUS_before_fantom_release_2026-11-01.md).
+[Provider-by-provider report](../PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [Strict parity checklist](../CQL_PARITY_CHECKLIST.md) · [Deferred work](../AFTER_DEMO_BACKLOG.md) · [History](IMPLEMENTATION_STATUS_before_fantom_release_2026-11-01.md).

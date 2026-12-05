@@ -198,7 +198,7 @@ are ellipsized by AX, covered by exact HTML and native5139 browser proof.
 113client tests pass. Compact publication.json retained.
 Hosted enrollment/TLS/authentication, general search/vector/CRUD/history,
 replication and full EF/NHibernate parity remain open. Hosted60/browser28/open32
-unchanged. See [local guide](../../Devs/ELASTICSEARCH_CQL_LOCAL_DEMO.md) and
+unchanged. See [local guide](https://github.com/NextGenSoftwareUK/OASIS/blob/7e3b9b973422/Docs/Devs/ELASTICSEARCH_CQL_LOCAL_DEMO.md) and
 [cleanup ledger](RECOVERY_LAPTOP_CLEANUP_LEDGER.md).
 
 ## WEB4 hosted enrollment preparation

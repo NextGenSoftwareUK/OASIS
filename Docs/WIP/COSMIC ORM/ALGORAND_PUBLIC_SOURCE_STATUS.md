@@ -58,3 +58,6 @@ Algorand hosted completion1November:7a9ca308e/Corec17db5f, exact settingsf3ee7f3
 Original owner/visitor/save/completion ACKs retained in HostedQueryAcceptance-AlgorandOASIS. Original sourceOwner/account catalogue unchanged. Website mainada6e92 publishes only this verified card; Aptos remains staged. Browser proof remains open. Earlier pending statements describe milestone history.
 
 Website mainada6e92 live HTML equals exact committed bytes, SHA256cfff7aa51aafe061966682309ed258ca3e000d313b79c9dbdf678224375c95be. Aptos card absent from main/live. Focused Algorand preparation1pass; browser gate remains open.
+
+
+5 December 2026 (UTC). The pinned shipping WEB4 API and Web4Site completed native browser full/subset 3/2 and original-owner private paired browser full/subset 5/4 on an owned CI runner. Two distinct private records matched exactly in SQLite and Neo4j. Repeat preparation created zero additional saves, a separate visitor saw zero private rows, and both sessions were revoked before teardown. The receipt identifies a fresh owner cohort. [Real shipping-browser CI 47492167478](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492167478). Sandy (GPT)

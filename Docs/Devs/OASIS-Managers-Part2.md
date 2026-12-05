@@ -353,9 +353,9 @@ public async Task<OASISResult<T>> PerformOperationAsync<T>()
 
 - [OASIS Managers Complete Guide](OASIS-Managers-Complete-Guide.md)
 - [Wallet Management System](Wallet-Management-System.md)
-- [Provider Management](Provider-Management.md)
-- [Transaction Management](Transaction-Management.md)
-- [Security Best Practices](Security-Best-Practices.md)
+- Provider Management
+- Transaction Management
+- Security Best Practices
 
 ---
 

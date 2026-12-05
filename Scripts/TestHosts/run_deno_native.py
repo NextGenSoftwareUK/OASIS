@@ -63,6 +63,8 @@ def run():
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
         if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip']:raise RuntimeError('Native provider-key receipt incomplete.')
+    native_data=json.loads((owned/'native-data.json').read_text())
+    if native_data!={'passed':1,'applicationKeysRemoved':True}:raise RuntimeError('Native data acceptance receipt incomplete.')
     PHASE='native-sqlite-count'
     check(['docker','stop','--time','10',owner],timeout=20)
     snapshot=owned/'native-snapshot';snapshot.mkdir()
@@ -83,7 +85,7 @@ def cleanup():
     state=json.loads((owned/'owner.json').read_text())
     if state.get('owner')!=owner:raise ValueError('Wrong fixture owner.')
     output.mkdir(parents=True,exist_ok=True)
-    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json'):
+    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','native-data.json'):
         p=owned/name
         if p.exists():
             if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected report.')

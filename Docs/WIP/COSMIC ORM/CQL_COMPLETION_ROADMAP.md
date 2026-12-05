@@ -281,7 +281,7 @@ owner deferrals explicit.
 Updated 7 November 2026. Full programme remains incomplete.
 [CURRENT_STATUS](CURRENT_STATUS.md) owns deployment state and the exact next step.
 
-7 November checkpoint: [Dapr](DAPR_CQL_MVP.md) now passes scoped live native3/2,
+7 November checkpoint: [Dapr](https://github.com/NextGenSoftwareUK/OASIS/blob/cf68831a1f33/Docs/WIP/COSMIC%20ORM/DAPR_CQL_MVP.md) now passes scoped live native3/2,
 Mongo5/4, snapshot reuse/privacy and SQLite/Neo4j2/2, with unchanged mounted
 values/ETags. Coverage119local/92liveHTTP/28browser; Dapr browser gate remains open.
 The original unadmitted failed generation is preserved separately from its fresh
@@ -312,15 +312,15 @@ task checkout. Runtime qualification remains separate.
 
 Latest breadth milestone: six additional hosted readers (Miden, Espresso,
 EigenLayer, Fhenix, Axelar and Ritual) and cards71-76 are accepted/published.
-Coverage119local/91live HTTP/28functional browser. [Exact evidence and limits](SIX_PUBLIC_READERS_HOSTED_BATCH.md).
+Coverage119local/91live HTTP/28functional browser. [Exact evidence and limits](https://github.com/NextGenSoftwareUK/OASIS/blob/b2a92f8e7acd/Docs/WIP/COSMIC%20ORM/SIX_PUBLIC_READERS_HOSTED_BATCH.md).
 Dapr's Linux sidecar, restricted backing store and Development HTTP
 qualification are accepted. Card 77 is published. Functional browser
-verification remains open. [Dapr evidence](DAPR_CQL_MVP.md).
+verification remains open. [Dapr evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/cf68831a1f33/Docs/WIP/COSMIC%20ORM/DAPR_CQL_MVP.md).
 
 1. Continue the next eligible provider scope from
    [CURRENT_STATUS](CURRENT_STATUS.md) and the provider inventory. NATS scoped
    TLS/native/restart, hosted HTTP native3/2/Mongo5/4/privacy/replicas and public
-   card64 are complete; [NATS evidence](NATS_JETSTREAM_CQL_MVP.md) preserves
+   card64 are complete; [NATS evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/4eb10fd31a75/Docs/WIP/COSMIC%20ORM/NATS_JETSTREAM_CQL_MVP.md) preserves
    the original source and sealed cohort. Browser verification stays open.
    Preserve accepted LocalFile, Graph Studio, PouchDB, Waku and DuckDB sources
    and write schedules. GUN/OrbitDB teaching runtimes remain enabled.
@@ -347,7 +347,7 @@ verification remains open. [Dapr evidence](DAPR_CQL_MVP.md).
 4. Complete 46 remaining browser gates among the 74 HTTP-qualified profiles.
    Twenty-eight flows have browser evidence,
    including the twenty-three recovery-session additions documented in
-   [browser evidence](RECOVERY_BROWSER_EVIDENCE_2026-11-05.md).
+   [browser evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/7b0818dc0806/Docs/WIP/COSMIC%20ORM/RECOVERY_BROWSER_EVIDENCE_2026-11-05.md).
    Static assets and HTTP success do not prove browser interaction.
 5. Preserve the original MongoDB/SQLite/Neo4j investor subset and 50/82 green
    parity rows each. Work only red cells or reproduced bugs; do not re-harden

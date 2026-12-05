@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Providers.SuiOASIS;
+using NextGenSoftware.OASIS.API.Providers.HashgraphOASIS;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
@@ -65,12 +67,38 @@ using NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
 using NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
+using NextGenSoftware.OASIS.API.Providers.LocalFileOASIS;
+using NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS;
+using NextGenSoftware.OASIS.API.Providers.NostrOASIS;
+using NextGenSoftware.OASIS.API.Providers.MatrixOASIS;
+using NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS;
+using NextGenSoftware.OASIS.API.Providers.MemcachedOASIS;
+using NextGenSoftware.OASIS.API.Providers.DaprOASIS;
+using NextGenSoftware.OASIS.API.Providers.TablelandOASIS;
+using NextGenSoftware.OASIS.API.Providers.BitcoinOASIS;
+using NextGenSoftware.OASIS.API.Providers.StellarOASIS;
+using NextGenSoftware.OASIS.API.Providers.NEAROASIS;
+using NextGenSoftware.OASIS.API.Providers.AptosOASIS;
+using NextGenSoftware.OASIS.API.Providers.UrbitOASIS;
+using NextGenSoftware.OASIS.API.Providers.PinotOASIS;
+using NextGenSoftware.OASIS.API.Providers.XRPLOASIS;
+using NextGenSoftware.OASIS.API.Providers.TemporalOASIS;
+using NextGenSoftware.OASIS.API.Providers.TRONOASIS;
+using NextGenSoftware.OASIS.API.Providers.FaunaOASIS;
+using NextGenSoftware.OASIS.API.Providers.WakuOASIS;
+using NextGenSoftware.OASIS.API.Providers.DruidOASIS;
+using NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS;
+using NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS;
+using NextGenSoftware.OASIS.API.Providers.AppwriteOASIS;
+using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
+using NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS;
+using NextGenSoftware.OASIS.API.Providers.CloudflareOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
 {
     /// <summary>
-    /// Readers for importing from a caller-supplied connection. They are the same provider classes the node registers, created
+    /// Readers for importing from a caller-supplied connection. They use the shipping provider readers, created
     /// with placeholder settings and never activated: a connection names everything the reader needs, so importing your own
     /// database does not depend on the node having that provider configured or enabled. The placeholders are never contacted.
     /// </summary>
@@ -81,7 +109,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
-            ProviderType.DuckDBOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.MemcachedOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.OptimismOASIS, ProviderType.TablelandOASIS, ProviderType.WakuOASIS, ProviderType.DruidOASIS, ProviderType.BaseOASIS, ProviderType.BlueSkyOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.UrbitOASIS, ProviderType.PinotOASIS, ProviderType.XRPLOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.FaunaOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.AppwriteOASIS, ProviderType.CloudflareD1OASIS, ProviderType.CloudflareOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
@@ -108,6 +136,43 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ActivityPubOASIS => new ActivityPubOASIS("https://reader.invalid", ""),
             ProviderType.IPFSOASIS => new IPFSOASIS(OASISDNAManager.OASISDNA ?? new OASISDNA()),
             ProviderType.SolanaOASIS => CreateSolana(),
+            ProviderType.LocalFileOASIS => new LocalFileOASIS(),
+            ProviderType.NATSJetStreamOASIS => new NATSJetStreamOASIS(),
+            ProviderType.NostrOASIS => new NostrOASIS(),
+            ProviderType.DenoDeployOASIS => new DenoDeployOASIS("unused", "reader"),
+            ProviderType.MemcachedOASIS => new MemcachedNativeDataReader(),
+            ProviderType.DaprOASIS => new DaprNativeDataReader(),
+            ProviderType.EthereumOASIS => new EvmNativeLogReader(ProviderType.EthereumOASIS),
+            ProviderType.OptimismOASIS => new EvmNativeLogReader(ProviderType.OptimismOASIS),
+            ProviderType.TablelandOASIS => new TablelandNativeDataReader(),
+            ProviderType.BitcoinOASIS => new BitcoinNativeDataReader(),
+            ProviderType.StellarOASIS => new StellarNativeDataReader(),
+            ProviderType.NEAROASIS => new NearNativeDataReader(),
+            ProviderType.AptosOASIS => new AptosNativeDataReader(),
+            ProviderType.UrbitOASIS => new UrbitNativeDataReader(),
+            ProviderType.PinotOASIS => new PinotNativeDataReader(),
+            ProviderType.XRPLOASIS => new XrplNativeDataReader(),
+            ProviderType.TemporalOASIS => new TemporalNativeDataReader(),
+            ProviderType.TRONOASIS => new TronNativeDataReader(),
+            ProviderType.FaunaOASIS => new FaunaNativeDataReader(),
+            ProviderType.WakuOASIS => new WakuNativeDataReader(),
+            ProviderType.DruidOASIS => new DruidNativeDataReader(),
+            ProviderType.HashgraphOASIS => new HederaNativeDataReader(),
+            ProviderType.SuiOASIS => new SuiNativeDataReader(),
+            ProviderType.ScrollOASIS => new EvmNativeLogReader(ProviderType.ScrollOASIS),
+            ProviderType.MonadOASIS => new EvmNativeLogReader(ProviderType.MonadOASIS),
+            ProviderType.RoninOASIS => new EvmNativeLogReader(ProviderType.RoninOASIS),
+            ProviderType.ArbitrumOASIS => new EvmNativeLogReader(ProviderType.ArbitrumOASIS),
+            ProviderType.AvalancheOASIS => new EvmNativeLogReader(ProviderType.AvalancheOASIS),
+            ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
+            ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
+            ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),
+            ProviderType.BlueSkyOASIS => new BlueSkyNativeDataReader(),
+            ProviderType.NetlifyBlobsOASIS => new NetlifyBlobsNativeDataReader(),
+            ProviderType.AppwriteOASIS => new AppwriteNativeDataReader(),
+            ProviderType.MatrixOASIS => new MatrixOASIS("https://reader.invalid", "unused", "!reader:reader.invalid", new byte[32]),
+            ProviderType.CloudflareD1OASIS => new CloudflareD1OASIS("unused", "unused", "unused"),
+            ProviderType.CloudflareOASIS => new CloudflareNativeDataReader(),
             ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),
             ProviderType.ArweaveOASIS => new ArweaveOASIS(),
             ProviderType.CouchDBOASIS => new CouchDBOASIS(),

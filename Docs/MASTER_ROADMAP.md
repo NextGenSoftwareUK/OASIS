@@ -10,12 +10,12 @@ Last updated: 2026-12-02
 |---|---|---|---|---|
 | 1 | COSMIC parity, core matrix | COSMIC | 168/168 (done 2026-12-01) | `Docs/WIP/COSMIC ORM/CQL_COMPLETION_ROADMAP.md` |
 | 2 | COSMIC extensions | COSMIC | 9/13 (open: X07 KMS account from David; X10, X10a, X10b hosted acceptance) | `Docs/WIP/COSMIC ORM/COSMIC_ORM_IMPLEMENTATION_ROADMAP.md` |
-| 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | CQL query in source: 133/248 provider projects (SQL and Ask compile to the same CQL); native CQL CI-verified on 60/248 (list in PHASE2_PROVIDER_MATRIX.md) | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
-| 4 | Import and virtual mapping on every provider | COSMIC | native import in source: 41/248 provider projects; general virtual mapping 3/248 (MongoDB, SQLite, Neo4j) | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
+| 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | CQL query in source: 132/240 provider projects (SQL and Ask compile to the same CQL); native CQL CI-verified on 95/240 (list in PHASE2_PROVIDER_MATRIX.md) | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
+| 4 | Import and virtual mapping on every provider | Mira (GPT) | Provider inventory 240/240. Caller-supplied native import registration 100/240. Audited virtual query source coverage 103/240. Providers with scoped real-engine evidence 85/240. Cited scope exclusions 8/240. | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
 | 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | 390/489 cells (163 storage providers x 3 features). 5 Dec 2026 (Warp (Claude)): CI on real engines proves 390 cells for 130 providers; every test that calls HyperDrive is now run by a workflow. Not proven: BigQuery (the emulator refuses the provider's MERGE save) and the other hosted-only providers (Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, OCI Object Storage, Pinata, Cloudflare KV, Lens v2, Upstash, Vercel KV, Discord, PLAN: need test accounts, ACTIONS-FOR-DAVID); providers that refuse holon writes, with written reasons (Farcaster, Lens, StoryProtocol, EAS, HoloOASIS.Edge, EdgeSQLite, Loom, Polybase); DuckDB (save-acknowledgement regression, own task). Table: `Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md` | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
 | 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 11260/11909 methods done (649 not done: stubs plus N/A claims still awaiting an official-source citation; 254 providers); e2e tests passed in CI 12/11909 (Flow x4 incl. FLOW send, Connext x4, ChainLink x2, Waku SaveHolons on nwaku, ThreeFold zdb backend round trip on 0-db) | `Docs/Devs/Provider-Completeness-Matrix.md` |
-| 7 | TestHarness full pass | TestHarness | 119/145 | TestHarness work log |
-| 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | COSMIC | 62/226 providers | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` |
+| 7 | TestHarness full pass | TestHarness | 121/145 | TestHarness work log |
+| 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | COSMIC | 72/226 providers | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
 
 ## Blocked on David
@@ -47,10 +47,10 @@ Each track covers a different part of this list, which is why their totals diffe
 
 | Track | Unit counted | Providers covered (of 240) | Gap |
 |---|---|---|---|
-| 3. COSMIC native CQL (60/248) | providers | 240 listed in `PHASE2_PROVIDER_MATRIX.md` | the 248 denominator must be corrected to 240 |
+| 3. COSMIC native CQL (95/240) | providers | 240 listed in `PHASE2_PROVIDER_MATRIX.md` | none (denominator corrected to 240 on 2026-12-05) |
 | 5. HyperDrive (390/489) | providers × 3 features | 122 named in `CURRENT_STATUS.md` (the matrix counts 163) | 77–118 providers not yet in the matrix |
 | 6. Provider completeness (11260/11909) | interface methods | 238 | 2 |
-| 7. TestHarness (118/145) | harness projects | 145 projects; 170 providers named in the ledger | about 95 providers have no harness project |
+| 7. TestHarness (121/145) | harness projects | 240: 168 with a harness before 2026-12-04, 15 harnesses added that day, 55 left out with a written reason, 2 waiting on accounts (ledger: Providers with no harness project) | none; the applicable total grows when the new harnesses land |
 
 Rule: every track must cover all 240 providers. Each provider gets either a row, or an exclusion with a reason (for example "not a storage provider, so no HyperDrive replication"). Owners: correct your denominator to 240, or state your exclusions, when you resume.
 

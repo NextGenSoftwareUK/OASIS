@@ -4,7 +4,7 @@ This runbook accompanies the [protocol and sequence diagram](WEB4_SUBSCRIPTION_U
 
 For the concise service-by-service variable list, use [Railway subscription configuration](SUBSCRIPTION_RAILWAY_CONFIGURATION.md).
 
-See the [dated validation record](../WEB4_SUBSCRIPTION_USAGE_VALIDATION.md) for the tested revisions, exact local results and outstanding production gates.
+See the [dated validation record](../../Devs/WEB4_SUBSCRIPTION_USAGE_VALIDATION.md) for the tested revisions, exact local results and outstanding production gates.
 
 ## Configuration ownership
 

@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), LocalFile (uploaded JSON file), NATS JetStream, Cloudflare D1, Cloudflare Workers KV, Appwrite, Netlify Blobs, Nostr, Bluesky, Matrix, Deno KV, Memcached, Dapr, Druid, Waku Store, Tableland, Ethereum, Optimism, Base, Scroll, Linea, Polygon, Monad, Ronin, Arbitrum and Avalanche contract logs, Bitcoin confirmed transactions, Stellar Horizon, NEAR, Aptos, Urbit, Apache Pinot, XRP Ledger, Temporal, TRON, Sui, Hedera, Fauna, Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -26,6 +26,43 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
 | `DuckDBOASIS` | `fileName`, `fileBase64` |
+| `LocalFileOASIS` | `fileName`, `fileBase64` (UTF-8 JSON array with unique nonempty string IDs) |
+| `NATSJetStreamOASIS` | `url` (a single TLS endpoint), optional `token` or `username` and `password` |
+| `CloudflareD1OASIS` | `accountId`, `databaseId`, `apiToken`. Tables require a single TEXT or INTEGER primary key. |
+| `CloudflareOASIS` | `accountId`, `namespaceId`, read-only `apiToken`, and a nonempty application `prefix`. |
+| `NostrOASIS` | `relayUrl` and `eventIds` (up to eight exact public kind-1 note IDs). |
+| `MatrixOASIS` | `homeserver`, `accessToken`. Lists joined rooms and reads plaintext timeline messages. |
+| `DenoDeployOASIS` | `connectUrl`, `accessToken`, `prefixes` (comma-separated application key prefixes). |
+| `MemcachedOASIS` | TLS `endpoint` (`memcacheds://host:port`) and `keys` (up to 128 comma-separated application cache keys). |
+| `DaprOASIS` | `endpoint` (owning HTTPS sidecar), `storeName`, up to 128 comma-separated `keys`, and optional `apiToken`. |
+| `EthereumOASIS` | `rpcUrl`, `chainId`, `contract`, `fromBlock`, `toBlock` (decimal values for chain ID and block numbers). |
+| `DruidOASIS` | `endpoint` (HTTPS Router), `datasource`, `keyColumn`, `startUtc`, `endUtc` and optional bearer `apiToken`. Use an interval of at most 31 days and 1,000 rows. |
+| `PinotOASIS` | HTTPS broker `endpoint`, `table`, unique `keyColumn`, and optional bearer `apiToken`. |
+| `WakuOASIS` | HTTPS `endpoint`, `pubsubTopic`, `contentTopic`, up to 16 comma-separated exact `hashes`, and optional bearer `apiToken`. |
+| `TablelandOASIS` | HTTPS validator `endpoint`, `chainId`, `tableName`, and `keyColumn`. |
+| `BitcoinOASIS` | HTTPS indexed Bitcoin Core `rpcUrl`, `network`, up to 16 comma-separated confirmed `txids`, and optional RPC `username` and `password`. |
+| `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
+| `NEAROASIS` | HTTPS `rpcUrl`, `chainId`, `signerId`, and up to 16 comma-separated finalized `transactionHashes`. |
+| `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
+| `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |
+| `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
+| `TemporalOASIS` | HTTPS gRPC frontend `endpoint`, `namespace`, `workflowId`, exact `runId`, and optional Cloud `apiKey`. |
+| `TRONOASIS` | HTTPS SolidityNode `endpoint`, `genesisBlockId`, up to 16 comma-separated `transactionHashes`, and optional `apiKey`. |
+| `SuiOASIS` | HTTPS GraphQL `endpoint`, base58 `genesisDigest` from checkpoint zero, and up to 16 comma-separated `transactionDigests`. |
+| `HashgraphOASIS` | HTTPS mirror `endpoint`, numeric `accountId`, and inclusive `fromTimestamp` and `toTimestamp` consensus bounds. |
+| `ScrollOASIS` | Ethereum contract-log fields for Scroll mainnet, chain ID `534352`. |
+| `ArbitrumOASIS` | Finalized Ethereum-compatible contract-log fields for Arbitrum One, Nova or Sepolia, chain ID `42161`, `42170` or `421614`. |
+| `AvalancheOASIS` | Finalized Ethereum-compatible contract-log fields for Avalanche C-Chain, chain ID `43114` or `43113`. |
+| `MonadOASIS` | Finalized Ethereum-compatible contract-log fields for Monad mainnet or testnet, chain ID `143` or `10143`. |
+| `RoninOASIS` | Finalized Ethereum-compatible contract-log fields for Ronin mainnet or Saigon, chain ID `2020` or `202601`. |
+| `LineaOASIS` | Ethereum contract-log fields for Linea, chain ID `59144` or `59141`. |
+| `PolygonOASIS` | Ethereum contract-log fields for Polygon PoS, chain ID `137` or `80002`. |
+| `FaunaOASIS` | HTTPS self-hosted `endpoint`, `collection`, and a database-scoped `apiKey`. |
+| `OptimismOASIS` | Ethereum contract-log fields. Chain ID `10` or `11155420`. |
+| `AppwriteOASIS` | HTTPS `endpoint` ending in `/v1`, `projectId`, `databaseId`, `collectionId`, and read-only `apiKey`. |
+| `NetlifyBlobsOASIS` | `siteId`, `storeName`, `accessToken`, optional `prefix`, and optional uncached HTTPS `runtimeEndpoint` for runtime credentials. |
+| `BlueSkyOASIS` | HTTPS AT Protocol PDS `endpoint`, `repoDid`, and `collection` NSID. Reads public repository records. |
+| `BaseOASIS` | Ethereum contract-log fields. Chain ID `8453` or `84532`. |
 | `ArweaveOASIS` | `gatewayUrl`, `owners` |
 | `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
 | `ElasticsearchOASIS`, `OpenSearchOASIS` | `url`, optional `username`/`password` or `apiKey`, `indices` |

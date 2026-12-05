@@ -490,7 +490,7 @@ ws.on('message', (data) => {
 
 WEB6 self-registers as an MCP orchestrator on startup. Every FAHRN agent, memory provider and protocol adapter is exposed as an MCP tool — auto-discovered by Claude Code, Cursor, Continue and any MCP-compatible host.
 
-**Hosted MCP endpoint (all 512 tools, for cloud agents and claude.ai connectors):**
+**Hosted MCP endpoint (all 531 tools, for cloud agents and claude.ai connectors):**
 
 ```
 POST https://api.web6.oasisomniverse.one/mcp                    — MCP JSON-RPC (Streamable HTTP, stateless)

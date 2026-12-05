@@ -63,9 +63,9 @@ errors/empty/HTTP/oversized acknowledgements,404/schema/vectorizer/create failur
 and active-state publication. Missing gRPC config makes no REST/GraphQL request.
 NativeIO is injected; SDK live transport/mapping are not certified by these tests.
 
-[Query tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateNativeQueryBoundaryTests.cs),
-[save tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateSaveOwnershipTests.cs),
-[HTTP/schema tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateNativeHttpTests.cs).
+[Query tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateNativeQueryBoundaryTests.cs),
+[save tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateSaveOwnershipTests.cs),
+[HTTP/schema tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/WeaviateNativeHttpTests.cs).
 Raw TestResults/WeaviateCqlCurrent/controls.trx SHA256
 `efa487b35efb76b931f805719ea9c4145990f3f022ef2151fed64bb3448fd227`.
 
@@ -92,8 +92,8 @@ Scripts/TestHosts/Run-CosmicWeaviateLinuxDemo.ps1 -Federated -Serve
 ```
 
 Open http://127.0.0.1:5146/ once ready; use the stop button to finish verification.
-[Native proof](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateCqlNativeTests.cs),
-[paired proof](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateMongoCqlNativeTests.cs).
+[Native proof](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateCqlNativeTests.cs),
+[paired proof](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateMongoCqlNativeTests.cs).
 Raw evidence: `TestResults/WeaviateCqlCurrent/` (regenerable; never committed).
 Latest federation TRX SHA256 `da9a39f921968ef1576a0545a5b7f2f41f80e58d97503af8c5ea6d570cd1464a`;
 post-pair `da0754476469d15ffaed1bc1d4af98d7605ec0c87a99e97466d9f8cc273db2c7`.
@@ -103,4 +103,4 @@ post-pair `da0754476469d15ffaed1bc1d4af98d7605ec0c87a99e97466d9f8cc273db2c7`.
 Full generic load/search migration, history/children/replication/migrations/atomic
 conditional writes/unknown-write recovery remain open. No hosted, similarity,
 distributed snapshot or full EF/NHibernate parity claim.
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

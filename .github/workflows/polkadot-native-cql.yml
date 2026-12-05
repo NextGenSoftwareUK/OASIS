@@ -1,0 +1,84 @@
+name: Polkadot native CQL on a local contracts node
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests/PolkadotCqlNativeTests.cs"
+      - ".github/workflows/polkadot-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Deploy the records contract, seed through CQL, then a second process reuses the same source
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          results="$(mktemp -d "$RUNNER_TEMP/oasis-polkadot-cql.XXXXXXXX")"
+          trap 'pkill -f substrate-contracts-node || true; rm -rf -- "$results"' EXIT
+          # Same pinned node, contract build and deployment as the storage conformance run.
+          bash Scripts/CI/chains/polkadot.sh "$results/settings.env"
+          set -a; source "$results/settings.env"; set +a
+          echo "::add-mask::$OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY"
+          export OASIS_POLKADOT_CQL_STATE="$results/state" OASIS_POLKADOT_CQL_CONTRACT="$PWD/TestResults/PolkadotFreshStorage/fresh-record-store.json"
+          mkdir "$OASIS_POLKADOT_CQL_STATE"
+          project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          for phase in seed reuse; do
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~PolkadotCqlNativeTests' \
+              --results-directory "$results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Polkadot CQL test: {c}")
+          print("native Polkadot CQL passed", sys.argv[1])
+          PY
+          done
+          test -f "$OASIS_POLKADOT_CQL_STATE/demo-seed.json"

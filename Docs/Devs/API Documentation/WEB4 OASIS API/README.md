@@ -56,25 +56,25 @@ Welcome to the WEB4 OASIS API documentation. This API provides the foundational 
 - CQL sandbox sidecar status (Wizard only): `GET /api/admin/cql/sidecars` lists each on-demand sidecar's state, active requests, last use, uptime and memory. See [Railway deployment](../../RAILWAY_DEPLOYMENT.md#web4-sidecars).
 
 ### Disabled APIs
-- [OAPP API](OAPP-API.md) - OASIS Application management (`/api/oapp`) - *Currently commented out*
-- [Core API](Core-API.md) - Core functionality (`/api/core`) - *Currently commented out*
+- OAPP API - OASIS Application management (`/api/oapp`) - *Currently commented out*
+- Core API - Core functionality (`/api/core`) - *Currently commented out*
 - [Cargo API](Cargo-API.md) - Logistics and cargo management (`/api/cargo`) - *Currently commented out*
 
 ### SCMS (Supply Chain Management System) APIs - *Currently Disabled*
-- [SCMS Contacts API](SCMS-Contacts-API.md) - Contact management (`/api/scms/contacts`) - *Currently commented out*
-- [SCMS Contracts API](SCMS-Contracts-API.md) - Contract management (`/api/scms/contracts`) - *Currently commented out*
-- [SCMS Deliveries API](SCMS-Deliveries-API.md) - Delivery tracking (`/api/scms/deliveries`) - *Currently commented out*
-- [SCMS Delivery Items API](SCMS-DeliveryItems-API.md) - Delivery item management (`/api/scms/deliveryitems`) - *Currently commented out*
-- [SCMS Drawings API](SCMS-Drawings-API.md) - Technical drawings (`/api/scms/drawings`) - *Currently commented out*
-- [SCMS Files API](SCMS-Files-API.md) - File management (`/api/scms/files`) - *Currently commented out*
-- [SCMS Handovers API](SCMS-Handovers-API.md) - Handover management (`/api/scms/handovers`) - *Currently commented out*
-- [SCMS Links API](SCMS-Links-API.md) - Link management (`/api/scms/links`) - *Currently commented out*
-- [SCMS Logs API](SCMS-Logs-API.md) - Logging system (`/api/scms/logs`) - *Currently commented out*
-- [SCMS Materials API](SCMS-Materials-API.md) - Material management (`/api/scms/materials`) - *Currently commented out*
-- [SCMS Notes API](SCMS-Notes-API.md) - Note management (`/api/scms/notes`) - *Currently commented out*
-- [SCMS Phases API](SCMS-Phases-API.md) - Phase management (`/api/scms/phases`) - *Currently commented out*
-- [SCMS Sequences API](SCMS-Sequences-API.md) - Sequence management (`/api/scms/sequences`) - *Currently commented out*
-- [SCMS Triggers API](SCMS-Triggers-API.md) - Trigger management (`/api/scms/triggers`) - *Currently commented out*
+- SCMS Contacts API - Contact management (`/api/scms/contacts`) - *Currently commented out*
+- SCMS Contracts API - Contract management (`/api/scms/contracts`) - *Currently commented out*
+- SCMS Deliveries API - Delivery tracking (`/api/scms/deliveries`) - *Currently commented out*
+- SCMS Delivery Items API - Delivery item management (`/api/scms/deliveryitems`) - *Currently commented out*
+- SCMS Drawings API - Technical drawings (`/api/scms/drawings`) - *Currently commented out*
+- SCMS Files API - File management (`/api/scms/files`) - *Currently commented out*
+- SCMS Handovers API - Handover management (`/api/scms/handovers`) - *Currently commented out*
+- SCMS Links API - Link management (`/api/scms/links`) - *Currently commented out*
+- SCMS Logs API - Logging system (`/api/scms/logs`) - *Currently commented out*
+- SCMS Materials API - Material management (`/api/scms/materials`) - *Currently commented out*
+- SCMS Notes API - Note management (`/api/scms/notes`) - *Currently commented out*
+- SCMS Phases API - Phase management (`/api/scms/phases`) - *Currently commented out*
+- SCMS Sequences API - Sequence management (`/api/scms/sequences`) - *Currently commented out*
+- SCMS Triggers API - Trigger management (`/api/scms/triggers`) - *Currently commented out*
 
 ### Additional APIs
 - [Eggs API](Eggs-API.md) - Egg collection system (`/api/eggs`)

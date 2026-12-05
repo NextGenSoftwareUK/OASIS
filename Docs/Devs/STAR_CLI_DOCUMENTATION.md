@@ -909,9 +909,9 @@ star --trace publish oapp "My OAPP"
 ## 📞 **Support and Resources**
 
 ### **Documentation**
-- **[STAR CLI Reference](./STAR_CLI_REFERENCE.md)** - Complete command reference
+- **STAR CLI Reference** - Complete command reference
 - **[DNA System Guide](./DNA_SYSTEM_GUIDE.md)** - Advanced DNA operations
-- **[Dependency Management](./DEPENDENCY_MANAGEMENT_GUIDE.md)** - Dependency best practices
+- **Dependency Management** - Dependency best practices
 
 ### **Community Support**
 - **Discord**: [Join our Discord](https://discord.gg/oasis)

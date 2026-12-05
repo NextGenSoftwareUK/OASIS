@@ -25,6 +25,10 @@ on:
         required: false
         type: boolean
         default: false
+      native_data_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -71,6 +75,7 @@ jobs:
         with:
           node-version: 22.12.0
       - name: Run shipping Cloudflare D1 provider through the real 52-check suite
+        if: ${{ !inputs.native_data_only }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -87,7 +92,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Real Cloudflare D1 native storage failed.' }
           }
       - name: Clean exact owned native runtime and build outputs
-        if: always()
+        if: ${{ always() && !inputs.native_data_only }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -95,6 +100,16 @@ jobs:
             python3 -B Scripts/TestHosts/run_d1_native.py --cleanup
             if ($LASTEXITCODE) { throw 'Owned D1 native cleanup failed.' }
           }
+      - name: Run native import and virtual mapping on official D1
+        if: ${{ inputs.native_data_only }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_d1_native.py --native-data-only
+      - name: Remove the owned native data fixture
+        if: ${{ always() && inputs.native_data_only }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_d1_native.py --cleanup
       - uses: actions/upload-artifact@v7
         if: always()
         with:

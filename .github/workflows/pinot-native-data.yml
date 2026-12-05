@@ -1,0 +1,92 @@
+name: Pinot native import and virtual mapping
+
+on:
+  push:
+    branches: [work/mira-track4, Development]
+    paths:
+      - '.github/workflows/pinot-native-data.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PinotOASIS.IntegrationTests/PinotNativeDataTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed an application table and verify native import and virtual projection
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/pinot-track4.XXXXXXXX")"
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 60 "$container" || true; fi
+              docker rm -fv "$container" >/dev/null
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/pinot-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          container="$(docker run -d --label owner=mira-gpt -p 127.0.0.1:19000:9000 -p 127.0.0.1:18099:8000 \
+            docker.io/apachepinot/pinot@sha256:922d95a946546b377e9e7a8c208e138bdc91c904d2d6397a89a64a6593c03915 QuickStart -type EMPTY)"
+          controller=http://127.0.0.1:19000
+          export OASIS_TRACK4_PINOT=http://127.0.0.1:18099
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 3 "$controller/health" >/dev/null && \
+               curl -fsS --max-time 3 "$OASIS_TRACK4_PINOT/health" >/dev/null; then break; fi
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          curl -fsS -H 'Content-Type: application/json' "$controller/schemas" --data-binary @- <<'JSON'
+          {"schemaName":"track4_people","dimensionFieldSpecs":[{"name":"person_id","dataType":"STRING"},{"name":"display_name","dataType":"STRING"},{"name":"age","dataType":"INT"}],"dateTimeFieldSpecs":[{"name":"sample_time","dataType":"LONG","format":"1:MILLISECONDS:EPOCH","granularity":"1:MILLISECONDS"}]}
+          JSON
+          curl -fsS -H 'Content-Type: application/json' "$controller/tables" --data-binary @- <<'JSON'
+          {"tableName":"track4_people","tableType":"OFFLINE","segmentsConfig":{"schemaName":"track4_people","timeColumnName":"sample_time","replication":"1"},"tenants":{},"tableIndexConfig":{},"metadata":{}}
+          JSON
+          stamp="$(date +%s%3N)"
+          for person in ada alan; do
+            if [[ "$person" == ada ]]; then name='Ada Lovelace'; age=36; else name='Alan Turing'; age=41; fi
+            jq -cn --arg id "$person" --arg name "$name" --argjson age "$age" --argjson stamp "$stamp" \
+              '{person_id:$id,display_name:$name,age:$age,sample_time:$stamp}' >"$fixture/$person.json"
+            curl -fsS --max-time 40 -F "file=@$fixture/$person.json" \
+              "$controller/ingestFromFile?tableNameWithType=track4_people_OFFLINE&batchConfigMapStr=%7B%22inputFormat%22%3A%22json%22%7D"
+            stamp=$((stamp+1))
+          done
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 5 -H 'Content-Type: application/json' \
+               -d '{"sql":"SELECT COUNT(*) FROM track4_people"}' "$OASIS_TRACK4_PINOT/query/sql" | \
+               jq -e '.exceptions == [] and .resultTable.rows[0][0] == 2' >/dev/null; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PinotOASIS.IntegrationTests" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~PinotNativeDataTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"

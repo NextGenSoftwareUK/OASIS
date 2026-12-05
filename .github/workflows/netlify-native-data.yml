@@ -1,0 +1,74 @@
+name: Netlify Blobs native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/netlify-native-data.yml'
+      - 'Scripts/TestHosts/run_netlify_native.py'
+      - 'Scripts/TestHosts/netlify_native_server.mjs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify application blobs on the official Netlify development server
+        run: python3 -B Scripts/TestHosts/run_netlify_native.py --native-data
+      - name: Clean the owned server and build outputs
+        if: always()
+        run: python3 -B Scripts/TestHosts/run_netlify_native.py --cleanup
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: netlify-native-data-evidence
+          path: netlify-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove the compact receipt after upload
+        if: always()
+        run: |
+          receipt="$GITHUB_WORKSPACE/netlify-native-receipt"
+          test ! -L "$receipt"
+          if [[ -d "$receipt" ]]; then rm -r -- "$receipt"; fi

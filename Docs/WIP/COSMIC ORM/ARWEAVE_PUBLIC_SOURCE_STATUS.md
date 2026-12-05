@@ -58,3 +58,6 @@ Deployment3da7f986 SUCCESS at37a530a87/Core5fd361d (identical tested codeb158bda
 - TestResults\HostedCqlIntegrationCurrent\ArweaveOASIS-isolation-http.json: 6251bytes; SHA2563eead081c4727aebdda90208798a8918476a25e88f1b63c6548da7b96f74aef2.
 
 Website61e85b75a933004d1f005f85f1318fa05ad139de published with guided089a778c/C#b158bda61. Public HTML200/155229bytes/SHA2566fda659c10e90bb99d7636e04b62d3dc343b3a0c36cd85bb5b3f3c3e3c5c94f3 exactly matches committed git blob; compact site-publication.json retained. Browser interaction remains open.
+
+
+5 December 2026 (UTC). The pinned shipping WEB4 API and Web4Site completed native 3/2 and original-owner private paired browser 5/4 on an owned runner. Two exact private copies were observed on each of SQLite and Neo4j, repeat preparation added zero saves, and the independent visitor saw zero private rows. Both sessions were revoked, the API shut down cleanly and the owned runner resources were removed. [Real shipping-browser CI 47492535069](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492535069). Sandy (GPT)

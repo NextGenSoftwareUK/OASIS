@@ -1488,3 +1488,6 @@ OASIS Omniverse/OGames/OQuake/build/ogengine.h
 
 # Runtime SQLite store; created on provider activation, never shipped.
 ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/OASISSQLLiteDB.db
+
+# Local avatar wallet stores (contain private keys) - never commit
+**/wallets*.json

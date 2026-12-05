@@ -2,9 +2,9 @@
 
 OQuake is Quake integrated with the **OASIS STAR API** so keys collected in **ODOOM**, **ODOOM3** (Doom 3 classic), or **ODOOM3-BFG** (Doom 3 BFG) can open doors in Quake and vice versa — and vice versa (cross-game keys across all four OASIS Omniverse games).
 
-**OQuake is based on vkQuake.** Full credit to [vkQuake](https://github.com/Novum/vkQuake) (Novum). vkQuake is GPL-2.0. See **[Docs/CREDITS_AND_LICENSE.md](Docs/CREDITS_AND_LICENSE.md)** for credits and license obligations.
+**OQuake is based on vkQuake.** Full credit to [vkQuake](https://github.com/Novum/vkQuake) (Novum). vkQuake is GPL-2.0. See **[Docs/CREDITS_AND_LICENSE.md](CREDITS_AND_LICENSE.md)** for credits and license obligations.
 
-**Engine checkout (`VKQUAKE_SRC`):** use **[NextGenSoftwareUK/OQUAKE](https://github.com/NextGenSoftwareUK/OQUAKE)** (patched vkQuake fork). Vanilla vkQuake works only if build scripts successfully apply integration from this repo; the fork is recommended. See [Docs/DEVELOPER_ONBOARDING.md](../Docs/DEVELOPER_ONBOARDING.md).
+**Engine checkout (`VKQUAKE_SRC`):** use **[NextGenSoftwareUK/OQUAKE](https://github.com/NextGenSoftwareUK/OQUAKE)** (patched vkQuake fork). Vanilla vkQuake works only if build scripts successfully apply integration from this repo; the fork is recommended. See [Docs/DEVELOPER_ONBOARDING.md](../../Docs/DEVELOPER_ONBOARDING.md).
 
 ## Quick start
 
@@ -56,21 +56,21 @@ oquake_ogengine_integration.c  (OQuake engine hooks only)
   WEB4 / WEB5 OASIS APIs
 ```
 
-See **[OASIS Omniverse/ARCHITECTURE.md](../ARCHITECTURE.md)** for the full design.  
-See **[OGLib/README.md](../OGLib/README.md)** for the shared game integration library.
+See **[OASIS Omniverse/ARCHITECTURE.md](../../ARCHITECTURE.md)** for the full design.  
+See **[OGLib/README.md](../../OGLib/README.md)** for the shared game integration library.
 
 ## Documentation
 
 | Document | Description |
 |----------|-------------|
 | [Docs/WINDOWS_INTEGRATION.md](Docs/WINDOWS_INTEGRATION.md) | Full Windows setup, game data, and troubleshooting |
-| [Docs/CREDITS_AND_LICENSE.md](Docs/CREDITS_AND_LICENSE.md) | Credits to vkQuake and license obligations (GPL-2.0) |
+| [Docs/CREDITS_AND_LICENSE.md](CREDITS_AND_LICENSE.md) | Credits to vkQuake and license obligations (GPL-2.0) |
 | [Docs/RELEASE_NOTES.md](Docs/RELEASE_NOTES.md) | Version history and release notes |
-| [Docs/CONTRIBUTING.md](Docs/CONTRIBUTING.md) | How to contribute |
+| [Docs/CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [LICENSE](LICENSE) | License summary and link to GPL-2.0 |
 | [Docs/FILES_AND_VERSIONS.md](Docs/FILES_AND_VERSIONS.md) | Full file list and why there are multiple version files |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ## Files in this folder
 

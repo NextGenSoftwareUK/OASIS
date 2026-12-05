@@ -64,4 +64,4 @@ IsVersionControlEnabled exists but has no implemented save/history behaviour;
 record it as unverified rather than advertising history support. Avatar save
 ownership/child graph/history/CAS/replication/migrations/arbitrary predicates and
 full EF/NHibernate parity remain open. Legacy HyperDrive issues documentation only.
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
