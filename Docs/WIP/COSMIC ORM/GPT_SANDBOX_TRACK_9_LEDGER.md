@@ -295,3 +295,5 @@
 - **123/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [LayerZeroOASIS CI 47572936547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572936547), [SEEDSOASIS CI 47572951878](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572951878). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared the Story query tariff on the current shared Core history and the matching commit-only WEB4 candidate. The new Story browser dispatch selects that exact candidate. The current Core pin remains on Development while image CI is pending. Sandy (GPT)
+
+- **124/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [MapLibreOASIS CI 47573137424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573137424). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
