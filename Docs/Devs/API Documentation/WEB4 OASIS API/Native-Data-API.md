@@ -65,6 +65,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `MonadOASIS` | Finalized Ethereum-compatible contract-log fields for Monad mainnet or testnet, chain ID `143` or `10143`. |
 | `CosmosBlockChainOASIS` and `CelestiaOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
 | `FantomOASIS` | Finalized Fantom Opera contract-log fields for chain ID `250` using its native Lachesis consensus head. |
+| `ImmutableZkEVMOASIS` | Native Immutable contract logs pinned to one EVM block. Supply equal `fromBlock` and `toBlock` plus the required `blockHash`. |
 | `AbstractOASIS` | Finalized contract-log fields on Abstract, chain ID 2741 or 11124. |
 | `BerachainOASIS` | Finalized contract-log fields on Berachain, chain ID 80094 or 80069. |
 | `SeiOASIS` | Finalized contract-log fields on Sei, chain ID 1329 or 1328. |
