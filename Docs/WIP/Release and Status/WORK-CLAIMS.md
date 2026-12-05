@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| StarknetOASIS L1-settled native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:57:53.567Z | IN PROGRESS |
 | ElrondOASIS finalized native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:50:23.461Z | IN PROGRESS |
 | Track 4 public native registry and reader factory parity | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:48:19.734Z | DONE. Development 4c3221d4ce publishes 100/240 supported registry entries and exact reader-factory parity. Four tests passed, zero skipped. Documentation mirrored to master d3282a13da. Removed 266 private build directories. Mira (GPT) |
 | AlgorandOASIS confirmed round transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:44:00.501Z | IN PROGRESS. Production Indexer fixture and reader pushed 5da66f1c02. Web4 connection and mapping tests passed at fd03bd2f03. Awaiting real mainnet CI. Mira (GPT) |
