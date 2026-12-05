@@ -1053,7 +1053,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify The Graph Studio end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify GUN end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify GUN end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47576152721. Native Radisk, API, public browser, original-owner pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
 | Qualify OrbitDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
