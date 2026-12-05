@@ -50,14 +50,14 @@ Rules:
 
 ## OPORTAL agent (portal screens, popups and actions)
 
-Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. This agent runs in `C:\Source\OPORTAL-JS`, so the prompt gives full paths to the OASIS repo and its own OASIS worktree (`C:\Source\OASIS-oportal`).
+Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. This agent runs in `C:\Source\OPORTAL-JS` on `dev`, so the prompt gives full paths to the OASIS repo. It works in dev directly; it only makes an OASIS worktree if it has to fix OASIS code.
 
 ```
-You run in C:\Source\OPORTAL-JS (the OPORTAL portal, branch dev). The OASIS repo is at C:\Source\OASIS. Read C:\Source\OASIS\AGENTS.md and follow it.
+You run in C:\Source\OPORTAL-JS (the OPORTAL portal). Work directly on its dev branch. The OASIS repo is at C:\Source\OASIS. Read C:\Source\OASIS\AGENTS.md and follow it.
 
-Do not edit or switch branches in C:\Source\OASIS itself (it is shared). For OASIS docs and verification, create one long-lived worktree for yourself once: git -C C:\Source\OASIS worktree add C:\Source\OASIS-oportal -b work/oportal origin/Development. Reuse it from then on, and fetch/rebase it on origin/Development before each batch.
+For OASIS docs (roadmap, status, evidence), work on the Development branch. Only if you need to fix OASIS code, make a worktree for it (git -C C:\Source\OASIS worktree add C:\Source\OASIS-oportal -b work/oportal origin/Development), and remove it when that fix has landed.
 
-You own the OPORTAL portal. All paths below are inside the OASIS repo (your worktree C:\Source\OASIS-oportal):
+You own the OPORTAL portal. All paths below are inside the OASIS repo (C:\Source\OASIS):
 - Progress doc: Docs\WIP\OPORTAL\OPORTAL_ROADMAP.md (19/24 checklist items done)
 - Status history: Docs\WIP\OPORTAL\OPORTAL_STATUS_HISTORY.md (add new entries here, newest first)
 - Evidence: Docs\WIP\OPORTAL\Evidence\
@@ -69,7 +69,7 @@ BREADTH FIRST (David's instruction, top priority):
 - Make each one fully work end to end against the real WEB4/WEB5/WEB6 APIs (open it, load real data, perform every action, see the result persisted and read back) before any depth work. No edge cases, renewal/race regressions, latency tuning or extra hardening while any screen, popup or action is still broken or unverified.
 - Fix real breakages as you find them. Only when the whole inventory is 100% working end to end, go back to depth and edge cases (the open hosted, device, latency and realtime items).
 
-Before each item: in your OASIS worktree run git fetch origin claims, read WORK-CLAIMS.md on that branch, and claim the item with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; GPT agents own tracks 4 and 9.
+Before each item: in C:\Source\OASIS run git fetch origin claims, read WORK-CLAIMS.md on that branch, and claim the item with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; GPT agents own tracks 4 and 9.
 
 Rules:
 - Work until the inventory and the roadmap are 100% done/total. Don't stop to wait for CI, builds or deploys; work on the next item meanwhile.
@@ -78,6 +78,6 @@ Rules:
 - Push OASIS changes to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep the roadmap, evidence files and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in ACTIONS-FOR-DAVID.md and move on.
-- Never use PowerShell. Clean up your own bin/obj, containers and worktrees (keep C:\Source\OASIS-oportal).
+- Never use PowerShell. Clean up your own bin/obj, containers and any worktree you made.
 - Report progress as done/total.
 ```
