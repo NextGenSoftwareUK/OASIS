@@ -2,7 +2,7 @@
 
 ## Counts (2026-12-02, run 46946249969)
 
-- **Full pass: 119/145 applicable.** At least one save and one load each reported success, exit code 0, no failure text.
+- **Full pass: 121/145 applicable** (run 46962824323, 2026-12-02; a run with 15 new harnesses is in progress, see Resume point). At least one save and one load each reported success, exit code 0, no failure text.
 - **Activates: 121/145 applicable.** Activation reported success, whether or not anything was then stored.
 - Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
@@ -291,7 +291,48 @@ or server with a local fixture in the repository now runs.
 | WRLD3DOASIS | not-applicable | no | 0 | Press any key to exit... |
 | ZkSyncSSOOASIS | not-applicable | no | 0 | FAIL  activate: Connection refused (mainnet.era.zksync.io:443) |
 
-## Resume point (paused 2026-12-02 at the weekly usage limit)
+- Run 46962824323: Convex passes on a self-hosted backend (`convex-backend` pinned to its verified digest) and ThreeFold against MinIO as its QSS S3 gateway; 121 full passes. Holo saved and loaded against a local Holochain 0.7.1 conductor but was counted needs-backend because HoloNET first tried to download its own conductor; the harness now connects without starting one.
+
+## Providers with no harness project (2026-12-04)
+
+The master list has 240 provider projects (`Docs/MASTER_ROADMAP.md`). On 2026-12-04, 72 of them had no TestHarness project.
+Each now has a harness or a reason. Signed: Tess (Claude).
+
+New harness projects (15), each running a real save, load and compare round trip against a local backend:
+
+| Provider | Local backend in CI |
+|---|---|
+| AWSS3OASIS | MinIO bucket `awss3` |
+| TigrisOASIS | MinIO bucket `tigris` (S3 API) |
+| FlyIOOASIS | Postgres database `oasis_flyio` |
+| NileOASIS | Postgres database `oasis_nile` |
+| VercelKVOASIS | Redis behind serverless-redis-http 0.0.10 (Upstash REST), its own instance |
+| NATSJetStreamOASIS | nats 2.10.24 with JetStream |
+| DaprOASIS | daprd 1.14.4 sidecar with a Redis state store component |
+| DenoDeployOASIS | self-hosted denokv 0.14.0 (KV Connect) |
+| FhenixOASIS, RoninOASIS, ImmutableZkEVMOASIS | the OASIS storage contract on the local Anvil chain |
+| SignProtocolOASIS | local Hardhat chain with the Sign Protocol SP contract (chain job `signprotocol`) |
+| FastlyOASIS | OASIS KV Compute service on Viceroy 0.22.0 (chain job `fastly`) |
+| FlowOASIS | Flow emulator (CLI v2.19.0) with the OasisKv contract (chain job `flow`) |
+| NetlifyBlobsOASIS, OracleObjectStorageOASIS | none yet: hosted only, see below |
+
+No harness, with the reason:
+
+- Non-storage providers (51), per `PROVIDER_MATRIX.md`: they store no records, so there is no round trip to run; the runner
+  already excludes non-storage harnesses. AnkrOASIS, AxelarOASIS, BiconomyOASIS, BittensorOASIS, BlockscoutOASIS, ChainflipOASIS, ChainlinkFunctionsOASIS, CivicOASIS, ConnextOASIS, CovalentOASIS, DecentralandOASIS, DuneAnalyticsOASIS, ENSOffchainOASIS, EigenLayerOASIS, EspressoSystemsOASIS, GaladrielOASIS, GelatoNetworkOASIS, GoldskyOASIS, GoogleMapsOASIS, HEREMapsOASIS, HolonymOASIS, HyperlaneOASIS, IntelOpenVINOOASIS, LayerZeroV2OASIS, MapLibreOASIS, MoralisStreamsOASIS, NansenOASIS, NianticLightshipOASIS, OpenZeppelinDefenderOASIS, PimlicoOASIS, PolygonIDOASIS, PrivyServerWalletsOASIS, ProofOfHumanityOASIS, QuickNodeOASIS, ReadyPlayerMeOASIS, ReclaimProtocolOASIS, ReservoirOASIS, RitualOASIS, SelfProtocolOASIS, StargateOASIS, SubqueryOASIS, SynapseOASIS, TemporalOASIS, TenderlyOASIS, TheSandboxOASIS, WormholeOASIS, XMTPOASIS, ZapperOASIS, ZeroDevOASIS, deBridgeOASIS, zkPassOASIS.
+- EASOASIS: read-only attestation reader. `SaveHolonAsync` returns `NoRecordStore` (`EASOASIS.cs`), so no round trip exists.
+- EdgeSQLiteOASIS and HoloOASIS.Edge: Edge Runtime sync journal and replication target, not `IOASISStorageProvider`
+  implementations; they are covered by the Edge Runtime tests.
+- HoloOASIS.Desktop: obsolete legacy variant of HoloOASIS. HoloOASIS.Unity: a wrapper around the canonical HoloOASIS client,
+  whose own harness runs against a local Holochain 0.7.1 conductor.
+- NetlifyBlobsOASIS and OracleObjectStorageOASIS: hosted services only (the local Netlify Blobs runtime does not serve the
+  API path this provider uses). They need accounts: ACTIONS-FOR-DAVID `HARNESS-PROVIDER-ACCOUNTS-2026-12-01`.
+
+## Resume point (2026-12-04, Tess (Claude))
+
+- In flight: run 47477534967 on work/harness-run feb889bf (Holo fix, BlueSky PDS chain job, the 15 new harnesses above). On its result: fix failures, merge work/harness-run into Development, update the counts here and MASTER_ROADMAP track 7. The applicable total grows by the new storage harnesses.
+
+## Earlier resume point (paused 2026-12-02 at the weekly usage limit)
 
 - Landed: 119/145 applicable full passes (run 46946249969, work/harness-run aaadfe37), on Development and master.
 - In flight, not landed: run 46962824323 on work/harness-run c6a2f246 (Convex backend `latest` matching the 1.48 CLI,
