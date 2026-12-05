@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| PolybaseOASIS self-hosted native collection import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:19:53.493Z | IN PROGRESS |
 | PolybaseOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:18:09.614Z | IN PROGRESS |
 | ReservoirOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:18:03.309Z | IN PROGRESS |
 | ImmutableZkEVMOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:14:33.029Z | IN PROGRESS |
