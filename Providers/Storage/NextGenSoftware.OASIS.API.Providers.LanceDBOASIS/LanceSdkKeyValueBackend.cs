@@ -14,17 +14,19 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
 {
     private const string Frame = "@@OASIS-LANCE@@";
     private readonly string _directory;
+    private readonly bool _readOnly;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Process _process;
     private long _nextId;
     private bool _disposed;
     internal int? WorkerProcessId => _process is { HasExited: false } ? _process.Id : null;
 
-    public LanceSdkKeyValueBackend(string directory)
+    public LanceSdkKeyValueBackend(string directory, bool readOnly = false)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory))
             throw new ArgumentException("An explicit persistent absolute LanceDB directory is required.", nameof(directory));
         _directory = Path.GetFullPath(directory);
+        _readOnly = readOnly;
     }
 
     private async Task<JsonElement> Invoke(string operation, object args, CancellationToken ct)
@@ -37,6 +39,8 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
             if (_process == null)
             {
+                if (_readOnly && !Directory.Exists(_directory))
+                    throw new DirectoryNotFoundException("The owned LanceDB dataset is missing.");
                 var bridge = Path.Combine(AppContext.BaseDirectory, "LanceDbSdkBridge", "worker.mjs");
                 if (!File.Exists(bridge)) throw new FileNotFoundException("The packaged LanceDB SDK bridge is missing.", bridge);
                 var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
@@ -47,7 +51,7 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
                 // Drain SDK/runtime diagnostics; request failures travel in correlated, data-free error frames.
                 _process.ErrorDataReceived += (_, _) => { };
                 _process.BeginErrorReadLine();
-                await Send("init", new { directory = _directory, table = LanceDBOASIS.RecordTable }, deadline.Token).ConfigureAwait(false);
+                await Send("init", new { directory = _directory, table = LanceDBOASIS.RecordTable, readOnly = _readOnly }, deadline.Token).ConfigureAwait(false);
             }
             return await Send(operation, args, deadline.Token).ConfigureAwait(false);
         }

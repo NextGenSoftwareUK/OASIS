@@ -15,6 +15,35 @@ namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
 
 public partial class LanceDBOASIS : ICosmicQueryStorageProvider
 {
+    public static LanceDBOASIS ForOwnedSandboxQueries()
+        => new OwnedSandboxReadSource();
+
+    private sealed class OwnedSandboxReadSource() :
+        LanceDBOASIS(new LanceSdkKeyValueBackend("/run/oasis-lance", readOnly: true)), ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                await Backend.VerifyAsync(cancellationToken);
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned LanceDB dataset could not be opened for queries."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.LanceDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => LanceDBCqlCompiler.Capabilities;
 

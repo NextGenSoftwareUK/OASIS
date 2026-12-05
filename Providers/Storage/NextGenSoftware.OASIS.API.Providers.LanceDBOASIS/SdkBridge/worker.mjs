@@ -7,6 +7,7 @@ const MAX_VALUE = 1024 * 1024;
 const MAX_KEYS = 100000;
 let database;
 let table;
+let readOnly = false;
 
 function fail(code) {
   const error = new Error(code);
@@ -128,6 +129,7 @@ async function invoke(operation, args) {
       fail('LANCE_INVALID_NATIVE_RECORD');
     return rows[0].value;
   }
+  if (readOnly) fail('LANCE_READ_ONLY_QUERY_SOURCE');
   if (operation === 'put') {
     const selected = key(args.key);
     if (typeof args.value !== 'string' || Buffer.byteLength(args.value) > MAX_VALUE) fail('LANCE_VALUE_BUDGET');
