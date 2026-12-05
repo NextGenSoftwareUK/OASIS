@@ -266,6 +266,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
             ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
             ProviderType.RootstockOASIS => settings.Chain is 30 or 31,
+            ProviderType.EigenLayerOASIS => settings.Chain == 1 && settings.Contract == "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a",
             ProviderType.StoryProtocolOASIS => settings.Chain == 1514,
             ProviderType.ImmutableZkEVMOASIS => settings.Chain is 13371 or 13473,
             ProviderType.FantomOASIS => settings.Chain == 250,
