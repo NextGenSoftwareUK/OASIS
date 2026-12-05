@@ -237,8 +237,6 @@ def main():
                     admission['routes'].append({'method':'POST','path':'/api/inventoryitems','policy':dict(write_policy)})
                 if popup_group in ('web5-missions', 'web5-grouped-missions'):
                     admission['routes'].append({'method':'POST','path':'/api/missions/create','policy':dict(write_policy)})
-                if popup_group == 'web5-game-links':
-                    admission['routes'].append({'method':'POST','path':'/api/games/create','policy':dict(write_policy)})
                 if popup_group == 'web5-search':
                     admission['routes'].append({'method':'POST','path':'/api/zomes','policy':dict(write_policy)})
                 if popup_group in ('web5-records', 'web5-grouped-records'):

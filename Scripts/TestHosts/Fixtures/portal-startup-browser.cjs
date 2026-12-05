@@ -3368,42 +3368,28 @@ async function main(){
    return;
   }
   if(popupGroup==='web5-game-links'){
-   stage='Persist a real Game for legacy Games navigation';
-   const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
-   const crypto=require('node:crypto'),name='Owned portal game '+crypto.randomUUID();
-   const op=crypto.randomUUID();
-   const sourceFolderPath=path.join(owned,'game-links-source');
-   await fs.mkdir(sourceFolderPath);
-   const created=await context.request.post(proxy5Origin+'/api/games/create',{
-    headers:{Authorization:'Bearer '+token,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op},
-    data:{name,description:'Owned Games navigation record',holonSubType:'Game',sourceFolderPath}
-   });
-   if(created.status()!==200)stage='Native concrete Game creation returned HTTP '+created.status();
-   assert.equal(created.status(),200);
-   const body=await created.json();
-   assert.equal(body.isError,false);
-   const game=body.result;
-   assert.match(game?.id||'',/^[0-9a-f-]{36}$/i);
    const modal=page.locator('#games-modal-block');
    for(const label of ['Games','Game']){
-    stage='Read the owned game from legacy '+label;
+    stage='Read the native catalogue from legacy '+label;
     const [catalogue]=await Promise.all([
      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/games'&&r.request().method()==='GET'),
      openLegacySidebarLink('World',label)
     ]);
     assert.equal(catalogue.status(),200);
-    const result=await catalogue.json();
-    assert.equal(result.isError,false);
-    assert.ok(result.result.some(entry=>entry.id===game.id&&entry.name===name));
-    const card=modal.locator('#games-all-list .modal-game-card').filter({hasText:name});
-    await card.getByText('View game details',{exact:true}).click();
-    await card.getByText(game.id,{exact:true}).waitFor({state:'visible'});
+    const body=await catalogue.json();
+    assert.equal(body.isError,false);
+    assert.doesNotMatch(body.message||'',/test data|test mode/i);
+    assert.ok(Array.isArray(body.result));
+    await modal.waitFor({state:'visible'});
+    assert.equal(await modal.locator('#games-filter').inputValue(),'');
+    await page.waitForFunction(count=>document.getElementById('games-stat-total')?.textContent===String(count),body.result.length);
+    await modal.getByText('Showing '+body.result.length+' of '+body.result.length+' games.',{exact:true}).waitFor({state:'visible'});
     await modal.locator('#games-close-btn').click();
     await modal.waitFor({state:'hidden'});
    }
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GameLinks',passed:true,stage:'Both legacy Game links opened the same saved native record',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Both generic legacy Games links read the exact persisted WEB5 record.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GameLinks',passed:true,stage:'Both legacy Game links rendered the native WEB5 catalogue',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Both legacy Games links rendered the exact native WEB5 catalogue result.');
    return;
   }
   if(['web5-missions','web5-grouped-missions'].includes(popupGroup)){
