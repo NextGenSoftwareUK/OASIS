@@ -2,7 +2,7 @@ name: Redis family native data import
 
 on:
   push:
-    branches: [Development, work/native-import-redis-family]
+    branches: [Development, work/native-import-redis-family, work/mira-track4]
     paths:
       - '.github/workflows/native-import-redis.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS/RedisOASIS.NativeDataImport.cs'

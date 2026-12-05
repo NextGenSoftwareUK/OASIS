@@ -1,3 +1,6 @@
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -77,5 +80,80 @@ public class LocalFileNativeDataTests
         var path = await provider.ListNativeDataSourcesAsync(connection);
         Assert.IsTrue(path.IsError);
         Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", path.ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task ImportCreatesAndUpdatesTheSameOwnedHolon()
+    {
+        var root = Directory.CreateTempSubdirectory("oasis-localfile-holon-import-");
+        var provider = new LocalFileOASIS(storageDirectory: Path.Combine(root.FullName, "holons"));
+        const string fileName = "items.json";
+        var avatar = Guid.NewGuid();
+        try
+        {
+            var activated = await provider.ActivateProviderAsync();
+            Assert.IsFalse(activated.IsError, activated.Message);
+
+            var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                HyperDriveMode = HyperDriveModes.V2,
+                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+            } };
+            dna.OASIS.SubscriptionConfig.PlanType = "Gold";
+            var registry = new ProviderManager(null, dna)
+            {
+                IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false
+            };
+            registry.RegisterProvider(provider);
+            var manager = new HolonManager(provider, dna, registry);
+            var importer = new NativeDataImportManager(manager);
+
+            var sourceFile = Path.Combine(root.FullName, fileName);
+            async Task<NativeConnection> UploadAsync(string json)
+            {
+                await File.WriteAllTextAsync(sourceFile, json);
+                return new NativeConnection
+                {
+                    ["fileName"] = fileName,
+                    ["fileBase64"] = Convert.ToBase64String(await File.ReadAllBytesAsync(sourceFile))
+                };
+            }
+            var connection = await UploadAsync("""[{"id":"b","name":"Coffee","stock":4}]""");
+
+            async Task<NativeDataImportReport> ImportAsync(NativeConnection source)
+            {
+                var result = await importer.ImportSourceAsync(provider, fileName, avatar,
+                    NativeDataMapping.ForSource(fileName), pageSize: 1, maximumRecords: 10, connection: source);
+                Assert.IsFalse(result.IsError, result.Message);
+                Assert.AreEqual(0, result.Result.RecordsFailed);
+                return result.Result;
+            }
+
+            Assert.AreEqual(1, (await ImportAsync(connection)).HolonsCreated);
+            Assert.AreEqual(1, (await ImportAsync(connection)).HolonsUnchanged);
+            var updated = await UploadAsync("""[{"id":"b","name":"Roasted Coffee","stock":8}]""");
+            Assert.AreEqual(1, (await ImportAsync(updated)).HolonsUpdated);
+            var stableId = NativeRecordHolonMapper.StableHolonId(avatar, ProviderType.LocalFileOASIS, fileName, "b",
+                provider.DescribeNativeConnection(updated));
+            var saved = await manager.LoadHolonAsync(stableId, providerType: ProviderType.LocalFileOASIS);
+            Assert.IsFalse(saved.IsError, saved.Message);
+            Assert.AreEqual(stableId, saved.Result.Id);
+            Assert.AreEqual(avatar, saved.Result.CreatedByAvatarId);
+            Assert.AreEqual("Roasted Coffee", saved.Result.Name);
+            Assert.AreEqual("b", saved.Result.MetaData[NativeRecordHolonMapper.KeyMetaDataKey]);
+            Assert.AreEqual(8L, Convert.ToInt64(saved.Result.MetaData["stock"]));
+        }
+        finally
+        {
+            try
+            {
+                var stopped = await provider.DeActivateProviderAsync();
+                Assert.IsFalse(stopped.IsError, stopped.Message);
+            }
+            finally
+            {
+                root.Delete(recursive: true);
+            }
+        }
     }
 }

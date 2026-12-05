@@ -116,6 +116,28 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
         return keys;
     }
 
+
+    internal string NativeDirectory => _directory;
+
+    internal Task<JsonElement> ListApplicationTablesAsync(CancellationToken cancellationToken)
+    {
+        RequireApplicationDatabase();
+        return Invoke("nativeSources", new { }, cancellationToken);
+    }
+
+    internal Task<JsonElement> ReadApplicationPageAsync(string name, string after, int size,
+        CancellationToken cancellationToken)
+    {
+        RequireApplicationDatabase();
+        return Invoke("nativePage", new { name, after, size }, cancellationToken);
+    }
+
+    private void RequireApplicationDatabase()
+    {
+        if (!Directory.Exists(_directory))
+            throw new DirectoryNotFoundException("Configure the directory of an existing LanceDB application database.");
+    }
+
     private void Stop()
     {
         var process = _process;

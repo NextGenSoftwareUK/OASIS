@@ -9,7 +9,7 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
 {
     /// <summary>Canonical OASIS record policy over the real D1 parameterized SQL API.</summary>
-    public class CloudflareD1OASIS : KeyValueStorageProviderBase, IDisposable
+    public partial class CloudflareD1OASIS : KeyValueStorageProviderBase, IDisposable
     {
         public CloudflareD1OASIS(string accountId, string databaseId, string apiToken)
             : this(D1KeyValueBackend.ForCloud(accountId, databaseId, apiToken)) { }

@@ -66,6 +66,9 @@ using NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
 using NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
 using NextGenSoftware.OASIS.API.Providers.LocalFileOASIS;
+using NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS;
+using NextGenSoftware.OASIS.API.Providers.NostrOASIS;
+using NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
@@ -82,7 +85,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
-            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.CloudflareD1OASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
@@ -110,6 +113,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.IPFSOASIS => new IPFSOASIS(OASISDNAManager.OASISDNA ?? new OASISDNA()),
             ProviderType.SolanaOASIS => CreateSolana(),
             ProviderType.LocalFileOASIS => new LocalFileOASIS(),
+            ProviderType.NATSJetStreamOASIS => new NATSJetStreamOASIS(),
+            ProviderType.NostrOASIS => new NostrOASIS(),
+            ProviderType.CloudflareD1OASIS => new CloudflareD1OASIS("unused", "unused", "unused"),
             ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),
             ProviderType.ArweaveOASIS => new ArweaveOASIS(),
             ProviderType.CouchDBOASIS => new CouchDBOASIS(),
