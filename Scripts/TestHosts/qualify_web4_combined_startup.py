@@ -103,6 +103,11 @@ def configure_public_browser(environment, selected_providers):
         'AAAAAAAAAATLOVN6WSNYBWSCZGEO4PS5BKS7KGB4PPJXA6WCTIII35HJZE',
         'AAAAAAAAACV43GFSJHXLCG7ZLTNYZJJLUDOQT35CK4ZB74U3CGSAMNCUBA',
     ]
+    bitcoin_blocks = [
+        '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f',
+        '00000000839a8e6886ab5951d76f411475428afc90947ee320161bbf18eb6048',
+        '000000006a625f06636b8bb6ac7b960a8d03705d1ace08b1a19da3fdcc99ddbd',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -135,6 +140,8 @@ def configure_public_browser(environment, selected_providers):
          {'algodUrl': 'https://mainnet-api.algonode.cloud/', 'indexerUrl': 'https://mainnet-idx.algonode.cloud/',
           'genesisId': 'mainnet-v1.0', 'genesisHash': 'wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=',
           'consistency': 'Current', 'accounts': algorand_accounts}),
+        ('BitcoinOASIS', 'CQL_BITCOIN_PUBLIC_SOURCE_JSON', 'BitcoinBlockHash', bitcoin_blocks, 30000,
+         {'rpcUrl': 'https://blockstream.info/api/', 'genesisHash': bitcoin_blocks[0], 'blockHashes': bitcoin_blocks}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

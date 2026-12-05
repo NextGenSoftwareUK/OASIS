@@ -43,7 +43,8 @@ class StartupProbeTests(unittest.TestCase):
             self.assertEqual(mongo_uri, env[key])
 
         import base64
-        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS', 'StellarOASIS', 'AlgorandOASIS']
+        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
+                            'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -89,6 +90,12 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(algorand['accounts'], profiles[5]['keys'])
         for address in algorand['accounts']:
             self.assertRegex(address, r'^[A-Z2-7]{58}$')
+        bitcoin = json.loads(env['CQL_BITCOIN_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://blockstream.info/api/', bitcoin['rpcUrl'])
+        self.assertEqual(bitcoin['genesisHash'], bitcoin['blockHashes'][0])
+        self.assertEqual(bitcoin['blockHashes'], profiles[6]['keys'])
+        for block_hash in bitcoin['blockHashes']:
+            self.assertRegex(block_hash, r'^[0-9a-f]{64}$')
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
