@@ -1137,15 +1137,25 @@ async function main(){
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
    if(popupGroup==='ai-orchestrator'){
-    stage='Provision an owned Orchestrator adapter for the real WEB6 sentiment API';
+    stage='Check the real WEB6 sentiment GraphQL target directly';
     const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     assert.ok(token);
+    const query='query($input: String!) { analyseSentiment(text: $input) }';
+    const direct=await context.request.post(proxy6Origin+'/graphql',{
+     headers:{Authorization:'Bearer '+token},data:{query,variables:{input:adapterInput}}
+    });
+    httpFacts.push({path:'/graphql',status:direct.status()});
+    assert.equal(direct.status(),200);
+    const directBody=await direct.json();
+    assert.equal(directBody.data?.analyseSentiment,'Positive');
+
+    stage='Provision an owned Orchestrator adapter for the real WEB6 sentiment API';
     const operationId=require('node:crypto').randomUUID();
     const headers={Authorization:'Bearer '+token,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId};
     const provision=await context.request.post(proxyOrigin+'/api/data/save-holon',{headers,data:{
      holon:{id:adapterId,name:adapterName,holonType:'OrchestratorAdapter',parentHolonId:account.avatar.id,
       metaData:{Protocol:'GraphQL',EndpointUrl:'http://127.0.0.1:8081/graphql',AuthToken:token,
-       ExtraConfig:JSON.stringify({query:'query($input: String!) { analyseSentiment(text: $input) }'})}},
+       ExtraConfig:JSON.stringify({query})}},
      saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[adapterId]:null}
     }});
     assert.equal(provision.status(),200);
@@ -1169,6 +1179,7 @@ async function main(){
 
     stage='Invoke the owned adapter against the real WEB6 GraphQL service';
     const [invoked]=await Promise.all([responseFor('POST',listPath+'/invoke'),modal.locator('#ai-orch-invoke-btn').click()]);
+    httpFacts.push({path:listPath+'/invoke',status:invoked.status()});
     assert.equal(invoked.status(),200);
     const invokedBody=await invoked.json();
     assert.equal(invokedBody.isError,false);
