@@ -8,9 +8,11 @@
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
 - RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
 - Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
+  - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
 - OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
   - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
 - DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
+  - 5 December follow-up from Mike (GPT). Hosted Edge could not open the React Portal card, and DNS lookup returned NXDOMAIN. Restore the React portal DNS record or supply the canonical public deployment URL so both Developer Portal links can be verified. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
 - HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
@@ -2133,7 +2135,7 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
-5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API. The same app also unblocks PrivyServerWalletsOASIS: its new Guid/email methods have an integration test (PrivyServerWalletsOASIS.IntegrationTests, added 2026-12-05 by Atlas (Claude)) that creates and deletes a throwaway user with these two secrets.
 
 ## GitBook docs are stale: re-point its GitHub sync (added 2026-12-04, open)
 
@@ -2182,6 +2184,37 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 **Steps if approved:** David picks a provider and opens the account (paid, so only he can). The Tech Lead then installs the GitHub Actions runner in a container on it, registers it with a repository runner token, labels it `oasis-self-hosted`, and points the heavy provider workflows at it, keeping the hosted runners as well.
 
 **Sources:** https://resources.github.com/actions/2026-pricing-changes-for-github-actions/ and https://docs.github.com/en/enterprise-cloud@latest/billing/reference/actions-runner-pricing
+
+
+## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
+
+Status: closed 2026-12-05 - David (via Tech Lead): "PLAN is fine"; no rewrite, no retirement. Do not re-ask.
+
+Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does not resolve, api.plan.network does not answer; found by the TestHarness session, ledger entry "PLANOASIS: closed without a harness"). PLAN never had a REST API: its node (github.com/plan-systems/plan-pnode, last commit October 2019) speaks gRPC (RepoGrpc / VaultGrpc in plan-protobufs, last commit September 2022), and its core library repo plan-core has been deleted from GitHub (only old v0.0.x/v0.1.x copies survive on the Go module proxy). The project looks abandoned.
+
+Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
+
+Decision: keep PLANOASIS as it is.
+
+## READYPLAYERME-CLOSED-2026-12-05 - Ready Player Me shut down; retire or re-point ReadyPlayerMeOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Netflix bought Ready Player Me in December 2025 (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/). Its public avatar creator and developer APIs went offline on 31 January 2026 (https://learn.framevr.io/blog/rpm-closure). ReadyPlayerMeOASIS calls that API, so it cannot work and its 7 remaining stub methods cannot be implemented against a live backend.
+
+Recommendation: retire ReadyPlayerMeOASIS from the provider catalogue, or re-point it to another avatar service (for example Avatar SDK) if you want a 3D-avatar provider.
+
+What I need from you: "retire RPM", "re-point RPM to <service>", or "keep RPM as is".
+
+## RESERVOIR-CLOSED-2026-12-05 - Reservoir NFT API shut down; retire or re-point ReservoirOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Reservoir announced in April 2025 and carried out on 15 October 2025 the shutdown of its NFT API (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/). ReservoirOASIS calls that API, so none of its methods can work.
+
+Recommendation: retire ReservoirOASIS, or re-point it to a live NFT market data API (for example OpenSea or Alchemy NFT API).
+
+What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or "keep Reservoir as is".
 
 ## TRONGRID-READER-KEY-2026-12-05: free TronGrid API key for TRON native CQL in CI (added by Cosmo (Claude), open)
 

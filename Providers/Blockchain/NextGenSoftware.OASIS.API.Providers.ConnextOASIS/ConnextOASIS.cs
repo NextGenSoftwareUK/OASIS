@@ -1,4 +1,5 @@
 using System;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -194,8 +195,39 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius) { var r = new OASISResult<IEnumerable<IAvatar>>(); r.Result = new List<IAvatar>(); return r; }
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t) { var r = new OASISResult<IEnumerable<IHolon>>(); r.Result = new List<IHolon>(); return r; }
 
-        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) => SendTokenAsync(req).GetAwaiter().GetResult();
+        /// <summary>Signs and sends a transfer on the origin EVM chain behind the RPC endpoint: native coin when FromTokenAddress
+        /// is empty, otherwise an ERC-20 transfer. Waits for the receipt and fails when the transaction reverts.</summary>
+        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req)
+        {
+            var r = new OASISResult<ITransactionResponse>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(_rpcUrl)) { OASISErrorHandling.HandleError(ref r, "Pass an EVM rpcUrl to ConnextOASIS to send tokens."); return r; }
+                if (req == null || string.IsNullOrWhiteSpace(req.ToWalletAddress) || string.IsNullOrWhiteSpace(req.OwnerPrivateKey) || req.Amount <= 0)
+                { OASISErrorHandling.HandleError(ref r, "ToWalletAddress, OwnerPrivateKey and a positive Amount are required."); return r; }
+                var probe = new Nethereum.Web3.Web3(_rpcUrl);
+                var chainId = (await probe.Eth.ChainId.SendRequestAsync()).Value;
+                var account = new Nethereum.Web3.Accounts.Account(req.OwnerPrivateKey, chainId);
+                if (!string.IsNullOrWhiteSpace(req.FromWalletAddress) && !string.Equals(req.FromWalletAddress, account.Address, StringComparison.OrdinalIgnoreCase))
+                { OASISErrorHandling.HandleError(ref r, "FromWalletAddress does not match OwnerPrivateKey."); return r; }
+                var web3 = new Nethereum.Web3.Web3(account, _rpcUrl);
+                Nethereum.RPC.Eth.DTOs.TransactionReceipt receipt;
+                if (string.IsNullOrWhiteSpace(req.FromTokenAddress))
+                    receipt = await web3.Eth.GetEtherTransferService().TransferEtherAndWaitForReceiptAsync(req.ToWalletAddress, req.Amount);
+                else
+                {
+                    var token = web3.Eth.ERC20.GetContractService(req.FromTokenAddress);
+                    int decimals = await token.DecimalsQueryAsync();
+                    receipt = await token.TransferRequestAndWaitForReceiptAsync(req.ToWalletAddress, Nethereum.Util.UnitConversion.Convert.ToWei(req.Amount, decimals));
+                }
+                if (receipt.Status?.Value != 1) { OASISErrorHandling.HandleError(ref r, $"Transfer {receipt.TransactionHash} reverted."); return r; }
+                r.Result = new TransactionResponse { TransactionResult = receipt.TransactionHash };
+                r.Message = $"Transfer mined in block {receipt.BlockNumber.Value}.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error sending token: {ex.Message}", ex); }
+            return r;
+        }
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
@@ -260,8 +292,32 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
             var r = new OASISResult<IKeyPairAndWallet>(new NextGenSoftware.Utilities.KeyHelper.KeyPairAndWallet { PrivateKey = key.GetPrivateKey(), PublicKey = Convert.ToHexString(key.GetPubKey()).ToLowerInvariant(), WalletAddressLegacy = key.GetPublicAddress() }) { Message = "EVM secp256k1 key pair generated." };
             return Task.FromResult(r);
         }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        /// <summary>New BIP-39 (12 words) EVM account at m/44'/60'/0'/0/0 for the Connext origin chain; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string, string)>();
+            try
+            {
+                string words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+                var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey, words);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error creating account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+        /// <summary>Restores the EVM account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string)>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(seed)) { OASISErrorHandling.HandleError(ref r, "seedPhrase is required."); return Task.FromResult(r); }
+                var account = new Nethereum.HdWallet.Wallet(seed.Trim(), null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amt, string addr, string key) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amt, string addr) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string hash, System.Threading.CancellationToken token = default)

@@ -1,5 +1,57 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted Eggs, Game and Quest source matrix
+
+Mike (GPT) verified 54/54 visible source links in hosted Edge, covering 48 distinct destinations. Inventory is 797/2293 (315 isolated, 482 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_EGGS_GAME_QUEST_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — hosted Data Screen source matrix
+
+Mike (GPT) verified 94/94 visible Data Screen source links in Edge, covering 79 distinct public destinations. Overall inventory is 749/2293 (315 isolated, 434 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_DATA_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — Off-Chain inventory and CI outcome registration
+
+Mike (GPT) added the separate Off-Chain name and description inputs after inspecting the shipping form. Data is 25/41 and the inventory is 670/2293. The isolated run is pending. The CI receipt reader now recognizes the six new named browser scenarios and their replacements are recorded in claims.
+
+## 2026-12-05 — isolated Gifts send, receive, open and history
+
+Mike (GPT) accepted nine new Gifts controls after real isolated WEB4 browser CI confirmed the stored send, receive, open and history sequence. Gifts is 10/14 and the inventory is 670/2291 (315 isolated, 355 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GIFTS_2026-12-05.md).
+
+## 2026-12-05 — hosted Avatar matrix and isolated WEB5 dashboard entries
+
+Mike (GPT) verified 56 Avatar source links representing 43 distinct destinations in hosted Edge and reconciled the dashboard Games and Browse OAPPs controls with the accepted WEB5 browser run. Inventory is 661/2291 (306 isolated, 355 hosted). [Avatar matrix](Evidence/OPORTAL_HOSTED_AVATAR_COMPONENT_MATRIX_2026-12-05.md) · [Dashboard entries](Evidence/OPORTAL_ISOLATED_DASHBOARD_2026-12-05.md).
+
+## 2026-12-05 — hosted Auth and Identity source matrix
+
+Mike (GPT) verified 48 visible source links for 47 distinct public destinations in Edge. Inventory is 616/2291 (304 isolated, 312 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_AUTH_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — isolated Files controls
+
+Mike (GPT) accepted the four remaining Files controls from real isolated WEB4 browser CI. Files is 14/14 and the inventory is 569/2291 (304 isolated, 265 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_FILES_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — Developer Portal inventory based on visible links
+
+Mike (GPT) compared the visible matrix to the hidden legacy source list in hosted Edge. Removed 130 entries that existed only in hidden markup, with no prior receipt credits for those destinations. Developer Portal is 107/1066, and the overall inventory is 565/2291. [Audit evidence](Evidence/OPORTAL_DEVELOPER_MATRIX_INVENTORY_AUDIT_2026-12-05.md).
+
+## 2026-12-05 — isolated dashboard entries and hosted source matrix
+
+Mike (GPT) verified 41 live matrix links covering 36 distinct public source destinations. The isolated dashboard CI adds six entry controls, bringing the dashboard to 11/32. Inventory is 565/2421 (300 isolated, 265 hosted). [Hosted matrix](Evidence/OPORTAL_HOSTED_COMMON_COMPONENT_MATRIX_2026-12-05.md) and [isolated dashboard](Evidence/OPORTAL_ISOLATED_DASHBOARD_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal companion cards
+
+Mike (GPT) verified six of eight cards in hosted Edge. The React site did not resolve, and the OPORTAL-JS repository returned 404 to a signed-out browser. Both are tracked in the existing owner actions. Inventory is 523/2421 (294 isolated, 229 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal component repositories
+
+Mike (GPT) clicked the six SDK repository cards in hosted Edge. Each exact public repository opened in a separate tab with HTTP 200, the expected repository title and no opener. Inventory is 517/2421 (294 isolated, 223 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_COMPONENT_REPOSITORIES_2026-12-05.md).
+
+## 2026-12-05 — isolated Data control receipt reconciliation
+
+Mike (GPT) matched 15 Data controls to actions in accepted isolated WEB4 browser runs. The Data popup is 25/39 and the inventory is 511/2421 (294 isolated, 217 hosted). [Control receipts](Evidence/OPORTAL_INVENTORY_RECEIPTS_2026-12-04.md).
+
+## 2026-12-05 — hosted Menu Message
+
+Mike (GPT) verified the visible Menu Message after clicking the header notification bell while its actual hosted fragment was loading. This adds one hosted inventory action. Inventory is 496/2421 (279 isolated, 217 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_MENU_MESSAGE_2026-12-05.md).
+
 ## 2026-12-05 — hosted Avatar reset alias
 
 Mike (GPT) verified that both hosted Avatar reset URL forms retain the query and render the standalone password reset form. One distinct inventory action is credited, bringing the inventory to 495/2421 (279 isolated, 216 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_AVATAR_RESET_ALIAS_2026-12-05.md).
