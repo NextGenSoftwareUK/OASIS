@@ -6,6 +6,7 @@ on:
     branches: [Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/holo-desktop-provider-build.yml'
+      - 'Scripts/test_holonet_live_release.ps1'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness/Program.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HoloOASIS.cs'
