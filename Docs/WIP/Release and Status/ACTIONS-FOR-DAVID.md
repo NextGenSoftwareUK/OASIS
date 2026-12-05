@@ -2,6 +2,22 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
+
+Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
+
+Why: `get_usage()` no longer sends a plan or karma that the server ignores. The quota comes from WEB4's `SubscriptionUsagePolicyProvider`. The tests pass (5 of 5).
+
+Steps, from `WEB6/sdk-python` at WEB6 Development commit `dd8a106` (see `sdk-python/PUBLISHING.md`):
+
+```bash
+python -m build
+twine check dist/*
+twine upload dist/*   # username __token__, your PyPI API token as the password
+```
+
+Then check that https://pypi.org/project/oasis-web6/ shows 3.0.0. Optional: add a trusted-publishing workflow so future releases publish from CI.
+
 ## RAILWAY-DNA-SIZE-2026-12-01 - OASIS_DNA_JSON size (engineering-owned)
 
 Status: DONE for dev, 1 December 2026 (trimmed values applied by the Tech Lead session). Staging and production follow
