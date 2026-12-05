@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'MilvusOASIS' in requested:
+        if milvus_seed is None or len(milvus_seed['ids']) != 3:
+            raise ValueError('Milvus browser qualification requires three verified native rows.')
+        catalogues.append(('MilvusOASIS', None, None, milvus_seed['ids'], 30000, {}))
+        environment['CQL_MILVUS_LOCAL_READER_PASSWORD'] = milvus_seed['password']
     if 'ArcadeDBOASIS' in requested:
         if arcade_seed is None or len(arcade_seed['ids']) != 3:
             raise ValueError('ArcadeDB browser qualification requires three verified native records.')
@@ -698,6 +703,110 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_milvus(docker, network, marker, created, directory):
+    name = marker + '_milvus'
+    reader_password = 'Aa7!' + secrets.token_hex(12)
+    config = Path(directory) / 'milvus-user.yaml'
+    config.write_text(
+        'etcd:\n  use: { embed: true }\n  data: { dir: /var/lib/milvus/etcd }\n'
+        '  endpoints: 127.0.0.1:2379\ncommon:\n  storageType: local\n'
+        '  security:\n    authorizationEnabled: true\n'
+        'mq:\n  type: rocksmq\nrocksmq:\n  path: /var/lib/milvus/rdb_data\n'
+        'localStorage:\n  path: /var/lib/milvus/data\n'
+        'proxy:\n  port: 19532\n  http: { port: 19530, enabled: true }\n'
+        'rootCoord:\n  dmlChannelNum: 4\n', encoding='utf-8')
+    etcd = Path(directory) / 'milvus-etcd.yaml'
+    etcd.write_text('listen-client-urls: http://127.0.0.1:2379\n'
+                    'advertise-client-urls: http://127.0.0.1:2379\n'
+                    'quota-backend-bytes: 134217728\n', encoding='utf-8')
+    image = 'docker.io/milvusdb/milvus@sha256:e6066d0afc4eeab69b7c9269e49be2b9ae54c740a21c05f230c4e5743c646ee3'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'milvus',
+           '--cpus', '2', '--memory', '4g', '-e', 'ETCD_USE_EMBED=true',
+           '-e', 'ETCD_DATA_DIR=/var/lib/milvus/etcd', '-e', 'ETCD_CONFIG_PATH=/etc/oasis-etcd.yaml',
+           '-e', 'COMMON_STORAGETYPE=local', '-e', 'DEPLOY_MODE=STANDALONE',
+           '-e', 'GOMAXPROCS=2', '-e', 'OMP_NUM_THREADS=2',
+           '-v', f'{config}:/milvus/configs/user.yaml:ro', '-v', f'{etcd}:/etc/oasis-etcd.yaml:ro',
+           image, 'milvus', 'run', 'standalone', timeout=240)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(operation, body, token='root:Milvus'):
+        headers = {'Content-Type': 'application/json', 'Request-Timeout': '10'}
+        if token is not None:
+            headers['Authorization'] = 'Bearer ' + token
+        with closing(HTTPConnection(str(address), 19530, timeout=15)) as connection:
+            connection.request('POST', '/v2/vectordb/' + operation, json.dumps(body), headers)
+            with connection.getresponse() as response:
+                raw = response.read(262145)
+                if len(raw) > 262144:
+                    raise RuntimeError('Owned Milvus response exceeded the fixture budget.')
+                return response.status, json.loads(raw)
+
+    def post(operation, body, token='root:Milvus'):
+        status, result = request(operation, body, token)
+        if status != 200 or result.get('code') != 0:
+            raise RuntimeError(f'Owned Milvus {operation} failed (HTTP {status}, code {result.get("code")}).')
+        return result.get('data')
+
+    def wait_until(label, probe, timeout):
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                if probe():
+                    return
+            except (OSError, HTTPException, ValueError, RuntimeError):
+                if time.monotonic() >= deadline:
+                    raise
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Owned Milvus did not reach ' + label + '.')
+            time.sleep(2)
+
+    wait_until('empty catalogue', lambda: post('collections/list', {}) == [], 120)
+    source = {'collectionName': 'oasis_holons'}
+    fields = [
+        {'fieldName': 'id', 'dataType': 'VarChar', 'isPrimary': True,
+         'elementTypeParams': {'max_length': '64'}},
+        {'fieldName': 'doc', 'dataType': 'VarChar', 'elementTypeParams': {'max_length': '65535'}},
+        {'fieldName': 'vector', 'dataType': 'FloatVector', 'elementTypeParams': {'dim': '2'}},
+    ]
+    post('collections/create', {
+        **source, 'params': {'consistencyLevel': 'Strong'},
+        'schema': {'autoId': False, 'enableDynamicField': False, 'fields': fields},
+        'indexParams': [{'fieldName': 'vector', 'indexName': 'vector_idx', 'metricType': 'L2',
+                         'params': {'index_type': 'FLAT'}}],
+    })
+    wait_until('loaded collection',
+               lambda: post('collections/describe', source)['load'] == 'LoadStateLoaded', 60)
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    records = []
+    for index, key in enumerate(ids, start=1):
+        row = {'Id': key, 'CreatedByAvatarId': owner, 'Name': f'Owned Milvus record {index}',
+               'IsPublic': True, 'MetaData': {'DemoSource': 'Owned Milvus'}}
+        records.append({'id': key, 'doc': json.dumps(row, separators=(',', ':')), 'vector': [float(index), 1.0]})
+    assert post('entities/insert', {**source, 'data': records})['insertCount'] == len(ids)
+    role = {'roleName': 'oasis_query'}
+    user = {'userName': 'oasis_reader'}
+    post('roles/create', role)
+    post('users/create', {**user, 'password': reader_password})
+    post('roles/grant_privilege_v2', {**role, **source, 'dbName': 'default', 'privilege': 'Query'})
+    post('users/grant_role', {**user, **role})
+    query = {**source, 'filter': 'id in ' + json.dumps(ids), 'outputFields': ['id'],
+             'limit': 4, 'consistencyLevel': 'Strong'}
+    token = user['userName'] + ':' + reader_password
+    wait_until('three queryable rows', lambda: sorted(row['id'] for row in post('entities/query', query, token))
+               == sorted(ids), 60)
+    anonymous_status, anonymous = request('entities/query', query, None)
+    assert anonymous_status in (401, 403) or (anonymous_status == 200 and anonymous.get('code') != 0)
+    return {'ids': ids, 'password': reader_password}
 
 
 def seed_owned_arcade(docker, network, marker, created):
@@ -1132,13 +1241,14 @@ def main():
             dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
             pgvector_seed = seed_owned_pgvector(docker, network, marker, created) if 'PgVectorOASIS' in public_providers else None
             arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
+            milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
