@@ -1182,10 +1182,10 @@ async function main(){
    return;
   }
   if(popupGroup==='admin-plan-grant'){
-   stage='Open the isolated Wizard plan grant form';
+   stage='Open the direct Subscription Admin route as the isolated Wizard';
+   await visitSignedInRoute('/admin');
    const modal=page.locator('#subscription-admin-modal-block');
-   await modal.waitFor({state:'attached'});
-   await page.evaluate(()=>window.openSubscriptionAdminModal());
+   await modal.waitFor({state:'visible'});
    await modal.locator('[data-admin-tab="subscriptions"]').click();
    await modal.locator('#admin-grant-avatar').fill(adminGrantTarget.avatar.id);
    await modal.locator('#admin-grant-plan').selectOption('bronze');
