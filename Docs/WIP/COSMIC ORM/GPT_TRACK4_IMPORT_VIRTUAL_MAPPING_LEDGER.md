@@ -49,6 +49,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed Matrix room-message import in `6af3935f46`. It uses the guarded HTTPS timeline reader and stable event IDs for native paging and virtual queries. The local OASIS build passed and its generated outputs were removed. Synapse acceptance runs on the work branch in GitHub Actions.
 
+- 2026-12-04 — Mira (GPT) claimed Deno KV in `434ed00259`. It reads strongly consistent application ranges, preserves exact packed keys and value bytes, and exposes typed virtual filters through the shared adapter. The OASIS project built locally and temporary outputs were removed. The real denokv test runs in GitHub Actions.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
