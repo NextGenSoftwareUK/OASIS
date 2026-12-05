@@ -2,12 +2,17 @@
 
 Every session, local or cloud, that works in the OASIS repo claims its work here first, so that no two sessions do the same thing.
 
+## Who is who
+
+Sign every claim row and claim commit with the agent's name and maker, "<Name> (Claude)" or "<Name> (GPT)", for example `claim: <item> - Mike (GPT) [skip ci]`. Current agents: Cosmo, Warp, Atlas and Tess (Claude); Mike (GPT, OPORTAL); Mira and Sandy (GPT, not started). The full table is in AGENTS.md, "Agent names", on Development.
+
 ## How to claim
 
 Claims live on the **`claims` branch**, not on Development. Railway redeploys WEB4-WEB10 on every Development push, so claim-only pushes there restart the dev servers and fill the deploy queue.
 
 1. `git fetch origin claims Development` and read `WORK-CLAIMS.md` on `origin/claims`, plus the status docs on Development:
    - `Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md`
+   - `Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md`
    - `Docs/WIP/COSMIC ORM/` (the checklist and per-provider `*_CQL_MVP.md` files)
    - `Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md`
 2. Pick an item that is not claimed (or whose claim is older than 24 hours with no commits since; mark that one `STALE` and take it over).
