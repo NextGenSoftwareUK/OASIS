@@ -131,6 +131,9 @@ async function run(tls) {
         const label = typeof code === 'string' && /^[A-Z0-9_]{3,80}$/.test(code) ? ' ' + code : '';
         throw new Error('Owned CQL ' + endpoint + ' returned HTTP ' + reply.status() + label);
       }
+      const operation = await reply.headerValue('x-oasis-operation-id');
+      assert.match(operation ?? '', /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
+        'The shipping usage ledger did not acknowledge the CQL operation');
       await page.waitForFunction(() => {
         const run = document.querySelector('#cql-run');
         return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
