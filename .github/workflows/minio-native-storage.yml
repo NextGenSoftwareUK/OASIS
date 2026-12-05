@@ -1,7 +1,7 @@
 name: MinIO native storage
 
 # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line)
-# for MinIOOASIS against a real MinIO server.
+# for MinIOOASIS, AWSS3OASIS, TigrisOASIS and ThreeFoldOASIS against a real MinIO server.
 
 on:
   push:
@@ -11,6 +11,9 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
   workflow_dispatch:
 
 permissions:
@@ -69,8 +72,8 @@ jobs:
           container="$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER="$MINIO_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$MINIO_SECRET_KEY" minio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19000/minio/health/ready >/dev/null
           docker exec "$container" mc alias set local http://127.0.0.1:9000 "$MINIO_ACCESS_KEY" "$MINIO_SECRET_KEY" >/dev/null
-          docker exec "$container" mc mb local/oasis-conformance
+          docker exec "$container" mc mb local/oasis-conformance local/oasis-hd-awss3 local/oasis-hd-tigris local/oasis-hd-threefold
           export OASIS_MINIO_CONFORMANCE_ENDPOINT=http://127.0.0.1:19000/ OASIS_MINIO_CONFORMANCE_BUCKET=oasis-conformance
           export OASIS_MINIO_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
-          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
-          grep -q 'HYPERDRIVE_MATRIX|MinIOOASIS|' "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface|FullyQualifiedName~S3CompatibleHyperDriveFeatureTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          for name in MinIOOASIS AWSS3OASIS TigrisOASIS ThreeFoldOASIS; do grep -q "HYPERDRIVE_MATRIX|$name|" "$RUNNER_TEMP/test.log"; done
