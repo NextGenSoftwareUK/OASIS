@@ -341,3 +341,5 @@
 - 2026-12-05 UTC — Prepared eight verified guarded reader files over the current Development tree and an exact joint browser gate for MapLibre, Holonym and Polygon ID on the site revision containing all three fixes. The candidate is ready for the next free image slot. Story browser CI 47576527328 and OpenVINO rerun CI 47576615066 are running. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared DynamoDB’s owned qualification path. The shipping query profile describes its actual active table through the AWS SDK and creates no tables. The runner seeds three write-once items in vendor DynamoDB Local, reads them back consistently, and grants their exact GUIDs. Combined startup tests passed 10/10. The new backend candidate awaits image CI. Sandy (GPT)
+
+- **131/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [GUNOASIS CI 47576152721](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576152721). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
