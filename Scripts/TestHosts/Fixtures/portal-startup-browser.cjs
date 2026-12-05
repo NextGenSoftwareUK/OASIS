@@ -1545,7 +1545,9 @@ async function main(){
       assert.ok(stored);await modal.getByText(stored.name||stored.username||stored.id,{exact:true}).waitFor();
      }
      if(label==='Subscription'){
-      await read('/api/subscription/subscriptions/me',()=>modal.locator('#subscription-modal-block [data-tab="mysubs"]').click());
+      await modal.locator('#subscription-content [data-tab="mysubs"]').click();
+      await modal.locator('#sub-mysubs-list').getByText('No active subscriptions',{exact:false}).waitFor();
+      assert.ok(reads.some(entry=>entry.path==='/api/subscription/subscriptions/me'&&entry.status===200));
      }
      if(label==='Settings'){
       await modal.locator('[data-tab="preferences"]').click();
@@ -1793,9 +1795,10 @@ async function main(){
    stage='Dashboard Subscription card opens the native personal account';
    await dashboard.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block');
-   const subscription=settings.locator('#subscription-modal-block');
+   const subscription=settings.locator('#subscription-content');
    await subscription.waitFor({state:'visible'});
-   await read('/api/subscription/subscriptions/me',()=>subscription.locator('[data-tab="mysubs"]').click());
+   await subscription.locator('[data-tab="mysubs"]').click();
+   assert.ok(reads.some(entry=>entry.path==='/api/subscription/subscriptions/me'&&entry.status===200));
    await subscription.getByText('No active subscriptions', {exact:false}).first().waitFor({state:'visible'});
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
