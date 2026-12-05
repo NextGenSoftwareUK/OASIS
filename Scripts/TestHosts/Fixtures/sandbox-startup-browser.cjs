@@ -144,7 +144,11 @@ async function run(tls) {
       const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
       assert.equal(result.isError, false, 'Owned CQL response reported an error');
       assert.ok(Array.isArray(result.result?.rows), 'Owned CQL response did not contain rows');
-      return result.result.rows;
+      const rows = result.result.rows;
+      const renderedIds = await page.locator('#cql-results tbody tr td:nth-child(5)').allTextContents();
+      assert.deepEqual(renderedIds, rows.map(row => (row.selected?.row ?? row).id),
+        'The browser did not render the exact CQL row identities');
+      return rows;
     }
     async function read({ page }, id, provider = 'MongoDBOASIS', paired = false) {
       await page.locator('[data-tab="cql"]').click();
@@ -209,7 +213,6 @@ async function run(tls) {
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
       assert.ok(copies.every(row => /^[a-f0-9-]{36}$/i.test(row.id) && row.version === 1));
-      assert.equal(await page.locator('#cql-results tbody tr').count(), 4);
       await page.locator('#cql-prepare').click();
       await page.waitForFunction(
         () => document.querySelector('#cql-note').textContent.startsWith('0 saved · 2 already prepared.'),
