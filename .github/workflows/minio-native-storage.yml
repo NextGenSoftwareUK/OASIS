@@ -69,10 +69,11 @@ jobs:
           trap cleanup EXIT
           export MINIO_ACCESS_KEY="oasis$(openssl rand -hex 6)" MINIO_SECRET_KEY="$(openssl rand -hex 20)"
           echo "::add-mask::$MINIO_SECRET_KEY"
-          container="$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER="$MINIO_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$MINIO_SECRET_KEY" minio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
+          container="$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER="$MINIO_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$MINIO_SECRET_KEY" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19000/minio/health/ready >/dev/null
-          docker exec "$container" mc alias set local http://127.0.0.1:9000 "$MINIO_ACCESS_KEY" "$MINIO_SECRET_KEY" >/dev/null
-          docker exec "$container" mc mb local/oasis-conformance local/oasis-hd-awss3 local/oasis-hd-tigris local/oasis-hd-threefold
+          for bucket in oasis-conformance oasis-hd-awss3 oasis-hd-tigris oasis-hd-threefold; do
+            curl -sS -f -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --user "$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY" "http://127.0.0.1:19000/$bucket" >/dev/null
+          done
           export OASIS_MINIO_CONFORMANCE_ENDPOINT=http://127.0.0.1:19000/ OASIS_MINIO_CONFORMANCE_BUCKET=oasis-conformance
           export OASIS_MINIO_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface|FullyQualifiedName~S3CompatibleHyperDriveFeatureTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
