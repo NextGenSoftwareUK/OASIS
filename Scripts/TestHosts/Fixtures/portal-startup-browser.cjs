@@ -3211,6 +3211,13 @@ async function main(){
    await page.waitForFunction(n=>document.getElementById('data-modal-status').hidden&&
     document.querySelectorAll('#data-browse-grid .data-holon-card').length===n,raw.result.result.length);
    assert.equal(dataReads,1);
+   stage='Dismiss the loaded Data popup with Escape';
+   const dataPopup=page.locator('#data-modal-block');
+   await dataPopup.waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await dataPopup.waitFor({state:'hidden'});
+   await page.locator('#dashboard').waitFor({state:'visible'});
+   assert.equal(holonDeletes,0);
    });
    await checkPopup('DataChildren','#data-modal-close-btn',async()=>{
     stage='Open the real stored parent record';
