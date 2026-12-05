@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -50,7 +50,7 @@ async function main(){
  let clanId,clanCreates=0,clanUpdates=0,clanMembers=0,clanDeletes=0;
  const clanName='Owned portal clan '+process.env.GITHUB_RUN_ID;
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
- let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
+ let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,expectedPanelMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
  const fileDisplayName='owned-portal-display.txt';
  let fileId,fileUploads=0,fileDeletes=0;
@@ -273,7 +273,7 @@ async function main(){
    }
   }
   if(['settings-preferences','standalone-avatar','header-web4','header-search'].includes(popupGroup))ownedToken=await admitFree(account);
-  if(popupGroup==='notifications-list'){
+  if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
    recipientToken=await admitFree(recipient);
@@ -424,6 +424,18 @@ async function main(){
      }
     }
     const mutation=request.method()!=='GET'&&request.method()!=='OPTIONS';
+    if(popupGroup==='messaging-notifications'&&request.method()==='POST'){
+     if(url.pathname==='/api/messaging/mark-messages-read'){
+      assert.equal(++markedMessages,1);
+      assert.deepEqual(request.postDataJSON().slice().sort(),expectedPanelMessageIds);
+      return route.continue({url:proxyOrigin+url.pathname});
+     }
+     if(url.pathname==='/api/messaging/mark-notifications-read'){
+      assert.equal(++markedNotifications,1);
+      assert.deepEqual(request.postDataJSON().slice().sort(),incomingNotificationIds);
+      return route.continue({url:proxyOrigin+url.pathname});
+     }
+    }
     let ownedOperation=false;
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
@@ -1506,13 +1518,60 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: dashboard navigation opened real WEB4 Karma, Files, Wallet, Gifts, Inventory, Data and Avatar views and returned after each.');
    return;
   }
-  if(popupGroup==='notifications-list'){
+  if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    const notificationsPath='/api/messaging/notifications';
    const send=async number=>assert.equal(await recipient.call(
     'owned notification fixture','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,
     'Owned notification '+number+' for '+account.avatar.id,recipientToken),true);
    const readOwned=async offset=>account.call(
     'owned notification state','GET',notificationsPath+'?limit=50&offset='+offset,undefined,ownedToken);
+   if(popupGroup==='messaging-notifications'){
+    stage='Seed more owned notifications than one Messaging page';
+    for(let number=1;number<=21;number++)await send(number);
+    const seeded=await readOwned(0);
+    assert.equal(seeded.length,21);
+    const popup=page.locator('#messaging-modal-block');
+    const rows=popup.locator('#msg-notifications-list .msg-notification-row');
+    const readPage=async (offset,action)=>{
+     const [reply]=await Promise.all([page.waitForResponse(response=>{
+      const url=new URL(response.url());
+      return url.pathname===notificationsPath&&url.searchParams.get('limit')==='20'&&url.searchParams.get('offset')===String(offset);
+     }),action()]);
+     assert.equal(reply.status(),200);
+     const raw=await reply.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+     assert.equal(body.isError,false);
+     return body.result.map(row=>row.id);
+    };
+    stage='Open the Messaging Notifications tab and load older records';
+    await page.locator('#dash-card-messages').click();
+    const first=await readPage(0,()=>popup.locator('[data-tab="notifications"]').click());
+    assert.deepEqual(first,seeded.slice(0,20).map(row=>row.id));
+    const older=await readPage(20,()=>popup.locator('#msg-notifications-more').click());
+    assert.deepEqual(older,seeded.slice(20).map(row=>row.id));
+    await page.waitForFunction(()=>document.querySelectorAll('#msg-notifications-list .msg-notification-row').length===21);
+    stage='Refresh the Messaging Notifications tab after another stored delivery';
+    await send(22);
+    const newest=await readOwned(0);
+    assert.equal(newest.length,22);
+    assert.ok(!first.includes(newest[0].id));
+    assert.deepEqual(await readPage(0,()=>popup.locator('#msg-notifications-refresh').click()),newest.slice(0,20).map(row=>row.id));
+    stage='Mark all owned Messaging notifications and messages as read';
+    const messages=()=>account.call('owned message state','GET','/api/messaging/messages?limit=50&offset=0',undefined,ownedToken);
+    expectedPanelMessageIds=(await messages()).filter(row=>row.isRead===false).map(row=>row.id).sort();
+    incomingNotificationIds=newest.filter(row=>row.isRead===false).map(row=>row.id).sort();
+    assert.ok(expectedPanelMessageIds.length>0&&incomingNotificationIds.length===22);
+    await popup.locator('#msg-mark-read-btn').click();
+    await page.waitForFunction(()=>document.getElementById('messaging-modal-status')?.textContent==='Inbox marked as read.');
+    assert.equal(markedMessages,1);assert.equal(markedNotifications,1);
+    assert.equal((await readOwned(0)).filter(row=>row.isRead===true).length,22);
+    assert.equal((await messages()).filter(row=>expectedPanelMessageIds.includes(row.id)&&row.isRead===true).length,expectedPanelMessageIds.length);
+    await rows.first().waitFor({state:'visible'});
+    await popup.locator('#messaging-modal-close-btn').click();
+    await popup.waitFor({state:'hidden'});
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MessagingNotifications',passed:true,stage:'Messaging tab pagination refresh and persisted inbox mark-read',closePassed:true}]));
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Messaging Notifications tab rendered owned WEB4 pages, refreshed and persisted bulk read state.');
+    return;
+   }
    stage='Persist native owned notifications and mark the newest as read';
    for(let number=1;number<=51;number++)await send(number);
    const storedFirst=await readOwned(0);
