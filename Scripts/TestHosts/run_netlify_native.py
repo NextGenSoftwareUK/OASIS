@@ -70,7 +70,7 @@ def run():
         env['OASIS_NETLIFY_NATIVE_ENDPOINT']=endpoint
         PHASE='native-tests'
         project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests.csproj'
-        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~NetlifyBlobsNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~NetlifyBlobsNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results')],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
             if re.search(r'NETLIFY_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line.replace(token,'[REDACTED]')[:1200],flush=True)
         if result.returncode:return result.returncode

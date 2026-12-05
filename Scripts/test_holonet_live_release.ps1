@@ -255,7 +255,7 @@ try {
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_COORDINATOR_WASM) {
             $env:OASIS_HOLO_EDGE_RESTART_RECEIPT = Join-Path $fixture 'edge-restart.json'
         }
-        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
+        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'console;verbosity=detailed' --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
         if ($LASTEXITCODE -ne 0) { throw "Native Holo Desktop check failed: $test." }
         Assert-CompleteTestReport (Join-Path $ResultsDirectory 'holo-desktop-native.trx') $minimum
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_RESTART_RECEIPT) {

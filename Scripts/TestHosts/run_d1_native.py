@@ -96,7 +96,7 @@ def run(lifecycle_only=False,core_only=False,deletion_only=False):
             return 0
         PHASE='native-tests'
         project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests.csproj'
-        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter',('FullyQualifiedName~D1DeletionCompatibilityTests' if deletion_only else ('FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else 'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests')),'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter',('FullyQualifiedName~D1DeletionCompatibilityTests' if deletion_only else ('FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else 'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests')),'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results')],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
             if re.search(r'D1_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line[:1200],flush=True)
         if result.returncode:
