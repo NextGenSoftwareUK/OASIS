@@ -139,16 +139,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
         {
-            var r = new OASISResult<IEnumerable<IAvatar>>();
-            r.Result = new List<IAvatar>();
-            return r;
+            // No OASIS record store: an empty success would claim nothing is nearby.
+            return NoRecordStore<IEnumerable<IAvatar>>();
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType holonType = HolonType.All)
         {
-            var r = new OASISResult<IEnumerable<IHolon>>();
-            r.Result = new List<IHolon>();
-            return r;
+            // No OASIS record store: an empty success would claim nothing is nearby.
+            return NoRecordStore<IEnumerable<IHolon>>();
         }
 
         // ── Sync wrappers ─────────────────────────────────────────────────────
