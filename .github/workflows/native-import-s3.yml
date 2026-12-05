@@ -10,6 +10,7 @@ on:
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NextGenSoftware.OASIS.OASISBootLoader.csproj'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/**'
   workflow_dispatch:
 
