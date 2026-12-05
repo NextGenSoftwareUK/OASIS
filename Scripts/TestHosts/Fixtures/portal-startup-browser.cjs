@@ -128,11 +128,20 @@ async function main(){
  function createProxy(target){return https.createServer({key:keyBytes,cert:certBytes},(req,res)=>{
   const forward=http.request(new URL(req.url,target),{method:req.method,headers:{...req.headers,host:target.host,'x-forwarded-proto':'https'}},upstream=>{
    res.writeHead(upstream.statusCode,upstream.headers);upstream.pipe(res);
-  });forward.on('error',()=>res.destroy());req.pipe(forward);
+  });
+  forward.on('error',()=>res.destroy());
+  res.once('close',()=>{if(!res.writableEnded)forward.destroy();});
+  req.pipe(forward);
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
  const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
  const proxy6=api6?createProxy(api6):null;
+ const listeners=[server,proxy,proxy5,proxy6].filter(Boolean);
+ const ownedSockets=new Set();
+ for(const listener of listeners)listener.on('connection',socket=>{
+  ownedSockets.add(socket);
+  socket.once('close',()=>ownedSockets.delete(socket));
+ });
  let browser,context;
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve));
@@ -4385,10 +4394,11 @@ async function main(){
   if(traceCleanup)reportBrowserPhase('browser-close');
   if(browser)await browser.close();
   if(traceCleanup)reportBrowserPhase('listeners-close');
-  await Promise.all([server,proxy,proxy5,proxy6].filter(Boolean).map(listener=>new Promise(resolve=>{
-   listener.close(resolve);
-   listener.closeAllConnections();
-  })));
+  const closedListeners=listeners.map(listener=>new Promise((resolve,reject)=>{
+   listener.close(error=>error&&error.code!=='ERR_SERVER_NOT_RUNNING'?reject(error):resolve());
+  }));
+  for(const socket of ownedSockets)socket.destroy();
+  await Promise.all(closedListeners);
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
