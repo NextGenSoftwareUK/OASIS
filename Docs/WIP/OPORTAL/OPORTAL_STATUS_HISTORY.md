@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Gifts complete
+
+The shipping browser loaded My Gifts directly, sent a holon reference, read it back from the recipient account, paged through older history and dismissed the popup with Escape. Gifts is 14/14 and inventory is 1355/2296 (405 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GIFTS_COMPLETE_2026-12-05.md).
+
+## 2026-12-05 — isolated Login MFA input and recovery choice
+
+Previously accepted WEB4 CI verified entering the authenticator code and selecting recovery mode through the shipping form. Both input controls now have distinct inventory receipts. Login is 16/17 and inventory is 1351/2296 (401 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MFA_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Login Escape dismissal
+
+Escape dismissed the signed-out `/beamin` form without submitting an authentication request. Login is 14/17 and inventory is 1349/2296 (399 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_LOGIN_ESCAPE_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search OAPP filter
+
+The accepted browser run selected the OAPPs filter and displayed the exact stored WEB5 result. Global Search is 8/15 and inventory is 1348/2296 (398 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_OAPP_FILTER_2026-12-05.md).
+
+## 2026-12-05 — isolated Login keyboard submission
+
+Pressing Enter in the shipping password field authenticated the owned avatar and read back the matching WEB4 profile. Login is 13/17 and inventory is 1347/2296 (397 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_LOGIN_ENTER_2026-12-05.md).
+
 ## 2026-12-05 — hosted standalone password visibility
 
 Four independent visibility buttons passed in Edge, and the inventory now lists each one. Standalone Reset is 9/9, Activate is 5/9, and total inventory is 1346/2296 (396 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_STANDALONE_PASSWORD_VISIBILITY_2026-12-05.md).
