@@ -29,7 +29,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | TRONOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:16:05.202Z | IN PROGRESS |
 | Track 4 paired PostgreSQL and TimescaleDB engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:12:00.477Z | Verified both real engines in CI 46410216371 with zero skips; staged |
 | Web4 Temporal native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:10:38.992Z | Verified on Web4 work branch 19f2b1bcb1 (2 focused tests passed) |
-| TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | IN PROGRESS |
+| TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | Verified real Temporal server CI 47487451644 (1/1, zero skips) |
 | Track 4 paired CouchDB, SQL Server and ClickHouse engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:03:34.432Z | Verified three paired integration runs with zero skips; staged |
 | Web4 Pinot native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:02:07.404Z | Verified on Web4 work branch 84cf6e2c9b (2 focused tests passed) |
 | PinotOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:59:03.288Z | Verified real Apache Pinot CI 47487060577 (1/1, zero skips) |
@@ -48,7 +48,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | NEAROASIS finalized application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:28:35.815Z | Verified near-workspaces sandbox CI 47484333762 (1/1, zero skips); staged |
 | WEB4 native connection and saved mapping forms for Bluesky, Bitcoin, Tableland, XRP Ledger and Stellar | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:27:09.515Z | VERIFIED 2/2 focused Web4 form and mapping checks on ff3dac0766. Hosted promotion pending. — Mira (GPT) |
 | StellarOASIS application transaction import and virtual mapping through Horizon | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:23:26.303Z | Verified standalone Stellar Horizon CI 47485603451 (1/1, zero skips); staged |
-| XRPLOASIS validated application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:12:47.808Z | IN PROGRESS |
+| XRPLOASIS validated application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:12:47.808Z | Verified standalone rippled CI 47487438720 (1/1, zero skips) |
 | TablelandOASIS caller-owned validator table import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:07:47.513Z | VERIFIED Tableland validator and Hardhat CI 47482597509; next Development batch pending. — Mira (GPT) |
 | BitcoinOASIS confirmed application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:02:41.286Z | Verified real Bitcoin Core regtest CI 47483538027 (1/1, zero skips); staged |
 | BlueSkyOASIS caller-owned AT repository import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:58:02.800Z | DONE at scoped official isolated Bluesky PDS CI 47481614766; published in Development d3b37d0b42. — Mira (GPT) |
