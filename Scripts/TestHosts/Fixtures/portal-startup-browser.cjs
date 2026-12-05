@@ -2728,11 +2728,13 @@ async function main(){
      ['Dashboard',()=>page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click()],
      ['Legacy World',()=>openLegacySidebarLink('World','OASIS AI')]
     ]){
+     if(entry==='Legacy World')await page.reload({waitUntil:'domcontentloaded'});
+     await modal.waitFor({state:'attached'});
      stage=entry+' OASIS AI opens the native model catalogue';
      const [catalogue,subscription]=await Promise.all([
       responseFor('GET','/v1/models'),
       responseFor('GET','/api/subscription/subscriptions/me'),
-      openEntry()
+      (async()=>{await openEntry();await modal.waitFor({state:'visible',timeout:10000});})()
      ]);
      assert.equal(catalogue.status(),200);
      assert.equal(subscription.status(),200);
