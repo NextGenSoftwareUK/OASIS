@@ -88,6 +88,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed NEAROASIS in `7362b6d760`. The reader verifies network, signer and finalized transaction identity. The integration fixture uses two owned contract writes on a pinned NEAR Sandbox. [NEAR transactions](https://docs.near.org/api/rpc/transactions)
 
+- 2026-12-05 — Mira (GPT) verified application import and virtual mapping on Druid, Waku, and Tableland in real-engine CI. Druid and Waku passed after mapping invalid provider data to typed import errors. [Druid](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925280) · [Waku](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925366) · [Tableland](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482597509)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
