@@ -99,6 +99,7 @@ using NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS;
 using NextGenSoftware.OASIS.API.Providers.UrbitOASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.XataOASIS;
+using NextGenSoftware.OASIS.API.Providers.PolybaseOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
 {
@@ -115,7 +116,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
             ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.MemcachedOASIS, ProviderType.DaprOASIS, ProviderType.DruidOASIS, ProviderType.EthereumOASIS, ProviderType.OptimismOASIS, ProviderType.BaseOASIS, ProviderType.CloudflareD1OASIS, ProviderType.CloudflareOASIS, ProviderType.AppwriteOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.WakuOASIS, ProviderType.BlueSkyOASIS, ProviderType.BitcoinOASIS, ProviderType.TablelandOASIS, ProviderType.XRPLOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AlgoliaOASIS, ProviderType.UrbitOASIS, ProviderType.AptosOASIS, ProviderType.SuiOASIS, ProviderType.PinotOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.MarqoOASIS, ProviderType.FaunaOASIS, ProviderType.ConvexOASIS, ProviderType.ScrollOASIS, ProviderType.HashgraphOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
-            ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.XataOASIS, ProviderType.RedisOASIS,
+            ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.XataOASIS, ProviderType.PolybaseOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
             ProviderType.FirebaseOASIS, ProviderType.SupabaseOASIS, ProviderType.PlanetScaleOASIS, ProviderType.InfluxDBOASIS,
@@ -199,6 +200,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ChromaOASIS => new ChromaOASIS("http://reader.invalid"),
             ProviderType.ClickHouseOASIS => new ClickHouseOASIS("Host=reader.invalid"),
             ProviderType.PostgreSQLOASIS => new PostgreSQLOASIS("Host=reader.invalid"),
+            ProviderType.PolybaseOASIS => new PolybaseNativeDataReader(),
             ProviderType.XataOASIS => new XataCoreNativeDataReader(),
             ProviderType.TimescaleDBOASIS => new TimescaleDBOASIS("Host=reader.invalid"),
             ProviderType.RedisOASIS => new RedisOASIS("reader.invalid:6379"),
