@@ -2373,8 +2373,15 @@ async function main(){
    await ledger.locator('#karma-ledger-modal-close-btn').click();
    await ledger.waitFor({state:'hidden'});
    await page.waitForURL(origin+'/portal.html');
+   stage='Reopen saved Karma activity and dismiss with Escape';
+   const [reopened]=await Promise.all([activity(0),page.goto(origin+'/karma-ledger',{waitUntil:'domcontentloaded'})]);
+   assert.equal(reopened.status(),200);
+   await ledger.getByText(title(52),{exact:true}).waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await ledger.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'KarmaLedger',passed:true,stage:'Deep link filter older page refresh and close',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'KarmaLedger',passed:true,stage:'Native ledger filter older page refresh close button and Escape',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: the Karma Ledger displayed 51 persisted records, filtered them, refreshed to show a new persisted record, and closed.');
    return;
   }
