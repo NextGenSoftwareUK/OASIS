@@ -231,3 +231,6 @@
 - 2026-12-05 UTC — SubQuery returned the three pinned Arbitrum transfer heights and the expected reported genesis in live native diagnostics. Startup 10/10. Candidate `1b21698716` includes five reviewed fixed readers and its SubQuery gate is prepared. Sandy (GPT)
 
 - 2026-12-05 UTC — All three reviewed Self Protocol registry roots returned exact ABI words on the pinned Celo canonical block. The browser fixture uses exact stable public GUID grants. Startup 10/10, and the existing shared candidate covers this reader via its guarded EVM transport. Verified remains 110/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Three reviewed Holonym native attestations returned exact public identities and the expected Optimism schema. Payloads were excluded from diagnostic logs. Startup 10/10. The independent browser gate is prepared on the shared reviewed image `276b8c07aa`. Verified remains 110/226. Sandy (GPT)
+- 2026-12-05 UTC — Cloudinary rerun 47510649308 halted on the common SQLite replica query before the Cloudinary browser receipt. [Independent rerun 47511491550](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511491550) was dispatched against the exact image and grants. Sandy (GPT)
