@@ -183,8 +183,8 @@ jobs:
               PROTOCOL=IPFSOASIS
               export OASIS_PROTOCOL_MONGO_ROOT="$RUNNER_TEMP/oasis-ipfs-web4"
               mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/repo" "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
-              docker run --detach --name sandbox-ipfs-kubo --publish 127.0.0.1:18547:5001 ipfs/kubo:v0.33.2
-              curl --fail --silent --show-error --retry 40 --retry-connrefused --retry-delay 1 \
+              docker run --detach --name sandbox-ipfs-kubo --publish 127.0.0.1:18547:5001 ipfs/kubo:v0.33.2 daemon --offline
+              curl --fail --silent --show-error --retry 40 --retry-all-errors --retry-delay 1 --retry-max-time 45 \
                 --max-time 5 -X POST http://127.0.0.1:18547/api/v0/version >/dev/null
               docker cp sandbox-ipfs-kubo:/data/ipfs/config "$OASIS_PROTOCOL_MONGO_ROOT/repo/config"
               export IPFS_PATH="$OASIS_PROTOCOL_MONGO_ROOT/repo" OASIS_IPFS_TEST_RPC=http://127.0.0.1:18547
