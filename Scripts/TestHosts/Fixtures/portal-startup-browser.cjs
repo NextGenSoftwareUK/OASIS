@@ -1024,7 +1024,7 @@ async function main(){
    assert.deepEqual(errors,[]);
    reportBrowserPhase('mfa-complete');
    console.log('PORTAL_STARTUP_BROWSER_PROOF: restarting sign-in cleared the first challenge and the fresh native MFA challenge authenticated the owned avatar.');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MfaRestart',passed:true,stage:'Sign-in restarted and fresh native MFA challenge authenticated the same owned avatar',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MfaRestart',passed:true,stage:'Restarted sign-in and authenticated the same avatar by fresh native MFA',closePassed:true}]));
    return;
   }
   if(popupGroup==='remember-login'){
