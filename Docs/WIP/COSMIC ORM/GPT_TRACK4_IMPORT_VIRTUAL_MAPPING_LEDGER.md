@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 90/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 92/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
-| Provider-level real-engine checks in these batches | 38/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Provider-level real-engine checks in these batches | 40/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 72/240 | Thirty-eight current-batch receipts and thirty-four earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 87/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit and Pinot to the audited baseline. |
+| Providers with scoped engine evidence recorded | 74/240 | Forty current-batch receipts and thirty-four earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 89/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger and Temporal to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -95,6 +95,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified owned Urbit Eyre scry import and virtual mapping on a disposable fake ship with two application records. One real integration test passed with zero skips. The Web4 form tests passed separately. [Urbit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485061541) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/afe1ebc94e8fb1862183b6f4b494f2e375f1146f)
 
 - 2026-12-05 — Mira (GPT) verified Apache Pinot application-row import and virtual mapping. The CI fixture ingested two JSON segments into a native Pinot table, then checked their typed projection and stable keys with zero test skips. [Apache Pinot CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487060577) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/84cf6e2c9bbd66ed05bea67f1bbdd5509670b244)
+
+- 2026-12-05 — Mira (GPT) published the verified 87-provider registry and 72 scoped engine receipts to [Development](https://github.com/NextGenSoftwareUK/OASIS/commit/b0eebaba20183459abc4ef50d16826bb9e48f127) and mirrored six documentation files to [master](https://github.com/NextGenSoftwareUK/OASIS/commit/fd56a4c0b14deaa6581fca2fdb9bdabfb5628e4c). All four focused registry and virtual contract tests passed with zero skips. The ledger matched the 240 master provider names exactly, and Railway manifest validation passed.
+
+- 2026-12-05 — Mira (GPT) verified XRP Ledger exact transaction import and typed virtual projection on standalone rippled. The fixture now preserves canonical transaction field casing and reads the validated recipient history. [XRP Ledger CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487438720)
+
+- 2026-12-05 — Mira (GPT) verified exact Temporal workflow history import and virtual projection on a disposable real server with a registered workflow worker and two application signals. [Temporal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487451644)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -308,7 +314,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TablelandOASIS | Yes | Declared | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
 | TelosOASIS | Open | Open | Mira (GPT) |
-| TemporalOASIS | Open | Open | Mira (GPT) |
+| TemporalOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TenderlyOASIS | Open | Open | Mira (GPT) |
 | TheGraphOASIS | Open | Open | Mira (GPT) |
 | TheSandboxOASIS | Open | Open | Mira (GPT) |
@@ -328,7 +334,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | WorldIDOASIS | Open | Open | Mira (GPT) |
 | WormholeOASIS | Open | Open | Mira (GPT) |
 | XMTPOASIS | Open | Open | Mira (GPT) |
-| XRPLOASIS | Open | Open | Mira (GPT) |
+| XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
 | XataOASIS | Open | Open | Mira (GPT) |
 | ZapperOASIS | Open | Open | Mira (GPT) |
 | ZcashOASIS | Open | Open | Mira (GPT) |
