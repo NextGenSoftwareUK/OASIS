@@ -948,3 +948,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Synapse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify exact public RFQ indexer records, original-owner browser snapshots and isolated replicas. Sandy (GPT) |
 | Reconcile accepted MFA code input and recovery-mode switch with Login inventory | OPORTAL Login | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:28 UTC | IN PROGRESS. Run: accepted isolated CI 46352422705 and 46419428676. Map the distinct browser input and checkbox actions after checking their pinned verifiers. |
+
+| Qualify ENS Offchain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public names and exact original-owner private paired browser and replicas. Sandy (GPT) |
