@@ -285,6 +285,9 @@ async function main(){
    recipientToken=await admitFree(recipient);
   }
   const giftMessage='Owned portal gift '+require('node:crypto').randomUUID();
+  const updatedUsername='portal_profile_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+  const standaloneProfileChanges={title:'Dr',firstName:'Portal Updated',lastName:'Owned Avatar',
+   username:updatedUsername,email:updatedUsername+'@startup.invalid',address:'1 Isolated Portal Way'};
   if(popupGroup==='header-search')recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   let giftId, giftWrites=0;
   const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
@@ -364,7 +367,7 @@ async function main(){
     }
     if(popupGroup==='standalone-avatar'&&request.method()==='PATCH'&&url.pathname==='/api/avatar/profile'){
      const body=request.postDataJSON();
-     assert.deepEqual(body.changes,{firstName:'Portal Updated',lastName:'Owned Avatar',address:'1 Isolated Portal Way'});
+     assert.deepEqual(body.changes,standaloneProfileChanges);
      assert.ok(body.avatarRevision?.versionId&&body.detailRevision?.versionId&&body.providerType);
      return route.continue({url:proxyOrigin+url.pathname});
     }
@@ -1386,7 +1389,7 @@ async function main(){
    for(const field of ['title','firstName','lastName','username','email','address'])
     assert.equal(await input(field).inputValue(),before[field]||'');
    stage='Save and reload standalone Avatar';
-   const changes={firstName:'Portal Updated',lastName:'Owned Avatar',address:'1 Isolated Portal Way'};
+   const changes=standaloneProfileChanges;
    for(const [field,value] of Object.entries(changes))await input(field).fill(value);
    const written=profileResponse('PATCH');
    await page.locator('#avatar-save').click();
