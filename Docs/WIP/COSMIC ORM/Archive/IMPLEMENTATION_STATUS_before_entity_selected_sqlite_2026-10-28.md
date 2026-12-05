@@ -2,7 +2,7 @@ Superseded by ../IMPLEMENTATION_STATUS.md and ../CURRENT_STATUS.md. Historical c
 
 # Implementation status
 
-[Current status](CURRENT_STATUS.md) is the recovery entry point and milestone record.
+[Current status](../CURRENT_STATUS.md) is the recovery entry point and milestone record.
 
 - Full COSMIC ORM/CQL programme remains incomplete.
 - The 12 investor-demo rows are green on SQLite, MongoDB and Neo4j.
@@ -14,10 +14,10 @@ Superseded by ../IMPLEMENTATION_STATUS.md and ../CURRENT_STATUS.md. Historical c
 - Green features/federation cursors stay frozen unless a reproducible bug appears.
 - HyperDrive V2 only; legacy gaps receive documentation.
 
-[Checklist](CQL_PARITY_CHECKLIST.md) owns per-database acceptance.
+[Checklist](../CQL_PARITY_CHECKLIST.md) owns per-database acceptance.
 Historical checkpoints do not establish blanket ORM completeness.
-[Previous detail](Archive/IMPLEMENTATION_STATUS_checkpoint_2026-10-27.md) and
-[original history](Archive/IMPLEMENTATION_STATUS_history_2026-10-27.md) retain prior evidence.
+[Previous detail](IMPLEMENTATION_STATUS_checkpoint_2026-10-27.md) and
+[original history](IMPLEMENTATION_STATUS_history_2026-10-27.md) retain prior evidence.
 
 Shared forward-element foundation implemented/tested:4 new tests, both Core targets build; cardinality precedes shared typed hydration. Standard forward elements now pass20 native cases/store and3 binding tests. Tail/from-end/explicit defaults and staged projection/numeric integration remain pending.
 
@@ -29,17 +29,17 @@ Shared entity-projection foundation implemented with4 new tests and both Core ta
 
 Priority27October: broader demo before full parity. Cosmos recommended first cloud, Solana first chain, then IPFS, SOLID, ActivityPub; see CQL_DEMO_EXPANSION_ROADMAP.md. SQLite entity projection passes47 CQL tests/10 native cases (combined1,791); unfinished parity depth deferred unless demo needs it.
 
-[Indexed HTTP checkpoint](CQL_INDEXED_HTTP.md): actual controller/context tests and full Core4,128/SQLite31/Solana789 gates pass. Exact measured cost, units, attempts and frozen intent are enforced; stock middleware fingerprint/admission integration, real-backend/native HTTP and full parity remain open.
+[Indexed HTTP checkpoint](../CQL_INDEXED_HTTP.md): actual controller/context tests and full Core4,128/SQLite31/Solana789 gates pass. Exact measured cost, units, attempts and frozen intent are enforced; stock middleware fingerprint/admission integration, real-backend/native HTTP and full parity remain open.
 
 27October indexed projection SDK: native SQLite selected canonical cells plus
 shared proof-before-DTO construction and V2 manager implemented. FullCore4154,
 SQLite42,Solana799pass. LINQ/HTTP/live-source projection gates remain open;
-[contract](CQL_INDEXED_SQL_ROWS.md#indexed-native-selected-cell-sdk-milestone-27-october).
+[contract](../CQL_INDEXED_SQL_ROWS.md#indexed-native-selected-cell-sdk-milestone-27-october).
 
 Standard indexed LINQ Select and flat reselection/list/enumeration now pass7new
 SQLite cases and the live Solana shared-demo gate. Core4154/SQLite49/Solana799pass.
 Next: projection HTTP; metadata, aggregates, selected stages and M17 constructor
-shapes stay open. [Current contract](CQL_INDEXED_SQL_ROWS.md#standard-indexed-linq-select-27-october).
+shapes stay open. [Current contract](../CQL_INDEXED_SQL_ROWS.md#standard-indexed-linq-select-27-october).
 
 Indexed HTTP projection is implemented via optional frozen columns on the existing
 indexed route. FullCore4165 and nine-request live Solana/SQLite HTTP gate pass.

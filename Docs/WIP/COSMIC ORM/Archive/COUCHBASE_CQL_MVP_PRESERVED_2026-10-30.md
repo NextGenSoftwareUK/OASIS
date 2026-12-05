@@ -42,9 +42,9 @@ Tests include corrupt/foreign/duplicate/payload keys, stablepaging/resultbudget,
 empty/missing records, decodedbudget stopping enumeration, activecancellation,
 terminal nativefailure/no partial rows, incomplete/failed/zeroCAS acknowledgement,
 ulong.MaxValue precision and batchstop/continue. NativeIO is injected in controls.
-[Query tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseCqlTests.cs),
-[save tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseSaveOwnershipTests.cs),
-[stream tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseNativeQueryBoundaryTests.cs).
+[Query tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseCqlTests.cs),
+[save tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseSaveOwnershipTests.cs),
+[stream tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/CouchbaseNativeQueryBoundaryTests.cs).
 Raw TestResults/CouchbaseCqlCurrent/controls.trx SHA256 `09f7a88b4029abb23d6404c96abc868ecf32b242b6e550e6a4dcdebb6126f0dd`.
 Stale metadata tests use EnumValue.Value; nonexistent GetProviderVersion assertion
 removed rather than adding a fake API. No real backend used by these controls.
@@ -86,7 +86,7 @@ replication/migrations/unknownwrite recovery/fullEFparity remain open. Other ava
 legacy unrestricted lookup serializer/error paths require separate native audit;
 new CQL does not silently reuse them. Legacy HyperDrive issues documentation only.
 [Collection API documentation](https://docs.couchbase.com/sdk-api/couchbase-net-client/api/Couchbase.Management.Collections.ICouchbaseCollectionManager.html).
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 ## Mongo-paired demo proof
 

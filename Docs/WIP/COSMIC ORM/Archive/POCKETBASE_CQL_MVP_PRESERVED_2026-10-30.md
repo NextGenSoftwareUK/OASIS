@@ -16,8 +16,8 @@ Updated 29 October 2026. Native service, restart and Mongo-paired C#/HTTP/browse
 ## Evidence
 
 Provider and unit project builds pass. 41 targeted tests passed, zero failed/skipped:
-[query/save controls](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/PocketBaseCqlTests.cs)
-and [read contract](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/PocketBaseReadContractTests.cs).
+[query/save controls](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/PocketBaseCqlTests.cs)
+and [read contract](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/PocketBaseReadContractTests.cs).
 
 Regenerable raw evidence: `C:/Source/OASIS-cosmic/TestResults/PocketBaseCqlCurrent/pocketbase-controls.trx`.
 SHA256: `ad0511fdf80e473554aac870278728ee5e8a6f57d216fb8e0585fd02f2badc4b`.
@@ -47,7 +47,7 @@ Latest TRX hashes:
 - restart: `2316f3176010356e645e065d8f6e1208b2f7783fde6131794ef9325c962cb06b`
 
 Evidence: `TestResults/PocketBaseCqlCurrent/{native,restart}.trx`.
-[Test source](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests/PocketBaseNativeCqlTests.cs).
+[Test source](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests/PocketBaseNativeCqlTests.cs).
 Setup and every write are journalled before dispatch; pending outcomes refuse
 replay. The runner verifies the retained exact baseline before subsequent reads.
 Admin secret is mode0600 outside disposable output; never print it.
@@ -60,7 +60,7 @@ wsl -d Ubuntu -- python3 /mnt/c/Source/OASIS-cosmic/Scripts/TestHosts/run-cosmic
 
 ## Mongo-paired teaching preset
 
-[Executable example/test](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests/PocketBaseMongoCqlNativeTests.cs)
+[Executable example/test](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests/PocketBaseMongoCqlNativeTests.cs)
 uses the shared commented `IdentityFederationWalkthrough` and `IdentityFederationApiHost`.
 HolonManager dispatches bounded native membership queries to both real providers.
 All: PocketBase3 + Mongo2 = **5 physical rows**. Subset:2+2 = **4**.

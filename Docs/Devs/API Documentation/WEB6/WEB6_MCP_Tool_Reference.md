@@ -1714,7 +1714,7 @@ Gets the STAR game-specific karma for an avatar.
 - [WEB8 MCP Tool Reference](../WEB8/WEB8_MCP_Tool_Reference.md)
 - [WEB9 MCP Tool Reference](../WEB9/WEB9_MCP_Tool_Reference.md)
 - [WEB10 MCP Tool Reference](../WEB10/WEB10_MCP_Tool_Reference.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [MCP Server README](README.md)
 
 ## Route-level tools (every REST operation)
 

@@ -15,7 +15,7 @@ The native acknowledgement accepts the write; eventual visibility is separate an
 no commit/CAS/read-after-write guarantee is claimed. API version header2026-07 is
 explicit, matching the official vector-upsert contract.
 
-[Tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeSaveOwnershipTests.cs).
+[Tests](https://github.com/NextGenSoftwareUK/OASIS/blob/c04302c9d746/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeSaveOwnershipTests.cs).
 Evidence `C:/Source/OASIS-cosmic/TestResults/PineconeCqlCurrent/save-controls.trx`,
 SHA256 AE0365FACF105FBEC5A1E4B339EBD2C2EB3164E1FF787484A002E1BF9D41324A.
 Cache-only restore/bounded leased build pass, no runtime/package download.
@@ -82,7 +82,7 @@ No freshness/distributed snapshot/history capability is advertised.
 defines the POST stats, fetch map/namespace and upsert acknowledgement fields.
 [Schema tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeSchemaTests.cs),
 [compiler tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeCqlTests.cs),
-[response tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeNativeQueryTests.cs).
+[response tests](https://github.com/NextGenSoftwareUK/OASIS/blob/c04302c9d746/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/PineconeNativeQueryTests.cs).
 Evidence `C:/Source/OASIS-cosmic/TestResults/PineconeCqlCurrent/cql-controls.trx`,
 SHA2562E6A8FE829010D18BC320D57BA9BE176B2C4DC946B1ED82D0B70A0FD5153AF0E.
 Schema TRX SHA256386ADAAECE0AE46ED933E3CBBDBFB04C3A9921865FABB3FFAD0C8D3D925819DC.

@@ -90,7 +90,7 @@ settings8783d8eb. Native3/2, Mongo5/4, first2private saves, repeat0new/2existing
 foreign-private0/public3 and exact SQLite/Neo4j replicas2/2 passed. Original
 owner/foreign credentials and two save ACKs retained; pending intents empty.
 No native fixture replay or source writes. Browser acceptance remains open.
-[Batch gates and limits](SIX_PUBLIC_READERS_HOSTED_BATCH.md).
+[Batch gates and limits](https://github.com/NextGenSoftwareUK/OASIS/blob/b2a92f8e7acd/Docs/WIP/COSMIC%20ORM/SIX_PUBLIC_READERS_HOSTED_BATCH.md).
 
 `AxelarOASIS-client-http-flow.json`: 31496B, SHA256
 `f40942b72a3c108c5ce981ad53a526a5fe1f0c14fb5fb551479a0b42ae398082`.

@@ -2,7 +2,7 @@
 
 # Implementation status
 
-Read [CURRENT_STATUS](CURRENT_STATUS.md) for the active phase, verified cohorts, exact next step and commands.
+Read [CURRENT_STATUS](../CURRENT_STATUS.md) for the active phase, verified cohorts, exact next step and commands.
 
 - Full COSMIC ORM/CQL programme: **incomplete**, goal active.
 - Investor demo: 12 scoped rows green on SQLite/MongoDB/Neo4j.
@@ -15,7 +15,7 @@ Read [CURRENT_STATUS](CURRENT_STATUS.md) for the active phase, verified cohorts,
 - Green features/cursors frozen; legacy HyperDrive receives issue documentation only.
 
 Historical ORM, replication, billing, history, child graph, encryption and transport checkpoints are evidence of their original scope, not a blanket completeness claim.
-[Full implementation history](Archive/IMPLEMENTATION_STATUS_history_2026-10-27.md) preserves prior detail, including original bytes with legacy encoding.
+[Full implementation history](IMPLEMENTATION_STATUS_history_2026-10-27.md) preserves prior detail, including original bytes with legacy encoding.
 
 Full Core run:3,853 passed/6 failed for missing new-worktree WEB4 host artifact; no skips. This prerequisite remains unverified, not a full-suite success.
 

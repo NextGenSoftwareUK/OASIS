@@ -21,7 +21,7 @@ WEB6 is the AI Abstraction & Orchestration Layer of the OASIS Omniverse stack â€
 ## Quick links
 
 - [oasisomniverse.one](https://oasisomniverse.one)
-- [WEB6 GitHub README](../../../../WEB6/README.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [WEB6 GitHub README](README.md)
+- [MCP Server README](README.md)
 - [WEB4 API Docs](../WEB4%20OASIS%20API/README.md)
 - [WEB5 API Docs](../WEB5%20STAR%20API/)

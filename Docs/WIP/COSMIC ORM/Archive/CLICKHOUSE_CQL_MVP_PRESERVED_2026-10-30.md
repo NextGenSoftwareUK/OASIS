@@ -42,9 +42,9 @@ enumeration, empty/no IO and missing records. Save tests exercise failed new/exi
 identity, incomplete acknowledgement, published payload equality, unsupported history
 and batch stop/continue/counts. IO is injected; these are not native backend tests.
 
-[Compiler tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseCqlTests.cs),
-[query tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseNativeQueryBoundaryTests.cs),
-[save tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseSaveOwnershipTests.cs).
+[Compiler tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseCqlTests.cs),
+[query tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseNativeQueryBoundaryTests.cs),
+[save tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/ClickHouseSaveOwnershipTests.cs).
 Raw TestResults/ClickHouseCqlCurrent/controls.trx SHA256
 `76d15bd6e1265641f29897760bdb3662a6916ccc05e22cde0721e88460d73954`.
 Stale GetProviderVersion test removed rather than inventing a shipping API.
@@ -87,7 +87,7 @@ credentials are retained outside TestResults; only logs/TRX/images are regenerab
 Current ReplacingMergeTree versions default to server milliseconds, so concurrent
 writes can tie; broader source CAS/history/transaction/replication/child/migration
 semantics remain open. This bounded demo is not full EF/NHibernate parity.
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 Environment creation refuses existing state. Its first executable check followed an
 absolute image symlink into the host, before any native/config/credential creation.

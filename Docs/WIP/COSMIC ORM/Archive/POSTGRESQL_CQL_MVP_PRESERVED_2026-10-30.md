@@ -197,6 +197,6 @@ not a hosted WEB4 authentication/usage or full PostgreSQL-parity certification.
 
 MVP breadth now covers **all providers** before deferred parity depth. Each concrete
 provider must independently prove its native scope; shared transport or inheritance
-is not evidence. See [inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md) and
-[current status](CURRENT_STATUS.md). Hosted/credential/funding gates stay explicit;
+is not evidence. See [inventory](../CQL_ALL_PROVIDER_MVP_INVENTORY.md) and
+[current status](../CURRENT_STATUS.md). Hosted/credential/funding gates stay explicit;
 free-only infrastructure policy remains in force.

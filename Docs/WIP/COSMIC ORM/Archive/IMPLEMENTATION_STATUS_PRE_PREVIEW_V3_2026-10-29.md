@@ -2,8 +2,8 @@ Superseded by [IMPLEMENTATION_STATUS](../IMPLEMENTATION_STATUS.md) and [CURRENT_
 
 # COSMIC ORM implementation status
 
-Updated29October2026. [CURRENT_STATUS](CURRENT_STATUS.md) owns recovery/next steps;
-[checklist](CQL_PARITY_CHECKLIST.md) owns per-database acceptance. Full programme incomplete.
+Updated29October2026. [CURRENT_STATUS](../CURRENT_STATUS.md) owns recovery/next steps;
+[checklist](../CQL_PARITY_CHECKLIST.md) owns per-database acceptance. Full programme incomplete.
 
 ## Current migration checkpoint
 
@@ -38,7 +38,7 @@ Core4462/Shared1416/GraphQL1 and native SQLite2/Mongo1/Neo2 pass. Later
 appends excluded from captured windows and visible on new scans. Native fences,
 authorized immutable preview and cutover remain open; windows do not prove quiescence.
 
-[Lineage migration](V2_LINEAGE_MIGRATION.md): explicit physical-source receipt
+[Lineage migration](../V2_LINEAGE_MIGRATION.md): explicit physical-source receipt
 verification implemented for historical type-only and already-bound intents.
 Core4462/Neo619 controls; native SQLite2/Mongo2/Neo2 pass. Selected-record content
 projection now passes Shared1360/native source2each/GraphQL1; portable target-head
@@ -63,7 +63,7 @@ Older sections below retain their milestone-specific scope, not current open/clo
 
 ## Latest snapshot-first worker milestone
 
-[Durable route recovery](DURABLE_ROUTE_DESCRIPTORS.md):all3native readiness/inventory
+[Durable route recovery](../DURABLE_ROUTE_DESCRIPTORS.md):all3native readiness/inventory
 implementations publish verified descriptors;worker uses their stored meaning.
 4411Core,4Mongo/SQLite worker cases (2cold receiver-only metadata-probe outages),
 6Neo worker cases and snapshot-first crash1pass. No destination probe is used for
@@ -72,7 +72,7 @@ lineage migration/repair remain red. Core612d4f0 pushed.
 
 ## Latest durable route persistence milestone
 
-[Durable route descriptors](DURABLE_ROUTE_DESCRIPTORS.md):complete frozen native source/
+[Durable route descriptors](../DURABLE_ROUTE_DESCRIPTORS.md):complete frozen native source/
 target/policy snapshots now share graph/receipt/outbox transactions in all3databases.
 4401Core/1308Shared,SQLite8/Mongo8/Neo8native,shipping pair2/admission5/crash1pass.
 Snapshot-first worker recovery and new-write cold/offline restoration remain red.
@@ -81,7 +81,7 @@ and WEB4 builds pass. Native proofs retain their original revision scope.
 
 ## Latest source-outbox milestone
 
-[Bound source outboxes](SOURCE_OUTBOX_BINDING.md):all3native providers expose guarded
+[Bound source outboxes](../SOURCE_OUTBOX_BINDING.md):all3native providers expose guarded
 factories;automatic planning requires the capability and the worker consumes it.
 4401Core,SQLite6/Mongo8/Neo4native cases and Neo→SQLite shipping admission5/crash1 pass.
 SQLite/Mongo native race windows verified;shipping Mongo→SQLite/SQLite→Mongo now pass2native
@@ -91,14 +91,14 @@ operator repair remain open. Core809a7c5 pushed.
 
 ## Automatic route binding — current verification
 
-[Automatic bound routing](AUTOMATIC_BOUND_REPLICATION.md) now passes4400Core/1289Shared,
+[Automatic bound routing](../AUTOMATIC_BOUND_REPLICATION.md) now passes4400Core/1289Shared,
 SQLite4/Mongo8 routed-primary cases, shipping Neo→SQLite restart1 and admission5
 (including legacy-route/policy-change reconciliation). Native abrupt-process recovery1 and corrected Neo runner8 also pass.
 Corec128178 pushed;source-outbox ownership/cold-start/operator gates remain open.
 
 ## Prior verified milestone
 
-[Atomic primary-source binding](PRIMARY_SOURCE_BINDING.md):all3local stores enforce
+[Atomic primary-source binding](../PRIMARY_SOURCE_BINDING.md):all3local stores enforce
 optional source expectation before native commit/replay and original-outcome recovery.
 SQLite5/Mongo5/Neo4native,4386Core/1285Shared pass. Real SQLite copy/Mongo UUID replacement
 retain old receipts but cannot falsely verify/replay them. Plain atomic capability is
@@ -107,7 +107,7 @@ Automatic routes now supply these expectations; final native gates are in progre
 
 ## Prior inventory milestone
 
-[Durable route inventory](REPLICA_ROUTE_INVENTORY.md) now discovers bounded pages of
+[Durable route inventory](../REPLICA_ROUTE_INVENTORY.md) now discovers bounded pages of
 unfinished native targets independently of current configuration. SQLite3/Mongo2/Neo2
 native cases and4384Core pass. SQLite also proves blocked/leased/deferred visibility,
 completed-head skip,case-sensitive targets,read-only state and no partial corrupt page.
@@ -120,11 +120,11 @@ collection recreation, bounded concurrent DDL rejection and mutable-context pinn
 All3local receiver capabilities exist. Shared acknowledgement reuses the original
 owner-bound membership capture after a reproduced post-commit getter bug;scope guards
 and later dirty edits remain protected. Latest4379Core/1283Shared,SQLite23/Neo6native
-compatibility pass. [Full evidence and limits](REPLICA_STORAGE_BINDING.md).
+compatibility pass. [Full evidence and limits](../REPLICA_STORAGE_BINDING.md).
 
 ## Prior receiver checkpoints
 
-[Transaction-bound SQLite receiver](REPLICA_STORAGE_BINDING.md):7new/23affected native
+[Transaction-bound SQLite receiver](../REPLICA_STORAGE_BINDING.md):7new/23affected native
 cases,1280fullShared and4377fullCore pass. Receiver reads endpoint/store identity under
 BEGIN IMMEDIATE before receipt replay or mutation. A competing native identity writer
 is blocked until commit; replaced/missing/corrupt identity rejects without repair/write.
@@ -140,7 +140,7 @@ unbound descriptors; receivers cannot silently downgrade. Automatic routes now u
 - Three-database routed-primary atomic enrollment/no-op/second-target rollback proofs; native identity capture implemented for all3. Capture alone does not bind delivery.
 - Post-commit wake failures preserve acknowledgement and later observers. Shipping Neo→SQLite delivery/restart and one actual receiver-commit process-crash recovery proof; unchanged native lease/original operation.
 - Automatic owner policy and explicit actor grant denial/expiry:3native shipping cases, retained reconciliation across restart/no rejected replica. Broader policy admission remains open.
-- Latest Development merge:parent953cb7968/Core261fce1 integrated; [compatibility evidence](DEVELOPMENT_SYNC_2026-10-28.md).
+- Latest Development merge:parent953cb7968/Core261fce1 integrated; [compatibility evidence](../DEVELOPMENT_SYNC_2026-10-28.md).
 
 ## Remaining acceptance
 
@@ -153,6 +153,6 @@ Only V2 implementation;legacy gaps documented. Green scopes/cursors frozen absen
 No resumption of paused LINQ depth or deferred large POCO/schema-migration tooling.
 Work only C:/Source/OASIS-cosmic, branch work/cosmic-cql; named commits and bounded builds.
 
-[Earlier milestone details](Archive/IMPLEMENTATION_STATUS_before_bound_receiver_2026-10-28.md).
-[Original full roadmap](Archive/COSMIC_ORM_IMPLEMENTATION_ROADMAP_history_2026-10-27.md).
-[Resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Earlier milestone details](IMPLEMENTATION_STATUS_before_bound_receiver_2026-10-28.md).
+[Original full roadmap](COSMIC_ORM_IMPLEMENTATION_ROADMAP_history_2026-10-27.md).
+[Resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

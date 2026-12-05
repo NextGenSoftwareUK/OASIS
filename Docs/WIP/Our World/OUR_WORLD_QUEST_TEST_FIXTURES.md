@@ -34,7 +34,7 @@ the first missing fixture. A `SUBSCRIPTION_AUTHORITY_UNAVAILABLE` response is a
 WEB4 deployment failure, not an entitlement signal. Verify
 `POST /api/subscription/authorize-request` on development WEB4 and deploy the
 Mongo usage-aggregate mapping fix described in
-[WEB4_SUBSCRIPTION_AUTHORITY.md](../WEB4_SUBSCRIPTION_AUTHORITY.md) before rerunning.
+[WEB4_SUBSCRIPTION_AUTHORITY.md](../../Devs/WEB4_SUBSCRIPTION_AUTHORITY.md) before rerunning.
 The development WEB5 deployment must also set
 `WEB4_API_BASE_URL=https://dev.api.web4.oasisomniverse.one`; otherwise WEB5 uses
 the production default and rejects the development avatar token as an authority
@@ -43,7 +43,7 @@ WEB4 authority failure, not an entitlement signal. Verify the complete
 authorize/start/settle protocol on an isolated development subscriber using
 the [usage runbook](../Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md), and check the
 single-ID Mongo persistence mapping described in
-[WEB4_SUBSCRIPTION_AUTHORITY.md](../WEB4_SUBSCRIPTION_AUTHORITY.md) before rerunning.
+[WEB4_SUBSCRIPTION_AUTHORITY.md](../../Devs/WEB4_SUBSCRIPTION_AUTHORITY.md) before rerunning.
 The retired authorize-request endpoint returns 410. Seed clients must support
 stable Idempotency-Key values before using the new consuming-service protocol.
 The development WEB5 deployment must also set
@@ -135,4 +135,4 @@ two-replica concurrency, and interruption/replay recovery. Configured live
 MongoDB/Neo4j profiles and physical-device acceptance remain explicit external
 stages and must not be inferred from the local result.
 
-This suite does not edit or reset Anorak. Collection history is persistent, so use isolated avatars when testing multiplayer and global/exclusive limits. The complete policy and manual acceptance matrix remains in [GEONFT_COLLECTION_TEST_MATRIX.md](../GEONFT_COLLECTION_TEST_MATRIX.md).
+This suite does not edit or reset Anorak. Collection history is persistent, so use isolated avatars when testing multiplayer and global/exclusive limits. The complete policy and manual acceptance matrix remains in [GEONFT_COLLECTION_TEST_MATRIX.md](../../Devs/GEONFT_COLLECTION_TEST_MATRIX.md).
