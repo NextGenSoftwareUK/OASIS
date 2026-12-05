@@ -976,3 +976,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify SubQuery end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the exact public Arbitrum dictionary heights, original-owner browser snapshots and isolated replicas. Sandy (GPT) |
 | Verify Wallet Networks and Transfer form with the persisted default Solana wallet | OPORTAL Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:49 UTC | IN PROGRESS. Run: Mike (GPT) native WEB4 browser breadth session. Verify the persisted unfunded default wallet appears in Networks and the Transfer selector, and the form accepts ordinary inputs. |
+
+| Qualify Self Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public Celo registry roots, original-owner browser pairing and isolated replicas. Sandy (GPT) |
