@@ -88,6 +88,10 @@ as such and do not imply hosted cloud/public-chain availability.
   Coordinate only shared Core/Shared public API changes; preserve concurrent work.
   Integrate verified deployment batches at the agreed cadence.
 
+## Track 9 handover
+
+4 December 2026 (Cancun). The published count remains **62/226**. The three Hedera teaching accounts passed a direct mirror readiness check. The original-owner private paired-browser gate remains open. [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md). Sandy (GPT)
+
 ## Current next step
 
 Audit existing CQL/API capabilities for the approved10-provider content-query set
