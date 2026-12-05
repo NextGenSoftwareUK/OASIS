@@ -1311,7 +1311,13 @@ async function main(){
    await open('Settings','settings',async popup=>{
     await popup.locator('[data-tab="preferences"]').click();
     await read('/api/settings/hyperdrive-settings',()=>popup.getByRole('button',{name:'Manage Provider Routing'}).click());
+    const routing=page.locator('#hd-modal-block');
+    await routing.waitFor({state:'visible'});
     await page.locator('#hd-close-btn').click();
+    await routing.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    await menu.hover();
+    await menu.getByRole('link',{name:'Settings',exact:true}).click();
     await popup.waitFor({state:'visible'});
    });
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderWeb4',passed:true,stage:'Six account menu destinations loaded owned WEB4 responses',closePassed:true}]));
