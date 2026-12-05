@@ -187,6 +187,8 @@ async function run(tls) {
       assert.deepEqual(keys, profile.keys.slice(0, count).sort());
     }
     async function publicRows({ page }, profile, suffix, paired) {
+      // Space complete catalogue reads on the anonymous Web3.bio profile tier.
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
       await page.locator('#cql-provider').selectOption(profile.provider);
       await page.locator('#cql-preset').selectOption('host:' + (paired ? 'mongo-' : '') + 'public-' + suffix);
       return queryRows(page, '/api/data/query-cql' + (paired ? '/federation' : ''));
@@ -213,6 +215,7 @@ async function run(tls) {
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
       await prepareSnapshots(page, '2 saved · 0 already prepared.');
       markStage('pairing');
       const byId = profile.metadataKey === null;
@@ -244,6 +247,7 @@ async function run(tls) {
       if (profile.provider === 'ActivityPubOASIS')
         assert.ok(copies.every(row => Number.isSafeInteger(row.repliesCount) && row.repliesCount >= 0));
       markStage('repeat-preparation');
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
       await prepareSnapshots(page, '0 saved · 2 already prepared.');
       markStage('replicas');
       for (const provider of replicaProviders) {

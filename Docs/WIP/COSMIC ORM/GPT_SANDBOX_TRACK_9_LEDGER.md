@@ -216,3 +216,6 @@
 
 - 2026-12-05 UTC — Three documented Oracle workshop objects returned exact public HEAD metadata. The fixture preserves stable GUIDs and never retrieves object bodies. Candidate image source `28ddee8a7e` is published on the owned branch and awaits the existing image queue. The fixture now applies exact public grants for all enrolled GUID catalogues. Isolated startup passed 10/10. Sandy (GPT)
 - 2026-12-05 UTC — ENS Offchain browser CI 47509601432 failed in pairing with HTTP 503 / CQL_QUERY_FAILED after native selection and snapshot preparation. Verified remains 109/226. Sandy (GPT)
+
+- 2026-12-05 UTC — ENS Offchain's failed paired read did not hit the runner tunnel, byte or destination limits. A new isolated CI run spaces the full anonymous catalogue reads under the documented Web3.bio rate-limited tier. The existing four gates remain in the run. Sandy (GPT)
+- 2026-12-05 UTC — Cloudinary's first browser run stopped during selection, before a typed query response. [Rerun 47510649308](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510649308) uses the explicit public GUID grants already verified in startup tests. Sandy (GPT)
