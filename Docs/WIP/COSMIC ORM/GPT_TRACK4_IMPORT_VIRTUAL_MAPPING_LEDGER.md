@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 72/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 76/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
-| Provider-level real-engine checks in these batches | 20/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Provider-level real-engine checks in these batches | 24/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 33/240 | Twenty current-batch receipts and thirteen earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 70/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV and Ethereum to the audited baseline. |
+| Providers with scoped engine evidence recorded | 37/240 | Twenty-four current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 73/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV and Dapr to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -62,6 +62,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
 - 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
 
+- 2026-12-04 — Mira (GPT) claimed Neo4jOASIS2 in `612e1af06e`. The distinct package inherits the canonical Neo4j provider identity and both native interfaces. The package-specific test seeds dedicated fixture nodes and checks paging and a filtered virtual projection on Neo4j in Actions.
+- 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
+- 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
+- 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
+- 2026-12-05 — Mira (GPT) verified Neo4j V2, Memcached, Cloudflare Workers KV and Dapr in CI. The Neo4j V2 compatibility package uses the canonical Neo4j registry identity. [Neo4j](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478155800) · [Memcached](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478661745) · [Cloudflare workerd](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479160574) · [daprd and Redis](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -107,7 +113,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CivicOASIS | Open | Open | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
 | CloudflareD1OASIS | Yes | Declared | Mira (GPT) |
-| CloudflareOASIS | Open | Open | Mira (GPT) |
+| CloudflareOASIS | Yes | Declared | Mira (GPT) |
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Open | Open | Mira (GPT) |
@@ -116,7 +122,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
 | CovalentOASIS | Open | Open | Mira (GPT) |
-| DaprOASIS | Open | Open | Mira (GPT) |
+| DaprOASIS | Yes | Declared | Mira (GPT) |
 | DatabricksOASIS | Open | Open | Mira (GPT) |
 | DecentralandOASIS | Open | Open | Mira (GPT) |
 | DenoDeployOASIS | Yes | Declared | Mira (GPT) |
@@ -185,7 +191,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MarqoOASIS | Open | Open | Mira (GPT) |
 | MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
-| MemcachedOASIS | Open | Open | Mira (GPT) |
+| MemcachedOASIS | Yes | Declared | Mira (GPT) |
 | MidenOASIS | Open | Open | Mira (GPT) |
 | MilvusOASIS | Yes | Declared | Mira (GPT) |
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
@@ -199,7 +205,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NansenOASIS | Open | Open | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
-| Neo4jOASIS2 | Open | Open | Mira (GPT) |
+| Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |

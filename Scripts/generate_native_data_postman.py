@@ -76,7 +76,7 @@ def collection():
              description="Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): "
                          "Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, "
                          "ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB, LocalFile and Litestream fileName/fileBase64, "
-                         "JetStream url/token, Cloudflare D1 accountId/databaseId/apiToken, Nostr relayUrl/eventIds, Matrix homeserver/accessToken, Deno KV connectUrl/accessToken/prefixes, Ethereum rpcUrl/chainId/contract/fromBlock/toBlock, Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password, Elasticsearch/OpenSearch url."),
+                         "JetStream url/token, Cloudflare D1 accountId/databaseId/apiToken, Workers KV accountId/namespaceId/apiToken/prefix, Nostr relayUrl/eventIds, Matrix homeserver/accessToken, Deno KV connectUrl/accessToken/prefixes, Memcached endpoint/keys, Dapr endpoint/storeName/keys/apiToken, Ethereum rpcUrl/chainId/contract/fromBlock/toBlock, Arweave gatewayUrl/owners, PostgreSQL host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password, Elasticsearch/OpenSearch url."),
         item("List the tables of your own Neon database", "POST", "/api/native-data/NeonOASIS/sources",
              {"connection": {"host": "{{pgHost}}", "database": "{{pgDatabase}}", "username": "{{pgUsername}}", "password": "{{pgPassword}}"}},
              description="NileOASIS and FlyIOOASIS take the same settings as PostgreSQL."),
