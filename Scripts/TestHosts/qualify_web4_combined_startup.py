@@ -93,8 +93,8 @@ def main():
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
     web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp or popup_group in ('ai-braid', 'ai-memory') else None
     if popup_group == 'ai-orchestrator':
-        # WEB6 Orchestrator API image built in CI run 47475986400.
-        web6_digest = 'sha256:84efaaeb208c831254abf60b84e73a908b36fbbd94a1fafdd19e79610e05e55b'
+        # WEB6 Orchestrator API image from source 29d88273608a0f99491d43a4c19577c117f0ce58 (CI run 47489540642).
+        web6_digest = 'sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
