@@ -835,6 +835,14 @@ async function main(){
    await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
    stage='Signup opens guest dialog';await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('[data-type="login"] a[data-signin="signup"]').click();
+   stage='Signup opens the real Terms of Service';
+   const [terms]=await Promise.all([page.waitForEvent('popup'),
+    page.locator('[data-type="signup"]').getByRole('link',{name:'Terms of Service',exact:true}).click()]);
+   await terms.waitForLoadState('domcontentloaded');
+   assert.equal(terms.url(),origin+'/TermsOfService.html');
+   assert.equal(await terms.title(),'Terms of Service | OASIS Portal');
+   assert.equal(await terms.evaluate(()=>window.opener===null),true);
+   await terms.close();
    stage='Signup owned form fields';
    await page.locator('#signup-first-name').fill('Owned');await page.locator('#signup-last-name').fill('Signup');
    await page.locator('#signup-username').fill(signupName);await page.locator('#signup-email').fill(signupName+'@startup.invalid');
@@ -853,7 +861,7 @@ async function main(){
    await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),signupName);assert.equal(await page.evaluate(()=>window.user.id),signupAvatarId);
    assert.equal(signupRegistrations,1);assert.equal(signupVerifications,1);assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Signup',passed:true,stage:'Signup verified identity and first login',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Signup',passed:true,stage:'Terms opened and all signup inputs persisted through native first login',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual signup, native registration/verification token, standard verification page and explicit bool acknowledgement, portal-home return and first password login. Email-disabled owned Startup; no delivery, Founder activation or hosted claim.');
    return;
   }
