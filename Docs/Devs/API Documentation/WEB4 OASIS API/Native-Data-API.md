@@ -51,6 +51,8 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `FlowOASIS` | Flow Access API `endpoint`, `chainId`, `eventType` and sealed `fromBlock` / `toBlock` range. Typed Cadence fields use `cadence.`. |
 | `TONOASIS` | TON Center v3 `endpoint`, raw hex `account`, `fromLt` and `toLt`, optional `apiKey`, with typed logical time, masterchain sequence, fees and outcome. |
 | `RadixOASIS` | Radix Gateway `endpoint`, `network`, `fromStateVersion` and `toStateVersion` with typed versions, execution status and XRD fees. |
+| `AlgorandOASIS` | Algorand Indexer `endpoint`, network `genesisId` and `genesisHash`, confirmed `fromRound` / `toRound`, optional `apiToken`. |
+
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
