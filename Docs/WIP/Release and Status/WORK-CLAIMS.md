@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Track 4 eligibility and official citation for MapLibreOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:08:34.913Z | IN PROGRESS |
 | Qualify TRON end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile hosted authenticated source readiness and the dedicated reader prerequisite. Sandy (GPT) |
 | Qualify SQLite end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile the existing owned browser and replica receipts. Sandy (GPT) |
 | Native import and virtual mapping for DenoDeployOASIS application KV records | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:05:26.383Z | IN PROGRESS |
