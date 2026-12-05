@@ -859,9 +859,9 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify zkSync end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47496041463 verified. Published in Development b7eb4e92a8 and master 4551995efb. Sandy (GPT) |
 | Verify the hosted WEB6 Orchestrator deployment exposes its protected routes | OPORTAL WEB6 | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 07:51 UTC | DONE hosted route deployment. OpenAPI registers list and invoke; signed-out list returns 401. Authenticated hosted verification remains open. |
 
-| Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
+| Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505997053 verified all four gates. Work branch records 91/226. Sandy (GPT) |
 
-| Qualify Berachain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
+| Qualify Berachain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505997053 verified all four gates. Work branch records 91/226. Sandy (GPT) |
 
 | Qualify Story Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
 
@@ -885,11 +885,11 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Ritual end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 | Verify Global Search Enter submission and avatar filter in the shipping portal | OPORTAL Global Search | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:38 UTC | DONE isolated WEB4 CI 47505266819. Enter and exact owned Avatar result passed, with all five cleanup checks. |
 
-| Qualify Hyperlane end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
+| Qualify Hyperlane end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505387174 verified all four gates. Work branch records 91/226. Sandy (GPT) |
 
-| Qualify QuestDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
+| Qualify QuestDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505387174 verified all four gates. Work branch records 91/226. Sandy (GPT) |
 
-| Qualify Wormhole end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
+| Qualify Wormhole end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505387174 verified all four gates. Work branch records 91/226. Sandy (GPT) |
 | Verify hosted login password visibility and sign-in form switching | OPORTAL login | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:39 UTC | DONE hosted Edge. Real password visibility and Forgot, Back and Signup form switching verified. |
 
 | Record safe per-stage sandbox browser failure receipts | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Preserve safe stage identifiers in CI artifacts when a provider fails. Sandy (GPT) |
