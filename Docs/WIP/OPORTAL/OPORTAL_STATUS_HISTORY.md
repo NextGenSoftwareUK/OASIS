@@ -1,5 +1,21 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted Avatar reset alias
+
+Mike (GPT) verified that both hosted Avatar reset URL forms retain the query and render the standalone password reset form. One distinct inventory action is credited, bringing the inventory to 495/2421 (279 isolated, 216 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_AVATAR_RESET_ALIAS_2026-12-05.md).
+
+## 2026-12-05 — isolated Notifications and hosted sign-in links
+
+Mike (GPT) accepted four new isolated browser checks from the Notifications run. The Notifications panel is 9/9 and the shared header is 8/16. Hosted Edge also confirmed the existing Beam In and Sign Up credits on the fixed build. The inventory is 494/2421 (279 isolated, 215 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_NOTIFICATIONS_2026-12-05.md).
+
+## 2026-12-05 — hosted guest portal header
+
+Mike (GPT) verified seven shared header controls in hosted Edge. The header row is 7/16 and the inventory is 490/2421 (275 isolated, 215 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_HEADER_2026-12-05.md).
+
+## 2026-12-05 — hosted standalone training pages
+
+Mike (GPT) reconciled two hosted standalone page loads with the archived Edge resource receipt. Both pages served their tracked bytes and reached the expected PDF. A separate hosted Edge run clicked both fallback anchors with automatic refresh disabled by the browser sandbox. Both returned PDF responses. Inventory is 483/2421 (275 isolated, 208 hosted).
+
 ## 2026-12-05 — isolated Karma Ledger and Inventory
 
 **479/2421** verified. Both real browser runs passed. Karma Ledger filtered, paged and refreshed stored WEB4 records. Personal Inventory and the STARNET catalogue showed owned WEB4 and WEB5 records, including filter, details and refresh. Both direct links and close behavior passed. The repeated Return to inventory entry described the same control as Close details. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_ISOLATED_KARMA_INVENTORY_2026-12-05.md)
