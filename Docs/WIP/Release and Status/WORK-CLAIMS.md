@@ -903,3 +903,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify hosted Forgot Password back, close and Escape controls | OPORTAL recovery | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:44 UTC | DONE hosted Edge. Back, Close and Escape verified as distinct controls. Forgot Password 6/6. |
 | Verify hosted Signup Beam In, Close and Escape controls | OPORTAL registration | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:45 UTC | DONE hosted Edge. Beam In, Close and Escape verified separately. Signup 7/13. |
 | Verify OPORTAL MFA Start sign-in again using the real WEB4 challenge | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:47 UTC | IN PROGRESS. Run: prepare isolated native MFA challenge, restart and sign-in verification. |
+
+| Admit the Story Protocol query tariff in Core and qualify the shipping API image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. The WebAPI source exists. Add Story to the Core read tariff allowlist and verify the image end to end. Sandy (GPT) |
