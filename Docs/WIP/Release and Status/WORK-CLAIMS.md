@@ -27,7 +27,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
 | HyperlaneOASIS caller-owned exact native message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:38:15.456Z | IN PROGRESS. Mira (GPT) |
-| LayerZeroOASIS native mainnet Endpoint V1 message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:35:10.590Z | IN PROGRESS. Mira (GPT) |
+| LayerZeroOASIS native mainnet Endpoint V1 message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:35:10.590Z | VERIFIED. Source c78814669e, real-engine CI 47510221573. Staged for Development. Mira (GPT) |
 | EigenLayerOASIS native finalized DelegationManager log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:32:52.031Z | IN PROGRESS. Mira (GPT) |
 | ChainflipOASIS native finalized State Chain extrinsic import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:31:04.027Z | VERIFIED. Source 2921b39ae3, real-engine CI 47509841806. Staged for Development. Mira (GPT) |
 | BlockStackOASIS native canonical Stacks transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:28:26.368Z | VERIFIED. Source 9e7b56a3ea, real-engine CI 47509660009. Staged for Development. Mira (GPT) |
