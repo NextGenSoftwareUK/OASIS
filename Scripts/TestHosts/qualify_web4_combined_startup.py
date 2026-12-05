@@ -1130,7 +1130,7 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     docker('create', '--name', export, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', 'none', api_image)
     created.append(('container', export))
-    for assembly in references:
+    for assembly in ('NextGenSoftware.OASIS.Contracts', *references):
         docker('cp', f'{export}:/app/{assembly}.dll', str(assemblies))
     built = work / 'bin'
     build = subprocess.run(['dotnet', 'build', str(project), '--output', str(built),
@@ -1222,10 +1222,11 @@ def seed_owned_scuttlebutt(docker, network, marker, created, directory, api_imag
     app = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
     docker('create', '--name', seed, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--env-file', str(seed_env),
-           '--mount', f'type=bind,src={built},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
+           '--entrypoint', 'dotnet', api_image,
            'exec', '--runtimeconfig', app + '.runtimeconfig.json', '--depsfile', app + '.deps.json',
-           '/seed/ScuttlebuttSandboxSeed.dll')
+           '/app/ScuttlebuttSandboxSeed.dll')
     created.append(('container', seed))
+    docker('cp', str(built / 'ScuttlebuttSandboxSeed.dll'), seed + ':/app/ScuttlebuttSandboxSeed.dll')
     result = docker('start', '-a', seed, timeout=65)
     seed_env.unlink()
     receipts = [line.removeprefix('OASIS_SCUTTLEBUTT_SEED=') for line in result.stdout.splitlines()
@@ -1293,10 +1294,11 @@ def seed_owned_minio(docker, network, marker, created, directory, api_image, sou
     api_name = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
     docker('create', '--name', seeder, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--env-file', str(seed_env),
-           '--mount', f'type=bind,src={built},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
+           '--entrypoint', 'dotnet', api_image,
            'exec', '--runtimeconfig', api_name + '.runtimeconfig.json', '--depsfile', api_name + '.deps.json',
-           '/seed/MinioSandboxSeed.dll')
+           '/app/MinioSandboxSeed.dll')
     created.append(('container', seeder))
+    docker('cp', str(built / 'MinioSandboxSeed.dll'), seeder + ':/app/MinioSandboxSeed.dll')
     result = docker('start', '-a', seeder, timeout=45)
     seed = [line.removeprefix('OASIS_MINIO_SEED=') for line in result.stdout.splitlines()
             if line.startswith('OASIS_MINIO_SEED=')]
