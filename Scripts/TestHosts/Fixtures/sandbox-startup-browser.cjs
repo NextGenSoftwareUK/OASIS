@@ -27,6 +27,12 @@ async function run(tls) {
   assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
 
   let origin;
+  const expectedPosts = {
+    '/api/sandbox/session': 2,
+    '/api/data/save-holon': 1,
+    '/api/avatar/revoke-token': 2
+  };
+  const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
   const server = https.createServer(tls, async (request, response) => {
     try {
       const url = new URL(request.url, origin);
@@ -38,6 +44,10 @@ async function run(tls) {
         }
         headers.set('x-forwarded-proto', 'https');
         const method = request.method;
+        if (method === 'POST' && Object.hasOwn(expectedPosts, url.pathname)) {
+          observedPosts[url.pathname]++;
+          assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
+        }
         const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
         if (method !== 'GET' && method !== 'HEAD') {
           options.body = Readable.toWeb(request);
@@ -193,6 +203,7 @@ async function run(tls) {
     } finally {
       await finish(owner);
     }
+    assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
