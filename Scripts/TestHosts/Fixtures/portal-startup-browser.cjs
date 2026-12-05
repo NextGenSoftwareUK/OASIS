@@ -3674,7 +3674,8 @@ async function main(){
     assert.equal(storedSpaces.status(),200);assert.equal(spaces.isError,false);assert.equal(storedBodies.status(),200);assert.equal(bodies.isError,false);
     const savedSpace=spaces.result.find(row=>row.id===space.result.id),savedBody=bodies.result.find(row=>row.id===body.result.id);
     assert.ok(savedSpace);assert.ok(savedBody);assert.equal(savedSpace.celestialSpaceId,spaceIdentity);assert.equal(savedBody.celestialBodyId,bodyIdentity);assert.equal(savedBody.celestialBodyType,'Planet');assert.equal(savedBody.parentCelestialSpaceId,spaceIdentity);
-    stage='Celestial populated map selection';await page.evaluate(()=>window.openCelestialMapModal());
+    stage='Open stored celestial space and body from the legacy World menu';
+    await openLegacySidebarLink('World','Celestial Map');
     await page.waitForFunction(()=>document.getElementById('celestial-map-status').textContent.startsWith('1 spaces · 1 bodies'));
     const circles=page.locator('#celestial-map-svg circle');assert.equal(await circles.count(),2);
     stage='Celestial space label selection';const spaceControl=page.getByRole('button',{name:'View space Owned celestial space',exact:true});
