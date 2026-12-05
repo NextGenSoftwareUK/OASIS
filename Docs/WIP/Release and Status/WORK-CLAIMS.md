@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| LineaOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:47.918Z | IN PROGRESS |
 | Web4 Hedera Hashgraph native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:45:51.959Z | Verified on Web4 work branch 698a3a2ba3 (2 focused tests passed) |
 | HashgraphOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:43:33.151Z | IN PROGRESS |
 | Web4 Scroll native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:42:26.744Z | Verified on Web4 work branch d0337b0f14 (2 focused tests passed) |
