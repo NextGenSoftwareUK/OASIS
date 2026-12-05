@@ -4240,7 +4240,15 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
    }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Open the persisted Holon from legacy Network Smart Bricks';
-    await openSidebarLink(['Network'],'Smart Bricks',groupedRecords);
+    const [catalogue]=await Promise.all([
+     page.waitForResponse(response=>new URL(response.url()).pathname==='/api/holons'&&response.request().method()==='GET'),
+     openSidebarLink(['Network'],'Smart Bricks',groupedRecords)
+    ]);
+    assert.equal(catalogue.status(),200);
+    const nativeCatalogue=await catalogue.json();
+    assert.equal(nativeCatalogue.isError,false);
+    const persistedRecord=nativeCatalogue.result.find(item=>item.id===recordStoredId);
+    assert.equal(persistedRecord?.name,recordName);
     const row=page.locator('#hbrow-list .hbrow-row').filter({hasText:recordName});await row.waitFor({state:'visible'});
     await row.click();assert.equal(await page.locator('#hbrow-detail-name').textContent(),recordName);
     const detail=await page.locator('#hbrow-detail-fields').textContent();assert.ok(detail.includes(recordStoredId));assert.ok(detail.includes(recordIdentity));
@@ -4251,11 +4259,14 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      await row.click();
      await page.locator('#hbrow-detail-col').waitFor({state:'hidden'});
      await page.locator('#hbrow-search').fill('');
-     stage='Filter the real catalogue by created provider and Holon type';
-     for(const field of ['hbrow-type-sel','hbrow-provider-sel']){
+     for(const [field,source] of [['hbrow-type-sel','holonType'],['hbrow-provider-sel','createdProviderType']]){
       const control=page.locator('#'+field);
-      const value=await control.locator('option:not([value=""])').first().getAttribute('value');
-      assert.ok(value);
+      const entry=persistedRecord[source];
+      const value=String(entry?.name??entry?.value??entry??'');
+      const savedProvider=persistedRecord.instanceSavedOnProviderType;
+      stage='Filter Holons by '+source+' ('+value+'; saved provider '+String(savedProvider?.name??savedProvider?.value??savedProvider??'absent')+')';
+      assert.ok(value,'The owned native record must contain filter metadata');
+      assert.ok(await control.locator('option').evaluateAll((options,expected)=>options.some(option=>option.value===expected),value),'The native category must be offered by its selector');
       await control.selectOption(value);
       assert.equal(await control.inputValue(),value);
       await row.waitFor({state:'visible'});
