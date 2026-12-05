@@ -354,8 +354,8 @@ async function main(){
   },origin);
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  const publicDocuments=popupGroup==='web5-grouped-inventory'?
-   [['STARNET asset types','https://starnet.oasisomniverse.one/#holons']]:[
+  const publicDocuments=['web5-grouped-inventory','web5-grouped-celestial'].includes(popupGroup)?
+   [['STARNET guide','https://starnet.oasisomniverse.one/#holons']]:[
    ['Overview','https://oasisomniverse.one/'],
    ['Documentation','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md'],
    ['Architecture','https://oasisomniverse.one/#web5'],
@@ -415,7 +415,7 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
-   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
+   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
       publicDocuments.some(([,link])=>{
        const target=new URL(link);
        const publicHost=url.origin===target.origin||target.hostname==='oasisomniverse.one'&&url.origin==='https://www.oasisomniverse.one';
@@ -3944,6 +3944,41 @@ async function main(){
     stage='Celestial keyboard selection';await spaceControl.press('Enter');assert.ok((await page.locator('#celestial-map-detail-inner').textContent()).includes('Actual stored space selection'));
     stage='Celestial filter and reset';await page.locator('#celestial-map-filter').fill('Owned celestial planet');assert.equal(await page.locator('#celestial-map-svg circle').count(),2);
     await page.locator('#celestial-map-reset-btn').click();assert.equal(await page.locator('#celestial-map-svg > g').getAttribute('transform'),'translate(0,0) scale(1)');
+    if(popupGroup==='web5-grouped-celestial'){
+     const popup=page.locator('#celestial-map-modal-block');
+     const svg=popup.locator('#celestial-map-svg');
+     const transform=svg.locator(':scope > g');
+     stage='Hide the exact saved celestial body details';
+     await popup.getByRole('button',{name:'View body Owned celestial planet',exact:true}).click();
+     await popup.getByRole('button',{name:'Hide details',exact:true}).click();
+     await popup.locator('#celestial-map-detail').waitFor({state:'hidden'});
+     stage='Pan and zoom the shipping celestial SVG map';
+     const box=await svg.boundingBox();
+     assert.ok(box&&box.width>100&&box.height>100);
+     await page.mouse.move(box.x+28,box.y+28);
+     await page.mouse.down();
+     await page.mouse.move(box.x+58,box.y+48,{steps:3});
+     await page.mouse.up();
+     await page.waitForFunction(()=>document.querySelector('#celestial-map-svg > g')?.getAttribute('transform')==='translate(30,20) scale(1)');
+     await page.mouse.wheel(0,-120);
+     await page.waitForFunction(()=>document.querySelector('#celestial-map-svg > g')?.getAttribute('transform')==='translate(30,20) scale(1.18)');
+     stage='Refresh the persisted celestial body from native WEB5';
+     const [refreshed]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()==='/api/celestialbodies'&&response.request().method()==='GET'),
+      popup.locator('#celestial-map-refresh-btn').click()
+     ]);
+     assert.equal(refreshed.status(),200);
+     const records=await refreshed.json();
+     assert.equal(records.isError,false);
+     assert.ok(records.result.some(record=>record.id===savedBody.id));
+     await popup.getByRole('button',{name:'View body Owned celestial planet',exact:true}).waitFor({state:'attached'});
+     stage='Open Celestial publishing on STARNET and dismiss with Escape';
+     await verifyPublicTab('https://starnet.oasisomniverse.one/#holons',()=>popup.getByRole('link',{name:'Celestial publishing on STARNET',exact:true}).click());
+     await page.keyboard.press('Escape');
+     await popup.waitFor({state:'hidden'});
+     await page.waitForURL(origin+'/portal.html');
+    }
+
    });
    await checkPopup('CompetitionPopulated','#competition-close-btn',async()=>{
     stage='Competition real earned score';
