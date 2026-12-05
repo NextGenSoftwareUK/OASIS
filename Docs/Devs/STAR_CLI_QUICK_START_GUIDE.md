@@ -308,12 +308,12 @@ You've successfully:
 ### **Continue Learning**
 - **[STAR CLI Documentation](./STAR_CLI_DOCUMENTATION.md)** - Complete CLI reference
 - **[DNA System Guide](./DNA_SYSTEM_GUIDE.md)** - Advanced DNA operations
-- **[Dependency Management Guide](./DEPENDENCY_MANAGEMENT_GUIDE.md)** - Advanced dependency management
+- **Dependency Management Guide** - Advanced dependency management
 
 ### **Explore Advanced Features**
 - **[Building a Metaverse Game](./TUTORIALS/BUILDING_A_METAVERSE_GAME.md)** - Complete game development
 - **[Creating Your First OAPP](./TUTORIALS/CREATING_YOUR_FIRST_OAPP.md)** - Advanced OAPP development
-- **[STARNET Web UI Integration](./STARNET_WEB_UI_OVERVIEW.md)** - Web UI integration
+- **[STARNET Web UI Integration](../STARNET_WEB_UI_OVERVIEW.md)** - Web UI integration
 
 ### **Join Community**
 - **Discord**: Connect with other developers

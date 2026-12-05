@@ -383,12 +383,12 @@ You've successfully created your first OASIS application! Here's what you've acc
 ### **Continue Learning**
 - **[Creating Your First OAPP](./CREATING_YOUR_FIRST_OAPP.md)** - Advanced OAPP development
 - **[STARNET Web UI Basics](./STARNET_WEB_UI_BASICS.md)** - UI navigation and features
-- **[Metadata System Tutorial](./METADATA_SYSTEM_TUTORIAL.md)** - Advanced metadata usage
+- **Metadata System Tutorial** - Advanced metadata usage
 
 ### **Explore Advanced Features**
 - **[Building a Metaverse Game](./BUILDING_A_METAVERSE_GAME.md)** - Complete game development
-- **[OAPP Builder Advanced](./OAPP_BUILDER_ADVANCED.md)** - Advanced builder features
-- **[Custom Provider Development](./CUSTOM_PROVIDER_DEVELOPMENT.md)** - Creating custom providers
+- **OAPP Builder Advanced** - Advanced builder features
+- **Custom Provider Development** - Creating custom providers
 
 ### **Join the Community**
 - **Discord**: Connect with other developers

@@ -271,7 +271,7 @@ The `OrchestratorManager` normalises agent communication across: **MCP** (Stream
 - `POST /v1/reasoning-network/parallel` - Parallel fan-out
 - `POST /v1/reasoning-network/debate` - Agent debate
 
-[Full WEB6 API Reference →](../../WEB6/Docs/WEB6_REST_API_REFERENCE.md)
+[Full WEB6 API Reference →](API%20Documentation/WEB6/WEB6_REST_API_Reference.md)
 
 ## Core Architecture Components
 

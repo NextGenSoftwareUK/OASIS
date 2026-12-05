@@ -10,7 +10,7 @@ WEB5–WEB10 now share WEB4's operation-ID reserve → execute → settle protoc
 Before deploying to staging or production, complete all of these steps in order:
 
 1. **Update the version** — bump the version number in `Startup.cs`
-2. **Update Release History** — add an entry to the [OASIS API Release History](../../NextGenSoftware.OASIS.API.ONODE.WebAPI/OASIS%20API%20RELEASE%20HISTORY.md)
+2. **Update Release History** — add an entry to the [OASIS API Release History](../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/OASIS%20API%20RELEASE%20HISTORY.md)
 3. **Update OASISDNA.json** — modify the config in **both** required locations (see [DNA System Guide](./DNA_SYSTEM_GUIDE.md) for details):
    - `NextGenSoftware.OASIS.API.ONODE.WebAPI`
    - `NextGenSoftware.OASIS.STAR`

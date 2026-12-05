@@ -39,7 +39,7 @@ The WEB5 STAR API provides advanced functionality for building immersive metaver
 
 [View WEB5 STAR API Documentation →](WEB5%20STAR%20API/README.md)
 
-### [WEB6 OASIS AI API](../../WEB6/README.md) *(Live — July 2026)*
+### WEB6 OASIS AI API *(Live — July 2026)*
 
 The WEB6 OASIS AI API is the Intelligence Layer that supercharges every application built on WEB4 and WEB5 with production-grade AI capabilities:
 

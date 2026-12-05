@@ -198,22 +198,22 @@ Avatar and authentication system:
 ## 📚 **Documentation & Support**
 
 ### **User Guides**
-- **[Dashboard Guide](./STARNET_DASHBOARD_GUIDE.md)** - Dashboard features
-- **[OAPP Builder Guide](./STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Builder interface
-- **[MetaData Guide](./STARNET_METADATA_PAGE_GUIDE.md)** - Metadata management
-- **[App Store Guide](./STARNET_APP_STORE_GUIDE.md)** - Publishing and downloading
+- **[Dashboard Guide](Devs/STARNET_DASHBOARD_GUIDE.md)** - Dashboard features
+- **[OAPP Builder Guide](Devs/STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Builder interface
+- **[MetaData Guide](Devs/STARNET_METADATA_PAGE_GUIDE.md)** - Metadata management
+- **[App Store Guide](Devs/STARNET_APP_STORE_GUIDE.md)** - Publishing and downloading
 
 ### **Developer Resources**
 - **[API Documentation](./Devs/API%20Documentation/)** - Complete API reference
-- **[SDK Guides](./SDKS/)** - SDK documentation
-- **[Tutorials](./TUTORIALS/)** - Step-by-step tutorials
-- **[Examples](./EXAMPLES/)** - Code examples and samples
+- **SDK Guides** - SDK documentation
+- **Tutorials** - Step-by-step tutorials
+- **Examples** - Code examples and samples
 
 ### **Support**
-- **[FAQ](./SUPPORT/FAQ.md)** - Frequently asked questions
-- **[Troubleshooting](./SUPPORT/TROUBLESHOOTING.md)** - Common issues
-- **[Community Forum](./COMMUNITY/)** - Community support
-- **[Contact Support](./SUPPORT/CONTACT_SUPPORT.md)** - Direct support
+- **FAQ** - Frequently asked questions
+- **Troubleshooting** - Common issues
+- **Community Forum** - Community support
+- **Contact Support** - Direct support
 
 ## 🎯 **Use Cases**
 

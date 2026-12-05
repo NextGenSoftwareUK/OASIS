@@ -592,13 +592,13 @@ var mgr = new ONETManager(holoOASISProvider, dna, P2PNetworkType.HoloNET);
 
 ### Contributing
 
-We welcome contributions to ONET! Please see our [Contributing Guide](CONTRIBUTING.md) for details on how to get involved.
+We welcome contributions to ONET! Please see our Contributing Guide for details on how to get involved.
 
 ### Support
 
 For support and questions:
 - GitHub Issues: [Create an issue](https://github.com/NextGenSoftwareUK/OASIS/issues)
-- Documentation: [ONET Documentation](./Docs/)
+- Documentation: ONET Documentation
 - Community: [OASIS Community](https://discord.gg/oasis)
 
 ---

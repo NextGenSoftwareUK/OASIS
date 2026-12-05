@@ -721,7 +721,7 @@ The OASIS COSMIC ORM is available now through the OASIS API. Start building the 
 
 ---
 
-*For technical documentation and API references, visit [OASIS Documentation](./Docs/)*
+*For technical documentation and API references, visit OASIS Documentation*
 
 *For developer support and community, join our [Discord](https://discord.gg/oasis)*
 
