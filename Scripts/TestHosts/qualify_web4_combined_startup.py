@@ -220,6 +220,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                             '0xdbed88d83176316fc46797b43adee927dc2ff2f5',
                             '0xdfcb21ac9b99de986d99f4ce5fce2a6542efe3a1']
     fhenix_chain_ids = ['1', '11155111', '84532']
+    stargate_message_ids = [
+        '0xb1ba27d39f439904712169c56f68427b6b7349558c7306774c3fbe3895a83a76',
+        '0x898442432d832b8d7fb9bb660cdc6a003f8a469875a112ed870ff754d7222fa9',
+        '0x04a2ae37b3ee03e332c39085761396098ec8a1f0c96925d2d0ed1eae88ac5e40',
+    ]
     hyperlane_ids = [
         '0x576afd006c7fadada3e2a8eb2548c0da8f876767ee509f72d75a6d0bb692d1cd',
         '0xfefe0b635977c6f182dc834a1e4bbde8fdefe6b3e55ff5cbc0e9453d28a26685',
@@ -360,6 +365,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          eigenlayer_operators, 30000, {'addresses': eigenlayer_operators}),
         ('FhenixOASIS', 'CQL_FHENIX_PUBLIC_SOURCE_JSON', 'FhenixChainId',
          fhenix_chain_ids, 30000, {'chainIds': fhenix_chain_ids}),
+        ('LayerZeroV2OASIS', 'CQL_LAYERZERO_V2_PUBLIC_SOURCE_JSON', 'LayerZeroMessageId',
+         stargate_message_ids, 30000, {'messageIds': stargate_message_ids}),
+        ('StargateOASIS', 'CQL_STARGATE_PUBLIC_SOURCE_JSON', 'StargateMessageId',
+         stargate_message_ids, 30000, {'messageIds': stargate_message_ids}),
     ]
     requested = set(selected_providers)
     if 'ProofOfHumanityOASIS' in requested:

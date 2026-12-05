@@ -58,7 +58,8 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS', 'ProofOfHumanityOASIS', 'CloudinaryOASIS']
+                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS',
+                            'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -257,6 +258,13 @@ class StartupProbeTests(unittest.TestCase):
         fhenix = json.loads(env['CQL_FHENIX_PUBLIC_SOURCE_JSON'])
         self.assertEqual(['1', '11155111', '84532'], fhenix['chainIds'])
         self.assertEqual(fhenix['chainIds'], profile_by_provider['FhenixOASIS']['keys'])
+        for provider, env_key in (
+            ('LayerZeroV2OASIS', 'CQL_LAYERZERO_V2_PUBLIC_SOURCE_JSON'),
+            ('StargateOASIS', 'CQL_STARGATE_PUBLIC_SOURCE_JSON'),
+        ):
+            source = json.loads(env[env_key])
+            self.assertEqual(3, len(set(source['messageIds'])))
+            self.assertEqual(source['messageIds'], profile_by_provider[provider]['keys'])
         cloudinary = json.loads(env['CQL_CLOUDINARY_QUERY_SOURCE_JSON'])
         self.assertEqual(['sample.jpg', 'dog.jpg', 'kitten.jpg'], cloudinary['assets'])
         self.assertEqual(cloudinary['assets'][0], cloudinary['probe'])

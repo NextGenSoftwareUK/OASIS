@@ -57,6 +57,8 @@ class OwnedOverpassProxy:
             'WormholeOASIS': ('api.wormholescan.io:443',),
             'CloudinaryOASIS': ('res.cloudinary.com:443',),
             'ProofOfHumanityOASIS': ('rpc.gnosischain.com:443', 'ethereum-rpc.publicnode.com:443'),
+            'LayerZeroV2OASIS': ('scan.layerzero-api.com:443',),
+            'StargateOASIS': ('scan.layerzero-api.com:443',),
             'MidenOASIS': ('rpc.testnet.miden.io:443',),
             'EspressoSystemsOASIS': ('query.main.net.espresso.network:443',),
             'AxelarOASIS': ('rest.axelar.posthuman.digital:443',),
