@@ -33,6 +33,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests
 
             var missing = await reader.LoadTwinAsync(uint.MaxValue);
             Assert.True(missing.IsError);
+
+            var provider = new ThreeFoldOASIS("http://127.0.0.1:9?accessKey=k&secretKey=s&useSSL=false&tfchainRpc=" + Uri.EscapeDataString(rpc));
+            var viaProvider = await provider.LoadTfChainTwinAsync(id);
+            Assert.False(viaProvider.IsError, viaProvider.Message);
+            Assert.Equal(account, viaProvider.Result.AccountIdHex);
         }
     }
 }
