@@ -847,3 +847,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify zkSync end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 | Verify the hosted WEB6 Orchestrator deployment exposes its protected routes | OPORTAL WEB6 | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 07:51 UTC | IN PROGRESS. Run: signed-out dev route readback after qualified parent pin cae5b8b. |
+
+| Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
