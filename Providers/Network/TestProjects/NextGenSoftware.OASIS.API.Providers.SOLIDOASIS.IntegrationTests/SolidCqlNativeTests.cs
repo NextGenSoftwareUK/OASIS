@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -165,7 +166,7 @@ public class SolidCqlNativeTests
                 Assert.False(owned.IsError);Assert.Equal(owner,owned.Result.CreatedByAvatarId);
                 var removed=await provider.DeleteHolonAsync(item.Id);Assert.False(removed.IsError);Assert.True(removed.IsDeleted);Assert.Equal(1,removed.DeletedCount);
                 var absent=await provider.LoadHolonAsync(item.Id,loadChildren:false);Assert.True(absent.IsError);Assert.Null(absent.Result);
-                Assert.Equal(System.Net.HttpStatusCode.NotFound,Assert.IsType<HttpRequestException>(absent.Exception).StatusCode);
+                Assert.Equal(OASISResultErrorCodes.RecordNotFound, absent.ErrorCode);
                 }
                 phase="complete";await Checkpoint();File.Move(pending,closed);
             }

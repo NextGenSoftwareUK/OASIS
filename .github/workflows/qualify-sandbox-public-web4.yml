@@ -6,6 +6,7 @@ on:
       - '.github/workflows/qualify-sandbox-public-web4.yml'
       - 'Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py'
       - 'Providers/Shared/TestSupport/NativeProtocolMongoAcceptance.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests/SolidCqlNativeTests.cs'
   workflow_dispatch:
 
 permissions:
