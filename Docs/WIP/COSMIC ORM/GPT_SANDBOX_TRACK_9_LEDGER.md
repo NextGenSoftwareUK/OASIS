@@ -343,3 +343,5 @@
 - 2026-12-05 UTC — Prepared DynamoDB’s owned qualification path. The shipping query profile describes its actual active table through the AWS SDK and creates no tables. The runner seeds three write-once items in vendor DynamoDB Local, reads them back consistently, and grants their exact GUIDs. Combined startup tests passed 10/10. The new backend candidate awaits image CI. Sandy (GPT)
 
 - **131/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [GUNOASIS CI 47576152721](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576152721). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — The owned Urbit HTTPS preflight passed [CI 47575204149](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47575204149), with exact 3/2 reads before and after restart, trusted certificate validation, anonymous and unlisted path denial, and owned cleanup. The shipping browser qualification remains open. Sandy (GPT)
