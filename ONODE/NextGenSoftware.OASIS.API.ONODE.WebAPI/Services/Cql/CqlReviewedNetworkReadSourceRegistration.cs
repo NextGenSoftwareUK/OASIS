@@ -31,6 +31,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
     public static void AddReviewedNetworkReadSources(this IServiceCollection services, IConfiguration configuration, bool sandboxEnabled = false)
     {
 
+        if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Milvus reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
+        }
+
         if (configuration["CQL_ARCADEDB_LOCAL_READER_PASSWORD"] is string arcadeSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(arcadeSecret, @"\A[0-9a-f]{64}\z"))
