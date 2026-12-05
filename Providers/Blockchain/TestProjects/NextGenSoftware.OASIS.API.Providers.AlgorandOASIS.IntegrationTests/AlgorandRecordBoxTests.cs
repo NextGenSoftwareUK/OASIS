@@ -1,3 +1,5 @@
+using NextGenSoftware.OASIS.API.Core.Enums;
+using System.Collections.Generic;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -42,7 +44,7 @@ public sealed class AlgorandRecordBoxTests
             Assert.AreEqual(id, byUsername.Result.Id);
             Assert.AreEqual(id, byEmail.Result.Id);
             var ownedId = Guid.NewGuid();
-            var ownedWrite = await writer.SaveStoredHolonAsync(new Holon { Id = ownedId, Name = "Owned by the enrolled avatar", CreatedByAvatarId = id }, 0);
+            var ownedWrite = await writer.SaveStoredHolonAsync(new Holon { Id = ownedId, Name = "Owned by the enrolled avatar", CreatedByAvatarId = id, MetaData = new Dictionary<string, object> { ["Latitude"] = "51.5007", ["Longitude"] = "-0.1246" } }, 0);
             Assert.IsFalse(ownedWrite.IsError, ownedWrite.Exception?.ToString() ?? ownedWrite.Message);
             var exportByEmail = await writer.ExportAllDataForAvatarByEmailAsync("native@example.invalid");
             Assert.IsFalse(exportByEmail.IsError, exportByEmail.Message);
@@ -52,6 +54,12 @@ public sealed class AlgorandRecordBoxTests
             Assert.IsFalse(exportAll.IsError, exportAll.Message);
             Assert.IsTrue(exportAll.Result.Any(h => h.Id == ownedId));
             Assert.IsTrue((await writer.ExportAllDataForAvatarByEmailAsync("nobody@example.invalid")).IsError);
+            var near = writer.GetHolonsNearMe(51500700, -124600, 500, HolonType.All);
+            Assert.IsFalse(near.IsError, near.Message);
+            Assert.IsTrue(near.Result.Any(h => h.Id == ownedId));
+            var far = writer.GetHolonsNearMe(40712800, -74006000, 500, HolonType.All);
+            Assert.IsFalse(far.IsError, far.Message);
+            Assert.IsFalse(far.Result.Any(h => h.Id == ownedId));
             var collisionId = Guid.NewGuid();
             var collision = await writer.SaveAvatarAsync(new Avatar
                 { Id = collisionId, Version = 1, VersionId = Guid.NewGuid(), Username = avatar.Username.ToUpperInvariant() });

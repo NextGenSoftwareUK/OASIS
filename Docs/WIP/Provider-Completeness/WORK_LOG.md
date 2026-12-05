@@ -67,3 +67,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Audit rerun: 11153/11693 done, 540 stubs.
 - BlockStackClient.ListUserDirectoriesAsync deleted: unused, not an interface method, and Gaia has no user listing.
 - AlgorandOASIS ExportAllAsync (all holons in the enrolled record boxes) and ExportAllDataForAvatarByEmailAsync (email alias -> avatar id -> owned holons) now real; covered by the LocalNet storage_avatar case in algorand-public-lifecycle. Pending CI.
+- Algorand GetHolonsNearMe (load-all-then-filter over record boxes) added to the same LocalNet test: a holon at Westminster is found within 500 m and not from New York.
