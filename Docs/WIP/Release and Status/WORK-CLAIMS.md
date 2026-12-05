@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| BNBChainOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:54:45.826Z | IN PROGRESS |
 | XataOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:52:26.731Z | IN PROGRESS |
 | ReadyPlayerMeOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:51:26.467Z | Verified hosted API retirement and retained row with official cited Track 4 exclusion |
 | Web4 Polygon PoS native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:15.251Z | Verified on Web4 work branch b5baab7356 (2 focused tests passed) |
