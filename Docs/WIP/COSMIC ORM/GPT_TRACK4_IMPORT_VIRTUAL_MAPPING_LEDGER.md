@@ -6,7 +6,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | --- | --- | --- |
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on Development | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
+| LocalFile provider integration checks | 2/2 | Real JSON file, source discovery, paging, virtual query and validation |
 | Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
+| Caller-supplied native import registration on the working branch | 64/240 | LocalFileOASIS registered and tested at the provider boundary |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
