@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the direct Provider Migration route and every visible copy control | OPORTAL Provider Migration and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:55:16.089Z | IN PROGRESS. Native MongoDB and SQLite CI pending. |
 | Verify Competition Load more through the second native leaderboard page | OPORTAL Competition popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:51:19.617Z | IN PROGRESS. Native real-engine CI pending. |
 | Verify grouping and opening a persisted NFT collection from the catalogue | OPORTAL NFT Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:48:11.154Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify direct avatar directory Search and ONODE links against native WEB4 | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:46:21.409Z | IN PROGRESS. Native WEB4 CI pending. |
