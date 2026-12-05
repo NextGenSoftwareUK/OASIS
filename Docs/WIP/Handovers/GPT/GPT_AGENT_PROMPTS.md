@@ -1,14 +1,16 @@
 # Agent prompts: 2 GPT agents and the OPORTAL agent
 
-Paste one prompt into each GPT (Codex) agent once its tokens reset. They work alongside the Claude team sessions (see `../TechLead/README.md`) without overlapping them:
+Paste one prompt into each GPT (Codex) agent once its tokens reset. They work alongside the Claude team sessions (see `../TechLead/README.md`) without overlapping them.
+
+**Status, 4 December 2026:** only Mike is running; OPORTAL is the top priority. Mira and Sandy are not started, so tracks 4 and 9 are NOT reserved: Cosmo owns them, and any Claude dev that runs out of its own work may pick them up through the claims branch. When Mira or Sandy is started, the Tech Lead hands that track over and updates this note.
 
 | Agent | MASTER_ROADMAP track |
 |---|---|
-| Mira (GPT agent 1) | 4: import and virtual mapping on every provider |
-| Sandy (GPT agent 2) | 9: WEB4 CQL sandbox on every provider |
+| Mira (GPT agent 1, not started) | 4: import and virtual mapping on every provider |
+| Sandy (GPT agent 2, not started) | 9: WEB4 CQL sandbox on every provider |
 | Mike (OPORTAL agent) | OPORTAL_ROADMAP.md: every screen, popup and action end to end, breadth first |
 
-The Claude COSMIC session's scope is narrowed to tracks 2 and 3 while the GPT agents own tracks 4 and 9.
+Cosmo keeps tracks 2, 3, 4 and 9 until Mira and Sandy are started.
 
 ## Mira (GPT agent 1: import and virtual mapping, track 4)
 
@@ -71,7 +73,7 @@ BREADTH FIRST (David's instruction, top priority):
 - Make each one fully work end to end against the real WEB4/WEB5/WEB6 APIs (open it, load real data, perform every action, see the result persisted and read back) before any depth work. No edge cases, renewal/race regressions, latency tuning or extra hardening while any screen, popup or action is still broken or unverified.
 - Fix real breakages as you find them. Only when the whole inventory is 100% working end to end, go back to depth and edge cases (the open hosted, device, latency and realtime items).
 
-Before each item: in C:\Source\OASIS run git fetch origin claims, read WORK-CLAIMS.md on that branch, and claim the item with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions Cosmo (COSMIC), Warp (HyperDrive), Atlas (provider completeness) and Tess (TestHarness) own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; Mira and Sandy (GPT) own tracks 4 and 9.
+Before each item: in C:\Source\OASIS run git fetch origin claims, read WORK-CLAIMS.md on that branch, and claim the item with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions Cosmo (COSMIC, tracks 2, 3, 4 and 9), Warp (HyperDrive, track 5), Atlas (provider completeness, track 6) and Tess (TestHarness, track 7) own the MASTER_ROADMAP tracks.
 
 Rules:
 - Work until the inventory and the roadmap are 100% done/total. Don't stop to wait for CI, builds or deploys; work on the next item meanwhile.
