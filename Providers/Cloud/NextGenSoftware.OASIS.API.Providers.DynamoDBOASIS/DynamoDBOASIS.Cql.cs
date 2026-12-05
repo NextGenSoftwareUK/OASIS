@@ -21,14 +21,20 @@ public partial class DynamoDBOASIS : ICosmicQueryStorageProvider
 
     private sealed class OwnedSandboxReadSource() :
         DynamoDBOASIS("sandbox", "sandboxLocal1", "us-east-1", "http://dynamodb:8000"),
-        ICosmicReadOnlyQueryActivation
+        ICosmicReadOnlyQueryActivation, IDisposable
     {
         public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
         {
             IsProviderActivated = false;
             try
             {
-                var table = RequireTableObservation(await _client.DescribeTableAsync(
+                var source = (DynamoDBOASIS)this;
+                if (source._clientDisposed)
+                {
+                    source._client = source._createClient();
+                    source._clientDisposed = false;
+                }
+                var table = RequireTableObservation(await source._client.DescribeTableAsync(
                     new DescribeTableRequest { TableName = "OasisHolons" }, cancellationToken));
                 if (table.TableName != "OasisHolons" || table.TableStatus != TableStatus.ACTIVE ||
                     table.KeySchema is not { Count: 1 } || table.KeySchema[0].AttributeName != "id" ||
@@ -44,6 +50,15 @@ public partial class DynamoDBOASIS : ICosmicQueryStorageProvider
                     ErrorCode = error is OperationCanceledException ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
                     Message = "The owned DynamoDB query source could not be activated." };
             }
+        }
+
+        public void Dispose()
+        {
+            var source = (DynamoDBOASIS)this;
+            if (source._clientDisposed) return;
+            source._client.Dispose();
+            source._clientDisposed = true;
+            IsProviderActivated = false;
         }
     }
 
