@@ -893,7 +893,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Espresso end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 
 | Qualify Axelar end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
-| Verify all OPORTAL signup inputs and the Terms of Service link on current dev | OPORTAL registration | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:43 UTC | IN PROGRESS. Run: real isolated registration and first login with all form fields and the published Terms link. |
+| Verify all OPORTAL signup inputs and the Terms of Service link on current dev | OPORTAL registration | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:43 UTC | IN PROGRESS. Run: isolated WEB4 CI 47505739670, portal 068b5d6 and verifier a1ca541508. Actual Terms navigation, registration, identity verification and first sign-in. |
 
 | Qualify EigenLayer end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 
