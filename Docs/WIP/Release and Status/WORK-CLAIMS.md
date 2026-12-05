@@ -33,12 +33,12 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | ReadyPlayerMeOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:51:26.467Z | Verified hosted API retirement and retained row with official cited Track 4 exclusion |
 | Web4 Polygon PoS native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:15.251Z | Verified on Web4 work branch b5baab7356 (2 focused tests passed) |
 | Web4 Linea native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:10.777Z | Verified on Web4 work branch b5baab7356 (2 focused tests passed) |
-| PolygonOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:52.765Z | IN PROGRESS |
-| LineaOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:47.918Z | IN PROGRESS |
+| PolygonOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:52.765Z | DONE. Real provider CI 47490925732 passed native import and typed virtual mapping. Verified batch pending Development publication. Mira (GPT) |
+| LineaOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:47.918Z | DONE. Real provider CI 47490925732 passed native import and typed virtual mapping. Verified batch pending Development publication. Mira (GPT) |
 | Web4 Hedera Hashgraph native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:45:51.959Z | Verified on Web4 work branch 698a3a2ba3 (2 focused tests passed) |
-| HashgraphOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:43:33.151Z | IN PROGRESS |
+| HashgraphOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:43:33.151Z | DONE. Real provider CI 47490659061 passed native import and typed virtual mapping. Verified batch pending Development publication. Mira (GPT) |
 | Web4 Scroll native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:42:26.744Z | Verified on Web4 work branch d0337b0f14 (2 focused tests passed) |
-| ScrollOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:39:18.004Z | IN PROGRESS |
+| ScrollOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:39:18.004Z | DONE. Real provider CI 47490925679 passed native import and typed virtual mapping. Verified batch pending Development publication. Mira (GPT) |
 | Web4 Convex native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:38:09.798Z | Verified on Web4 work branch 83939c0543 (2 focused tests passed) |
 | ConvexOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:34:51.438Z | IN PROGRESS |
 | Web4 Fauna native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:33:52.893Z | Verified on Web4 work branch b96949ea74 (2 focused tests passed) |
@@ -55,7 +55,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Web4 Pinot native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:02:07.404Z | Verified on Web4 work branch 84cf6e2c9b (2 focused tests passed) |
 | PinotOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:59:03.288Z | Verified real Apache Pinot CI 47487060577 (1/1, zero skips) |
 | Web4 Sui native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:57:48.007Z | Verified on Web4 work branch 092378bae2 (2 focused tests passed) |
-| SuiOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:52:47.986Z | IN PROGRESS |
+| SuiOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:52:47.986Z | DONE. Real provider CI 47490288619 passed native import and typed virtual mapping. Verified batch pending Development publication. Mira (GPT) |
 | Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | Verified five provider receipts with zero skips; staged |
 | Track 4 paired ArangoDB and Turso CI evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:49:52.709Z | Verified paired engine tests (2/2 each, no skips); receipts 46583292526, 46583840591 |
 | Web4 Aptos native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:48:58.295Z | Verified on Web4 work branch 07a7ac1d04 (2 focused tests passed) |
