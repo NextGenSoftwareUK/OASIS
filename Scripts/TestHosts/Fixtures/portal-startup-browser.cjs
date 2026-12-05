@@ -4629,7 +4629,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
       const modal=page.locator('#global-search-modal-block');
-      await page.locator('header').getByRole('button',{name:'Search',exact:true}).click();
+      if(popupGroup==='web5-search-directory')await visitSignedInRoute('/global-search');
+      else await page.locator('header').getByRole('button',{name:'Search',exact:true}).click();
       const filter=modal.getByRole('button',{name:label,exact:true});
       await filter.click();
       assert.equal(await filter.getAttribute('aria-pressed'),'true');
