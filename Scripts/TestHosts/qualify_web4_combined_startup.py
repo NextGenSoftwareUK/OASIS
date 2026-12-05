@@ -3,7 +3,9 @@ import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, ti
 from pathlib import Path
 from contextlib import ExitStack, closing
 from http.client import HTTPSConnection
-from uuid import uuid4
+from base64 import b64encode
+from hashlib import sha256
+from uuid import UUID, uuid4
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -128,7 +130,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -477,6 +479,36 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'WakuOASIS' in requested:
+        if waku_seed is None:
+            raise ValueError('The Waku browser requires a qualified native Store archive.')
+        archive, receipt = waku_seed
+        hashes = receipt.get('messageHashes', [])
+        if (set(receipt) != {'archive', 'sha256', 'bytes', 'messageHashes'}
+                or receipt['archive'] != 'store-qualified.sqlite3'
+                or receipt['bytes'] != len(archive) or not 16 <= len(archive) <= 65536
+                or receipt['sha256'] != sha256(archive).hexdigest()
+                or not archive.startswith(b'SQLite format 3\0')
+                or not isinstance(hashes, list) or len(hashes) != 3
+                or not all(isinstance(value, str) and re.fullmatch(r'0x[a-f0-9]{64}', value) for value in hashes)
+                or len(set(hashes)) != 3):
+            raise ValueError('The Waku archive does not match its qualified receipt.')
+        owner = 'b05b1234-1000-4000-8000-000000000001'
+        ids = []
+        for value in hashes:
+            identity = f'oasis-native-import\n{owner}\nWakuOASIS\nwaku-store-v3/oasis-cql/1/store-fixture/proto\n{value}'
+            digest = bytearray(sha256(identity.encode('ascii')).digest()[:16])
+            digest[7] = (digest[7] & 0x0f) | 0x80
+            digest[8] = (digest[8] & 0x3f) | 0x80
+            ids.append(str(UUID(bytes_le=bytes(digest))))
+        catalogues.append(('WakuOASIS', None, None, ids, 30000, {}))
+        environment.update(
+            OASIS_SANDBOX_WAKU='true',
+            CQL_WAKU_STORE_QUERY_SOURCE_JSON=json.dumps(
+                {'sourceOwner': owner, 'messageHashes': hashes}, separators=(',', ':')),
+            OASIS_SANDBOX_WAKU_BOOTSTRAP_JSON=json.dumps(
+                {'schema': 1, 'archiveBase64': b64encode(archive).decode('ascii'), 'receipt': receipt},
+                separators=(',', ':')))
     if 'NATSJetStreamOASIS' in requested:
         if nats_seed is None:
             raise ValueError('The real JetStream browser requires its owned native seed.')
@@ -574,7 +606,7 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -586,6 +618,15 @@ def main():
             raise ValueError('The owned NATS seed must be under the runner temporary directory.')
         nats_seed = tuple((seed_dir / name).read_text(encoding='ascii')
                           for name in ('descriptor.json', 'bootstrap.json'))
+    waku_seed = None
+    if 'WakuOASIS' in public_providers:
+        seed_dir = Path(os.environ['OASIS_SANDBOX_WAKU_SEED_DIRECTORY']).resolve(strict=True)
+        if not seed_dir.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
+            raise ValueError('The owned Waku seed must be under the runner temporary directory.')
+        with (seed_dir / 'store-qualified.sqlite3').open('rb') as archive:
+            archive_bytes = archive.read(65537)
+        with (seed_dir / 'archive-qualified.json').open(encoding='ascii') as receipt:
+            waku_seed = archive_bytes, json.loads(receipt.read(4096))
     browser_profiles = []
     if public_providers:
         assert sandbox_site, 'Public sources require the owned sandbox browser.'
@@ -712,7 +753,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -849,7 +890,7 @@ def main():
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             data_mount = []
-            if nats_seed is not None or dapr_plan is not None:
+            if nats_seed is not None or dapr_plan is not None or waku_seed is not None:
                 volume = marker + '_native_catalogue'
                 docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
                 created.append(('volume', volume))

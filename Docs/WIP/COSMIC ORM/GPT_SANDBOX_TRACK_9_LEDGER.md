@@ -239,3 +239,5 @@
 
 - **111/226 providers verified.** Nostr passed all four gates in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211. Native API and public browser read 3/2 and original-owner private pairing read 5/4. SQLite and Neo4j each held two exact replica copies. The foreign visitor saw zero private rows, both sessions revoked, and owned runner resources were removed. Sandy (GPT)
 - 2026-12-05 UTC — Waku native archive requalification dispatched in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512056057. The rerun uses Bash, checks exact TRX totals and hashes the sealed artifact. The reviewed metadata image is queued in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512053834. Dapr browser rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511843663 is queued. Sandy (GPT)
+
+- 2026-12-05 UTC — Restored the reviewed native Waku verifier and real WEB4/Mongo HTTP test from Development verbatim. The browser fixture requires the sealed archive, checks its digest and three exact native hashes, and derives the public GUID grants. Combined startup tests passed 10/10. Real Waku checks remain pending. Sandy (GPT)
