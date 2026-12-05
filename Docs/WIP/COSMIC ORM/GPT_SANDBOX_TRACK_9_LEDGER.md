@@ -315,3 +315,5 @@
 - 2026-12-05 UTC — Added an owned HTTPS bridge limited to the fake ship’s real login and the three pinned Contacts page paths. The live CI probe verifies the certificate, native anonymous denial, rejection of unlisted paths, and exact full/subset read bytes before and after restart. Credentials stay in process memory. Python syntax passed. The shipping browser gate remains open. Sandy (GPT)
 
 - 2026-12-05 UTC — Claimed and prepared separate Push Protocol and Discord public-catalogue browser gates. Their shared image uses the existing guarded transport switch, and each fixture grants only three exact record GUIDs. Startup tests passed 10/10. Livepeer CI 47574969853 and Urbit private HTTPS CI 47575204149 were dispatched. Sandy (GPT)
+
+- **127/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [TheSandboxOASIS CI 47574475134](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574475134). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
