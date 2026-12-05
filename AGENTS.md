@@ -13,7 +13,7 @@ through the normal branch workflow.
 
 ## Agent names: Claude or GPT (David, 4 December 2026)
 
-Every agent has a name plus its maker, so anyone can see who did what. Use "<Name> (Claude)" or "<Name> (GPT)" in claim rows and claim commits (for example `claim: <item> - Cosmo (Claude) [skip ci]`), work-log and ledger entries, handover notes, ACTIONS-FOR-DAVID entries, commit messages where an agent is named, and session titles.
+Every agent has a name plus its maker, so anyone can see who did what. Use "<Name> (Claude)" or "<Name> (GPT)" in claim rows and claim commits (for example `claim: <item> - Cosmo (Claude) [skip ci]`), work-log and ledger entries, handover notes, ACTIONS-FOR-DAVID entries, and commit messages where an agent is named. Session titles use the plain name (they are all Claude sessions).
 
 | Name | Maker | Work |
 |---|---|---|
