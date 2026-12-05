@@ -80,8 +80,8 @@ Input is blocked during open popups (movement, fire, use) — press **I**, **Q**
 |----------|-------------|
 | [Docs/WINDOWS_INTEGRATION.md](Docs/WINDOWS_INTEGRATION.md) | Full Windows setup and troubleshooting |
 | [Docs/INTEGRATION_INSTRUCTIONS.md](Docs/INTEGRATION_INSTRUCTIONS.md) | How to integrate OASIS STAR into a Duke3D engine fork |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ## Credits
 
