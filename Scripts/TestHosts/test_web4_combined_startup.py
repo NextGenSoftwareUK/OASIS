@@ -30,6 +30,11 @@ class StartupProbeTests(unittest.TestCase):
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
         self.assertEqual(providers, admission['ordinaryProviders'])
         self.assertEqual(providers, [row['provider'] for row in admission['queryTariffs']])
+        self.assertCountEqual(
+            [(provider, operation) for provider in providers
+             for operation in ('LoadHolon', 'SaveHolon', 'SaveHolons')],
+            [(row['provider'], row['operation']) for row in admission['storageTariffs']],
+        )
         self.assertEqual({'/api/data/query-cql', '/api/data/query-cql/federation', '/api/data/save-holon'},
                          {route['path'] for route in admission['routes']})
         for key in ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING'):

@@ -79,7 +79,7 @@ def configure_sandbox_browser(environment, marker, neo_password):
     sandbox_admission['storageTariffs'] = [
         {'provider': provider, 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
         for provider in stores
-        for operation in ('SaveHolon', 'LoadHolon', 'ReadConditionalHolonWriteOutcome', 'ReadHolonWritePreparation')
+        for operation in ('LoadHolon', 'SaveHolon', 'SaveHolons')
     ]
     sandbox_admission['routes'] += [
         {'method': 'POST', 'path': '/api/data/save-holon',
