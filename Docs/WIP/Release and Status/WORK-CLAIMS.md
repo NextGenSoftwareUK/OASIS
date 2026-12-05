@@ -616,3 +616,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | COSMIC phase 2 provider matrix + tracks 3/4 totals | COSMIC ORM | local: COSMIC takeover (Claude) | work/cosmic-x07 | 2026-12-02 09:00 | IN PROGRESS |
 | WEB4 CQL sandbox track 9 (every provider end to end) | COSMIC ORM | local: COSMIC takeover (Claude) | work/cosmic-x07 | 2026-12-02 09:00 | IN PROGRESS (hosted checks need David's direct OK) |
 | Build the OPORTAL screen, menu and action acceptance inventory | OPORTAL roadmap | local: Codex OPORTAL | OPORTAL-JS/dev; OASIS/Development | 2026-12-05 01:34:52 UTC | IN PROGRESS. Run: local OPORTAL breadth 2026-12-04. Source and receipt reconciliation only. |
+| Verify hosted Developer Portal download links after f8da93d | OPORTAL Developer Portal | local: Codex OPORTAL | OPORTAL-JS/dev | 2026-12-05 01:41:47 UTC | IN PROGRESS. Run: local dev-alias download route readback 2026-12-04. |
