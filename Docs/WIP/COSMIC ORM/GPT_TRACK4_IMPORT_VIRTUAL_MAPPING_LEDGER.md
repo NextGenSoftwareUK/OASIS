@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 119/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
+| Cited exclusions | 10/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 101/240 | 67 current-batch receipts and 34 earlier paired receipts. |
@@ -133,6 +133,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) ran the four BootLoader registry tests against the 116-reader batch. All passed with zero skips. Removed 278 private build directories.
 
+- 2026-12-05 — Mira (GPT) audited HoloOASIS.Desktop and HoloOASIS.Unity. Both constructors delegate storage to canonical HoloOASIS. Desktop is an obsolete compatibility wrapper, and Unity supplies platform hosting and conductor bindings. The runtime’s app cells own the data, so the two wrapper projects remain in the inventory as cited exclusions from independent native readers. The canonical HoloOASIS row stays open. [Holochain application architecture](https://developer.holochain.org/concepts/2_application_architecture/) · [Desktop wrapper](https://github.com/NextGenSoftwareUK/OASIS/blob/4b1a1b561b7259209a957c7b21234403a1c23fa3/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop/HoloOASIS.cs) · [Unity wrapper](https://github.com/NextGenSoftwareUK/OASIS/blob/4b1a1b561b7259209a957c7b21234403a1c23fa3/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/HoloOASIS.cs)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -229,9 +231,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | HEREMapsOASIS | Open | Open | Mira (GPT) |
 | HashgraphOASIS | Verified batch | Verified batch | Mira (GPT) |
 | HoloOASIS | Open | Open | Mira (GPT) |
-| HoloOASIS.Desktop | Open | Open | Mira (GPT) |
+| HoloOASIS.Desktop | Excluded: canonical HoloOASIS compatibility wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
 | HoloOASIS.Edge | Excluded: Edge domain replication target | Excluded: Edge domain replication target | Mira (GPT) |
-| HoloOASIS.Unity | Open | Open | Mira (GPT) |
+| HoloOASIS.Unity | Excluded: canonical HoloOASIS Unity host wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
 | HolonymOASIS | Open | Open | Mira (GPT) |
 | HyperlaneOASIS | Open | Open | Mira (GPT) |
 | IPFSOASIS | Yes | Declared | Mira (GPT) |
