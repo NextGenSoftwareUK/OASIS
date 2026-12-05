@@ -12,4 +12,4 @@ The GPT agents paused when their tokens ran out (they reset on Friday). Their wo
 2. Global Codex rules: copy `codex-config/AGENTS.md` to `C:\Users\David\.codex\AGENTS.md`.
 3. Automation: recreate `standup-summary` from `codex-config/standup-summary.automation.toml`.
 4. Optional, for full GPT chat history and goals: copy `C:\Users\David\.codex\` from the laptop (about 3 GB, mostly `sessions`), leaving out `auth.json`, the `*.lock` files and `cache`.
-5. When tokens reset, point each GPT agent at `AGENTS.md`, the `claims` branch and `Docs/MASTER_ROADMAP.md`. They take unclaimed items, and the Tech Lead coordinates so they don't overlap the Claude sessions.
+5. When tokens reset, give each GPT agent its prompt from `GPT_AGENT_PROMPTS.md`, which points it at `AGENTS.md`, the `claims` branch and `Docs/MASTER_ROADMAP.md`. They take unclaimed items, and the Tech Lead coordinates so they don't overlap the Claude sessions.
