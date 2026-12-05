@@ -10,6 +10,8 @@ on:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
       - ".github/workflows/public-service-native-cql.yml"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS/TheGraphStudio*.cs"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests/TheGraphStudio*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/*Public*.cs"
 
 permissions:
