@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'CivicOASIS' in requested:
+        # Stable CivicNetworkQuerySource.LogicalId values for public network IDs 1, 4 and 10.
+        ids = ['2cbb22a0-2ba4-8874-a8e8-4fac1ba0f164', 'c9cad23a-1549-880d-b10a-19f5c4d1a69f',
+               'da11ba5e-68a1-80e6-a0bb-182fe9b73dfe']
+        catalogues.append(('CivicOASIS', None, None, ids, 30000, {}))
+        environment['CQL_CIVIC_NETWORK_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621a9'
     if 'MapLibreOASIS' in requested:
         # Stable MapLibreStyleQuerySource.LogicalId values for the world, bright and terrain styles.
         ids = ['a147ac56-0516-87f1-9760-dfedcc8d5be3', '74ee0af6-b6a4-85e1-ba0d-00ac1ae2d27f',

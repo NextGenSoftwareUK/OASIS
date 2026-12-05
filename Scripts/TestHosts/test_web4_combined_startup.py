@@ -59,7 +59,7 @@ class StartupProbeTests(unittest.TestCase):
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
                             'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS', 'ENSOffchainOASIS',
-                            'MapLibreOASIS', 'OracleObjectStorageOASIS', 'ProofOfHumanityOASIS', 'CloudinaryOASIS']
+                            'CivicOASIS', 'MapLibreOASIS', 'OracleObjectStorageOASIS', 'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -305,7 +305,7 @@ class StartupProbeTests(unittest.TestCase):
         oracle_profile = profile_by_provider['OracleObjectStorageOASIS']
         self.assertIsNone(oracle_profile['metadataKey'])
         grants = json.loads(env['CQL_PUBLIC_READ_CATALOGUES_JSON'])
-        for provider in ('MapLibreOASIS', 'CloudinaryOASIS', 'ProofOfHumanityOASIS', 'OracleObjectStorageOASIS'):
+        for provider in ('CivicOASIS', 'MapLibreOASIS', 'CloudinaryOASIS', 'ProofOfHumanityOASIS', 'OracleObjectStorageOASIS'):
             self.assertEqual(profile_by_provider[provider]['keys'], grants[provider])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
