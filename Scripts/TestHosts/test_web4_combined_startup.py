@@ -56,7 +56,8 @@ class StartupProbeTests(unittest.TestCase):
                             'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS',
                             'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS',
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
-                            'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS']
+                            'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
+                            'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -238,6 +239,15 @@ class StartupProbeTests(unittest.TestCase):
                 source = json.loads(env[config_key])
                 self.assertEqual(3, len(source[keys_field]))
                 self.assertEqual(list(source[keys_field]), profile_by_provider[provider]['keys'])
+        for provider, config_key, heights in (
+            ('MidenOASIS', 'CQL_MIDEN_PUBLIC_SOURCE_JSON', [1, 2, 3]),
+            ('EspressoSystemsOASIS', 'CQL_ESPRESSO_PUBLIC_SOURCE_JSON', [1, 2, 3]),
+            ('AxelarOASIS', 'CQL_AXELAR_PUBLIC_SOURCE_JSON', [37269326, 37269327, 37269328]),
+        ):
+            with self.subTest(provider=provider):
+                source = json.loads(env[config_key])
+                self.assertEqual(heights, source['heights'])
+                self.assertEqual([str(height) for height in heights], profile_by_provider[provider]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

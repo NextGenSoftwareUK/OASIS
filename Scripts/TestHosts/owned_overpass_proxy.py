@@ -55,6 +55,9 @@ class OwnedOverpassProxy:
             'HyperlaneOASIS': ('explorer4.hasura.app:443',),
             'QuestDBOASIS': ('demo.questdb.io:443',),
             'WormholeOASIS': ('api.wormholescan.io:443',),
+            'MidenOASIS': ('rpc.testnet.miden.io:443',),
+            'EspressoSystemsOASIS': ('query.main.net.espresso.network:443',),
+            'AxelarOASIS': ('rest.axelar.posthuman.digital:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
