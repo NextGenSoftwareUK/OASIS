@@ -1,5 +1,65 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated grouped STARNET Quest guide
+
+Publish quests on STARNET opened the exact public CLI guide in a new tab. The browser confirmed the section anchor and closed the tab. Progress 52/60 for this row and 1562/2290 overall (612 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_STARNET_QUEST_GUIDE_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World OASIS AI
+
+The grouped World OASIS AI link opened the popup, loaded the real WEB6 catalogue and WEB4 subscription data, and displayed the matching model picker. The browser then closed the popup. Progress 51/60 for this row and 1561/2290 overall (611 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_OASIS_AI_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Competition
+
+The grouped World Competition link opened the popup and showed the exact stored WEB5 rank and tournament state. The browser closed the popup. Progress 50/60 for this row and 1560/2290 overall (610 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_COMPETITION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Egg Quest navigation
+
+Egg Quests showed the exact persisted quest and its progress. Egg Leaderboard displayed the owned avatar and matching persisted score of 75. The browser closed each destination. Progress 49/60 for this row and 1559/2290 overall (609 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_EGG_QUEST_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped WEB5 records navigation
+
+The grouped OApps and Quests submenus opened each My, All and Search view. The browser found the exact owned WEB5 OAPP and Quest in all applicable views. Grouped Network Smart Bricks opened the persisted Holon and displayed its exact stored identity. Progress 47/60 for this row and 1557/2290 overall (607 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WEB5_RECORDS_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped guest sidebar links
+
+At the shipping mobile viewport, the grouped Beam in and Sign up links opened and closed their forms. OPORTAL HOME returned to the signed-out portal root after the native WEB4 revocation. Progress 38/60 for this row and 1548/2290 overall (598 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_GUEST_SIDEBAR_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated Files Clans and Settings deep links
+
+Direct navigation to Files and Clans loaded their native WEB4 lists. Settings opened Preferences and loaded the real routing settings. All three popups closed through the normal browser controls. Progress 31/48 for this row and 1545/2290 overall (595 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_FILES_CLANS_AND_SETTINGS_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Platform links
+
+The browser expanded the grouped OASIS Platform submenu and followed Overview, Documentation, Architecture and Flightmap to their exact public documents and section anchors. Each new tab opened without an opener. Progress 35/60 for this row and 1542/2290 overall (592 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_PLATFORM_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy Platform links
+
+The browser expanded OASIS Platform in the legacy menu. Overview, Documentation, Architecture and Flightmap each opened the exact public destination. The browser followed the canonical OASIS redirect and confirmed the Architecture and Flightmap anchors. Progress 40/43 for this row and 1537/2290 overall (587 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_PLATFORM_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Wizard Network navigation
+
+The grouped Network submenu opened HyperDrive, Provider activity and ONODE under the isolated Wizard session. The browser loaded real WEB4 routing state, activity records and node discovery and closed each popup. Progress 30/60 for this row and 1532/2290 overall (582 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WIZARD_NETWORK_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy guest sidebar links
+
+At the shipping mobile viewport, Beam in and Sign up opened the corresponding guest forms and closed. OPORTAL HOME navigated to the portal root and displayed the guest header after native WEB4 sign-out. Progress 35/43 for this row and 1528/2290 overall (578 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_GUEST_SIDEBAR_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Eggs links
+
+The browser expanded the grouped Eggs submenu and opened My Eggs and All Eggs. Both views displayed the same owned egg saved through the native WEB4 discovery API and closed successfully. Progress 26/60 for this row and 1525/2290 overall (575 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_EGGS_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Missions links
+
+The grouped All Missions and Search Missions links opened the intended tabs. The browser loaded the exact saved WEB5 Mission in both views and closed each popup. Progress 23/60 for this row and 1522/2290 overall (572 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_MISSIONS_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Inventory and WEB5 destinations
+
+Seven legacy links opened native populated surfaces. World opened Inventory, OApps, Quests, Missions, Celestial Map and Competition. Network opened Smart Bricks and showed the exact saved Holon. The legacy sidebar is 32/43 and inventory is 1520/2290 (570 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_WEB5_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped sidebar Account navigation
+
+The shipping grouped drawer opened Account and all eleven authenticated destinations. My Avatar, Wallet, NFT Wallet, Karma, Messages & Chat, Search Avatars, Gifts, Clans, My Files, Subscription and Settings completed real WEB4 reads. Search returned the exact owned avatar and Subscription showed the persisted Free plan. Progress 21/60 for this row and 1513/2290 overall (563 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_SIDEBAR_ACCOUNT_NAVIGATION_2026-12-05.md)
+
 ## 2026-12-05 — isolated legacy World OASIS AI
 
 The OASIS AI link opened the AI popup from the legacy World submenu. The browser completed the native WEB6 model catalogue and WEB4 subscription reads, rendered the model picker and closed the popup. Progress 25/43 for this row and 1500/2290 overall (550 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_WORLD_OASIS_AI_2026-12-05.md)
