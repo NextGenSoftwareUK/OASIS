@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Track 4 paired PostgreSQL and TimescaleDB engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:12:00.477Z | IN PROGRESS |
 | Web4 Temporal native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:10:38.992Z | Verified on Web4 work branch 19f2b1bcb1 (2 focused tests passed) |
 | TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | IN PROGRESS |
 | Track 4 paired CouchDB, SQL Server and ClickHouse engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:03:34.432Z | Verified three paired integration runs with zero skips; staged |
