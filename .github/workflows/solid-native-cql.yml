@@ -58,9 +58,10 @@ jobs:
         working-directory: OASIS
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           work="$RUNNER_TEMP/oasis-solid-cql"; state="$work/state"; css="$work/css"
           mkdir -p "$state" "$css/data"
+          trap '[[ -f "$css/css.log" ]] && tail -60 "$css/css.log"' ERR
           trap 'taskkill //F //IM node.exe >/dev/null 2>&1 || true; rm -rf -- "$work"' EXIT
           # Same pinned server as Scripts/CI/chains/solid.sh, with the account/OIDC file configuration for private Pods.
           (cd "$css" && npm init -y >/dev/null && npm install --no-audit --no-fund @solid/community-server@7.1.8)
