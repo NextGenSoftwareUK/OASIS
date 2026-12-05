@@ -1032,7 +1032,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Forward-port the verified Story Protocol tariff to the current Core pin | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Preserve the latest shared Core history and requalify the existing Story browser gate on the updated shipping image. Sandy (GPT) |
 
-| Qualify Reclaim Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public verifier observations and original-owner private browser pairing with exact replicas. Sandy (GPT) |
+| Qualify Reclaim Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47574636740. Native API and browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
 | Combine verified MapLibre and Holonym snapshot fixes on current Web4Site | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Keep exact metadata handling and retest both providers on one current site revision. Sandy (GPT) |
 
