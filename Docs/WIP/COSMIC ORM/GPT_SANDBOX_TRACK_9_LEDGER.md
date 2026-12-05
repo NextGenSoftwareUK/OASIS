@@ -138,3 +138,5 @@
 
 - **92/226 providers verified.** Chainflip passed all four gates in [real shipping-browser CI 47506348208](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506348208). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
 - 2026-12-05 UTC — NATS seed and bundle runs 47506799669 and 47506911443 passed. [Real sandbox browser run 47507269361](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507269361) was dispatched with the exact seed from 47506911443. Sandy (GPT)
+
+- 2026-12-05 UTC — Chainlink CI 47506709011 failed activation. The old Ethereum RPC returns code 4444 for block zero, which the reader checks before finality. The replacement anonymous Ethereum RPC returned the expected genesis hash and all three complete hash-pinned feed replies. Updated only the CI fixture authority and reran startup 10/10. Sandy (GPT)

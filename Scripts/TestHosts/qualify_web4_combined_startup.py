@@ -332,7 +332,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'names': ens_names}),
         ('ChainLinkOASIS', 'CQL_CHAINLINK_PUBLIC_SOURCE_JSON', 'ChainLinkFeedAddress',
          [feed['address'] for feed in chainlink_feeds], 30000,
-         {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'chainId': '0x1', 'feeds': chainlink_feeds}),
+         {'rpcUrl': 'https://eth.drpc.org/', 'chainId': '0x1', 'feeds': chainlink_feeds}),
         ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'BlockscoutAddress', blockscout_addresses, 30000,
          {'apiUrl': 'https://eth.blockscout.com/api/v2/', 'addresses': blockscout_addresses}),
         ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'ThreeFoldNodeId', threefold_node_ids, 30000,

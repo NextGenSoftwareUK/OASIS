@@ -225,7 +225,7 @@ class StartupProbeTests(unittest.TestCase):
         chainlink = json.loads(env['CQL_CHAINLINK_PUBLIC_SOURCE_JSON'])
         self.assertEqual(['#matrix-docs:matrix.org', '#matrix-test:matrix.org', '#matrix-ops:matrix.org'],
                          profile_by_provider['MatrixOASIS']['keys'])
-        self.assertEqual('https://ethereum-rpc.publicnode.com/', chainlink['rpcUrl'])
+        self.assertEqual('https://eth.drpc.org/', chainlink['rpcUrl'])
         self.assertEqual('0x1', chainlink['chainId'])
         self.assertEqual([8, 8, 8], [feed['decimals'] for feed in chainlink['feeds']])
         self.assertEqual([feed['address'] for feed in chainlink['feeds']],

@@ -46,7 +46,7 @@ class OwnedOverpassProxy:
             'BlueSkyOASIS': ('public.api.bsky.app:443',),
             'MatrixOASIS': ('matrix.org:443',),
             'ENSOASIS': ('ethereum-rpc.publicnode.com:443',),
-            'ChainLinkOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'ChainLinkOASIS': ('eth.drpc.org:443',),
             'BlockscoutOASIS': ('eth.blockscout.com:443',),
             'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
             'NostrOASIS': ('relay.damus.io:443',),
