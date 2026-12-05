@@ -1003,11 +1003,11 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Urbit end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reuse the disposable native fake ship to verify the exact public CQL source, original-owner private pairing and replicas. Sandy (GPT) |
 | Qualify Intel OpenVINO end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the shipping owned model catalogue and authorized read paths with browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify SEEDS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify real native Antelope settings and original-owner pairing with exact replicas. Sandy (GPT) |
+| Qualify SEEDS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47572951878. Native API, browser, original-owner private pairing and exact SQLite and Neo4j replicas passed. Sandy (GPT) |
 
 | Qualify Polygon ID end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the bounded public schema catalogue and original-owner private browser pairing with exact replicas. Sandy (GPT) |
 
-| Qualify LayerZero v1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact public endpoint observations, original-owner private pairing and replicas. Sandy (GPT) |
+| Qualify LayerZero v1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47572936547. Native API, browser, original-owner private pairing and exact SQLite and Neo4j replicas passed. Sandy (GPT) |
 
 | Verify Karma Ledger Escape after reopening persisted WEB4 activity | OPORTAL WEB4 Karma Ledger | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:34 UTC | DONE isolated WEB4 CI 47571935392. Reopen, exact native record, Escape, return to home, and cleanup passed. Ledger 6/6 staged on Development. |
 
