@@ -33,7 +33,7 @@ Start a new Claude Code session in `C:\Source\OASIS2` (Opus) and tell it:
 - Push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep work logs, MASTER_ROADMAP rows and every API surface in sync.
 - Real implementations and real tests only: no stubs, no mocks, no tests that skip silently. Mark something N/A only with an official doc citation.
-- Clean up as you go (only your own bin/obj, worktrees and containers). Disk is watched.
+- Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Never touch other agents' things. Disk is shared and watched.
 - Never use PowerShell. No Claude attribution in commits.
 - When your context is full, write a handover note to `Docs/WIP/Handovers/` and hand off to a fresh session.
 
