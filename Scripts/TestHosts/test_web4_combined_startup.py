@@ -52,7 +52,8 @@ class StartupProbeTests(unittest.TestCase):
                             'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS',
                             'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS',
                             'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS',
-                            'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS']
+                            'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS',
+                            'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -200,6 +201,16 @@ class StartupProbeTests(unittest.TestCase):
                 self.assertEqual(chain_id, source['chainId'])
                 self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], source['addresses'])
                 self.assertEqual(source['addresses'], profile_by_provider[name + 'OASIS']['keys'])
+        for provider, config_key, url_key, base_url, keys_field in (
+            ('BlueSkyOASIS', 'CQL_BLUESKY_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://public.api.bsky.app/', 'actors'),
+            ('MatrixOASIS', 'CQL_MATRIX_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://matrix.org/', 'aliases'),
+            ('ENSOASIS', 'CQL_ENS_PUBLIC_SOURCE_JSON', 'rpcUrl', 'https://ethereum-rpc.publicnode.com/', 'names'),
+        ):
+            with self.subTest(provider=provider):
+                source = json.loads(env[config_key])
+                self.assertEqual(base_url, source[url_key])
+                self.assertEqual(3, len(set(source[keys_field])))
+                self.assertEqual(source[keys_field], profile_by_provider[provider]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

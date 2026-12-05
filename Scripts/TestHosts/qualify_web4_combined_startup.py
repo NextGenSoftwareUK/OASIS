@@ -194,6 +194,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     ]
     filecoin_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
     evm_balance_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    bluesky_actors = ['did:plc:z72i7hdynmk6r22z27h6tvur', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz',
+                      'did:plc:oky5czdrnfjpqslsw2a5iclo']
+    matrix_aliases = ['#matrix:matrix.org', '#synapse:matrix.org', '#element:matrix.org']
+    ens_names = ['nick.eth', 'vitalik.eth', 'ur.integration-tests.eth']
     bittensor_blocks = [
         '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
         '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
@@ -287,6 +291,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://rpc.berachain.com/', 'chainId': '0x138de', 'addresses': evm_balance_addresses}),
         ('StoryProtocolOASIS', 'CQL_STORY_PUBLIC_SOURCE_JSON', 'StoryAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://mainnet.storyrpc.io/', 'chainId': '0x5ea', 'addresses': evm_balance_addresses}),
+        ('BlueSkyOASIS', 'CQL_BLUESKY_PUBLIC_SOURCE_JSON', 'BlueSkyActorDid', bluesky_actors, 30000,
+         {'apiUrl': 'https://public.api.bsky.app/', 'actors': bluesky_actors}),
+        ('MatrixOASIS', 'CQL_MATRIX_PUBLIC_SOURCE_JSON', 'MatrixRoomAlias', matrix_aliases, 30000,
+         {'apiUrl': 'https://matrix.org/', 'aliases': matrix_aliases}),
+        ('ENSOASIS', 'CQL_ENS_PUBLIC_SOURCE_JSON', 'EnsName', ens_names, 30000,
+         {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'names': ens_names}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
