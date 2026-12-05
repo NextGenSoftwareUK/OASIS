@@ -193,6 +193,11 @@ def main():
                             ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
                             ((('POST','/api/files/upload-file'),) if popup_group == 'files-write' else
                              (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))))))]
+                if popup_group == 'standalone-avatar':
+                    catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'ApplyAvatarProfile','costUsd':0,'catalogueVersion':catalogue})
+                    profile_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=16)
+                    admission['routes'].append({'method':'PATCH','path':'/api/avatar/profile','policy':profile_policy})
                 if popup_group in ('data-search', 'data-search-fields'):
                     admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('Search','LoadAllHolons','LoadHolonsForParent','LoadHolonsByMetaData','LoadHolonsByMetaDataPairs')]
