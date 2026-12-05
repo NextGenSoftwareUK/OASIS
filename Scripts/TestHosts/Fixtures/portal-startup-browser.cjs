@@ -305,7 +305,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
   let ownerSettingsWrites=0;
@@ -3050,6 +3050,17 @@ async function main(){
     const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,false);
     assert.equal(await page.locator('#wallet-grid .wallet-card-address').evaluateAll((nodes,address)=>nodes.some(n=>n.title===address),address),true);
     assert.equal(await page.locator('#wallet-stat-wallets').textContent(),String(after.length));
+
+    stage='Refresh the native Wallet popup and copy the stored public address';
+    const [walletRefresh]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===walletsPath&&r.request().method()==='GET'),
+     page.locator('#wallet-refresh-btn').click()]);
+    assert.equal(walletRefresh.status(),200);
+    const refreshed=await walletRefresh.json();
+    assert.equal(refreshed.isError,false);
+    assert.ok(Object.values(refreshed.result).flat().some(wallet=>wallet.walletAddress===address));
+    const copy=page.locator('.wallet-copy-btn[data-address="'+address+'"]');
+    await copy.click();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
    });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{
     stage='Map real stored location';
