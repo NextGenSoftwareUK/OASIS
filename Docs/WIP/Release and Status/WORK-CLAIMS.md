@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Verify grouped Publish quests on STARNET opens the public CLI section | OPORTAL grouped Quests navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:52:50.131Z | IN PROGRESS. Browser CI pending. |
+| Verify grouped Publish quests on STARNET opens the public CLI section | OPORTAL grouped Quests navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:52:50.131Z | IN PROGRESS. Browser CI 47579378949 uses verifier abe3f594d4 and opens the real public CLI section. |
 | Verify grouped World Competition with actual WEB5 ranked data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.536Z | IN PROGRESS. Native CI 47579281134 uses verifier 30fb17aa49. |
 | Verify grouped World OASIS AI with actual WEB6 catalogue data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.311Z | IN PROGRESS. Native CI 47579281050 uses verifier 30fb17aa49. |
 | Verify grouped World Celestial Map with a persisted native WEB5 space and body | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:50:06.474Z | IN PROGRESS. Native CI 47579161538 uses verifier 6df3122600. |
