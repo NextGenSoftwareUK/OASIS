@@ -70,13 +70,14 @@ using NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS;
 using NextGenSoftware.OASIS.API.Providers.NostrOASIS;
 using NextGenSoftware.OASIS.API.Providers.MatrixOASIS;
 using NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS;
+using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 using NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS;
 using NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS;
 
 namespace NextGenSoftware.OASIS.OASISBootLoader
 {
     /// <summary>
-    /// Readers for importing from a caller-supplied connection. They are the same provider classes the node registers, created
+    /// Readers for importing from a caller-supplied connection. They use the shipping provider readers, created
     /// with placeholder settings and never activated: a connection names everything the reader needs, so importing your own
     /// database does not depend on the node having that provider configured or enabled. The placeholders are never contacted.
     /// </summary>
@@ -87,7 +88,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
-            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.CloudflareD1OASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.EthereumOASIS, ProviderType.CloudflareD1OASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
@@ -118,6 +119,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.NATSJetStreamOASIS => new NATSJetStreamOASIS(),
             ProviderType.NostrOASIS => new NostrOASIS(),
             ProviderType.DenoDeployOASIS => new DenoDeployOASIS("unused", "reader"),
+            ProviderType.EthereumOASIS => new EvmNativeLogReader(ProviderType.EthereumOASIS),
             ProviderType.MatrixOASIS => new MatrixOASIS("https://reader.invalid", "unused", "!reader:reader.invalid", new byte[32]),
             ProviderType.CloudflareD1OASIS => new CloudflareD1OASIS("unused", "unused", "unused"),
             ProviderType.DuckDBOASIS => new DuckDBOASIS("Data Source=:memory:"),

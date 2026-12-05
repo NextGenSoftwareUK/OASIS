@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 71/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 5/240 | Two Edge runtime components, a provider template, an inference runtime and a map renderer. |
-| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Audited virtual query source coverage in the verified batch | 72/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
+| Provider-level real-engine checks in these batches | 20/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 32/240 | Nineteen current-batch receipts and thirteen earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 69/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix and Deno KV to the audited baseline. |
+| Providers with scoped engine evidence recorded | 33/240 | Twenty current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 70/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV and Ethereum to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -57,6 +57,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) reviewed MapLibre (claim `84d3f9924d`). The provider renders scenes and calls OSRM and Nominatim for directions and place search. The adapter exposes no application-data persistence surface. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
 
 - 2026-12-04 — Mira (GPT) reconciled 13 earlier provider receipts. Import and virtual query are exercised in the named engine fixtures for pgvector, PocketBase, ArcadeDB, Solr, Elasticsearch, OpenSearch, Qdrant, ScyllaDB, Cassandra, QuestDB, InfluxDB and Chroma. PouchDB uses separate import and virtual-query runs on pouchdb-server. [pgvector](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46660510299) · [PocketBase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46662355711) · [ArcadeDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46664016907) · [PouchDB import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668943568) · [PouchDB virtual query](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668998819) · [Solr](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) · [Elasticsearch and OpenSearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) · [Qdrant](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46691004933) · [ScyllaDB and Cassandra](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) · [QuestDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46701619146) · [InfluxDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46713323774) · [Chroma](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46724890450)
+
+- 2026-12-04 — Mira (GPT) verified finalized Ethereum contract log import and virtual paging on Anvil. Deno KV and Ethereum connection and saved mapping controls passed 2/2 focused tests each on the Web4 feature branch. [Ethereum Anvil CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477603554) · [Web4 Deno KV](https://github.com/NextGenSoftwareUK/Web4Site/commit/615dd365ca4cfc9637d0e15085438758c74455fb) · [Web4 Ethereum](https://github.com/NextGenSoftwareUK/Web4Site/commit/7bdf8f973af1c9e1b3aa6996e480183a2380afec)
+- 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
+- 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -132,7 +136,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
 | ElrondOASIS | Open | Open | Mira (GPT) |
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
-| EthereumOASIS | Open | Open | Mira (GPT) |
+| EthereumOASIS | Yes | Declared | Mira (GPT) |
 | FantomOASIS | Open | Open | Mira (GPT) |
 | FarcasterOASIS | Open | Open | Mira (GPT) |
 | FastlyOASIS | Open | Open | Mira (GPT) |
@@ -142,7 +146,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FirebaseOASIS | Yes | Declared | Mira (GPT) |
 | FlowOASIS | Open | Open | Mira (GPT) |
 | FlyIOOASIS | Yes | Inherited | Mira (GPT) |
-| GOMapOASIS | Open | Open | Mira (GPT) |
+| GOMapOASIS | Excluded: map rendering and public routing/search | Excluded: map rendering and public routing/search | Mira (GPT) |
 | GUNOASIS | Open | Open | Mira (GPT) |
 | GaladrielOASIS | Open | Open | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
@@ -203,7 +207,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NostrOASIS | Yes | Declared | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
-| OpenZeppelinDefenderOASIS | Open | Open | Mira (GPT) |
+| OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Open | Open | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |

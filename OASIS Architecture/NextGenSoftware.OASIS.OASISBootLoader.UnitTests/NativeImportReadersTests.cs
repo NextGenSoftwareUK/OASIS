@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(69, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(70, NativeImportReaders.SupportedTypes.Count);
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void UnsupportedTypesGetNoReader()
         {
-            Assert.Null(NativeImportReaders.Create(ProviderType.EthereumOASIS));
+            Assert.Null(NativeImportReaders.Create(ProviderType.BitcoinOASIS));
             Assert.Null(NativeImportReaders.Create(ProviderType.None));
         }
 
