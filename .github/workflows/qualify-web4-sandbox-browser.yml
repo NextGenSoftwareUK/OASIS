@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['HyperlaneOASIS,QuestDBOASIS,WormholeOASIS']
+        providers: ['BittensorOASIS,EclipseOASIS,ChainLinkOASIS,BlockscoutOASIS,MatrixOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ matrix.providers }}
       cancel-in-progress: false

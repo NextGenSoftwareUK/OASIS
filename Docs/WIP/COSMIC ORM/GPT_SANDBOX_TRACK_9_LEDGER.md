@@ -101,3 +101,5 @@
 - 2026-12-05 UTC — Hyperlane, QuestDB and Wormhole are wired to the established read-only catalogues. Isolated startup passed 10/10. Real-engine CI pending. Sandy (GPT)
 
 - 2026-12-05 UTC — [Nostr, Chainflip and Ritual CI 47505286587](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505286587) and [Hyperlane, QuestDB and Wormhole CI 47505387174](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174) were dispatched against real provider engines. Verified remains 82/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Added validated per-provider failure stages to browser CI receipts. The result carries only known stage names, and failed provider journeys still fail CI. Retrying Bittensor, Eclipse, Chainlink, Blockscout, and Matrix with this receipt. Browser syntax and isolated startup 10/10 passed. Sandy (GPT)

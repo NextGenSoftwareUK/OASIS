@@ -200,12 +200,15 @@ async function run(tls) {
         throw new Error('Browser snapshot preparation failed: ' + detail.slice(0, 220));
       }
     }
-    async function preparePublicCopies(owner, profile) {
+    async function preparePublicCopies(owner, profile, markStage) {
       const { page } = owner;
+      markStage('native');
       assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
+      markStage('preparation');
       await prepareSnapshots(page, '2 saved · 0 already prepared.');
+      markStage('pairing');
       const all = await publicRows(owner, profile, 'records', true);
       const subset = await publicRows(owner, profile, 'subset', true);
       assert.equal(all.length, 5);
@@ -224,7 +227,9 @@ async function run(tls) {
       assert.ok(copies.every(row => /^[a-f0-9-]{36}$/i.test(row.id) && row.version === 1));
       if (profile.provider === 'ActivityPubOASIS')
         assert.ok(copies.every(row => Number.isSafeInteger(row.repliesCount) && row.repliesCount >= 0));
+      markStage('repeat-preparation');
       await prepareSnapshots(page, '0 saved · 2 already prepared.');
+      markStage('replicas');
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
@@ -251,6 +256,7 @@ async function run(tls) {
     let version;
     const publicSources = {};
     const publicFailures = [];
+    const failedPublicStages = {};
     try {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -292,8 +298,10 @@ async function run(tls) {
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
+          let stage = 'native';
           try {
-            const result = await preparePublicCopies(owner, profile);
+            const result = await preparePublicCopies(owner, profile, current => { stage = current; });
+            stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);
             assertPublicKeys(picked(foreign, profile.provider), profile, 3);
@@ -303,6 +311,7 @@ async function run(tls) {
             publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
           } catch (error) {
             publicFailures.push(profile.provider);
+            failedPublicStages[profile.provider] = stage;
             process.stderr.write(profile.provider + ': ' + String(error.stack || error).slice(0, 650) + '\n');
           }
         }
@@ -317,7 +326,7 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, failedPublicSources: publicFailures,
+      publicSources, failedPublicSources: publicFailures, failedPublicStages,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
