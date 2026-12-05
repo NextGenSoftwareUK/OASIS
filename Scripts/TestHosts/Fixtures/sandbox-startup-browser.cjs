@@ -1,0 +1,169 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const { once } = require('node:events');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const { randomUUID } = require('node:crypto');
+
+const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
+const forwardedHeaders = ['accept', 'authorization', 'content-type', 'cookie', 'idempotency-key', 'origin'];
+
+async function run() {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const api = new URL(process.env.OASIS_STARTUP_API_URL);
+  assert.equal(api.protocol, 'http:');
+  assert.equal(api.hostname, '127.0.0.1');
+  assert.ok(api.port);
+  assert.equal(api.href, api.origin + '/');
+  const siteRoot = await fs.realpath(process.env.OASIS_SANDBOX_SITE_ROOT);
+  const runtime = await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
+  const { chromium } = require(path.join(runtime, 'node_modules/playwright-core'));
+  const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
+  assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
+
+  let origin;
+  const server = http.createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url, origin);
+      assert.equal(url.origin, origin);
+      if (url.pathname.startsWith('/api/')) {
+        const headers = new Headers();
+        for (const name of forwardedHeaders) {
+          if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
+        }
+        const method = request.method;
+        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
+        if (method !== 'GET' && method !== 'HEAD') {
+          options.body = Readable.toWeb(request);
+          options.duplex = 'half';
+        }
+        const upstream = await fetch(new URL(url.pathname + url.search, api), options);
+        assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
+        response.statusCode = upstream.status;
+        for (const name of ['content-type', 'x-oasis-operation-id']) {
+          if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
+        }
+        const cookies = upstream.headers.getSetCookie();
+        if (cookies.length) response.setHeader('set-cookie', cookies);
+        if (upstream.body) await pipeline(Readable.fromWeb(upstream.body), response);
+        else response.end();
+        return;
+      }
+      if (url.pathname === '/web4-sandbox.html') {
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.end(html.replaceAll(developmentOrigin, origin));
+        return;
+      }
+      if (/^\/[a-zA-Z0-9_-]+\.js$/.test(url.pathname)) {
+        const file = await fs.realpath(path.join(siteRoot, url.pathname.slice(1)));
+        assert.equal(path.dirname(file), siteRoot);
+        response.setHeader('content-type', 'application/javascript; charset=utf-8');
+        response.end(await fs.readFile(file));
+        return;
+      }
+      response.writeHead(404).end();
+    } catch {
+      if (!response.headersSent) response.writeHead(502);
+      response.end();
+    }
+  });
+
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const title = 'Owned CQL ' + randomUUID();
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    async function session() {
+      const context = await browser.newContext({ serviceWorkers: 'block' });
+      await context.route('**/*', route => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.goto(origin + '/web4-sandbox.html');
+      const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
+        && response.request().method() === 'POST');
+      await page.locator('#demo-btn').click();
+      assert.equal((await issued).status(), 200, 'Owned demo session was not issued');
+      await page.locator('#signout-btn').waitFor({ state: 'visible' });
+      return { context, page };
+    }
+    async function read({ page }, id) {
+      await page.locator('[data-tab="cql"]').click();
+      await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
+      await page.locator('#cql-provider').selectOption('MongoDBOASIS');
+      await page.locator('#cql-request').fill(JSON.stringify({
+        provider: 'MongoDBOASIS', orderBy: 'Id', take: 2,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: [id] }]
+      }));
+      const query = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql'
+        && response.request().method() === 'POST');
+      await page.locator('#cql-run').click();
+      assert.equal((await query).status(), 200, 'Owned CQL request failed');
+      await page.waitForFunction(() => {
+        const run = document.querySelector('#cql-run');
+        return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
+      });
+      const response = JSON.parse(await page.locator('#cql-response').textContent());
+      const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
+      assert.equal(result.isError, false, 'Owned CQL response reported an error');
+      assert.ok(Array.isArray(result.result?.rows), 'Owned CQL response did not contain rows');
+      return result.result.rows;
+    }
+    async function finish({ context, page }) {
+      try {
+        const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
+          && response.request().method() === 'POST');
+        await page.locator('#signout-btn').click();
+        assert.equal((await revoked).status(), 200, 'Owned session revocation failed');
+      } finally {
+        await context.close();
+      }
+    }
+
+    const owner = await session();
+    try {
+      const id = await owner.page.evaluate(async name => {
+        const saved = await call('POST', 'data/save-holon', {
+          operationId: crypto.randomUUID(),
+          holon: { name, description: 'Owned browser qualification', isPublic: false },
+          saveChildren: false, autoReplicationMode: 'OFF'
+        });
+        return saved.result?.id;
+      }, title);
+      assert.match(id, /^[0-9a-f-]{36}$/i);
+      assert.deepEqual((await read(owner, id)).map(row => row.id), [id]);
+      await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
+      const visitor = await session();
+      try {
+        assert.deepEqual(await read(visitor, id), []);
+        assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
+      } finally {
+        await finish(visitor);
+      }
+    } finally {
+      await finish(owner);
+    }
+    process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, foreignPrivateRows: 0,
+      sandboxSessionsRevoked: 2 }) + '\n');
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await once(server, 'close');
+    }
+  }
+}
+
+run().catch(error => {
+  process.stderr.write((error.stack || String(error)) + '\n');
+  process.exitCode = 1;
+});
