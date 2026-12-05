@@ -1938,6 +1938,8 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
+2026-12-04 update. The OPORTAL-JS repository Actions secret list is still empty. The custody action below remains open. The approved account must target an isolated hosted fixture for this breadth pass.
+
 Open, verified2026-11-27 by gpt-hyperdrive. OPORTAL-JS repository Actions secret-name inventory is empty; the browser workflow expects `OPORTAL_TEST_EMAIL` and `OPORTAL_TEST_PASSWORD`. The 25November OPORTAL handoff says David already supplied an approved account to Claude, but those values are not in the repository secret store and cannot be recovered from GitHub. No credential or account identifier is recorded here.
 
 Owner/custodian action: arrange for the previously approved dedicated account credentials to be placed in those two repository Actions secrets (Settings → Secrets and variables → Actions). Use the existing approved custody route; do not paste credentials into this document or chat, and do not create a competing account solely for this entry. Source handoff: OPORTAL-JS `Docs/WIP/OPORTAL-E2E.md`.
@@ -2103,6 +2105,7 @@ Rows not listed here need no account: they are local servers or chains still to 
 - RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
 - Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
 - OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
+  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
 - DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
