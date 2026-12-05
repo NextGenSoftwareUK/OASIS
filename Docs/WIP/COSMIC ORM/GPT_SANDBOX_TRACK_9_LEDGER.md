@@ -191,3 +191,5 @@
 - 2026-12-05 UTC — All three reviewed ENS Offchain names resolved anonymously through the shipping Web3.bio route with matching identities and ENS metadata. Startup 10/10 passed and the real-browser qualification was pushed. Sandy (GPT)
 
 - 2026-12-05 UTC — [ENS Offchain browser CI 47509601432](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509601432) is running against the reviewed public names. Verified remains 104/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared integration candidate `8374c34910` on current Development for the verified Story tariff and six-reader transport changes. The dependency manifest, seven Dockerfiles and Core gitlink matched in validation. CI qualification of this exact integration revision is pending the existing image queue. Sandy (GPT)
