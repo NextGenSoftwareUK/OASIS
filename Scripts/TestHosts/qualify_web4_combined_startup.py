@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'MarqoOASIS' in requested:
+        if marqo_ids is None or len(marqo_ids) != 3:
+            raise ValueError('Marqo browser qualification requires three verified native index documents.')
+        catalogues.append(('MarqoOASIS', None, None, marqo_ids, 30000, {}))
+        environment['CQL_MARQO_LOCAL_CATALOGUE'] = ','.join(marqo_ids)
     if 'LanceDBOASIS' in requested:
         if lance_seed is None or len(lance_seed['ids']) != 3:
             raise ValueError('LanceDB browser qualification requires three verified rows from the embedded SDK.')
@@ -715,6 +720,60 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_marqo(docker, network, marker, created):
+    name = marker + '_marqo'
+    image = 'docker.io/marqoai/marqo@sha256:4f27a71cb8f1a0447c123735ff848cf117ffb53291b109f94fdfba5b3c2b8c2d'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'marqo',
+           '--cpus', '2', '--memory', '5g', image, timeout=240)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def marqo(path, body=None):
+        with closing(HTTPConnection(str(address), 8882, timeout=20)) as connection:
+            connection.request('GET' if body is None else 'POST', path,
+                               None if body is None else json.dumps(body), {'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                raw = response.read(262145)
+                if len(raw) > 262144 or response.status // 100 != 2:
+                    raise RuntimeError(f'Owned Marqo operation failed with HTTP {response.status}.')
+                return json.loads(raw)
+
+    deadline = time.monotonic() + 260
+    while True:
+        try:
+            marqo('/indexes')
+            break
+        except (OSError, HTTPException, RuntimeError, ValueError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
+    index = '/indexes/oasis-sandbox'
+    marqo(index, {'type': 'unstructured', 'model': 'no_model',
+                  'modelProperties': {'type': 'no_model', 'dimensions': 2}})
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    documents = []
+    for ordinal, identity in enumerate(ids, start=1):
+        key = 'oasis/holon/' + identity.replace('-', '')
+        record = {'id': identity, 'createdByAvatarId': owner, 'isPublic': True,
+                  'name': f'Owned Marqo record {ordinal}', 'metadata': {'DemoSource': 'Owned Marqo'}}
+        documents.append({'_id': sha256(key.encode('utf-8')).hexdigest(), 'k': key,
+                          'v': json.dumps(record), 'p': ['oasis/', 'oasis/holon/'], 't': 'oasis'})
+    result = marqo(index + '/documents', {'documents': documents, 'tensorFields': []})
+    assert result['errors'] is False and len(result['items']) == len(documents)
+    assert all(item['status'] // 100 == 2 for item in result['items'])
+    for expected in documents:
+        fetched = marqo(index + '/documents/' + expected['_id'])
+        assert (fetched['k'], fetched['v']) == (expected['k'], expected['v'])
+    return ids
 
 
 def seed_owned_lancedb(docker, marker, created, directory, image):
@@ -1419,13 +1478,14 @@ def main():
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
             lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
+            marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
