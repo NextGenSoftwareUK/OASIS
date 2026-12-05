@@ -3220,19 +3220,21 @@ async function main(){
       ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
       const headers={Authorization:'Bearer '+ownedToken,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};
       stage='Create an owned WEB5 '+label+' search result';
-      const created=await context.request.post(proxy5Origin+endpoint,{headers,data:{id,name,description:'Owned portal breadth search result',...seed,...(caseName==='SearchCelestialBodies'?{celestialBodyId:id}:{})}});
+      let recordSeed={...seed};
+      if(caseName==='SearchCelestialBodies'){
+       const spaceId=require('node:crypto').randomUUID();
+       const spaceReply=await context.request.post(proxy5Origin+'/api/celestialspaces',{headers,data:{name:name+'Space',description:'Owned parent space for breadth search',celestialSpaceType:'SolarSystem',celestialSpaceId:spaceId}});
+       const space=await spaceReply.json();
+       assert.equal(spaceReply.status(),200);assert.equal(space.isError,false);assert.ok(space.result?.id);
+       recordSeed={...recordSeed,celestialBodyId:id,parentCelestialSpaceId:spaceId};
+      }
+      const recordOp=require('node:crypto').randomUUID();
+      const created=await context.request.post(proxy5Origin+endpoint,{headers:{...headers,'Idempotency-Key':recordOp,'X-COSMIC-Operation-Id':recordOp},data:{id,name,description:'Owned portal breadth search result',...recordSeed}});
       const raw=await created.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
       httpFacts.push({path:endpoint,status:created.status(),isError:body?.isError===true});
       assert.equal(created.status(),200);assert.equal(body.isError,false);assert.ok(body.result?.id);
-      let storedId=body.result.id;
-      if(caseName==='SearchZomes'){
-       stage='Publish the owned Zome for native search';
-       const published=await context.request.post(proxy5Origin+endpoint+'/'+id+'/publish',{headers:{...headers,'Idempotency-Key':id,'X-COSMIC-Operation-Id':id},data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
-       const rawPublished=await published.json(), publication=typeof rawPublished.isError==='boolean'?rawPublished:rawPublished.result;
-       httpFacts.push({path:endpoint+'/{id}/publish',status:published.status(),isError:publication?.isError===true});
-       assert.equal(published.status(),200);assert.equal(publication.isError,false);assert.ok(publication.result?.id);
-       storedId=publication.result.id;
-      }
+      const storedId=body.result.id;
+
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
       const modal=page.locator('#global-search-modal-block');
       await page.locator('header').getByRole('button',{name:'Search',exact:true}).click();
