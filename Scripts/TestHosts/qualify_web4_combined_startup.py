@@ -1360,11 +1360,18 @@ def seed_owned_arcade(docker, network, marker, created, directory):
             with connection.getresponse() as response:
                 content = response.read(65537)
                 if expect_denial:
-                    if response.status not in (401, 403, 500) or len(content) > 65536:
-                        raise RuntimeError('Owned ArcadeDB reader did not deny a native write.')
-                    if response.status == 500 and not any(marker in content.lower() for marker in
-                                                         (b'securityexception', b'permission', b'not allowed')):
-                        raise RuntimeError('Owned ArcadeDB could not attribute a native write rejection to permissions.')
+                    if len(content) > 65536:
+                        raise RuntimeError('Owned ArcadeDB denial response exceeded its fixture budget.')
+                    payload = json.loads(content)
+                    error_type = str(payload.get('exception', ''))
+                    detail = str(payload.get('detail', '')).lower()
+                    if not re.fullmatch(r'[A-Za-z0-9_.]{0,120}', error_type):
+                        error_type = 'other'
+                    if response.status not in (400, 401, 403, 500) or not (
+                        'security' in error_type.lower() or 'permission' in detail or 'not allowed' in detail or
+                        'access denied' in detail or 'not authorized' in detail
+                    ):
+                        raise RuntimeError(f'Owned ArcadeDB did not report a permission denial (HTTP {response.status}, {error_type}).')
                     return None
                 if not 200 <= response.status < 300 or len(content) > 65536:
                     raise RuntimeError('Owned ArcadeDB native operation failed with HTTP ' + str(response.status))
@@ -1401,8 +1408,11 @@ def seed_owned_arcade(docker, network, marker, created, directory):
     proof = request('/api/v1/query/oasis', {'language': 'sql', 'command': 'SELECT oasisId FROM Holon ORDER BY oasisId'},
                     reader=True)
     assert [row['oasisId'] for row in proof['result']] == sorted(ids)
-    request('/api/v1/command/oasis', {'language': 'sql', 'command': 'INSERT INTO Holon SET oasisId = :id',
-                                      'params': {'id': str(uuid4())}}, reader=True, expect_denial=True)
+    request('/api/v1/command/oasis', {'language': 'sql',
+                                      'command': 'UPDATE Holon SET doc = :doc WHERE oasisId = :id',
+                                      'params': {'id': ids[0], 'doc': '{}'}}, reader=True, expect_denial=True)
+    original = sql('SELECT doc FROM Holon WHERE oasisId = :id', {'id': ids[0]})['result']
+    assert len(original) == 1 and json.loads(original[0]['doc'])['id'] == ids[0]
     return {'ids': ids, 'password': reader_password}
 
 
