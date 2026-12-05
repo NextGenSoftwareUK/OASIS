@@ -1541,6 +1541,27 @@ async function main(){
    });
    const checked=await refresh.json(), checkedBody=typeof checked.isError==='boolean'?checked:checked.result;
    assert.equal(checkedBody.isError,true);
+   assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
+   const legacy=page.locator('.js-side-nav');
+   const openLegacy=async label=>{
+    if(!await legacy.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
+    const entry=legacy.getByRole('link',{name:label,exact:true});
+    await entry.scrollIntoViewIfNeeded();
+    await entry.click({trial:true,timeout:10000});
+    await entry.click({timeout:10000});
+   };
+   for(const [label,type] of [['Beam in','login'],['Sign up','signup']]){
+    stage='Open signed-out legacy '+label;
+    const form=page.locator('#'+type+'-form');
+    await openLegacy(label);
+    await form.waitFor({state:'visible'});
+    await page.locator('.js-modal-block[data-type="'+type+'"].is-selected').getByRole('button',{name:'Close',exact:true}).click();
+    await form.waitFor({state:'hidden'});
+   }
+   stage='Follow OPORTAL HOME from the signed-out legacy sidebar';
+   await openLegacy('OPORTAL HOME');
+   await page.waitForURL(origin+'/');
+   await page.locator('header #guest-links [data-signin="login"]').waitFor({state:'visible'});
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSignOut',passed:true,stage:'Revoked owned refresh credential rejected after Beam Out',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Beam Out revoked the owned WEB4 refresh credential and returned to guest controls.');
    return;
