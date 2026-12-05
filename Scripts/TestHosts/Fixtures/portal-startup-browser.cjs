@@ -52,7 +52,7 @@ async function main(){
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
- const recordSortName='Zulu owned Smart Brick '+process.env.GITHUB_RUN_ID;
+ const recordSortName='Zulu catalogue order '+process.env.GITHUB_RUN_ID;
  let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
