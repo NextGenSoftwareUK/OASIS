@@ -1011,3 +1011,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify remaining Karma popup tabs refresh pagination and Escape | OPORTAL Karma popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:35 UTC | IN PROGRESS. CI 47572124431 on verifier d03899150f and portal 2691e57 checks native score and stats, Weightings, Akashic Records, paging, refresh and Escape. It retains the existing Ledger checks. |
 
 | Log and test bounded Nostr relay handshake retries | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Follow up on 503 backoff observability and exercise real local WebSocket handshakes. Sandy (GPT) |
+
+| Verify the Avatar popup editable profile fields save discard and Escape | OPORTAL Avatar popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:37 UTC | IN PROGRESS. Use the actual Dashboard profile entry and exact persisted revisions through authenticated native WEB4. |
