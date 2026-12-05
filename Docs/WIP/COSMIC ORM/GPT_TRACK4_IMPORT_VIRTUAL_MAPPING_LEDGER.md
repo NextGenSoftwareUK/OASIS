@@ -45,6 +45,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed signed public-note import in `f178f05875`. Nostr reuses the guarded relay read and existing NIP-01 event verification for both import pages and virtual queries. The OASIS project build passed, its build outputs were removed, and the actual relay check runs in GitHub Actions.
 - 2026-12-04 — Mira (GPT) updated the WEB4 form branch to `55122ffe51` for Litestream, Tigris and Nostr. The focused form and virtual connection tests passed 2/2; owned scratch files were removed.
 
+- 2026-12-04 — Mira (GPT) corrected a claims publisher that had reused an older file object. Remote claims commit `9883fa206c` restores 18 Track 4 rows and nine concurrent rows from Git history. The repair preserves current rows and validates the remote readback. Future claims validate exactly one addition and zero deletions before pushing.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
