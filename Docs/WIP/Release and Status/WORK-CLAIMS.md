@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Dashboard OAPPs shortcut with the owned WEB5 catalogue record | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:54.454Z | IN PROGRESS. Native CI pending. |
 | Verify the Dashboard My Rank This Year entry against native WEB5 | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:11.941Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify Avatar popup portrait selection upload and saved readback | OPORTAL Avatar popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:02:51.127Z | IN PROGRESS. Native WEB4 CI pending. CI 47574780852 on 04f3d729ab uploads a real selected PNG and checks independent native readback and rendered bytes. |
 | Verify the legacy Network submenu and its remaining native destinations | OPORTAL sidebar network | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:00:08.050Z | IN PROGRESS. Native WEB4 CI pending for Network, HyperDrive, Provider activity and ONODE. CI 47574433239 on c3500287c4 exercises the real legacy drawer Network submenu. CI 47574915721 on b202fea528 uses the native Wizard-only ONODE route. |
