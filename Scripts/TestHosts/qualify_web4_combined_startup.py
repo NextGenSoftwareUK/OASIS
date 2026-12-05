@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'LanceDBOASIS' in requested:
+        if lance_seed is None or len(lance_seed['ids']) != 3:
+            raise ValueError('LanceDB browser qualification requires three verified rows from the embedded SDK.')
+        catalogues.append(('LanceDBOASIS', None, None, lance_seed['ids'], 30000, {}))
+        environment['CQL_LANCEDB_LOCAL_QUERY_SOURCE'] = 'true'
     if 'MinIOOASIS' in requested:
         if minio_seed is None or len(minio_seed['ids']) != 3:
             raise ValueError('MinIO browser qualification requires three verified native encrypted objects.')
@@ -710,6 +715,63 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_lancedb(docker, marker, created, directory, image):
+    dataset = Path(directory) / 'lance-sandbox'
+    dataset.mkdir()
+    seed = r"""
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const load = require('node:module').createRequire('/app/LanceDbSdkBridge/package.json');
+const lance = load('@lancedb/lancedb');
+const arrow = load('apache-arrow');
+
+async function seed() {
+    const owner = randomUUID();
+    const ids = Array.from({ length: 3 }, () => randomUUID());
+    const model = new arrow.Schema([
+        new arrow.Field('key', new arrow.Utf8(), false),
+        new arrow.Field('value', new arrow.Utf8(), false),
+    ]);
+    const db = await lance.connect('/run/oasis-lance', { readConsistencyInterval: 0 });
+    try {
+        assert.deepEqual(await db.tableNames(), []);
+        const table = await db.createEmptyTable('oasis_records_v2', model, { mode: 'create' });
+        try {
+            const records = ids.map((id, index) => ({
+                key: 'oasis/holon/' + id.replaceAll('-', ''),
+                value: JSON.stringify({
+                    id, createdByAvatarId: owner, isPublic: true, name: 'Owned LanceDB record ' + (index + 1)
+                }),
+            }));
+            await table.add(records);
+            const rows = await table.query().select(['key', 'value']).limit(4).toArray();
+            assert.equal(rows.length, 3);
+            for (const record of records) {
+                const native = rows.find(row => row.key === record.key);
+                assert.equal(native?.value, record.value);
+            }
+            return ids;
+        } finally { table.close(); }
+    } finally { db.close(); }
+}
+
+seed().then(ids => console.log(JSON.stringify(ids))).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+});
+"""
+    name = marker + '_lance_seed'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', 'none',
+           '--user', f'{os.getuid()}:{os.getgid()}',
+           '--mount', f'type=bind,src={dataset},dst=/run/oasis-lance', '--entrypoint', 'node',
+           image, '-e', seed)
+    created.append(('container', name))
+    ids = json.loads(docker('start', '-a', name, timeout=65).stdout)
+    assert len(ids) == len(set(ids)) == 3 and all(str(UUID(key_id)) == key_id for key_id in ids)
+    return {'ids': ids, 'mount': f'type=bind,src={dataset},dst=/run/oasis-lance,readonly'}
 
 
 def seed_owned_minio(docker, network, marker, created, directory, api_image, source):
@@ -1349,13 +1411,15 @@ def main():
             arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
+            lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
+            lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -1523,7 +1587,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
