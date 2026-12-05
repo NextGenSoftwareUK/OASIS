@@ -131,6 +131,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified Abstract, Berachain, Sei and ZKsync finalized event paging, Immutable zkEVM block-hash-pinned events, and TON, Radix and Algorand native transaction pagination and typed projection. [Four EVM networks](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494235051) · [Immutable](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494324805) · [TON](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495232923) · [Radix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495484620) · [Algorand](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496345717)
 
+- 2026-12-05 — Mira (GPT) ran the four BootLoader registry tests against the 116-reader batch. All passed with zero skips. Removed 278 private build directories.
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
