@@ -168,6 +168,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed LineaOASIS (`b3a18bcf3c`) and PolygonOASIS (`7767c2a0cb`) in separate claim rows. CI pins exact finalized contract events from both real mainnets. The adapter verifies the chain before either import or virtual query. [Linea networks](https://docs.linea.build/network/build/connect) · [Polygon RPC endpoints](https://docs.polygon.technology/pos/reference/rpc-endpoints/)
 
+- 2026-12-05 — Mira (GPT) verified exact solidified TRON transfers on private Java-Tron and Fauna snapshot paging, typed virtual projection and cross-collection cursor rejection on the official self-hosted engine. Both paired tests passed with zero skips. [TRON CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488933640) · [Fauna CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489631879)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
