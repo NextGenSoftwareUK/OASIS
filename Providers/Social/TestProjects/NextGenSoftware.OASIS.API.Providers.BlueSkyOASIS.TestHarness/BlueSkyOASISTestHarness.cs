@@ -12,6 +12,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.TestHarness
     ///   load &lt;holon-guid&gt;          loads it and prints its name (e.g. after restarting the PDS)
     ///   delete &lt;holon-guid&gt;        deletes it
     ///   post &lt;text&gt;               publishes an app.bsky.feed.post, then deletes it
+    ///   (no arguments)             saves a new holon, loads it back, checks its name, then deletes it
     /// Exit code 0 on success, 1 on any failure.
     /// </summary>
     public static class BlueSkyOASISTestHarness
@@ -21,9 +22,9 @@ namespace NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.TestHarness
 
         public static async Task<int> Main(string[] args)
         {
-            if (args.Length < 2)
+            if (args.Length == 1)
             {
-                Console.Error.WriteLine("usage: save <guid> <name> | load <guid> | delete <guid> | post <text>");
+                Console.Error.WriteLine("usage: save <guid> <name> | load <guid> | delete <guid> | post <text> | (no arguments: round trip)");
                 return 1;
             }
             using var provider = new BlueSkyOASIS(new Uri(Env("BLUESKYOASIS_PDS_URL")), Env("BLUESKYOASIS_IDENTIFIER"),
@@ -33,6 +34,10 @@ namespace NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.TestHarness
             if (activated.IsError) return Fail("activate", activated.Message);
             try
             {
+                Console.WriteLine("PASS  activate");
+                if (args.Length == 0)
+                    return await RoundTripAsync(provider);
+
                 switch (args[0])
                 {
                     case "save" when args.Length >= 3:
@@ -66,6 +71,23 @@ namespace NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.TestHarness
             {
                 await provider.DeActivateProviderAsync();
             }
+        }
+
+        private static async Task<int> RoundTripAsync(BlueSkyOASIS provider)
+        {
+            var id = Guid.NewGuid();
+            var name = "harness-" + id.ToString("N");
+            var saved = await provider.SaveHolonAsync(new Holon { Id = id, Name = name });
+            if (saved.IsError) return Fail("save", saved.Message);
+            Console.WriteLine($"PASS  save holon {id}");
+            var loaded = await provider.LoadHolonAsync(id);
+            if (loaded.IsError || loaded.Result == null) return Fail("load", loaded.Message);
+            if (loaded.Result.Name != name) return Fail("load", $"loaded name '{loaded.Result.Name}', saved '{name}'");
+            Console.WriteLine($"PASS  load holon {id} name={loaded.Result.Name}");
+            var deleted = await provider.DeleteHolonAsync(id);
+            if (deleted.IsError) return Fail("delete", deleted.Message);
+            Console.WriteLine($"PASS  delete holon {id}");
+            return 0;
         }
 
         private static int Fail(string step, string message)
