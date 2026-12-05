@@ -1433,15 +1433,24 @@ async function main(){
    await row.getByText('Opened',{exact:true}).waitFor({state:'visible'});
 
    stage='Load and refresh the stored gift history';
-   await popup.locator('[data-tab="history"]').click();
+   const [historyLoad]=await Promise.all([
+    waitGift('GET','/api/gifts/history'),popup.locator('[data-tab="history"]').click()
+   ]);
    const history=popup.locator('#gifts-history-list');
-   await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
+   const openedHistory=history.locator('.modal-item-row').filter({hasText:giftId}).getByText('Opened',{exact:true});
+   const verifyHistory=async response=>{
+    assert.equal(response.status(),200);
+    const body=await response.json();
+    assert.equal(body.isError,false);
+    const kinds=body.result.filter(entry=>entry.giftId===giftId).map(entry=>entry.transactionType);
+    assert.ok(kinds.includes('Received')&&kinds.includes('Opened'));
+    await openedHistory.waitFor({state:'visible'});
+   };
+   await verifyHistory(historyLoad);
    const [historyRefresh]=await Promise.all([
     waitGift('GET','/api/gifts/history'),popup.locator('#gifts-history-refresh').click()
    ]);
-   assert.equal(historyRefresh.status(),200);
-   assert.ok((await historyRefresh.json()).result.some(entry=>entry.id===giftId));
-   await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
+   await verifyHistory(historyRefresh);
    await popup.locator('#gifts-close-btn').click();
    await popup.waitFor({state:'hidden'});
    await page.waitForURL(origin+'/portal.html');
@@ -3248,6 +3257,9 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- if(match&&/^.*(?:owned WEB6|AI popup|AI memory|memory|graph|holon)/i.test(stage))
-  console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({name:'PortalAI',stage,errorType:['AssertionError','TimeoutError','TypeError','Error'].includes(error.name)?error.name:'Error',sourceLine:Number(match[1])}));
+ const caseName={gifts:'Gifts','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4',
+  'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
+  'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
+ if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
+  console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({name:caseName,stage,errorType:['AssertionError','TimeoutError','TypeError','Error'].includes(error.name)?error.name:'Error',sourceLine:Number(match[1])}));
  console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify(httpFacts));console.error('PORTAL_STARTUP_BROWSER_FAILURE stage='+stage+'; response bodies and credentials withheld.');process.exitCode=1;});
