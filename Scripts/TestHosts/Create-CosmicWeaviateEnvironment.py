@@ -7,7 +7,8 @@ STATE = Path('/var/tmp/oasis-weaviate-cql')
 IMAGE = 'docker.io/semitechnologies/weaviate@sha256:7f435fea6cb3d1b7b053079dbd7e2e69535e3962f74c6f46d3f930478c3de42d'
 IMAGE_ID = '40d942d2666fcfe35925f4508fa00d84e3a2d1916f33e4c312a5bd971b4ed988'
 NAME = 'oasis-weaviate-cql'
-OWNER = pwd.getpwnam('dellams').pw_uid
+# The account that owns the state files: the local runner's user by default, the CI runner user in CI.
+OWNER = pwd.getpwnam(os.environ.get('OASIS_COSMIC_STATE_OWNER', 'dellams')).pw_uid
 
 
 def command(*args):
