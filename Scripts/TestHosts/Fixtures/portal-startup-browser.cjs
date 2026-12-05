@@ -2283,11 +2283,28 @@ async function main(){
     for(const expected of fixtures){
      const stored=body.result.find(item=>item.id===expected.id);
      assert.equal(stored?.onChainProvider?.name,expected.provider);
+     assert.equal(stored?.name||stored?.title,expected.name);
     }
    };
    stage='Read both exact native NFT catalogue entries from the shipping popup';
    await nativeRead(()=>page.locator('#dashboard #dash-card-nfts').click());
-   for(const record of fixtures)await grid.getByText(record.name,{exact:true}).waitFor({state:'visible'});
+   await nft.waitFor({state:'visible'});
+   try {
+    for(const record of fixtures){
+     stage='Render '+record.provider+' from native NFT catalogue';
+     await grid.getByRole('button',{name:'View details for '+record.name,exact:true}).waitFor({state:'visible'});
+    }
+   } catch(error){
+    const diagnostic=await nft.evaluate(el=>({
+     catalogVisible:!!el.querySelector('#nft-tab-standard:not([hidden])'),
+     cards:el.querySelectorAll('#nft-grid .nft-card').length,
+     unnamed: [...el.querySelectorAll('#nft-grid .nft-card-name')].filter(card=>card.textContent==='Unnamed NFT').length,
+     status:el.querySelector('#nft-modal-status')?.className,
+     empty:!el.querySelector('#nft-empty-standard')?.hidden
+    }));
+    stage+=' '+JSON.stringify(diagnostic);
+    throw error;
+   }
    stage='Select Ethereum and open the exact filtered NFT detail';
    await nft.locator('#nft-provider-select').selectOption('EthereumOASIS');
    await grid.getByText(fixtures[1].name,{exact:true}).waitFor({state:'visible'});
