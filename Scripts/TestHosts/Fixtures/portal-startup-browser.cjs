@@ -3166,7 +3166,32 @@ async function main(){
     await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='No activity yet.');
    });
    await checkPopup('NFT','#nft-modal-close-btn',async()=>{
-   stage='NFT catalogue';await page.locator('#dash-card-nfts').click();
+   const nftPaths=[
+    '/api/nft/load-all-nfts-for-avatar/'+account.avatar.id,
+    '/api/nft/load-all-geo-nfts-for-avatar/'+account.avatar.id,
+    '/api/oland/load-all-olands',
+    '/api/oland/get-oland-price'
+   ];
+   const readCatalogue=async action=>{
+    const [responses]=await Promise.all([
+     Promise.all(nftPaths.map(path=>page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path&&r.request().method()==='GET'))),
+     action()
+    ]);
+    return Promise.all(responses.map(async response=>{
+     assert.equal(response.status(),200);
+     const raw=await response.json();
+     const body=typeof raw.isError==='boolean'?raw:raw.result;
+     assert.equal(body.isError,false);
+     return body.result;
+    }));
+   };
+   stage='Read all four native NFT Wallet feeds';
+   const initialCatalogue=await readCatalogue(()=>page.locator('#dash-card-nfts').click());
+   await page.waitForFunction(()=>['standard','geo','oland'].every(kind=>
+    !document.getElementById('nft-empty-'+kind).hidden&&document.getElementById('nft-error-'+kind).hidden));
+   stage='Refresh all four native NFT Wallet feeds and compare the rendered state';
+   const refreshedCatalogue=await readCatalogue(()=>page.locator('#nft-refresh-btn').click());
+   assert.deepEqual(refreshedCatalogue,initialCatalogue);
    await page.waitForFunction(()=>['standard','geo','oland'].every(kind=>
     !document.getElementById('nft-empty-'+kind).hidden&&document.getElementById('nft-error-'+kind).hidden));
    stage='NFT grouping';await page.locator('#nft-group-by-collection').check();
