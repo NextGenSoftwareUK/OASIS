@@ -60,6 +60,7 @@ class OwnedOverpassProxy:
             'MapLibreOASIS': ('demotiles.maplibre.org:443',),
             'SEEDSOASIS': ('mainnet.telos.net:443',),
             'PolygonIDOASIS': ('raw.githubusercontent.com:443',),
+            'LayerZeroOASIS': ('eth.drpc.org:443', 'tenderly.rpc.polygon.community:443', 'arb1.arbitrum.io:443'),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),

@@ -263,3 +263,5 @@
 - 2026-12-05 UTC — Prepared the existing real Urbit Contacts/Mongo federation harness for this work branch. Its Bash build preserves the pinned DLL digest receipt and isolates the CI concurrency group by ref. Workflow and shell syntax passed. Browser and replica qualification remain open. Sandy (GPT)
 
 - 2026-12-05 UTC — Claimed SEEDS and Polygon ID, and prepared separate real browser gates for their exact three native keys. The shared candidate uses each reader's existing private-runner transport switch and restricts egress to the relevant reviewed native host. Combined startup tests passed 10/10, and both focused grant checks passed. Verified remains 115/226. Sandy (GPT)
+
+- 2026-12-05 UTC — SEEDS and Polygon ID shared image is building in [CI 47571834167](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571834167). Urbit native federation is running in [CI 47571609623](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571609623). Claimed LayerZero v1 and wired its three reviewed deployments to the shared guarded EVM image. Startup tests passed 10/10. Sandy (GPT)

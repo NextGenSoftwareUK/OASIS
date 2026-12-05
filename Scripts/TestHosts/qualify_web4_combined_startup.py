@@ -445,6 +445,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                '9b845161-781d-857e-8e94-2e13c34c6f9f')
         catalogues.append(('PolygonIDOASIS', None, None, ids, 30000, {}))
         environment['CQL_POLYGON_ID_SCHEMA_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000004'
+    if 'LayerZeroOASIS' in requested:
+        # Stable LayerZeroV1EndpointQuerySource.LogicalId values for Ethereum, Polygon and Arbitrum.
+        ids = ('3ed13cad-022d-8c08-a771-4464f346769f',
+               '47f43cf6-8466-8ff0-b992-1312d5f74177',
+               '94ec766b-9965-8600-b3e5-5c943fabe462')
+        catalogues.append(('LayerZeroOASIS', None, None, ids, 45000, {}))
+        environment['CQL_LAYERZERO_V1_ENDPOINT_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000005'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',
