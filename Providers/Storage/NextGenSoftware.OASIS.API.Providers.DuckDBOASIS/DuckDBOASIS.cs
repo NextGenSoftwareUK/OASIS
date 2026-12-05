@@ -98,11 +98,11 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} has been deleted.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -121,9 +121,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar with username '{username}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar with username '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -142,9 +142,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar with email '{email}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar with email '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -162,7 +162,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             try
             {
                 var docs = await GetAllDocsAsync<Avatar>(CollAvatars);
-                result.Result = docs.FindAll(a => !a.IsDeleted);
+                SetLoadedRows(result, docs.FindAll(a => !a.IsDeleted));
             }
             catch (Exception ex)
             {
@@ -183,6 +183,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     avatar.Id = Guid.NewGuid();
                 await UpsertDocAsync(CollAvatars, avatar.Id.ToString(), avatar);
                 result.Result = avatar;
+                result.IsSaved = true;
+                result.SavedCount = 1;
             }
             catch (Exception ex)
             {
@@ -199,10 +201,12 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             var result = new OASISResult<bool>();
             try
             {
+                bool found;
                 if (softDelete)
                 {
                     var avatar = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
-                    if (avatar != null)
+                    found = avatar != null;
+                    if (found)
                     {
                         avatar.DeletedDate = DateTime.UtcNow;
                         await UpsertDocAsync(CollAvatars, id.ToString(), avatar);
@@ -210,9 +214,19 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                 }
                 else
                 {
-                    await DeleteDocAsync(CollAvatars, id.ToString());
+                    found = await DeleteDocAsync(CollAvatars, id.ToString()) == 1;
+                    // The avatar's detail row shares its id and must not outlive a hard-deleted avatar.
+                    if (found)
+                        await DeleteDocAsync(CollAvatarDetails, id.ToString());
+                }
+                if (!found)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} not found.");
+                    return result;
                 }
                 result.Result = true;
+                result.IsDeleted = true;
+                result.DeletedCount = 1;
             }
             catch (Exception ex)
             {
@@ -275,9 +289,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await GetDocAsync<AvatarDetail>(CollAvatarDetails, id.ToString());
                 if (doc == null)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail {id} not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -296,9 +310,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await FindOneAsync<AvatarDetail>(CollAvatarDetails, "Username", username);
                 if (doc == null)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail '{username}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail '{username}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -317,9 +331,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await FindOneAsync<AvatarDetail>(CollAvatarDetails, "Email", email);
                 if (doc == null)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail '{email}' not found.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: AvatarDetail '{email}' not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -337,7 +351,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             try
             {
                 var docs = await GetAllDocsAsync<AvatarDetail>(CollAvatarDetails);
-                result.Result = docs;
+                SetLoadedRows(result, docs);
             }
             catch (Exception ex)
             {
@@ -358,6 +372,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     detail.Id = Guid.NewGuid();
                 await UpsertDocAsync(CollAvatarDetails, detail.Id.ToString(), detail);
                 result.Result = detail;
+                result.IsSaved = true;
+                result.SavedCount = 1;
             }
             catch (Exception ex)
             {
@@ -378,11 +394,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             {
                 var doc = await GetDocAsync<Holon>(CollHolons, id.ToString());
                 if (doc == null)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Holon {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Holon {id} has been deleted.");
+                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Holon {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
+                // A soft-deleted holon is returned as its tombstone (IsDeleted, DeletedDate), as the shared record base does.
                 else
-                    result.Result = doc;
+                    SetLoaded(result, doc);
             }
             catch (Exception ex)
             {
@@ -400,7 +415,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             try
             {
                 var all = await FindAllAsync<Holon>(CollHolons, "ParentHolonId", id.ToString());
-                result.Result = all.FindAll(h => !h.IsDeleted);
+                SetLoadedRows(result, all.FindAll(h => !h.IsDeleted));
             }
             catch (Exception ex)
             {
@@ -418,7 +433,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             try
             {
                 var docs = await GetAllDocsAsync<Holon>(CollHolons);
-                result.Result = docs.FindAll(h => !h.IsDeleted);
+                SetLoadedRows(result, docs.FindAll(h => !h.IsDeleted));
             }
             catch (Exception ex)
             {
@@ -435,12 +450,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                if (holon.Id == Guid.Empty)
-                    holon.Id = Guid.NewGuid();
-                await UpsertDocAsync(CollHolons, holon.Id.ToString(), holon);
+                result.SavedCount = await SaveHolonGraphAsync(holon, saveChildren, recursive, maxChildDepth, 0);
                 result.Result = holon;
                 result.IsSaved = true;
-                result.SavedCount = 1;
             }
             catch (Exception ex)
             {
@@ -458,12 +470,24 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             var saved = new List<IHolon>();
             try
             {
+                var failures = new List<string>();
+                var written = 0;
                 foreach (var h in holons)
                 {
                     var r = await SaveHolonAsync(h, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider);
-                    if (!r.IsError) saved.Add(r.Result);
+                    if (r.IsError)
+                    {
+                        failures.Add(r.Message);
+                        if (!continueOnError) break;
+                    }
+                    else { saved.Add(r.Result); written += r.SavedCount; }
                 }
                 result.Result = saved;
+                result.SavedCount = written;
+                if (failures.Count > 0)
+                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: {failures.Count} holon save(s) failed: {string.Join("; ", failures)}");
+                else
+                    result.IsSaved = true;
             }
             catch (Exception ex)
             {
@@ -480,10 +504,12 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             var result = new OASISResult<bool>();
             try
             {
+                bool found;
                 if (softDelete)
                 {
                     var holon = await GetDocAsync<Holon>(CollHolons, id.ToString());
-                    if (holon != null)
+                    found = holon != null;
+                    if (found)
                     {
                         holon.DeletedDate = DateTime.UtcNow;
                         await UpsertDocAsync(CollHolons, id.ToString(), holon);
@@ -491,9 +517,16 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                 }
                 else
                 {
-                    await DeleteDocAsync(CollHolons, id.ToString());
+                    found = await DeleteDocAsync(CollHolons, id.ToString()) == 1;
+                }
+                if (!found)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Holon {id} not found.");
+                    return result;
                 }
                 result.Result = true;
+                result.IsDeleted = true;
+                result.DeletedCount = 1;
             }
             catch (Exception ex)
             {
@@ -529,7 +562,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     && avatar.ProviderUniqueStorageKey.TryGetValue(ProviderType.Value, out var key)
                     && key == providerKey)
                 {
-                    result.Result = avatar;
+                    SetLoaded(result, avatar);
                     return result;
                 }
             }
@@ -575,7 +608,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     && holon.ProviderUniqueStorageKey.TryGetValue(ProviderType.Value, out var key)
                     && key == providerKey)
                 {
-                    result.Result = holon;
+                    SetLoaded(result, holon);
                     return result;
                 }
             }
@@ -619,7 +652,11 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             if (deleted.IsError)
                 OASISErrorHandling.HandleError(ref result, deleted.Message);
             else
+            {
                 result.Result = loaded.Result;
+                result.IsDeleted = deleted.IsDeleted;
+                result.DeletedCount = deleted.DeletedCount;
+            }
 
             return result;
         }
@@ -661,7 +698,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     matches.Add(holon);
             }
 
-            result.Result = matches;
+            SetLoadedRows(result, matches);
             return result;
         }
 
@@ -680,7 +717,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
 
             if (metaKeyValuePairs == null || metaKeyValuePairs.Count == 0)
             {
-                result.Result = new List<IHolon>(all.Result);
+                SetLoadedRows(result, new List<IHolon>(all.Result));
                 return result;
             }
 
@@ -703,7 +740,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                 if (isMatch) matches.Add(holon);
             }
 
-            result.Result = matches;
+            SetLoadedRows(result, matches);
             return result;
         }
 
@@ -717,7 +754,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             if (saved.IsError)
                 OASISErrorHandling.HandleError(ref result, saved.Message);
             else
-                result.Result = true;
+                { result.Result = true; result.IsSaved = true; result.SavedCount = saved.SavedCount; }
             return result;
         }
 
@@ -747,7 +784,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                     owned.Add(holon);
             }
 
-            result.Result = owned;
+            SetLoadedRows(result, owned);
             return result;
         }
 
@@ -1003,6 +1040,14 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
         private static (string doc, string username, string email, string parent) Shred<T>(T obj)
         {
             var json = JsonSerializer.Serialize(obj);
+            if (obj is IHolon)
+            {
+                // Each child is its own row linked by ParentHolonId; embedding the graph would duplicate it
+                // and cannot be read back (Children holds interface-typed items).
+                var node = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+                node.Remove("Children");
+                json = node.ToJsonString();
+            }
             string u = "", e = "", p = "";
             using var d = JsonDocument.Parse(json);
             if (d.RootElement.TryGetProperty("Username", out var uu) && uu.ValueKind == JsonValueKind.String) u = uu.GetString() ?? "";
@@ -1011,8 +1056,16 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             return (json, u, e, p);
         }
 
+        // Interface-typed members (for example AvatarDetail.Attributes) are created by the record's constructor;
+        // populate them in place instead of failing on "cannot deserialize an interface".
+        private static readonly JsonSerializerOptions StoredJson = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            PreferredObjectCreationHandling = System.Text.Json.Serialization.JsonObjectCreationHandling.Populate
+        };
+
         private static T? DecodeStored<T>(string json) where T : class
-            => JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            => JsonSerializer.Deserialize<T>(json, StoredJson);
 
         private static List<T> Read<T>(DbDataReader reader) where T : class
         {
@@ -1051,17 +1104,52 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
             AddParam(cmd, "username", u);
             AddParam(cmd, "email", e);
             AddParam(cmd, "parent", p);
-            await cmd.ExecuteNonQueryAsync();
+            var affected = await cmd.ExecuteNonQueryAsync();
+            if (affected != 1)
+                throw new InvalidOperationException($"DuckDB upsert into {table} acknowledged {affected} rows for {id}; expected exactly 1.");
         }
 
-        private async Task DeleteDocAsync(string table, string id)
+        // Saves the holon, then (when asked) its children with their parent link, and returns the rows written.
+        // Any failed row throws, so a partial graph is never reported as saved.
+        private async Task<int> SaveHolonGraphAsync(IHolon holon, bool saveChildren, bool recursive, int maxChildDepth, int depth)
+        {
+            if (holon.Id == Guid.Empty)
+                holon.Id = Guid.NewGuid();
+            await UpsertDocAsync(CollHolons, holon.Id.ToString(), holon);
+            var written = 1;
+            if (!saveChildren || holon.Children == null || (depth > 0 && !recursive) || (maxChildDepth > 0 && depth >= maxChildDepth))
+                return written;
+            foreach (var child in holon.Children)
+            {
+                child.ParentHolonId = holon.Id;
+                written += await SaveHolonGraphAsync(child, saveChildren, recursive, maxChildDepth, depth + 1);
+            }
+            return written;
+        }
+
+        private static void SetLoaded<T>(OASISResult<T> result, T value) where T : class
+        {
+            result.Result = value;
+            result.IsLoaded = true;
+            result.LoadedCount = 1;
+        }
+
+        private static void SetLoadedRows<TResult, TRow>(OASISResult<IEnumerable<TResult>> result, IEnumerable<TRow> rows) where TRow : TResult
+        {
+            var list = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<TResult>(rows));
+            result.Result = list;
+            result.IsLoaded = true;
+            result.LoadedCount = list.Count;
+        }
+
+        private async Task<int> DeleteDocAsync(string table, string id)
         {
             await using var conn = new DuckDBConnection(_connectionString);
             await conn.OpenAsync();
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = $"DELETE FROM {table} WHERE id = $id";
             AddParam(cmd, "id", id);
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         private async Task<List<T>> QueryAsync<T>(string sql, params (string, string)[] ps) where T : class
