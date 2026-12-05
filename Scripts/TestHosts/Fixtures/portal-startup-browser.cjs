@@ -1651,15 +1651,15 @@ async function main(){
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar Wallet NFT Karma and Messages direct native routes',closePassed:true}]));
    return;
   }
-  async function openLegacyWorldLink(label){
+  async function openLegacySidebarLink(sectionLabel,label){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
    const menu=page.locator('.js-side-nav');
    if(!await menu.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
-   const world=menu.getByRole('link',{name:'World',exact:true});
-   const section=menu.locator('.side__item').filter({has:world});
+   const heading=menu.getByRole('link',{name:sectionLabel,exact:true});
+   const section=menu.locator('.side__item').filter({has:heading});
    const submenu=section.locator('.sub-menu').first();
    await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
-   if(!await world.evaluate(el=>el.classList.contains('submenu-open')))await world.click();
+   if(!await heading.evaluate(el=>el.classList.contains('submenu-open')))await heading.click();
    const link=section.getByRole('link',{name:label,exact:true});
    await link.waitFor({state:'visible'});
    await link.scrollIntoViewIfNeeded();
@@ -3173,7 +3173,7 @@ async function main(){
    await modal.waitFor({state:'hidden'});
    await page.waitForURL(origin+'/portal.html');
    stage='Open owned Inventory from the legacy World submenu';
-   const [sidebarRead]=await readInventory('/api/avatar/inventory',()=>openLegacyWorldLink('Inventory'));
+   const [sidebarRead]=await readInventory('/api/avatar/inventory',()=>openLegacySidebarLink('World','Inventory'));
    assert.equal(sidebarRead.status(),200);
    await mineCard.waitFor({state:'visible'});
    await modal.locator('#inventory-close-btn').click();
@@ -3241,7 +3241,7 @@ async function main(){
    await modal.locator('#missions-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
    stage='Open the stored Mission from the legacy World submenu';
-   const reopened=await read('/api/missions/load-all-for-avatar',()=>openLegacyWorldLink('Missions'));
+   const reopened=await read('/api/missions/load-all-for-avatar',()=>openLegacySidebarLink('World','Missions'));
    assert.ok(reopened.some(row=>row.id===missionId));
    await modal.locator('#missions-my-list').getByText(name,{exact:true}).waitFor();
    await page.keyboard.press('Escape');
@@ -3617,7 +3617,7 @@ async function main(){
     stage='Open the persisted egg from the legacy World submenu';
     const [sidebarEggs]=await Promise.all([
      page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()==='/api/eggs/my-eggs'&&response.request().method()==='GET'),
-     openLegacyWorldLink('Eggs')
+     openLegacySidebarLink('World','Eggs')
     ]);
     assert.equal(sidebarEggs.status(),200);
     await button.waitFor({state:'visible'});
@@ -3748,8 +3748,8 @@ async function main(){
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
    }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
-    stage='Record populated browser';
-    await page.evaluate(()=>window.openHolonBrowserModal());
+    stage='Open the persisted Holon from legacy Network Smart Bricks';
+    await openLegacySidebarLink('Network','Smart Bricks');
     const row=page.locator('#hbrow-list .hbrow-row').filter({hasText:recordName});await row.waitFor({state:'visible'});
     await row.click();assert.equal(await page.locator('#hbrow-detail-name').textContent(),recordName);
     const detail=await page.locator('#hbrow-detail-fields').textContent();assert.ok(detail.includes(recordStoredId));assert.ok(detail.includes(recordIdentity));
@@ -3795,7 +3795,7 @@ async function main(){
     stage='Open the persisted OAPP from the legacy World submenu';
     const [sidebarOapps]=await Promise.all([
      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/load-all-for-avatar'&&r.request().method()==='GET'),
-     openLegacyWorldLink('OApps')
+     openLegacySidebarLink('World','OApps')
     ]);
     assert.equal(sidebarOapps.status(),200);
     await oapps.locator('#oapps-my-list').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
@@ -3928,7 +3928,7 @@ async function main(){
        await quests.waitFor({state:'hidden'});
        await page.waitForURL(origin+'/portal.html');
        stage='Open the stored Quest from the legacy World submenu';
-       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>openLegacyWorldLink('Quests')));
+       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>openLegacySidebarLink('World','Quests')));
        await quests.locator('#quests-my-list').getByText(name,{exact:true}).waitFor();
        await page.keyboard.press('Escape');
        await quests.waitFor({state:'hidden'});
