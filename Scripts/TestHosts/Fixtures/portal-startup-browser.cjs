@@ -278,6 +278,7 @@ async function main(){
    recipientToken=await admitFree(recipient);
   }
   if(popupGroup==='gifts'){
+   ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
    recipientToken=await admitFree(recipient);
   }
@@ -367,9 +368,15 @@ async function main(){
     if(popupGroup==='gifts'&&request.method()==='POST'&&url.pathname.startsWith('/api/gifts/')){
      const allowed=['/api/gifts/send-gift/'+recipient.avatar.id,'/api/gifts/receive-gift/'+giftId,'/api/gifts/open-gift/'+giftId];
      assert.equal(url.pathname,allowed[giftWrites++]);
-     if(giftWrites===1)assert.equal(request.postDataJSON().message,giftMessage);
-     else assert.ok(giftId);
-     return route.continue({url:proxyOrigin+url.pathname});
+     if(giftWrites===1){
+      assert.deepEqual(Object.fromEntries(url.searchParams),{giftType:'Custom',message:giftMessage});
+      assert.equal(url.searchParams.size,2);
+      assert.deepEqual(request.postDataJSON(),{});
+     }else{
+      assert.ok(giftId);
+      assert.equal(url.search,'');
+     }
+     return route.continue({url:proxyOrigin+url.pathname+url.search});
     }
     if(popupGroup==='admin-plan-grant'&&request.method()==='POST'&&url.pathname==='/api/subscription/admin/plan-grant'){
      assert.equal(++adminGrantPosts,1);
@@ -1574,6 +1581,7 @@ async function main(){
    stage='Sign in as the isolated gift recipient';
    await page.evaluate(()=>localStorage.clear());
    await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+   await page.locator('#login-email').waitFor({state:'attached'});
    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('#login-email').fill(recipient.username);
    await page.locator('#login-password').fill(recipient.password);
