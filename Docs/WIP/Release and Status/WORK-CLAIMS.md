@@ -851,3 +851,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
 | Qualify Berachain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+
+| Qualify Story Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
