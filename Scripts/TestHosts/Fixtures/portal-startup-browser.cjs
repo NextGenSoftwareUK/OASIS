@@ -33,7 +33,7 @@ async function main(){
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch','SearchQuests','SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','dashboard-web4','header-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -3104,6 +3104,58 @@ async function main(){
     stage='Record search detail normal close';
     await page.locator('#oapp-launcher-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
    });
+   if(popupGroup==='web5-records'){
+    const searchCases=[
+     ['SearchQuests','Quests','/api/quests',{isActive:true}],
+     ['SearchCelestialBodies','Celestial Bodies','/api/celestialbodies',{celestialBodyType:'Planet'}],
+     ['SearchZomes','Zomes','/api/zomes',{holonType:'Zome'}],
+     ['SearchAll','All','/api/holons',{}]
+    ];
+    const searchEndpoints=['/api/avatar/search-directory','/api/holons/search','/api/oapps/search','/api/quests/search','/api/celestialbodies/search','/api/zomes/search'];
+    for(const [caseName,label,endpoint,seed] of searchCases){
+     await checkPopup(caseName,'#global-search-modal-close-btn',async()=>{
+      const id=require('node:crypto').randomUUID();
+      const name='PortalBreadth'+id.replace(/-/g,'');
+      const op=require('node:crypto').randomUUID();
+      ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+      const headers={Authorization:'Bearer '+ownedToken,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op};
+      stage='Create an owned WEB5 '+label+' search result';
+      const created=await context.request.post(proxy5Origin+endpoint,{headers,data:{id,name,description:'Owned portal breadth search result',...seed,...(caseName==='SearchCelestialBodies'?{celestialBodyId:id}:{})}});
+      const raw=await created.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
+      httpFacts.push({path:endpoint,status:created.status(),isError:body?.isError===true});
+      assert.equal(created.status(),200);assert.equal(body.isError,false);assert.ok(body.result?.id);
+      let storedId=body.result.id;
+      if(caseName==='SearchZomes'){
+       stage='Publish the owned Zome for native search';
+       const published=await context.request.post(proxy5Origin+endpoint+'/'+id+'/publish',{headers:{...headers,'Idempotency-Key':id,'X-COSMIC-Operation-Id':id},data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+       const rawPublished=await published.json(), publication=typeof rawPublished.isError==='boolean'?rawPublished:rawPublished.result;
+       httpFacts.push({path:endpoint+'/{id}/publish',status:published.status(),isError:publication?.isError===true});
+       assert.equal(published.status(),200);assert.equal(publication.isError,false);assert.ok(publication.result?.id);
+       storedId=publication.result.id;
+      }
+      stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
+      const modal=page.locator('#global-search-modal-block');
+      await page.locator('header').getByRole('button',{name:'Search',exact:true}).click();
+      const filter=modal.getByRole('button',{name:label,exact:true});
+      await filter.click();
+      assert.equal(await filter.getAttribute('aria-pressed'),'true');
+      const paths=caseName==='SearchAll'?searchEndpoints:[endpoint+'/search'];
+      const replies=paths.map(path=>page.waitForResponse(response=>{
+       const url=new URL(response.url());
+       return url.pathname.toLowerCase()===path&&[...url.searchParams.values()].includes(name);
+      }));
+      const [responses]=await Promise.all([Promise.all(replies),modal.locator('#gs-input').fill(name)]);
+      for(const response of responses){
+       const path=new URL(response.url()).pathname.toLowerCase();
+       const rawSearch=await response.json(), result=typeof rawSearch.isError==='boolean'?rawSearch:rawSearch.result;
+       httpFacts.push({path,status:response.status(),isError:result?.isError===true});
+       assert.equal(response.status(),200);assert.equal(result.isError,false);
+       if(path===endpoint+'/search')assert.ok(result.result.some(row=>row.id===storedId));
+      }
+      await modal.locator('#gs-results').getByText(name,{exact:true}).waitFor();
+     });
+    }
+   }
    await checkPopup('WalletDashboard','#wallet-modal-close-btn',async()=>{
     try {
      stage='Wallet legacy flag real read error';
