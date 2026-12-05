@@ -92,13 +92,13 @@ def main():
     places_mcp = popup_group == 'map-places-mcp'
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
     web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp or popup_group in ('ai-braid', 'ai-memory') else None
-    if popup_group == 'ai-orchestrator':
+    if popup_group in ('ai-orchestrator', 'ai-grouped-orchestrator'):
         # WEB6 Orchestrator API image from source 29d88273608a0f99491d43a4c19577c117f0ce58 (CI run 47489540642).
         web6_digest = 'sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-direct-utilities', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-direct-utilities', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -192,14 +192,14 @@ def main():
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
+                if popup_group in ('gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'ai-grouped-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                     write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(write_policy)}
-                        for method,path in ((('POST','/api/data/save-holon'),('POST','/api/map/search'),('POST','/graphql'),('POST','/oasis.web4.MapService/SearchMapLocations')) if popup_group == 'map-search' else ((('POST','/api/data/save-holon'),) if popup_group in ('gifts','map-renderer','data-export','data-children','ai-orchestrator') else ((('POST','/api/geoHotSpots'),('POST','/api/quests')) if popup_group == 'map-geo' else ((('POST','/api/places/observe'),) if popup_group == 'map-places' else
+                        for method,path in ((('POST','/api/data/save-holon'),('POST','/api/map/search'),('POST','/graphql'),('POST','/oasis.web4.MapService/SearchMapLocations')) if popup_group == 'map-search' else ((('POST','/api/data/save-holon'),) if popup_group in ('gifts','map-renderer','data-export','data-children','ai-orchestrator','ai-grouped-orchestrator') else ((('POST','/api/geoHotSpots'),('POST','/api/quests')) if popup_group == 'map-geo' else ((('POST','/api/places/observe'),) if popup_group == 'map-places' else
                             ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
                             ((('POST','/api/files/upload-file'),) if popup_group == 'files-write' else
                              (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))))))]
@@ -263,7 +263,7 @@ def main():
                         for operation in ('LoadAvatar','LoadHolon','LoadAllHolons','LoadHolonsForParent','LoadHolonsForParentByProviderKey','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                     write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
                     admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/data/save-holon','/api/map/visit/6bf56398-6aa1-4f22-b01b-42cf941b8d38')]
-                if popup_group == 'web5-competition':
+                if popup_group in ('web5-competition', 'web5-grouped-competition'):
                     import hashlib
                     value=hashlib.sha256((marker+'_competition_tournament').encode()).hexdigest()[:32]
                     tournament_id='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
@@ -378,7 +378,7 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
+        if popup_group in ('provider-migration', 'onet', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
@@ -499,7 +499,7 @@ console.log(JSON.stringify(b));
                 assert re.fullmatch(r'[a-f0-9]{40}',portal_source)
                 (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
-            expected_ai = {'ai-braid': 'HolonicBraid', 'ai-memory': 'HolonicMemory', 'ai-orchestrator': 'Orchestrator'}
+            expected_ai = {'ai-braid': 'HolonicBraid', 'ai-memory': 'HolonicMemory', 'ai-orchestrator': 'Orchestrator', 'ai-grouped-orchestrator': 'Orchestrator'}
             if popup_group in expected_ai and not browser.returncode:
                 expected = expected_ai[popup_group]
                 assert popup_proof and len(outcomes) == 1 and outcomes[0]['name'] == expected
