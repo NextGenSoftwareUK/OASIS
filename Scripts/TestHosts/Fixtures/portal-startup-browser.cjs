@@ -4908,7 +4908,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const seal=await page.locator('#holon-diff-seal').textContent();assert.ok(seal.includes('Version 1.0.0:'));assert.ok(seal.includes('Version 2.0.0:'));
    });
    await checkPopup('Migration','#provider-migration-modal-close-btn',async()=>{
-    stage='Migration registered real providers';await page.evaluate(()=>window.openProviderMigrationModal());
+    stage='Direct Provider Migration opens with the registered native providers';
+    await visitSignedInRoute('/provider-migration');
     await page.locator('#pmig-form:not([hidden])').waitFor({state:'visible'});
     await page.locator('#pmig-holon-id').fill(migrationRootId);await page.locator('#pmig-src').selectOption('MongoDBOASIS');await page.locator('#pmig-dst').selectOption('SQLLiteDBOASIS');
     stage='Migration real source preview';await page.locator('#pmig-preview-source').click();
@@ -4929,6 +4930,9 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
     const check="const fs=require('fs'),assert=require('assert/strict');const p="+JSON.stringify('/tmp/'+owner+'_migration.sqlite')+";assert.ok(fs.statSync(p).isFile());const fd=fs.openSync(p,'r'),header=Buffer.alloc(16);try{fs.readSync(fd,header,0,16,0);}finally{fs.closeSync(fd);}assert.equal(header.subarray(0,15).toString('ascii'),'SQLite format 3');assert.equal(header[15],0);";
     execFileSync('docker',['exec',owner+'_api','node','-e',check],{encoding:'utf8',timeout:15000});
+    stage='Dismiss the verified Provider Migration result with Escape';
+    await page.keyboard.press('Escape');
+    await page.locator('#provider-migration-modal-block').waitFor({state:'hidden'});
    });
    await checkPopup('OappMap','#oapp-map-modal-close-btn',async()=>{
     stage='Open direct OAPP Map and read the native relationship catalogue';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),visitSignedInRoute('/oapp-map')]);
