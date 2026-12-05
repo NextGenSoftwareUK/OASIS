@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','eggs-populated','eggs-navigation','eggs-grouped-navigation','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-missions','web5-grouped-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','eggs-populated','eggs-navigation','eggs-grouped-navigation','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-missions','web5-grouped-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -348,7 +348,7 @@ async function main(){
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
-  if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
+  if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
@@ -412,8 +412,12 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
-   if(popupGroup==='sidebar-legacy-platform'&&request.isNavigationRequest()&&request.method()==='GET'&&
-      platformDocuments.some(([,link])=>{const target=new URL(link);return url.origin===target.origin&&url.pathname===target.pathname;}))return route.continue();
+   if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
+      platformDocuments.some(([,link])=>{
+       const target=new URL(link);
+       const publicHost=url.origin===target.origin||target.hostname==='oasisomniverse.one'&&url.origin==='https://www.oasisomniverse.one';
+       return publicHost&&url.pathname===target.pathname;
+      }))return route.continue();
 
    if(url.origin==='https://api.web4.oasisomniverse.one'){
     if(popupGroup==='header-sign-out'&&request.method()==='POST'&&url.pathname==='/api/avatar/revoke-token'){
@@ -1727,14 +1731,16 @@ async function main(){
    await link.click({timeout:10000});
   }
   const openLegacySidebarLink=(section,label)=>openSidebarLink([section],label);
-  if(popupGroup==='sidebar-legacy-platform'){
+  if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)){
+   const grouped=popupGroup==='sidebar-grouped-platform';
    for(const [label,link] of platformDocuments){
-    stage='Open public '+label+' from legacy OASIS Platform';
+    stage='Open public '+label+' from OASIS Platform';
     const target=new URL(link);
+    if(target.hostname==='oasisomniverse.one')target.hostname='www.oasisomniverse.one';
     const [opened,reply]=await Promise.all([
      context.waitForEvent('page'),
      context.waitForEvent('response',response=>response.request().isNavigationRequest()&&new URL(response.url()).pathname===target.pathname&&new URL(response.url()).origin===target.origin),
-     openLegacySidebarLink('OASIS Platform',label)
+     openSidebarLink(['OASIS Platform'],label,grouped)
     ]);
     assert.equal(reply.status(),200);
     await opened.waitForLoadState('domcontentloaded');
@@ -1744,8 +1750,8 @@ async function main(){
     if(target.hash)await opened.locator(target.hash).waitFor({state:'attached'});
     await opened.close();
    }
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarPlatform',passed:true,stage:'Legacy platform submenu opened four public documents and sections',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Legacy Platform opened four exact public destinations with no opener.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarPlatform',passed:true,stage:grouped?'Grouped platform submenu opened four public documents and sections':'Legacy platform submenu opened four public documents and sections',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Platform opened four exact public destinations with no opener.');
    return;
   }
 
@@ -5109,7 +5115,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'sidebar-legacy-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
