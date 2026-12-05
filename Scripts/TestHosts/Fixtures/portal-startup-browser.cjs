@@ -1829,6 +1829,24 @@ async function main(){
     await popup.waitFor({state:'visible'});
    };
 
+   stage='Sign in as the isolated gift recipient';
+   const recipientPage=await context.newPage();
+   recipientPage.on('pageerror',()=>errors.push('page-error'));
+   await recipientPage.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+   await recipientPage.locator('#login-email').waitFor({state:'attached'});
+   await recipientPage.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+   await recipientPage.locator('#login-email').fill(recipient.username);
+   await recipientPage.locator('#login-password').fill(recipient.password);
+   const [recipientLogin]=await Promise.all([recipientPage.waitForResponse(r=>new URL(r.url()).pathname==='/api/avatar/authenticate'&&r.request().method()==='POST'),recipientPage.locator('#login-submit').click()]);
+   httpFacts.push({path:'/api/avatar/authenticate',status:recipientLogin.status()});
+   assert.equal(recipientLogin.status(),200);
+   const loginBody=await recipientLogin.json();
+   assert.notEqual(loginBody.isError,true);
+   assert.notEqual(loginBody.result?.isError,true);
+   const signedRecipient=loginBody.result?.result??loginBody.result;
+   assert.equal(signedRecipient.id??signedRecipient.avatarId,recipient.avatar.id);
+   await recipientPage.waitForFunction(id=>document.body&&JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null')?.id===id,recipient.avatar.id);
+
    stage='Create the referenced holon and seed owned gift history';
    const operationId=require('node:crypto').randomUUID();
    const holonResponse=await context.request.post(proxyOrigin+'/api/data/save-holon',{
@@ -1905,25 +1923,10 @@ async function main(){
    await page.keyboard.press('Escape');
    await popup.waitFor({state:'hidden'});
 
-   stage='Sign in as the isolated gift recipient';
+   stage='Open the authenticated recipient’s persisted inbox';
    await page.close();
-   page=await context.newPage();
-   page.on('pageerror',()=>errors.push('page-error'));
-   await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
-   await page.locator('#login-email').waitFor({state:'attached'});
-   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
-   await page.locator('#login-email').fill(recipient.username);
-   await page.locator('#login-password').fill(recipient.password);
-   const [recipientLogin]=await Promise.all([waitGift('POST','/api/avatar/authenticate'),page.locator('#login-submit').click()]);
-   httpFacts.push({path:'/api/avatar/authenticate',status:recipientLogin.status()});
-   assert.equal(recipientLogin.status(),200);
-   const loginBody=await recipientLogin.json();
-   assert.notEqual(loginBody.isError,true);
-   assert.notEqual(loginBody.result?.isError,true);
-   const signedRecipient=loginBody.result?.result??loginBody.result;
-   assert.equal(signedRecipient.id??signedRecipient.avatarId,recipient.avatar.id);
+   page=recipientPage;
    popup=page.locator('#gifts-modal-block');
-   await page.waitForFunction(id=>document.body&&JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null')?.id===id,recipient.avatar.id);
    await openGifts();
 
    stage='Receive the stored gift through the actual inbox';
