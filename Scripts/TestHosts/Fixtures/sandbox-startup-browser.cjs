@@ -170,16 +170,25 @@ async function run(tls) {
       await page.locator('#cql-request').fill(JSON.stringify(body));
       return queryRows(page, endpoint);
     }
+    let sqliteReadinessRetries = 0;
     async function readReplicas(owner, ids, expectedCount, provider) {
       const deadline = performance.now() + 15000;
-      let rows = await read(owner, ids, provider);
-      while (rows.length < expectedCount && performance.now() < deadline) {
-        // The V2 replication outbox can deliver after the write acknowledgement.
+      for (;;) {
+        try {
+          const rows = await read(owner, ids, provider);
+          if (rows.length >= expectedCount || performance.now() >= deadline) {
+            assert.equal(rows.length, expectedCount);
+            return rows;
+          }
+        } catch (error) {
+          const failure = error.cqlFailure;
+          // During outbox delivery, SQLite can refuse a read before the replica is available.
+          if (provider !== 'SQLLiteDBOASIS' || failure?.status !== 503 ||
+              failure.code !== 'CQL_QUERY_FAILED' || performance.now() >= deadline) throw error;
+          sqliteReadinessRetries++;
+        }
         await delay(1000);
-        rows = await read(owner, ids, provider);
       }
-      assert.equal(rows.length, expectedCount);
-      return rows;
     }
 
     function assertPublicKeys(rows, profile, count) {
@@ -347,7 +356,7 @@ async function run(tls) {
     assert.equal(observedPosts['/api/avatar/revoke-token'], 2);
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
-      replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
+      replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
       publicSources, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
