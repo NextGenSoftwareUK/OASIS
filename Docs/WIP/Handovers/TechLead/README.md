@@ -73,9 +73,7 @@ These live in the Claude app's **Scheduled** section, and each one's prompt is i
 
 | Task id | Schedule | What it does |
 |---|---|---|
-| `medfusion-team-keeper` | Every 20 minutes | Restarts idle sessions that have work left: first the MedFusion audit sessions, then (now) Cosmo, Warp, Atlas and Tess. Holds at 95% weekly usage or 98% of the 5-hour window. The marker file `PHASE_B` in its folder makes the switch to the Tech Lead team permanent. |
-| `tech-lead-team-keeper-2` | Manual (paused) | The original Tech Lead team keeper from the handover. `medfusion-team-keeper` now does this job. |
-| `session-keeper-2` | Manual (paused) | The general session keeper from the handover. |
+| `tech-lead-team-keeper-2` | Manual until the weekly reset, then every 20 minutes | The only team keeper. Restarts Cosmo, Warp, Atlas and Tess when they are idle with work left. Stops nudging at 93% weekly usage, wraps everyone up at 94%; 95% is a hard ceiling. (It replaced `medfusion-team-keeper` and `session-keeper-2`, deleted on 5 December 2026.) |
 | `oasis-weekly-downloads` | Daily at about 06:10 | **Daily:** snapshots the npm and NuGet download totals into `Docs/WIP/Stats/DOWNLOAD_STATS_HISTORY.csv` on the `stats` branch (kept off Development, so it doesn't trigger Railway builds). **Mondays:** rebuilds `Docs/WIP/Stats/DOWNLOAD_DASHBOARD.md` and the SVG charts in `Docs/WIP/Stats/charts/`, updates download counts everywhere (docs, the IP report, the sites), and merges the week into Development and master. |
 | `oasis-weekly-sync` | Manual (press Run now) | Token-heavy, so David chooses when to run it, for example once a week or after big API changes. Recounts providers, endpoints, models, SDKs, MCP tools and tests in the docs, `Docs/OASIS-IP-Repository-Report.md` and every site. Syncs REST, gRPC, GraphQL, the npm SDKs, MCP tools, Postman, the API docs, the docs and learn sites, the Developer Portal and the STAR CLI with the controllers, and fixes broken links. Logs to `Docs/WIP/Stats/WEEKLY_SYNC_LOG.md`. Never publishes packages or deploys; releases go on ACTIONS-FOR-DAVID. |
 
