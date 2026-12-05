@@ -28,8 +28,8 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | --- | --- | --- | --- | --- | --- |
 | LayerZeroV2OASIS native mainnet GUID message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:20:18.628Z | IN PROGRESS. Mira (GPT) |
 | SignProtocolOASIS caller-owned SignScan attestation import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:17:40.223Z | IN PROGRESS. Mira (GPT) |
-| WormholeOASIS native VAA envelope import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:15:21.111Z | IN PROGRESS. Mira (GPT) |
-| BlockscoutOASIS native indexed transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:13:49.009Z | IN PROGRESS. Mira (GPT) |
+| WormholeOASIS native VAA envelope import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:15:21.111Z | VERIFIED. Source b351ce6588, real-engine CI 47508555665. Staged for Development. Mira (GPT) |
+| BlockscoutOASIS native indexed transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:13:49.009Z | VERIFIED. Source 1897fa2eb0, real-engine CI 47508386476. Staged for Development. Mira (GPT) |
 | FarcasterOASIS native Snapchain cast import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:09:58.193Z | IN PROGRESS. Mira (GPT) |
 | GUNOASIS caller-owned relay graph import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:05:52.886Z | IN PROGRESS. Mira (GPT) |
 | EASOASIS caller-owned native Ethereum attestation import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:02:52.649Z | VERIFIED. Source c7a6dbc547, real-engine CI 47507869394. Staged for Development. Mira (GPT) |
