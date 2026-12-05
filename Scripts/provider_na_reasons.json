@@ -538,5 +538,12 @@
         "GetBoundHolonReplicationOutbox"
       ]
     }
-  }
+  },
+  "LensOASIS": [
+    {
+      "reason": "Lens profiles carry no email: the Lens Profile Metadata standard defines name, bio, picture, coverPicture and attributes only, and the Lens API has no lookup by email. Load and export by email therefore have no data source; LoadAvatarByProviderKey (wallet or profile id) is the supported path.",
+      "pattern": "^(LoadAvatarByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
+      "source": "https://github.com/lens-protocol/metadata (ProfileMetadata schema)"
+    }
+  ]
 }
