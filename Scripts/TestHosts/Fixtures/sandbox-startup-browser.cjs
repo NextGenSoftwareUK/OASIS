@@ -127,7 +127,9 @@ async function run() {
         await page.locator('#signout-btn').click();
         const reply = await revoked;
         assert.equal(reply.status(), 200, 'Owned session revocation failed');
-        assert.equal((await reply.json()).isError, false, 'Owned revocation reported an error');
+        const payload = await reply.json();
+        assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
+        assert.ok(!(await context.cookies(origin)).some(cookie => cookie.name === 'refreshToken'));
       } finally {
         await context.close();
       }
