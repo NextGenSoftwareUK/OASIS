@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'MapLibreOASIS' in requested:
+        # Stable MapLibreStyleQuerySource.LogicalId values for the world, bright and terrain styles.
+        ids = ['a147ac56-0516-87f1-9760-dfedcc8d5be3', '74ee0af6-b6a4-85e1-ba0d-00ac1ae2d27f',
+               '2fd0989a-4193-8788-9c5b-a593ab06e3ad']
+        catalogues.append(('MapLibreOASIS', None, None, ids, 30000, {}))
+        environment['CQL_MAPLIBRE_STYLE_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621a8'
     if 'OracleObjectStorageOASIS' in requested:
         owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a7'
         keys = ['bds-livelabs/env.sh', 'bds-livelabs/download-all-hdfs-data.sh', 'bds-livelabs/download-all-objstore.sh']
