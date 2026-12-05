@@ -1025,3 +1025,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify World ID end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47573257156. Native API and browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
 | Forward-port the verified Story Protocol tariff to the current Core pin | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Preserve the latest shared Core history and requalify the existing Story browser gate on the updated shipping image. Sandy (GPT) |
+
+| Qualify Reclaim Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public verifier observations and original-owner private browser pairing with exact replicas. Sandy (GPT) |
