@@ -851,7 +851,7 @@ async function main(){
   let page=await context.newPage();
   page.on('pageerror',error=>{
    errors.push('page-error');
-   if(['dashboard-subscription','dashboard-web4-cards'].includes(popupGroup)){
+   if(['dashboard-subscription','dashboard-web4-cards','web4-direct-links'].includes(popupGroup)){
     const stack=String(error.stack||'');
     const asset=stack.match(new RegExp('/([a-z0-9-]+)[.]js(?:[?][A-Za-z0-9_=-]+)?|/(portal)[.]html','i'));
     const line=stack.match(/:([0-9]+):[0-9]+/);
@@ -1625,6 +1625,8 @@ async function main(){
     await modal.locator('#'+entry.modal+'-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
    }
+   stage='Direct routes browser script check';
+   if(errors[1])stage='Direct routes browser script '+errors[1];
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: five direct authenticated routes loaded real WEB4 responses and rendered their corresponding popups.');
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar Wallet NFT Karma and Messages direct native routes',closePassed:true}]));
