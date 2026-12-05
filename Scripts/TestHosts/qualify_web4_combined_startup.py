@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'TursoOASIS' in requested:
+        if turso_seed is None or len(turso_seed['ids']) != 3:
+            raise ValueError('Turso browser qualification requires three verified native libSQL rows.')
+        catalogues.append(('TursoOASIS', None, None, turso_seed['ids'], 30000, {}))
+        environment['CQL_TURSO_LOCAL_READER_TOKEN'] = turso_seed['reader']
+        environment['CQL_TURSO_LOCAL_CATALOGUE'] = ','.join(turso_seed['ids'])
     if 'PostgreSQLOASIS' in requested:
         if postgres_seed is None or len(postgres_seed['ids']) != 3:
             raise ValueError('PostgreSQL browser qualification requires three verified native rows.')
@@ -725,6 +731,93 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_turso(docker, network, marker, created, directory):
+    def encoded(value):
+        return b64encode(value, altchars=b'-_').rstrip(b'=')
+
+    secret = Path(directory) / 'turso-auth.pem'
+    fd = os.open(secret, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, 'wb') as private:
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519'],
+                       stdout=private, stderr=subprocess.PIPE, timeout=5, check=True)
+    public = subprocess.check_output(['openssl', 'pkey', '-in', str(secret), '-pubout', '-outform', 'DER'], timeout=5)
+    assert public[:12].hex() == '302a300506032b6570032100' and len(public) == 44
+    message_file = Path(directory) / 'turso-message.bin'
+    def token(access):
+        header = encoded(b'{"alg":"EdDSA","typ":"JWT"}')
+        claims = encoded(json.dumps({'a': access, 'id': 'default', 'exp': int(time.time()) + 1500}).encode())
+        message = header + b'.' + claims
+        message_file.write_bytes(message)
+        signature = subprocess.check_output(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', str(secret),
+                                             '-in', str(message_file)], timeout=5)
+        return (message + b'.' + encoded(signature)).decode('ascii')
+    writer = token('rw')
+    reader = token('ro')
+    secret.unlink()
+    message_file.unlink()
+
+    name = marker + '_turso'
+    image = 'ghcr.io/tursodatabase/libsql-server@sha256:1bc51611928ccc51229bdc40ca0defcb915907f8f9f6a664b43529de0ca45fab'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'turso', '--memory', '768m',
+           '-e', 'SQLD_NODE=standalone', '-e', 'SQLD_AUTH_JWT_KEY=' + encoded(public[12:]).decode('ascii'),
+           image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def pipeline(sql, args, credential):
+        payload = json.dumps({'requests': [{'type': 'execute', 'stmt': {'sql': sql, 'args': args}}, {'type': 'close'}]})
+        with closing(HTTPConnection(str(address), 8080, timeout=10)) as connection:
+            connection.request('POST', '/v2/pipeline', payload,
+                               {'Authorization': 'Bearer ' + credential, 'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                raw = response.read(262145)
+                if len(raw) > 262144:
+                    raise RuntimeError('The owned Turso response exceeded the fixture budget.')
+                if response.status != 200:
+                    return response.status, None
+                results = json.loads(raw)['results']
+                if len(results) != 2 or results[1].get('response', {}).get('type') != 'close':
+                    raise RuntimeError('The owned Turso pipeline was not closed.')
+                return response.status, results[0]
+
+    def sql(statement, args=(), credential=writer):
+        status, result = pipeline(statement, args, credential)
+        if status != 200 or result.get('type') != 'ok':
+            raise RuntimeError(f'Owned Turso SQL failed with HTTP {status}.')
+        return result['response']['result']['rows']
+
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            sql('SELECT 1')
+            break
+        except (OSError, HTTPException, RuntimeError, ValueError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    sql('CREATE TABLE oasis_holons (id TEXT PRIMARY KEY, parent_holon_id TEXT, holon_type INTEGER DEFAULT 0, '
+        'is_deleted INTEGER DEFAULT 0, data_json TEXT)')
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    for ordinal, identity in enumerate(ids, start=1):
+        doc = json.dumps({'id': identity, 'createdByAvatarId': actor, 'isPublic': True,
+                          'name': f'Owned Turso record {ordinal}'})
+        sql('INSERT INTO oasis_holons(id,data_json) VALUES (?,?)',
+            [{'type': 'text', 'value': value} for value in (identity, doc)])
+    assert [row[0]['value'] for row in sql('SELECT id FROM oasis_holons ORDER BY id', credential=reader)] == sorted(ids)
+    denied_status, denied = pipeline('DELETE FROM oasis_holons WHERE id = ?',
+                                    [{'type': 'text', 'value': ids[0]}], reader)
+    assert denied_status in (401, 403) or (denied_status == 200 and denied.get('type') == 'error')
+    assert [row[0]['value'] for row in sql('SELECT id FROM oasis_holons ORDER BY id', credential=reader)] == sorted(ids)
+    return {'ids': ids, 'reader': reader}
 
 
 def seed_owned_marqo(docker, network, marker, created):
@@ -1510,13 +1603,14 @@ def main():
             lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
+            turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
