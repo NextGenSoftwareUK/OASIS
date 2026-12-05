@@ -1962,6 +1962,7 @@ async function main(){
   }
   if(['dashboard-network','dashboard-configuration','dashboard-map'].includes(popupGroup)){
    const dashboard=page.locator('#dashboard');
+   const openShortcut=label=>dashboard.locator('button.dash-qa-btn').filter({has:page.getByText(label,{exact:true})}).click({timeout:10000});
    const read=endpoint=>page.waitForResponse(response=>response.request().method()==='GET'&&new URL(response.url()).pathname===endpoint);
    const result=async response=>{
     assert.equal(response.status(),200);
@@ -1974,7 +1975,7 @@ async function main(){
     const map=page.locator('#map-modal-block');
     for(const label of ['View Map','Map']){
      stage='Dashboard '+label+' opens the native Map';
-     const [reply]=await Promise.all([read('/api/map/stats'),dashboard.getByRole('button',{name:label,exact:true}).click()]);
+     const [reply]=await Promise.all([read('/api/map/stats'),(label==='Map'?openShortcut(label):dashboard.getByRole('button',{name:label,exact:true}).click({timeout:10000}))]);
      const stats=await result(reply);
      assert.ok(Number.isInteger(stats.totalVisits)&&Number.isInteger(stats.uniqueLocations));
      await map.locator('#map-tab-nearby').waitFor({state:'visible'});
@@ -1988,14 +1989,13 @@ async function main(){
     return;
    }
    if(popupGroup==='dashboard-configuration'){
-    const open=label=>dashboard.getByRole('button',{name:label,exact:true}).click();
     const close=async(modal,button)=>{
      await modal.locator(button).click();
      await modal.waitFor({state:'hidden'});
     };
     const hyperdrive=page.locator('#hd-modal-block');
     stage='Dashboard Settings shortcut opens stored routing preferences';
-    await open('Settings');
+    await openShortcut('Settings');
     const settings=page.locator('#settings-modal-block');
     await settings.locator('[data-tab="preferences"]').click();
     const [routing]=await Promise.all([read('/api/settings/hyperdrive-settings'),settings.getByRole('button',{name:'Manage Provider Routing'}).click()]);
@@ -2003,14 +2003,14 @@ async function main(){
     await hyperdrive.locator('#hd-settings-form').waitFor({state:'visible'});
     await close(hyperdrive,'#hd-close-btn');
     stage='Dashboard HyperDrive shortcut opens the native overview';
-    const [status,metrics]=await Promise.all([read('/api/hyperdrive/status'),read('/api/hyperdrive/metrics'),open('HyperDrive')]);
+    const [status,metrics]=await Promise.all([read('/api/hyperdrive/status'),read('/api/hyperdrive/metrics'),openShortcut('HyperDrive')]);
     assert.ok(await result(status));
     assert.ok(await result(metrics));
     await hyperdrive.waitFor({state:'visible'});
     await close(hyperdrive,'#hd-close-btn');
     stage='Dashboard Clans shortcut opens the native directory';
     const clan=page.locator('#clan-modal-block');
-    const [directory]=await Promise.all([read('/api/clan'),open('Clans')]);
+    const [directory]=await Promise.all([read('/api/clan'),openShortcut('Clans')]);
     assert.ok(Array.isArray(await result(directory)));
     await clan.waitFor({state:'visible'});
     await close(clan,'#clan-close-btn');
@@ -2021,7 +2021,7 @@ async function main(){
    }
    stage='Dashboard ONET shortcut reads native network status';
    const onet=page.locator('#onet-modal-block');
-   const [status]=await Promise.all([read('/api/v1/onet/network/status'),dashboard.getByRole('button',{name:'ONET',exact:true}).click()]);
+   const [status]=await Promise.all([read('/api/v1/onet/network/status'),openShortcut('ONET')]);
    const state=await result(status);
    assert.equal(typeof state.isRunning,'boolean');
    await onet.getByText(state.isRunning?'ONLINE':'OFFLINE',{exact:true}).waitFor({state:'visible'});
@@ -2029,7 +2029,7 @@ async function main(){
    await onet.waitFor({state:'hidden'});
    stage='Dashboard ONODE shortcut reads native node discovery';
    const onode=page.locator('#onode-modal-block');
-   const [discovery]=await Promise.all([read('/api/v1/onode/active-nodes'),dashboard.getByRole('button',{name:'ONODE',exact:true}).click()]);
+   const [discovery]=await Promise.all([read('/api/v1/onode/active-nodes'),openShortcut('ONODE')]);
    const nodes=await result(discovery);
    assert.ok(Array.isArray(nodes));
    await onode.locator('#onode-target').waitFor({state:'visible'});
