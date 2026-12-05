@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Verify both Dashboard Map entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:51:45.466Z | IN PROGRESS. Native WEB4 CI pending. |
+| Verify both Dashboard Map entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:51:45.466Z | IN PROGRESS. Native WEB4 CI 47573605124 uses portal 2691e57 and verifier 9942bca6d4. |
 | Verify Dashboard Settings HyperDrive and Clans quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:50:07.555Z | IN PROGRESS. Native WEB4 CI 47573468365 uses portal 2691e57 and verifier 5611fe7c86. |
 | Verify Dashboard ONET and ONODE quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:48:10.701Z | IN PROGRESS. Native WEB4 CI 47573340942 uses portal 2691e57 and verifier 68cdc98ada. |
 | GoldskyOASIS native hosted GraphQL subgraph entity import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:56:51.644Z | IN PROGRESS. Mira (GPT) |
