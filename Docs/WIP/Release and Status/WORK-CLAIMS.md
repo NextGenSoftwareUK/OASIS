@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Provider Health Auto-poll start stop and Escape | OPORTAL Provider Health popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:08:51.105Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify Inventory Escape and the public STARNET asset types destination | OPORTAL Inventory popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:07:23.440Z | IN PROGRESS. Native WEB4 and WEB5 CI pending. |
 | Verify direct OApps Competition and Celestial Map with persisted native WEB5 data | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:04:53.525Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify direct Activity Feed Provider activity and Social Graph deep links | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:02:33.560Z | IN PROGRESS. Native WEB4 CI 47580255315 and 47580255006 use verifier c6df486f21 and exact authenticated route loads. |
