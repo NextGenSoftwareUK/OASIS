@@ -360,7 +360,8 @@ async function main(){
    ['Documentation','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md'],
    ['Architecture','https://oasisomniverse.one/#web5'],
    ['Flightmap','https://oasisomniverse.one/#flightmap'],
-   ...(popupGroup==='sidebar-grouped-platform'?[['Publish quests on STARNET','https://starnet.oasisomniverse.one/#cli',['World','Quests']]]:[])
+   ...(popupGroup==='sidebar-grouped-platform'?[['Publish quests on STARNET','https://starnet.oasisomniverse.one/#cli',['World','Quests']]]:[]),
+   ...(groupedRecords?[['Publish an OAPP with STARNET','https://starnet.oasisomniverse.one/#cli']]:[])
   ];
 
   let settingsMfaWrites=0;
@@ -415,7 +416,7 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
-   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
+   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial','web5-grouped-records'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
       publicDocuments.some(([,link])=>{
        const target=new URL(link);
        const publicHost=url.origin===target.origin||target.hostname==='oasisomniverse.one'&&url.origin==='https://www.oasisomniverse.one';
@@ -3526,7 +3527,7 @@ async function main(){
    stage='Search actual second metadata publication';
    const recordSourceFolder=path.join(owned,'record-oapp-source');await fs.mkdir(recordSourceFolder);
    await fs.writeFile(path.join(recordSourceFolder,'OAPPDNA.json'),JSON.stringify({...publication.result.starnetdna,version:'2.0.0',description:'Actual second search version'}));
-   const second=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:recordSourceFolder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+   const second=await context.request.post(proxy5Origin+'/api/oapps/'+recordOappIdentity+'/publish',{headers:operationHeaders(),data:{sourcePath:recordSourceFolder,launchTarget:groupedRecords?origin+'/portal.html':'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
    const secondPublication=await second.json();
    httpFacts.push({path:'/api/oapps/{id}/publish',status:second.status(),isError:secondPublication.isError===true,routingMessage:'Saved='+String(secondPublication.isSaved===true)+'; distinctStoredIdentity='+String(secondPublication.result?.id!==recordOappIdentity)});
    assert.equal(second.status(),200);assert.equal(secondPublication.isError,false);assert.equal(secondPublication.isSaved,true);
@@ -4234,7 +4235,37 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      assert.equal(foundBody.isError,false);
      assert.ok(foundBody.result.some(app=>app.starnetdna?.id===recordOappIdentity));
      await oapps.locator('#oapps-search-results').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
-     await oapps.locator('#oapps-modal-close-btn').click();
+     stage='Refresh the native OAPP search and open stored details';
+     const [refresh]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/search'&&r.request().method()==='GET'),
+      oapps.locator('#oapps-refresh-btn').click()
+     ]);
+     assert.equal(refresh.status(),200);
+     const card=oapps.locator('#oapps-search-results .oapps-card').filter({hasText:recordOappName});
+     const details=card.locator('details'),summary=details.getByText('View details',{exact:true});
+     await summary.click();
+     await details.getByText(recordOappIdentity,{exact:true}).waitFor({state:'visible'});
+     await summary.click();
+     assert.equal(await details.getAttribute('open'),null);
+     stage='Open the persisted application and the real public publishing guide';
+     await verifyPublicTab(origin+'/portal.html',()=>card.getByRole('link',{name:'Open application',exact:true}).click());
+     await verifyPublicTab('https://starnet.oasisomniverse.one/#cli',()=>oapps.getByRole('link',{name:'Publish an OAPP with STARNET',exact:true}).click());
+     for(const [tab,route,selector] of [
+      ['all','/api/oapps','#oapps-all-list'],
+      ['my','/api/oapps/load-all-for-avatar','#oapps-my-list']
+     ]){
+      stage='Open the native '+tab+' OAPPs popup tab';
+      const [catalogue]=await Promise.all([
+       page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===route&&r.request().method()==='GET'),
+       oapps.locator('.oapps-tab[data-tab="'+tab+'"]').click()
+      ]);
+      assert.equal(catalogue.status(),200);
+      await oapps.locator(selector).getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
+     }
+     stage='Open the Search popup tab and dismiss OAPPs by Escape';
+     await oapps.locator('.oapps-tab[data-tab="search"]').click();
+     await oapps.locator('#oapps-search-input').waitFor({state:'visible'});
+     await page.keyboard.press('Escape');
      await oapps.waitFor({state:'hidden'});
     }
    });
