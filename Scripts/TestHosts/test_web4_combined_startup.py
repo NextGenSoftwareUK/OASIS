@@ -20,6 +20,9 @@ class StartupProbeTests(unittest.TestCase):
         oasis = json.loads(env['OASIS_DNA_JSON'])['OASIS']
         providers = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
         self.assertEqual(providers, oasis['Sandbox']['Providers'].split(','))
+        self.assertTrue(oasis['Security']['RateLimiting']['Enabled'])
+        self.assertEqual(300, oasis['Security']['RateLimiting']['RequestsPerWindow'])
+        self.assertEqual(0, oasis['Security']['RateLimiting']['QueueLimit'])
         self.assertEqual(providers, oasis['OASISHyperDriveConfig']['EnabledProviders'])
         self.assertEqual(providers, oasis['OASISHyperDriveConfig']['AutoReplicationProviders'])
         storage = oasis['StorageProviders']

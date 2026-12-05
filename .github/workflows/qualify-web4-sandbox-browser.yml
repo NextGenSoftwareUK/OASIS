@@ -58,7 +58,7 @@ jobs:
         env:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
-          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: TelosOASIS,StellarOASIS
+          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: HashgraphOASIS,AlgorandOASIS,BitcoinOASIS
         run: |
           set -euo pipefail
           test -n "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS"

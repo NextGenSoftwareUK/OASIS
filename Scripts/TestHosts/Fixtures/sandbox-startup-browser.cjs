@@ -295,7 +295,8 @@ async function run(tls) {
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
             publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
           } catch (error) {
-            publicFailures.push({ provider: profile.provider, error });
+            publicFailures.push(profile.provider);
+            process.stderr.write(profile.provider + ': ' + String(error.stack || error).slice(0, 650) + '\n');
           }
         }
       } finally {
@@ -309,12 +310,10 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, failedPublicSources: publicFailures.map(failure => failure.provider),
+      publicSources, failedPublicSources: publicFailures,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
-      const details = publicFailures.map(({ provider, error }) =>
-        provider + ': ' + String(error.stack || error).slice(0, 720));
-      throw new Error(details.join('\n'));
+      throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
     }
   } finally {
     try {

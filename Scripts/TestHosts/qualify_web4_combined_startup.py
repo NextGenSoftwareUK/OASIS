@@ -62,6 +62,8 @@ def configure_sandbox_browser(environment, marker, neo_password):
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
+    # Both browser contexts and their discovery requests share one owned runner address.
+    oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
     storage = oasis['StorageProviders']
     storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
