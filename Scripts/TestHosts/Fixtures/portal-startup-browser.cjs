@@ -4298,12 +4298,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      assert.equal(foundBody.isError,false);
      assert.ok(foundBody.result.some(app=>app.starnetdna?.id===recordOappIdentity));
      await oapps.locator('#oapps-search-results').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
-     stage='Refresh the native OAPP search and open stored details';
-     const [refresh]=await Promise.all([
-      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/search'&&r.request().method()==='GET'),
-      oapps.locator('#oapps-refresh-btn').click()
-     ]);
-     assert.equal(refresh.status(),200);
+     stage='Open and close the stored native OAPP details';
      const card=oapps.locator('#oapps-search-results .oapps-card').filter({hasText:recordOappName});
      const details=card.locator('details'),summary=details.getByText('View details',{exact:true});
      await summary.click();
@@ -4325,6 +4320,13 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       assert.equal(catalogue.status(),200);
       await oapps.locator(selector).getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
      }
+     stage='Refresh the native My OAPPs list and reread the persisted application';
+     const [refresh]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/load-all-for-avatar'&&r.request().method()==='GET'),
+      oapps.getByRole('button',{name:'Refresh',exact:true}).click()
+     ]);
+     assert.equal(refresh.status(),200);
+     await oapps.locator('#oapps-my-list').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
      stage='Open the Search popup tab and dismiss OAPPs by Escape';
      await oapps.locator('.oapps-tab[data-tab="search"]').click();
      await oapps.locator('#oapps-search-input').waitFor({state:'visible'});
