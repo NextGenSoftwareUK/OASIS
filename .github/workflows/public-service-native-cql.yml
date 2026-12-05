@@ -1,0 +1,88 @@
+name: Public-service native CQL (reviewed read-only catalogues, live endpoints)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - ".github/workflows/public-service-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Each provider ships a reviewed public read-only catalogue. Its native test runs only when its COSMIC_*_VERIFY_PUBLIC
+# opt-in is "1"; it then reads the live public service and runs CQL for three records, then two. A skip fails the job.
+jobs:
+  native-cql:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: civic, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CivicOASIS.UnitTests, optin: COSMIC_CIVIC_VERIFY_PUBLIC, test: CivicNetworkQueryTests.PublicNetworkCqlReturnsThreeAndTwoReviewedRegistryNames }
+          - { name: holonym, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.HolonymOASIS.UnitTests, optin: COSMIC_HOLONYM_VERIFY_PUBLIC, test: HolonymAttestationQueryTests.RealCurrentAttestationCqlReturnsThreeAndTwoExactRecords }
+          - { name: maplibre, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.MapLibreOASIS.UnitTests, optin: COSMIC_MAPLIBRE_VERIFY_PUBLIC, test: MapLibreStyleQueryTests.PublicStyleCqlReturnsThreeAndTwoWholeNativeDocuments }
+          - { name: polygonid, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.UnitTests, optin: COSMIC_POLYGON_ID_SCHEMA_VERIFY_PUBLIC, test: PolygonIdSchemaQueryTests.OfficialPinnedSchemasReturnThreeAndTwoThroughCql }
+          - { name: thesandbox, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS.UnitTests, optin: COSMIC_SANDBOX_VERIFY_PUBLIC, test: SandboxContractQueryTests.PublicContractCqlReturnsThreeAndTwoReviewedTokenNames }
+          - { name: seeds, project: Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.QueryTests, optin: COSMIC_SEEDS_SETTINGS_VERIFY_PUBLIC, test: SeedsSettingsQueryTests.OfficialConfigurationReturnsThreeAndTwoThroughCql }
+          - { name: selfprotocol, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests, optin: COSMIC_SELF_PROTOCOL_VERIFY_PUBLIC, test: SelfProtocolRegistryQueryTests.PublicRegistryCqlReturnsThreeAndTwoExactCanonicalObservations }
+          - { name: subquery, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests, optin: COSMIC_SUBQUERY_VERIFY_PUBLIC, test: SubqueryDictionaryBlockQueryTests.PublicDictionaryReturnsThreeAndTwoConfiguredBlockMatches }
+          - { name: thegraph, project: Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests, optin: COSMIC_THE_GRAPH_VERIFY_PUBLIC, test: TheGraphStudioStatusQueryTests.PublicStudioReturnsThreeAndTwoPinnedDeployments }
+    name: native-cql (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the native public catalogue test
+        working-directory: OASIS
+        shell: bash
+        env:
+          PROJECT: ${{ matrix.project }}
+          OPTIN: ${{ matrix.optin }}
+          TEST: ${{ matrix.test }}
+        run: |
+          set -euo pipefail
+          export "$OPTIN=1"
+          dotnet test "Providers/$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$TEST" \
+            --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=native.trx"
+          python3 - "$RUNNER_TEMP/results/native.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the native public test to pass, not skip: {c} {outcomes}")
+          print("native public CQL passed")
+          PY
