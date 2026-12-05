@@ -109,7 +109,7 @@ The signing script reads `artifacts/our-world-release-secrets/android-signing.se
 
 Development deploys from parent `Development` and each private submodule's `Development` branch. Production deploys from parent `master` and each submodule's `main` branch. `Docker/oasis-dependency-versions.env` must exactly match the committed parent gitlinks.
 
-Use `.github/workflows/promote-development-to-master.yml` for promotion. It first creates submodule `Development` to `main` pull requests, then creates the parent promotion pull request after those merges. The detailed invariant and recovery steps are in [Promoting OASIS from Development to master](../DEVELOPMENT_TO_MASTER_PROMOTION.md).
+Use `.github/workflows/promote-development-to-master.yml` for promotion. It first creates submodule `Development` to `main` pull requests, then creates the parent promotion pull request after those merges. The detailed invariant and recovery steps are in [Promoting OASIS from Development to master](../../../Devs/DEVELOPMENT_TO_MASTER_PROMOTION.md).
 
 After Railway reports a successful WEB4 production deployment, run the live three-game test against `https://api.web4.oasisomniverse.one` using the production public key. Passing means an inventory change and quest progress created offline by one client are accepted by the hosted ONODE and converge into the other two clients.
 
@@ -127,9 +127,9 @@ Generated `bin`, `obj`, test results and intermediate NativeAOT build trees can 
 
 ## Related documentation
 
-- [OASIS Edge Runtime and offline sync architecture](../OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md)
-- [Our World offline MVP verification](<../Our World/OUR_WORLD_OFFLINE_MVP_VERIFICATION.md>)
+- [OASIS Edge Runtime and offline sync architecture](../../../Devs/OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md)
+- [Our World offline MVP verification](<../../Our World/OUR_WORLD_OFFLINE_MVP_VERIFICATION.md>)
 - [OGEngineClient Unity Asset Store release](OGENGINECLIENT_UNITY_ASSET_STORE_RELEASE.md)
-- [Railway dependency pins](../RAILWAY_DEPENDENCY_PINS.md)
-- [ODOOM/UZDoom build synchronization](<../../../OASIS Omniverse/Docs/ODOOM_UZDoom_Build_Sync.md>)
-- [STAR games user guide](<../../../OASIS Omniverse/Docs/STAR_Games_User_Guide.md>)
+- [Railway dependency pins](../../../Devs/RAILWAY_DEPENDENCY_PINS.md)
+- [ODOOM/UZDoom build synchronization](<../../../../OASIS Omniverse/Docs/ODOOM_UZDoom_Build_Sync.md>)
+- [STAR games user guide](<../../../../OASIS Omniverse/Docs/STAR_Games_User_Guide.md>)

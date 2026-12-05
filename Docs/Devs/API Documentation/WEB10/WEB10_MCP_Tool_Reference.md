@@ -41,4 +41,4 @@ Use the web10_get_source tool to get the current OASIS stack version and full he
 - WEB10 REST API Reference *(in development — MCP tool is the primary access method now)*
 - [Full MCP Tool Reference (all layers)](../WEB6/WEB6_MCP_Tool_Reference.md)
 - [WEB9 MCP Tool Reference](../WEB9/WEB9_MCP_Tool_Reference.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [MCP Server README](../README.md)

@@ -35,7 +35,7 @@ The exact deployed4434e2c28 passed trusted/untrusted preflight, then issued one 
 3. Publish frontend only after HTTP protocol passes; verify exact HTML and both changed JS assets (versioned URLs). Actual browser interaction remains open while CUA is unavailable; do not ask David to reopen or resume OS control.
 4. Update CURRENT_STATUS/provider report/manual/architecture/resource ledgers, then continue Starknet native CQL breadth. Full roadmap remains active.
 
-[Current status](CURRENT_STATUS.md) · [protocol](../../Devs/WEB4_SANDBOX_SESSION_AUTH.md) · [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) · [protocol](../../../Devs/WEB4_SANDBOX_SESSION_AUTH.md) · [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 Proxy regression run:16passed/0failed/0skipped; TestResults/SandboxSessionRenewalCurrent/session-proxy-final.trx SHA256d2ac7c028fe5b47fdda1529564e32fe9ea3daea862fcd00fff58fa93089dd9cb. The prior15-case proof remains historical. Next: deploy tested proxy correction, then run Verify-HostedSessionRenewal.py with exact new commit/deployment and --reconcile-insecure-issuance. Do not use fresh-session mode on the retained cohort.
 

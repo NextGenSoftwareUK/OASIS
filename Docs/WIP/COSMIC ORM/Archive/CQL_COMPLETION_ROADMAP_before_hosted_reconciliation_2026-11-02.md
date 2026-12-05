@@ -2,7 +2,7 @@
 
 # CQL completion roadmap
 
-Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](CURRENT_STATUS.md) owns release state and the exact next action.
+Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](../CURRENT_STATUS.md) owns release state and the exact next action.
 
 1. Preserve57scoped hosted HTTP proofs and original cohorts. Latest Bittensor native3/2/Mongo5/4/reuse/privacy/exactSQLiteNeo4j2each/audit/cardbc31379/publicbytes pass at Developmente8d2d75/Core d3f92df. Browser remains separate. Next red Aztec qualification per CURRENT_STATUS. Prior Akash/Eclipse/ENS and other cohorts stay frozen; Nostr/Blockscout unresolved reliability causes remain documented in their source reports.
 2. Keep one filtered native query and one Mongo federated preset per admitted provider, with commented C# examples and sandbox links. Preserve completed privacy, reuse and replica proofs.
@@ -14,6 +14,6 @@ Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](CUR
 
 Hosted PostgreSQL, Azure Cosmos and Oracle remain deferred. V2 changes only; legacy gaps documentation-only. Preserve original source catalogues, owners and all acknowledged cohorts.
 
-[Strict acceptance](CQL_PARITY_CHECKLIST.md) · [Full provider report](PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [Backlog](AFTER_DEMO_BACKLOG.md) · [History](Archive/CQL_COMPLETION_ROADMAP_before_fantom_release_2026-11-01.md).
+[Strict acceptance](../CQL_PARITY_CHECKLIST.md) · [Full provider report](../PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [Backlog](../AFTER_DEMO_BACKLOG.md) · [History](CQL_COMPLETION_ROADMAP_before_fantom_release_2026-11-01.md).
 
-Bittensor breadth milestone2November: CLI/localHTTP3/2+Mongo5/4/privacy0/3 verified; frozen3value/fourpreset candidate plans with shipping capabilities. Developmente8d2d75/Core d3f92df, code+activationSUCCESS/3settings acknowledged once; original hosted3/2+5/4/reuse/privacy/replicas/audit and cardbc31379pass. Next red Aztec interface qualification; preserve Bittensor cohort. [Evidence](BITTENSOR_PUBLIC_SOURCE_STATUS.md). No deep LINQ/green-provider hardening.
+Bittensor breadth milestone2November: CLI/localHTTP3/2+Mongo5/4/privacy0/3 verified; frozen3value/fourpreset candidate plans with shipping capabilities. Developmente8d2d75/Core d3f92df, code+activationSUCCESS/3settings acknowledged once; original hosted3/2+5/4/reuse/privacy/replicas/audit and cardbc31379pass. Next red Aztec interface qualification; preserve Bittensor cohort. [Evidence](../BITTENSOR_PUBLIC_SOURCE_STATUS.md). No deep LINQ/green-provider hardening.

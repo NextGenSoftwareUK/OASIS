@@ -1,6 +1,6 @@
 # OPORTAL roadmap
 
-Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](../HyperDrive-Providers/CURRENT_STATUS.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
+Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](OPORTAL_STATUS_HISTORY.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
 
 ## Agent handoff
 

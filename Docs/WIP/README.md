@@ -34,3 +34,8 @@ Overall progress: [`Docs/MASTER_ROADMAP.md`](../MASTER_ROADMAP.md). Things only 
 - Loose October files, `Edge and Games`, `Mongo-Test-Traffic` and `Source-Repository-Sync` (untouched since 21 October) moved to `Archive/`.
 - Superseded handovers moved to `Handovers/Archive/`; `MESSAGING_REMAINING_WORK.md` moved to `Messaging/`.
 - Nothing was deleted. Earlier reorganisation: 19 October 2026 (topic folders created).
+
+## Link repair and OPORTAL history, 4 December 2026
+
+- Older OPORTAL entries moved verbatim out of HyperDrive: `CURRENT_STATUS.md` (36 sections), `GPT_HYPERDRIVE_LEDGER.md` (4) and two HyperDrive archive logs (28) now live in `OPORTAL/OPORTAL_STATUS_HISTORY.md`, `OPORTAL/GPT_OPORTAL_LEDGER.md` and `OPORTAL/Archive/`. Long mixed sections stayed where they were.
+- Every broken relative link in `Docs` and the root README fixed (765): 544 pointed at files that had moved and now use their current path; 221 pointed at files since deleted or living in the Core submodule or the Our-World repo and now use a GitHub permalink to the last version. A full link check now reports 0 broken.

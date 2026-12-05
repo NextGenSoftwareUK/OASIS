@@ -841,7 +841,7 @@ graph TB
     TELOS_NFT -.-> SEEDS_NFT
 ```
 
-*For detailed architecture diagrams, see [Architecture Diagrams](./Docs/OASIS_ARCHITECTURE_DIAGRAMS.md)*
+*For detailed architecture diagrams, see [Architecture Diagrams](Docs/Devs/OASIS_ARCHITECTURE_DIAGRAMS.md)*
 
 ## 🎯 Unique Selling Propositions
 
@@ -1135,7 +1135,7 @@ Sophisticated tokenomics with:
 ### Testing & Quality
 - **[Test Coverage Summary](./Docs/Devs/TEST-COVERAGE-SUMMARY.md)** - Testing coverage and quality metrics
 - **[Test Harnesses Guide](./Docs/Devs/OASIS_Test_Harnesses_Guide.md)** - Testing tools and methodologies
-- **[Final Implementation Summary](./Docs/Devs/FINAL-IMPLEMENTATION-SUMMARY.md)** - Implementation status and roadmap
+- **[Final Implementation Summary](https://github.com/NextGenSoftwareUK/OASIS/blob/1013f3b5dc45/Docs/Devs/FINAL-IMPLEMENTATION-SUMMARY.md)** - Implementation status and roadmap
 
 ### Community & Contribution
 - **[Contributing Guide](./Docs/Devs/CONTRIBUTING.md)** - How to contribute to OASIS
@@ -1148,7 +1148,7 @@ Sophisticated tokenomics with:
 - **[Architecture Diagrams](./Docs/Devs/OASIS_ARCHITECTURE_DIAGRAMS.md)** - Visual architecture diagrams and system overviews
 
 ### Historical Documentation
-- **[Original README](./README_OLD.md)** - Historical documentation showing the evolution of OASIS from its early vision to current implementation. This comprehensive document contains the original vision, detailed feature descriptions, and the complete journey of OASIS development. Perfect for understanding the history, philosophy, and evolution of the OASIS project.
+- **[Original README](./Docs/README-OLD.md)** - Historical documentation showing the evolution of OASIS from its early vision to current implementation. This comprehensive document contains the original vision, detailed feature descriptions, and the complete journey of OASIS development. Perfect for understanding the history, philosophy, and evolution of the OASIS project.
 
 ## 🚀 The OASIS Journey
 
@@ -1169,7 +1169,7 @@ OASIS represents the culmination of years of research, development, and vision. 
 - **Community Growth**: Built a global community of developers, users, and contributors
 - **Innovation Leadership**: Pioneered auto-failover technology and universal data aggregation
 
-*For the complete story of OASIS development, philosophy, and vision, see the [Original README](./README_OLD.md).*
+*For the complete story of OASIS development, philosophy, and vision, see the [Original README](./Docs/README-OLD.md).*
 
 ## 🚀 Getting Started
 
@@ -1294,7 +1294,7 @@ OASIS/
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guide](./Docs/CONTRIBUTING.md) for details.
+We welcome contributions! Please see our [Contributing Guide](Docs/Devs/CONTRIBUTING.md) for details.
 
 ### Ways to Contribute
 - 🐛 Report bugs

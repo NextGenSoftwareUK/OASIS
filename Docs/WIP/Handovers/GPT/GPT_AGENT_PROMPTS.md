@@ -53,7 +53,7 @@ Rules:
 Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. Progress doc: `Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md`, evidence in `Docs/WIP/OPORTAL/Evidence/`.
 
 ```
-Read AGENTS.md at the repo root and follow it. You own the OPORTAL portal. Your progress doc is Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md (origin/Development; 19/24 checklist items done); older evidence is in Docs/WIP/OPORTAL/Evidence and Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md. Write all new OPORTAL docs and evidence in Docs/WIP/OPORTAL, never in HyperDrive-Providers. Product changes land on OPORTAL-JS dev; verification uses a scoped OASIS task branch.
+Read AGENTS.md at the repo root and follow it. You own the OPORTAL portal. Your progress doc is Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md (origin/Development; 19/24 checklist items done); status history is Docs/WIP/OPORTAL/OPORTAL_STATUS_HISTORY.md and evidence is in Docs/WIP/OPORTAL/Evidence. Write all new OPORTAL docs and evidence in Docs/WIP/OPORTAL, never in HyperDrive-Providers. Product changes land on OPORTAL-JS dev; verification uses a scoped OASIS task branch.
 
 BREADTH FIRST (David's instruction, top priority):
 - First add to OPORTAL_ROADMAP.md a complete inventory of every screen, popup, menu item and user action in the portal, as a table in done/total form.

@@ -52,7 +52,7 @@ Add to your IDE config (`~/.cursor/mcp.json`, `.vscode/mcp.json`, or `claude_des
 
 Restart your IDE. The 512 OASIS tools now appear in the tool list.
 
-`oasis-mcp` is a stdio proxy to the hosted endpoint `https://api.web6.oasisomniverse.one/mcp`. Every tool runs server-side **as your avatar** and is **billed to your WEB4 subscription** (AI tools on measured tokens, everything else as one API request), so you need no OASIS DNA or AI provider keys. Tools that act on an avatar only accept your own avatar ID, email or username unless you are a Wizard, and bulk/administration tools are Wizard-only. You can use `OASIS_BEARER_TOKEN` instead of a username and password; see the [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md) for every option.
+`oasis-mcp` is a stdio proxy to the hosted endpoint `https://api.web6.oasisomniverse.one/mcp`. Every tool runs server-side **as your avatar** and is **billed to your WEB4 subscription** (AI tools on measured tokens, everything else as one API request), so you need no OASIS DNA or AI provider keys. Tools that act on an avatar only accept your own avatar ID, email or username unless you are a Wizard, and bulk/administration tools are Wizard-only. You can use `OASIS_BEARER_TOKEN` instead of a username and password; see the [MCP Server README](README.md) for every option.
 
 ---
 
@@ -506,6 +506,6 @@ Ensure the server has `app.UseWebSockets()` enabled (it does by default). Check 
 
 - [WEB6 REST API Reference](WEB6_REST_API_Reference.md) — full endpoint docs with request/response shapes
 - [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) — detailed examples plus the complete 531-command catalog
-- [WEB6 GitHub README](../../../../WEB6/README.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [WEB6 GitHub README](README.md)
+- [MCP Server README](README.md)
 - [WEB4 API Docs](../WEB4%20OASIS%20API/README.md)

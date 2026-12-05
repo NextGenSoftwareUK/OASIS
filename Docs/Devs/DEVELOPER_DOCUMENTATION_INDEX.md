@@ -79,7 +79,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[Wallet Management System](./Wallet-Management-System.md)** - Comprehensive wallet management guide
 
 ### **Core Components**
-- **[OASIS Edge Runtime releases, packages and evidence](<../WIP/Edge and Games/EDGE_RUNTIME_RELEASES.md>)** — canonical map of Edge/ONODE packages, providers, tests, scripts, outputs, GitHub Actions and publication channels
+- **[OASIS Edge Runtime releases, packages and evidence](<../WIP/Archive/Edge and Games/EDGE_RUNTIME_RELEASES.md>)** — canonical map of Edge/ONODE packages, providers, tests, scripts, outputs, GitHub Actions and publication channels
 - **WEB4 OASIS API**: Data aggregation and identity layer
 - **WEB5 STAR API**: Gamification and business layer  
 - **STARNET Web UI**: Comprehensive web interface and app store
@@ -130,10 +130,10 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 ## 🚀 **Revolutionary Systems Documentation**
 
 ### **OASIS HyperDrive**
-- **[Three-game Edge release artifact map](<../WIP/Edge and Games/THREE_GAME_EDGE_RELEASE_ARTIFACT_MAP.md>)** - Canonical locations for Our World, ODOOM and OQuake source, release commands, tests, outputs, deployment, backups and cleanup
+- **[Three-game Edge release artifact map](<../WIP/Archive/Edge and Games/THREE_GAME_EDGE_RELEASE_ARTIFACT_MAP.md>)** - Canonical locations for Our World, ODOOM and OQuake source, release commands, tests, outputs, deployment, backups and cleanup
 - **[OASIS Edge Runtime & Offline Sync Architecture](./OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md)** - Canonical, code-audited design for mobile offline operation, durable synchronization, hosted ONODE integration, provider roles and ONET transport boundaries
 - **[Our World Offline-First Delivery Plan](./OUR_WORLD_OFFLINE_PLAN.md)** - Narrow Android/Unity milestone, audited live API surface, acceptance criteria, implementation order and deferred full-API backlog
-- **[OGEngineClient Unity Asset Store Release](<../WIP/Edge and Games/OGENGINECLIENT_UNITY_ASSET_STORE_RELEASE.md>)** - Public package identity, automated UPM/Unity/Android gates, listing disclosures and manual Publisher Portal checklist
+- **[OGEngineClient Unity Asset Store Release](<../WIP/Archive/Edge and Games/OGENGINECLIENT_UNITY_ASSET_STORE_RELEASE.md>)** - Public package identity, automated UPM/Unity/Android gates, listing disclosures and manual Publisher Portal checklist
 - **[WEB4: One World of Data](../WEB4_One_World_Of_Data.md)** - What WEB4 is and the use cases it unlocks
 - **[OASIS HyperDrive Whitepaper](../OASIS_HYPERDRIVE_WHITEPAPER.md)** - Complete HyperDrive documentation
 - **Features**: 100% uptime, auto-failover, auto-load balancing, auto-replication

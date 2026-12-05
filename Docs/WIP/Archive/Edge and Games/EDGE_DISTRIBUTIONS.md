@@ -33,6 +33,6 @@ Edge Runtime 1.1.0 was originally published as Unity-shaped payload. It is a leg
 
 ## Related releases and operations
 
-[Release matrix with actual version links](<../Release and Status/OASIS_RELEASE_STATUS.md>) · [Workflow operations and recovery guide](<../Release and Status/RELEASE_WORKFLOW_OPERATIONS.md>) · [Standalone installation](../../../Releases/EDGE_STANDALONE_INSTALL.md) · [Unity NuGet README](../../../../UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet/README.md)
+[Release matrix with actual version links](<../../Release and Status/OASIS_RELEASE_STATUS.md>) · [Workflow operations and recovery guide](<../../Release and Status/RELEASE_WORKFLOW_OPERATIONS.md>) · [Standalone installation](../../../Releases/EDGE_STANDALONE_INSTALL.md) · [Unity NuGet README](../../../../UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet/README.md)
 
 For the explicit cross-platform OGEngine profile path, run **Release — OGEngineClient**, choose Publish, Manual and an unused stable `manual_version`. This dispatches both profile matrices. Its empty-manual-version legacy/global path still awaits integration with the new split products; use the explicit path until the guide records that repair as verified.

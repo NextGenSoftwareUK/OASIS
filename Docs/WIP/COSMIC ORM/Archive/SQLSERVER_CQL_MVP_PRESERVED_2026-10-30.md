@@ -97,7 +97,7 @@ and broader concurrency/child/history acceptance remain open.
 Continue the next red provider MVP from the all-provider inventory. Preserve this
 source and reuse it; no further hardening of the green scope absent a reproduced bug.
 
-All-provider [inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](CURRENT_STATUS.md).
+All-provider [inventory](../CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](../CURRENT_STATUS.md).
 
 ## Content-query semantics and native proof
 

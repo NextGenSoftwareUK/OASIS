@@ -65,7 +65,7 @@ Mongo count unit evidence `TestResults/CoreCurrent/mongo-entity-count-current.tr
 Implement Neo4j native entity count, then bind staged Count/LongCount/Any/All. Follow with element terminals and projections, preserving stage ownership.
 Preserve typed hydration, protected scopes and stage order.
 Keep Q01f red until native proof covers its complete scope, including staged terminal/projection integration.
-Use the [parity checklist](CQL_PARITY_CHECKLIST.md) for subsequent red rows.
+Use the [parity checklist](../CQL_PARITY_CHECKLIST.md) for subsequent red rows.
 Large POCO mapping and migrations tooling retain their deferred priority.
 
 ## Fixture and resource safety
@@ -76,7 +76,7 @@ Large POCO mapping and migrations tooling retain their deferred priority.
 - Journal SHA256: `892A8AF780ED445887ECBD6C191A7577B053872A13E5CF35FE592A56899894C5`.
 - Persistent ignored fixtures belong in `LocalState/COSMIC/`; never clear with test output.
 - Reuse MongoDB port 27029 and Neo4j Bolt 17687; owned services stopped after native verification.
-- See [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md) before setup or cleanup.
+- See [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md) before setup or cleanup.
 
 ## Commands (PowerShell, worktree above)
 
@@ -97,4 +97,4 @@ Build flags: `/m:2 /nr:false /p:UseSharedCompilation=false`; reuse existing depe
 Logs, TRX, JSON and seeds go in this worktree's `TestResults/`, never Docs or new commits.
 Commit named files only. Push/verify Core first; advance parent gitlink and Docker manifest together.
 Batch verified Development merges once/twice daily. No routine Providers-agent coordination.
-[Archived checkpoints](Archive/CURRENT_STATUS_checkpoint_2026-10-27.md) preserve older hashes and cohorts.
+[Archived checkpoints](CURRENT_STATUS_checkpoint_2026-10-27.md) preserve older hashes and cohorts.

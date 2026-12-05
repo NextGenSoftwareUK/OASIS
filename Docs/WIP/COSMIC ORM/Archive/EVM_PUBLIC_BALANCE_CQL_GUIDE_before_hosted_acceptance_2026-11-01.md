@@ -2,7 +2,7 @@ Superseded by [current guide](../../../Devs/EVM_PUBLIC_BALANCE_CQL_GUIDE.md); hi
 
 # Base, Avalanche and BNB Chain public balance CQL
 
-These explicit read representations reuse the common EVM reader and HolonManager/LINQ pipeline. Native CQL 3/2 is verified for each. Published C# walkthroughs and actual CLI3/2 also pass for all three. Local HTTP/Mongo3/2+5/4 and isolation also pass for all three. Remaining hosted and browser acceptance is tracked in [current status](../WIP/COSMIC%20ORM/CURRENT_STATUS.md); no full ORM or signed-storage parity is implied.
+These explicit read representations reuse the common EVM reader and HolonManager/LINQ pipeline. Native CQL 3/2 is verified for each. Published C# walkthroughs and actual CLI3/2 also pass for all three. Local HTTP/Mongo3/2+5/4 and isolation also pass for all three. Remaining hosted and browser acceptance is tracked in [current status](../CURRENT_STATUS.md); no full ORM or signed-storage parity is implied.
 
 ## Readable C# walkthroughs
 
@@ -16,7 +16,7 @@ dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no
 dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --bnb-public LocalState/COSMIC/HostedBnbPublicSourceCurrent/source.json
 ```
 
-The spaced/commented [Base](../../Examples/CosmicCqlDemo/BasePublicWalkthrough.cs), [Avalanche](../../Examples/CosmicCqlDemo/AvalanchePublicWalkthrough.cs) and [BNB Chain](../../Examples/CosmicCqlDemo/BnbPublicWalkthrough.cs) walkthroughs select three configured addresses, then a two-address subset. [NativeKeySetWalkthrough](../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs) contains the shared Contains→bounded metadata membership→CosmicLinq→HolonManager query. No account, wallet, transaction or Mongo fixture is created. Preserve existing mapping owners; regenerating them changes source holon IDs.
+The spaced/commented [Base](../../../../Examples/CosmicCqlDemo/BasePublicWalkthrough.cs), [Avalanche](../../../../Examples/CosmicCqlDemo/AvalanchePublicWalkthrough.cs) and [BNB Chain](../../../../Examples/CosmicCqlDemo/BnbPublicWalkthrough.cs) walkthroughs select three configured addresses, then a two-address subset. [NativeKeySetWalkthrough](../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs) contains the shared Contains→bounded metadata membership→CosmicLinq→HolonManager query. No account, wallet, transaction or Mongo fixture is created. Preserve existing mapping owners; regenerating them changes source holon IDs.
 
 ## Explicit native profiles
 
@@ -38,7 +38,7 @@ These are RPC-reported canonical/finality assertions, not independent consensus,
 
 Separate read permission/tariff, activation and capability admission are required before hosted enrollment. These profiles grant no signed saves or replication authority. With metadata encryption enabled, allow the specific application query key through trusted policy; do not add it to the global reserved unencrypted metadata list. C# console and native acceptance do not prove HTTP, visitor preparation, replicas or browser behavior.
 
-[Evidence and next steps](../WIP/COSMIC%20ORM/EVM_NEXT_THREE_SOURCE_STATUS.md).
+[Evidence and next steps](../EVM_NEXT_THREE_SOURCE_STATUS.md).
 
 ## Optimism public balances
 

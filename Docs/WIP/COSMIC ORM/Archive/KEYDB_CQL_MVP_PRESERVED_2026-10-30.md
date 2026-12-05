@@ -24,7 +24,7 @@ of matching holon IDs. The unrelated third Mongo record is excluded.
 ## C# entry point
 
 The preset compiles the same spacious, commented
-[IdentityFederationWalkthrough](../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs)
+[IdentityFederationWalkthrough](../../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs)
 used by the other provider pairs. With activated providers and trusted catalogues:
 
 ```csharp
@@ -112,4 +112,4 @@ Scripts under Scripts/TestHosts: prepare-cosmic-keydb-linux.py,
 run-cosmic-keydb-linux.py and Run-CosmicKeyDbLinuxDemo.ps1. Original unfinished build
 can only be explicitly resumed after pinned source verification. If a runtime is
 lost, any rebuilt executable requires a fresh hash admission review; never replace
-original data or keys. [Resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+original data or keys. [Resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

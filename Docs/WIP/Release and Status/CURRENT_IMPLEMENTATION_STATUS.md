@@ -101,7 +101,7 @@ OASIS has achieved significant implementation milestones with 11 blockchain prov
 - Settings window: API URL, default provider, auto-start, refresh rate, notification prefs
 - Auto-start on login (Windows registry / macOS LaunchAgent / Linux .desktop)
 - 17 unit tests (xUnit + NSubstitute); self-contained single-file cross-platform builds
-- **Docs**: [Design Spec](../Devs/OASIS-HyperDrive-Client-Design-Spec.md) | [Implementation Reference](../Devs/OASIS-HyperDrive-Client-Implementation.md)
+- **Docs**: [Design Spec](https://github.com/NextGenSoftwareUK/OASIS/blob/6d9bd7d82ee9/Docs/Devs/OASIS-HyperDrive-Client-Design-Spec.md) | [Implementation Reference](https://github.com/NextGenSoftwareUK/OASIS/blob/6d9bd7d82ee9/Docs/Devs/OASIS-HyperDrive-Client-Implementation.md)
 
 ### **STAR CLI - Revolutionary Development Tools**
 **✅ Fully Implemented:**

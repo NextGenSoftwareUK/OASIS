@@ -21,7 +21,7 @@ Firebase Realtime Database is distinct from the already-proved Firestore adapter
 
 Provider/unit cached restores and bounded builds pass. **50 non-native tests pass**,
 zero failed/skipped. Explicit native storage conformance cases were excluded;
-this count does not certify them. [CQL tests](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/FirebaseCqlTests.cs).
+this count does not certify them. [CQL tests](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/FirebaseCqlTests.cs).
 Evidence: `C:/Source/OASIS-cosmic/TestResults/FirebaseCqlCurrent/firebase-controls.trx`.
 SHA256 `6d69139f48d5428c0de6f3d77dad1fc82093b9ef71ee214e3be88b4ea7b3b3d8`.
 [Native REST query semantics](https://firebase.google.com/docs/database/rest/retrieve-data).
@@ -45,7 +45,7 @@ Canonical holon ownership/read/delete controls now pass:
 - Write acknowledgement uses strict UTF8 and4MiB streamed boundary; overflow is an
   uncertain dispatched write, not success. Manager still owns tracked baselines.
 
-[Ownership tests](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/FirebaseOwnershipTests.cs).
+[Ownership tests](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests/FirebaseOwnershipTests.cs).
 The separate full native storage conformance matrix remains outstanding. These
 controls do not establish full graph or production Firebase durability.
 
@@ -66,7 +66,7 @@ original actor/fourIDs/write+delete acknowledgements/checkpoint/hash. Emulator-o
 header is confined to this local teaching fixture; public read rules deny access.
 Four saves/one soft delete produce3live/1deleted. Missing/deleted catalogue yields
 3live, native-key membership union yields2, paged query1. Unsupported name rejects.
-[Native test](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests/FirebaseNativeCqlTests.cs).
+[Native test](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests/FirebaseNativeCqlTests.cs).
 
 RTDB emulator is memory-only. The runner imports the exact original checkpoint
 into an explicitly owned empty process, matching the [Firebase CLI import protocol](https://github.com/firebase/firebase-tools/blob/master/src/emulator/databaseEmulator.ts).
@@ -91,7 +91,7 @@ termination; no clean native disk-flush claim). No19091listener remains.
 
 ## Mongo-paired teaching preset
 
-[Executable C#/HTTP example/test](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests/FirebaseMongoCqlNativeTests.cs)
+[Executable C#/HTTP example/test](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests/FirebaseMongoCqlNativeTests.cs)
 uses the shared commented federation walkthrough and teaching host. HolonManager
 dispatches a bounded native Firebase key-query union plus native Mongo selection.
 All: Firebase3+Mongo2 = **5physical rows**; subset2+2 = **4**, preserving copies and
