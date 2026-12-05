@@ -234,3 +234,5 @@
 
 - 2026-12-05 UTC — Three reviewed Holonym native attestations returned exact public identities and the expected Optimism schema. Payloads were excluded from diagnostic logs. Startup 10/10. The independent browser gate is prepared on the shared reviewed image `276b8c07aa`. Verified remains 110/226. Sandy (GPT)
 - 2026-12-05 UTC — Cloudinary rerun 47510649308 halted on the common SQLite replica query before the Cloudinary browser receipt. [Independent rerun 47511491550](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511491550) was dispatched against the exact image and grants. Sandy (GPT)
+
+- 2026-12-05 UTC — Dapr CI 47509991433 provisioner aborted before WebAPI startup. The rerun uses the already-owned internal Docker network for isolated address discovery and emits only small phase and error-category diagnostics. Startup 10/10. Real browser qualification pending. Sandy (GPT)

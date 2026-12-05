@@ -863,10 +863,17 @@ def main():
                     "const {provision}=require('/app/provision-sandbox-dapr.cjs');"
                     "provision(JSON.parse(process.env.OASIS_DAPR_CI_PLAN))"
                     ".then(result=>console.log(JSON.stringify({ids:result.ids,records:result.records,recoveryVerified:result.recoveryVerified})))"
-                    ".catch(error=>{console.error(error.message);process.exitCode=1});"
+                    ".catch(async error=>{"
+                    "const fs=require('node:fs/promises');const signs={};"
+                    "for(const phase of ['provision-0','provision-1','recovery-0','recovery-1']){"
+                    "const log=await fs.readFile('/data/COSMIC/SandboxDapr/'+phase+'.log','utf8').catch(()=>null);"
+                    "if(log!==null)signs[phase]={address:/no (valid |non-loopback )?(local )?ip|outbound ip|address not available/i.test(log),"
+                    "library:/error while loading shared libraries|DllNotFoundException/i.test(log),"
+                    "port:/address already in use/i.test(log),fatal:/fatal|unhandled exception|panic:/i.test(log)};"
+                    "}console.error(JSON.stringify({errorType:error.name,signs}));process.exitCode=1;});"
                 )
                 docker('create', '--name', provisioner, '--label', 'oasis.startup.owner=' + marker,
-                       '--network', 'none', '--env-file', str(planfile), *data_mount,
+                       '--network', network, '--env-file', str(planfile), *data_mount,
                        '--entrypoint', 'node', image, '-e', script)
                 created.append(('container', provisioner))
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)

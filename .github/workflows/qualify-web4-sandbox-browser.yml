@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['ENSOffchainOASIS']
+        providers: ['DaprOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.direct_candidate == 'headers' && 'MidenOASIS,EspressoSystemsOASIS,AxelarOASIS' || inputs.direct_candidate == 'operators' && 'EigenLayerOASIS,FhenixOASIS' || inputs.direct_candidate == 'ritual' && 'RitualOASIS' || inputs.direct_candidate == 'cloudinary' && 'CloudinaryOASIS' || inputs.direct_candidate == 'nostr' && 'NostrOASIS' || inputs.direct_candidate == 'proof-of-humanity' && 'ProofOfHumanityOASIS' || inputs.direct_candidate == 'integration' && 'StoryProtocolOASIS,MidenOASIS,EspressoSystemsOASIS,AxelarOASIS,EigenLayerOASIS,FhenixOASIS,RitualOASIS' || inputs.direct_candidate == 'oracle-objects' && 'OracleObjectStorageOASIS' || inputs.direct_candidate == 'maplibre' && 'MapLibreOASIS' || inputs.direct_candidate == 'civic' && 'CivicOASIS' || inputs.direct_candidate == 'decentraland' && 'DecentralandOASIS' || inputs.direct_candidate == 'subquery' && 'SubqueryOASIS' || inputs.direct_candidate == 'self-protocol' && 'SelfProtocolOASIS' || inputs.direct_candidate == 'holonym' && 'HolonymOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
       cancel-in-progress: false
