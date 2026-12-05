@@ -917,7 +917,7 @@ def seed_owned_milvus(docker, network, marker, created, directory):
                 raw = response.read(262145)
                 if len(raw) > 262144:
                     raise RuntimeError('Owned Milvus response exceeded the fixture budget.')
-                return response.status, json.loads(raw)
+                return response.status, json.loads(raw) if response.status == 200 else {}
 
     def post(operation, body, token='root:Milvus'):
         status, result = request(operation, body, token)
@@ -974,7 +974,12 @@ def seed_owned_milvus(docker, network, marker, created, directory):
     wait_until('three queryable rows', lambda: sorted(row['id'] for row in post('entities/query', query, token))
                == sorted(ids), 60)
     anonymous_status, anonymous = request('entities/query', query, None)
-    assert anonymous_status in (401, 403) or (anonymous_status == 200 and anonymous.get('code') != 0)
+    assert anonymous_status in (401, 403) or (anonymous_status == 200 and anonymous.get('code') not in (None, 0))
+    denied_key = str(uuid4())
+    write_status, write = request('entities/insert', {
+        **source, 'data': [{'id': denied_key, 'doc': '{}', 'vector': [0.0, 1.0]}],
+    }, token)
+    assert write_status in (401, 403) or (write_status == 200 and write.get('code') not in (None, 0))
     return {'ids': ids, 'password': reader_password}
 
 
