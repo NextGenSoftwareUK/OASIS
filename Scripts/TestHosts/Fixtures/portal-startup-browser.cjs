@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -1431,6 +1431,34 @@ async function main(){
    assert.equal(checkedBody.isError,true);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSignOut',passed:true,stage:'Revoked owned refresh credential rejected after Beam Out',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Beam Out revoked the owned WEB4 refresh credential and returned to guest controls.');
+   return;
+  }
+  if(popupGroup==='web4-direct-links'){
+   const routes=[
+    {route:'/avatar-popup',modal:'avatar',endpoint:'/api/avatar/profile',check:result=>assert.equal(result.profile.avatarId,account.avatar.id)},
+    {route:'/wallet',modal:'wallet',endpoint:'/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false',selector:'#wallet-grid-empty'},
+    {route:'/nft',modal:'nft',endpoint:'/api/nft/load-all-nfts-for-avatar/'+account.avatar.id,selector:'#nft-empty-standard',check:result=>assert.ok(Array.isArray(result))},
+    {route:'/karma',modal:'karma',endpoint:'/api/karma/activity',selector:'#karma-records-list'},
+    {route:'/messages',modal:'messaging',endpoint:'/api/messaging/messages',check:result=>assert.ok(Array.isArray(result))}
+   ];
+   for(const entry of routes){
+    stage='Authenticated direct entry '+entry.route;
+    const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===entry.endpoint&&r.request().method()==='GET'),
+     page.goto(origin+entry.route,{waitUntil:'domcontentloaded'})]);
+    assert.equal(response.status(),200);
+    const payload=await response.json(), body=typeof payload.isError==='boolean'?payload:payload.result;
+    assert.equal(body.isError,false);
+    if(entry.check)entry.check(body.result);
+    const modal=page.locator('#'+entry.modal+'-modal-block');
+    await modal.waitFor({state:'visible'});
+    if(entry.selector)await modal.locator(entry.selector).waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).pathname,entry.route);
+    await modal.locator('#'+entry.modal+'-modal-close-btn').click();
+    await modal.waitFor({state:'hidden'});
+   }
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: five direct authenticated routes loaded real WEB4 responses and rendered their corresponding popups.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar, Wallet, NFT, Karma and Messages direct native routes',closePassed:true}]));
    return;
   }
   if(popupGroup==='header-web4'){
@@ -3955,7 +3983,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={gifts:'Gifts','mfa-restart':'MfaRestart','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
