@@ -1472,13 +1472,14 @@ async function main(){
    const summary=await usage.json();
    assert.ok(Number.isInteger(summary.currentMonth?.requests)&&summary.currentMonth.requests>=0);
    assert.ok(Number.isInteger(summary.currentMonth.limit)&&summary.currentMonth.limit>0);
-   const subscription=page.locator('#subscription-modal-block');
+   const subscription=settings.locator('#settings-tab-subscription');
+   await subscription.waitFor({state:'visible'});
    const usagePanel=subscription.locator('#sub-tab-usage');
    await usagePanel.waitFor({state:'visible'});
    const requests=usagePanel.locator('.modal-kv').filter({hasText:'Requests this UTC month'}).locator('.modal-kv-value');
    await requests.waitFor({state:'visible'});
    assert.equal(await requests.textContent(),String(summary.currentMonth.requests));
-   await subscription.locator('#subscription-close-btn').click();
+   await settings.locator('#settings-modal-close-btn').click();
    await page.waitForURL(origin+'/portal.html');
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsPreferences',passed:true,stage:'Preferences persistence and real routing and notifications links',closePassed:true}]));
