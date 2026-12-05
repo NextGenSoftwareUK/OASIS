@@ -198,6 +198,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                       'did:plc:oky5czdrnfjpqslsw2a5iclo']
     matrix_aliases = ['#matrix-docs:matrix.org', '#matrix-test:matrix.org', '#matrix-ops:matrix.org']
     ens_names = ['nick.eth', 'vitalik.eth', 'ur.integration-tests.eth']
+    ens_offchain_names = ['brantly.eth', 'nick.eth', 'vitalik.eth']
     chainlink_feeds = [
         {'address': '0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419', 'name': 'ETH / USD', 'decimals': 8},
         {'address': '0xf4030086522a5beea4988f8ca5b36dbc97bee88c', 'name': 'BTC / USD', 'decimals': 8},
@@ -400,6 +401,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          [event['transferId'] for event in connext_events], 30000, {'events': connext_events}),
         ('SynapseOASIS', 'CQL_SYNAPSE_PUBLIC_SOURCE_JSON', 'SynapseTransactionId',
          synapse_transaction_ids, 30000, {'messageIds': synapse_transaction_ids}),
+        ('ENSOffchainOASIS', 'CQL_ENSOFFCHAIN_PUBLIC_SOURCE_JSON', 'ENSOffchainName',
+         ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
     if 'ProofOfHumanityOASIS' in requested:

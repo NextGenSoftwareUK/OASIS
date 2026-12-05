@@ -58,7 +58,7 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS',
+                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS', 'ENSOffchainOASIS',
                             'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
@@ -211,6 +211,8 @@ class StartupProbeTests(unittest.TestCase):
             ('BlueSkyOASIS', 'CQL_BLUESKY_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://public.api.bsky.app/', 'actors'),
             ('MatrixOASIS', 'CQL_MATRIX_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://matrix.org/', 'aliases'),
             ('ENSOASIS', 'CQL_ENS_PUBLIC_SOURCE_JSON', 'rpcUrl', 'https://ethereum-rpc.publicnode.com/', 'names'),
+            ('ENSOffchainOASIS', 'CQL_ENSOFFCHAIN_PUBLIC_SOURCE_JSON', 'origin',
+             'https://api.web3.bio/', 'names'),
             ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'apiUrl',
              'https://eth.blockscout.com/api/v2/', 'addresses'),
             ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://gridproxy.grid.tf/', 'nodeIds'),
