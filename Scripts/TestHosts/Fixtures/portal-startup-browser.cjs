@@ -3765,11 +3765,8 @@ async function main(){
        stage='Publish the owned Zome for catalogue search';
        const dna=body.result.starnetdna;
        assert.equal(dna?.id,id,'Native Zome creation returned its owned catalogue identity');
-       const folder=path.join(owned,'record-zome-source');
-       await fs.mkdir(folder);
-       await fs.writeFile(path.join(folder,'ZomeDNA.json'),JSON.stringify(dna));
        const publishOp=require('node:crypto').randomUUID();
-       const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:folder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+       const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
        const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
        httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true});
        if(publication.status()!==200)stage='Native Zome publish HTTP '+publication.status();
@@ -3777,6 +3774,7 @@ async function main(){
         const message=String(saved.message||'');
         const failure=[
          [/not found|could not find|unable to load/i,'record resolution'],
+         [/version/i,'version validation'],
          [/source|directory|file|dna|path/i,'source package'],
          [/admission|provider|routing|storage/i,'storage admission'],
          [/owned|authori[sz]|permission/i,'authorization']
