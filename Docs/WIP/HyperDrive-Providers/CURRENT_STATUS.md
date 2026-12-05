@@ -1,5 +1,15 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
+  - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
+  - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`
+    (the official self-hosted docker-compose).
+  - SOLID: the pod provisioning sent `Content-Type: application/json` on GETs, and Community Solid Server 7.1.8 answers 500
+    ("Unexpected end of JSON input"). Reproduced in Docker; it now sends the header only on POSTs.
+  - OPEN: Holo Unity. Both tests pass and print the HyperDrive line, but the conductor port 65464 is still listening after
+    teardown, so the cleanup refuses to delete storage. The workflow has never passed on push; the cause is not found yet.
+  - Reruns of these three are pending; the matrix is regenerated once they finish.
+
 - 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
   and 9384a8bcc7.
   - 38 new projects, all added to The OASIS.sln (Biconomy, XMTP, ZeroDev and Pimlico providers were also missing from it):
