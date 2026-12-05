@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests
             }
             var receiverKey = Nethereum.Signer.EthECKey.GenerateKey();
             var receiver = receiverKey.GetPublicAddress();
-            var provider = new MoralisOASIS("unused-for-writes") { RpcUrl = rpc };
+            var provider = new NextGenSoftware.OASIS.API.Providers.MoralisOASIS.MoralisOASIS("unused-for-writes") { RpcUrl = rpc };
             var ownerOf = new Web3(rpc).Eth.GetContract(OwnerOfAbi, nft).GetFunction("ownerOf");
 
             var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenAddress = nft, TokenId = "1", ToWalletAddress = receiver, OwnerPrivateKey = key });
