@@ -1,5 +1,41 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted Developer Portal ecosystem destinations
+
+Mike (GPT) verified 37/40 labeled destination controls in Edge. The three failed destinations are under existing DNS owner actions. The inventory is 1209/2293 (345 isolated, 864 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_ECOSYSTEM_DESTINATIONS_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal Learn destinations
+
+Mike (GPT) verified 13/13 visible Learn destination controls in Edge. The inventory is 1172/2293 (345 isolated, 827 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_LEARN_LINKS_2026-12-05.md).
+
+## 2026-12-05 — hosted touch navigation
+
+The shared mobile drawer opened and closed in a hosted Edge touch viewport. Inventory is 1159/2293 (345 isolated, 814 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_TOUCH_NAVIGATION_2026-12-05.md).
+
+## 2026-12-05 — isolated Settings Preferences
+
+Eight verified controls bring Settings to 10/46 and the inventory to 1158/2293 (345 isolated, 813 hosted). Four browser preferences survived a reload. Both linked destinations read real WEB4 data. [Browser evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_PREFERENCES_2026-12-05.md).
+
+## 2026-12-05 — hosted NFT, OApp, Providers, Seeds and Common UI source matrix
+
+Mike (GPT) verified 236/236 visible source links in Edge, covering 214 distinct additional destinations. Inventory is 1150/2293 (337 isolated, 813 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_NFT_OAPP_PROVIDERS_SEEDS_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — Developer Portal cache-key readback
+
+The cache-keyed fragment on the dev alias matches the committed shipping bytes. [Hosted evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_CACHE_KEY_2026-12-05.md).
+
+## 2026-12-05 — isolated Data search fields
+
+Both Data search controls passed isolated WEB4 CI with exact owned results. Data is 27/41 and the inventory is 936/2293 (337 isolated, 599 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_DATA_SEARCH_FIELDS_2026-12-05.md).
+
+## 2026-12-05 — isolated header, inline reset and Messaging Notifications
+
+Mike (GPT) reconciled five passing browser receipts against real isolated WEB4. Header is 16/16, inline reset 8/8 and Messaging 14/27. Inventory is 934/2293 (335 isolated, 599 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_HEADER_RESET_MESSAGING_2026-12-05.md).
+
+## 2026-12-05 — hosted Karma, Map, Messages and Mission source matrix
+
+Mike (GPT) verified 137/137 visible source links in hosted Edge, covering 117 distinct destinations. Inventory is 914/2293 (315 isolated, 599 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_KARMA_MAP_MESSAGES_MISSION_COMPONENT_MATRIX_2026-12-05.md).
+
 ## 2026-12-05 — hosted Eggs, Game and Quest source matrix
 
 Mike (GPT) verified 54/54 visible source links in hosted Edge, covering 48 distinct destinations. Inventory is 797/2293 (315 isolated, 482 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_EGGS_GAME_QUEST_COMPONENT_MATRIX_2026-12-05.md).
