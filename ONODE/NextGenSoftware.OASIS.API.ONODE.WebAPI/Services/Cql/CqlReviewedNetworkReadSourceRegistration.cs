@@ -38,6 +38,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        if (configuration["CQL_SCUTTLEBUTT_LOCAL_READER_TOKEN"] is string scuttlebuttToken)
+        {
+            var catalogue = configuration["CQL_SCUTTLEBUTT_LOCAL_CATALOGUE"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(scuttlebuttToken, @"\A[0-9a-f]{64}\z") ||
+                string.IsNullOrWhiteSpace(catalogue))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Scuttlebutt reader and catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS.ScuttlebuttOASIS.ForOwnedSandboxQueries(scuttlebuttToken, catalogue)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
