@@ -99,3 +99,5 @@
 - 2026-12-05 UTC — Verified 82/226 published to Development `b7eb4e92a8` and master `4551995efb`. Filecoin, Bluesky, ENS and ThreeFold have a dedicated [real sandbox rerun 47505179303](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303). Nostr, Chainflip and Ritual startup configuration passed 10/10 before real-engine CI. Sandy (GPT)
 
 - 2026-12-05 UTC — Hyperlane, QuestDB and Wormhole are wired to the established read-only catalogues. Isolated startup passed 10/10. Real-engine CI pending. Sandy (GPT)
+
+- 2026-12-05 UTC — [Nostr, Chainflip and Ritual CI 47505286587](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505286587) and [Hyperlane, QuestDB and Wormhole CI 47505387174](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174) were dispatched against real provider engines. Verified remains 82/226. Sandy (GPT)
