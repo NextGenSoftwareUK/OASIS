@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Net.WebSockets;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,10 +28,15 @@ internal sealed class GunRelayKeyValueBackend : IKeyValueBackend
     private const string IndexSoulPrefix = "oasis.kv.index/";
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(30);
     private readonly Uri _socket;
+    private readonly bool _guardConnection;
     private readonly SemaphoreSlim _writes = new(1, 1);
     private long _lastState;
 
-    public GunRelayKeyValueBackend(Uri socket) => _socket = socket ?? throw new ArgumentNullException(nameof(socket));
+    public GunRelayKeyValueBackend(Uri socket, bool guardConnection = false)
+    {
+        _socket = socket ?? throw new ArgumentNullException(nameof(socket));
+        _guardConnection = guardConnection;
+    }
 
     /// <summary>Maps a relay base URL (http/https/ws/wss) to its <c>/gun</c> WebSocket endpoint.</summary>
     public static Uri SocketUri(string relayUrl)
@@ -118,7 +125,7 @@ internal sealed class GunRelayKeyValueBackend : IKeyValueBackend
     /// Reads one node. A relay streams a large node as several replies to the same request; every reply except the last
     /// carries <c>%</c> (more to come). Fields are merged by their HAM state so a later chunk never loses a newer value.
     /// </summary>
-    private async Task<JsonObject> ReadNodeAsync(string soul, CancellationToken cancellationToken)
+    internal async Task<JsonObject> ReadNodeAsync(string soul, CancellationToken cancellationToken)
     {
         var id = NewMessageId();
         JsonObject merged = null;
@@ -127,7 +134,9 @@ internal sealed class GunRelayKeyValueBackend : IKeyValueBackend
         {
             if (reply.TryGetProperty("put", out var put) && put.ValueKind == JsonValueKind.Object && put.TryGetProperty(soul, out var node))
             {
-                if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty("_", out var meta) || !meta.TryGetProperty(">", out var stateOf))
+                if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty("_", out var meta) || meta.ValueKind != JsonValueKind.Object ||
+                    !meta.TryGetProperty("#", out var identity) || identity.ValueKind != JsonValueKind.String || identity.GetString() != soul ||
+                    !meta.TryGetProperty(">", out var stateOf))
                     throw new InvalidDataException($"The GUN relay returned a malformed node for '{soul}'.");
                 merged ??= new JsonObject();
                 foreach (var field in node.EnumerateObject())
@@ -160,7 +169,8 @@ internal sealed class GunRelayKeyValueBackend : IKeyValueBackend
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(ReplyTimeout);
         using var socket = new ClientWebSocket();
-        await socket.ConnectAsync(_socket, deadline.Token);
+        using var guarded = _guardConnection ? new HttpMessageInvoker(NativeConnectionGuard.CreateGuardedHttpHandler()) : null;
+        await socket.ConnectAsync(_socket, guarded, deadline.Token);
         await socket.SendAsync(Encoding.UTF8.GetBytes(message.ToJsonString()), WebSocketMessageType.Text, true, deadline.Token);
         while (true)
         {
