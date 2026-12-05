@@ -926,6 +926,8 @@ and hosted federation and replication verification.
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled.
 Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-laptop preflight found none of the five reviewed source and reader settings in the process, user, or machine environment. No values were printed and no request was made.
 
+4 December 2026 (Cancun), track 9 pending. The isolated native engine CI passed on Development. None of the four WEB4 registration settings were present by name in the task process. The existing dedicated teaching project and restricted reader action remains open. [Native engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46967755037). Sandy (GPT)
+
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled. The offline hosted verifier also passed its exact-catalogue grant check. Native hosted qualification still awaits the reviewed project and restricted reader access.
 - Owner step: identify an existing dedicated Supabase teaching project. Provide its HTTPS origin and public gateway key, and arrange a separate restricted authenticated reader JWT in protected settings. Review the token's expiry and row policies for the dedicated teaching principal.
 - The catalogue requires three public live roots, one deleted row and one absent ID under the declared actor. Use a live record as the probe. No new paid service or account is requested.
@@ -1107,6 +1109,7 @@ submission is requested or authorized by this entry.
 ### TRON priority demo dedicated TronGrid reader access — 8 November 2026
 
 - Still open, re-checked 23 November 2026: TRON is the only priority chain with no live sandbox CQL demo. It is not enrolled on dev WEB4 because the reader key is missing. Steps: create a free TronGrid API key (trongrid.io, sign in, Create API key), then set it as Railway dev WEB4 variable `COSMIC_TRON_PUBLIC_READER_KEY` (and the Actions secret of the same name). Tell engineering once done; engineering then enrols the catalogue and verifies live. Never paste the key in chat.
+- 4 December 2026 (Cancun), track 9 pending. Repository secret-name listing did not include `COSMIC_TRON_PUBLIC_READER_KEY`. The latest [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/44630097689) verifies eleven controlled cases. The authenticated native test remains pending the existing restricted reader action. Sandy (GPT)
 
 - Remote qualification option (10 November 2026). The existing [TRON CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/42840387422) passed 38 controlled cases on matching TRON inputs. If the dedicated reader key is available for repository CI, configure it privately as the Actions secret `COSMIC_TRON_PUBLIC_READER_KEY` and let engineering dispatch the existing authenticated-native workflow. This avoids rebuilding the local test bundle.
 
@@ -2108,6 +2111,8 @@ Rows not listed here need no account: they are local servers or chains still to 
 - Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
 
 4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
+
+EOSIO, TON, SOLID, and IPFS need the same isolated target and access to their respective original prepared owner sessions and receipts for private paired-browser verification. Their saved records must be preserved. [EOSIO evidence](../COSMIC%20ORM/EOSIO_PUBLIC_SOURCE_STATUS.md) · [TON evidence](../COSMIC%20ORM/TON_PUBLIC_SOURCE_STATUS.md) · [SOLID and IPFS evidence](../COSMIC%20ORM/PROVIDER_CQL_AND_SANDBOX_STATUS.md). Sandy (GPT)
 
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
