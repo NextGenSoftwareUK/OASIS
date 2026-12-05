@@ -307,3 +307,5 @@
 - 2026-12-05 UTC — Claimed and prepared Reclaim Protocol’s exact Base, Arbitrum and Polygon verifier GUIDs for isolated browser CI. Startup tests passed 10/10. OpenVINO’s exact teaching image built and its browser gate is running in CI 47574547901. The Story Core forward-port image is building in CI 47574551032. Sandy (GPT)
 
 - **126/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [HolonymOASIS CI 47573680908](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573680908). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared one Web4Site revision containing the verified MapLibre style and Holonym attestation snapshot fixes over the current main lineage. All 62 snapshot tests passed. The two providers are already counted and will be rechecked together on the exact combined site revision. Sandy (GPT)
