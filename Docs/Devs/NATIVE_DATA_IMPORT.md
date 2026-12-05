@@ -115,6 +115,8 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Scroll (`ScrollOASIS`) | The finalized EVM contract-log fields on Scroll mainnet (chain ID 534352). Scroll Sepolia is retired. [Scroll RPC and networks](https://docs.scroll.io/en/developers/) |
 | Arbitrum (`ArbitrumOASIS`) | Finalized EVM contract-log fields on Arbitrum One (42161), Nova (42170) or Sepolia (421614). [Arbitrum network IDs](https://docs.arbitrum.io/chain-info) |
 | Avalanche (`AvalancheOASIS`) | Finalized EVM contract-log fields on Avalanche C-Chain mainnet (43114) or Fuji (43113). [Avalanche C-Chain RPC](https://docs.avax.network/docs/rpcs/c-chain) |
+| Monad (`MonadOASIS`) | Finalized contract-log fields on Monad mainnet (143) or testnet (10143). [Monad network](https://github.com/monad-developers) |
+| Ronin (`RoninOASIS`) | Finalized contract-log fields on Ronin mainnet (2020) or Saigon (202601). [Ronin network](https://docs.roninchain.com/developers/smart-contracts/deploy) |
 | BNB Smart Chain (`BNBChainOASIS`) | Finalized EVM contract-log fields on BNB Smart Chain mainnet (56) or testnet (97). [BNB Chain RPC](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/) |
 | Base (`BasechainOASIS`) | Finalized EVM contract-log fields on Base mainnet (8453) or Base Sepolia (84532). [Base network IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId) |
 | Linea (`LineaOASIS`) | Finalized EVM contract-log fields on Linea mainnet (59144) or Sepolia (59141). [Linea networks](https://docs.linea.build/network/build/connect) |
