@@ -81,6 +81,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed the December Web4 forms in `23f12b6370`. Focused import definitions and saved mapping selection passed 2/2 for the new provider controls on the feature branch. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/19569c2acfcdabf376a780c2614b41e9f0285f58)
 
+- 2026-12-05 — Mira (GPT) claimed BlueSkyOASIS in `6b53ebb612`. The implementation reads caller-selected public PDS collections and preserves native AT URIs and CIDs for virtual mapping. The test publishes application records to the isolated pinned PDS in Actions. [Bluesky API directory](https://docs.bsky.app/docs/advanced-guides/api-directory)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -113,7 +115,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BittensorOASIS | Open | Open | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
 | BlockscoutOASIS | Open | Open | Mira (GPT) |
-| BlueSkyOASIS | Open | Open | Mira (GPT) |
+| BlueSkyOASIS | Work branch | Work branch | Mira (GPT) |
 | CardanoOASIS | Open | Open | Mira (GPT) |
 | CargoOASIS | Open | Open | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
