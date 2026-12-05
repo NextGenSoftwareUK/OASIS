@@ -376,7 +376,7 @@ async function main(){
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
   const realtimeHandshake=new Promise(resolve=>{realtimeSocketReady=resolve;});
-  const usesOwnedMessagingSocket=['messaging-realtime','web4-direct-links','sidebar-web4','sidebar-grouped-account'].includes(popupGroup);
+  const usesOwnedMessagingSocket=['messaging-realtime','social-activity','web4-direct-links','sidebar-web4','sidebar-grouped-account'].includes(popupGroup);
   if(usesOwnedMessagingSocket){
    const localSocketOrigin=proxyOrigin.replace(/^https:/,'wss:');
    proxy.on('upgrade',(request,browserSocket,browserHead)=>{
@@ -3922,7 +3922,13 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await page.locator('#chain-explorer-filter').fill('Pickup Litter');assert.equal(await page.locator('#chain-explorer-tbody tr').count(),1);assert.ok(!(await page.locator('#chain-explorer-tbody').textContent()).includes('No matching'));
     await page.locator('#chain-explorer-filter').fill('no owned match');assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('No matching recorded activity.'));
     await page.locator('#chain-explorer-filter').fill('');const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/karma/activity');await page.locator('#chain-explorer-refresh-btn').click();assert.equal((await refreshed).status(),200);
-    await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);
+    await page.waitForFunction(count=>document.getElementById('chain-explorer-status')?.textContent===count+' recent records',paginate?12:3);
+    assert.equal(await rows.count(),paginate?10:3);
+    if(paginate){
+     stage='Dismiss Provider activity after native refresh with Escape';
+     await page.keyboard.press('Escape');
+     await page.locator('#chain-explorer-modal-block').waitFor({state:'hidden'});
+    }
    });
    if(popupGroup==='activity-populated')assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Start live updates');
    await checkPopup('CelestialPopulated','#celestial-map-modal-close-btn',async()=>{
@@ -4667,7 +4673,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     stage='Social graph composer handoff';await contact.focus();await contact.press('Enter');
     const messaging=page.locator('#messaging-modal-block');
     await messaging.waitFor({state:'visible'});
-    await messaging.locator('#msg-thread-messages').getByText(messageText,{exact:true}).waitFor({state:'visible'});
+    await messaging.getByRole('log').getByText(messageText,{exact:true}).waitFor({state:'visible'});
+    await messaging.locator('.oasis-chat__composer').waitFor({state:'visible'});
     assert.equal(sentMessage,0,'Contact navigation must never send a message');
     await page.goBack();
     await page.locator('#social-graph-modal-block.is-selected').waitFor({state:'visible'});
