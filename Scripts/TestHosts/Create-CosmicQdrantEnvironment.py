@@ -7,7 +7,8 @@ STATE = Path('/var/tmp/oasis-qdrant-cql')
 IMAGE = 'docker.io/qdrant/qdrant@sha256:26509b92c44ded1ad344e18a005383c20bb3fbf9dbf4d337265a230b2aa89e79'
 IMAGE_ID = 'd2ea76deb2325eac1ef9548a2ee57b966121d93a810ced2d7c62387b2beb57bb'
 NAME = 'oasis-qdrant-cql'
-OWNER = pwd.getpwnam('dellams').pw_uid
+# The account that owns the state files: the local runner's user by default, the CI runner user in CI.
+OWNER = pwd.getpwnam(os.environ.get('OASIS_COSMIC_STATE_OWNER', 'dellams')).pw_uid
 
 
 def command(*args):
