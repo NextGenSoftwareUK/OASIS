@@ -240,8 +240,9 @@ def main():
                 if popup_group == 'web5-game-links':
                     admission['routes'].append({'method':'POST','path':'/api/games','policy':dict(write_policy)})
                 if popup_group == 'web5-search':
+                    admitted_operations={item['operation'] for item in admission['storageTariffs'] if item['provider']=='MongoDBOASIS'}
                     admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
-                        for operation in ('LoadHolonsByMetaData','LoadHolonsByMetaDataPairs','LoadAllHolons')]
+                        for operation in ('LoadHolonsByMetaData','LoadHolonsByMetaDataPairs','LoadAllHolons') if operation not in admitted_operations]
                     import hashlib
                     value=hashlib.sha256((marker+'_search_zome').encode()).hexdigest()[:32]
                     identity='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
