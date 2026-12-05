@@ -1140,13 +1140,23 @@ def seed_owned_milvus(docker, network, marker, created, directory):
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_arcade(docker, network, marker, created):
+def seed_owned_arcade(docker, network, marker, created, directory):
     name = marker + '_arcade'
     root_password = secrets.token_hex(32)
     reader_password = secrets.token_hex(32)
+    groups = Path(directory) / 'arcadedb-groups.json'
+    groups.write_text(json.dumps({'version': 1, 'databases': {'*': {'groups': {
+        'admin': {'resultSetLimit': -1, 'readTimeout': -1,
+                  'access': ['updateSecurity', 'updateSchema', 'updateDatabaseSettings'],
+                  'types': {'*': {'access': ['createRecord', 'readRecord', 'updateRecord', 'deleteRecord']}}},
+        'oasis_query': {'resultSetLimit': 100, 'readTimeout': 15000, 'access': [],
+                        'types': {'Holon': {'access': ['readRecord']}}},
+        '*': {'resultSetLimit': 0, 'access': [], 'types': {'*': {'access': []}}},
+    }}}}), encoding='utf-8')
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'arcadedb',
            '--memory', '1200m', '-e', 'JAVA_OPTS=-Darcadedb.server.rootPassword=' + root_password,
+           '--mount', f'type=bind,src={groups},dst=/home/arcadedb/config/server-groups.json,readonly',
            'arcadedata/arcadedb:25.10.1', timeout=180)
     created.append(('container', name))
     docker('start', name)
@@ -1156,7 +1166,7 @@ def seed_owned_arcade(docker, network, marker, created):
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
 
-    def request(path, body=None, reader=False):
+    def request(path, body=None, reader=False, expect_denial=False):
         account, password = ('oasis_reader', reader_password) if reader else ('root', root_password)
         authorization = b64encode((account + ':' + password).encode('ascii')).decode('ascii')
         with closing(HTTPConnection(str(address), 2480, timeout=5)) as connection:
@@ -1165,6 +1175,13 @@ def seed_owned_arcade(docker, network, marker, created):
                                headers={'Authorization': 'Basic ' + authorization, 'Content-Type': 'application/json'})
             with connection.getresponse() as response:
                 content = response.read(65537)
+                if expect_denial:
+                    if response.status not in (401, 403, 500) or len(content) > 65536:
+                        raise RuntimeError('Owned ArcadeDB reader did not deny a native write.')
+                    if response.status == 500 and not any(marker in content.lower() for marker in
+                                                         (b'securityexception', b'permission', b'not allowed')):
+                        raise RuntimeError('Owned ArcadeDB could not attribute a native write rejection to permissions.')
+                    return None
                 if not 200 <= response.status < 300 or len(content) > 65536:
                     raise RuntimeError('Owned ArcadeDB native operation failed with HTTP ' + str(response.status))
         return json.loads(content) if content else {}
@@ -1195,11 +1212,13 @@ def seed_owned_arcade(docker, network, marker, created):
                'isPublic': True, 'metadata': {'DemoSource': 'Owned ArcadeDB'}}
         sql('INSERT INTO Holon SET oasisId = :id, doc = :doc, cqlVersion = 1, cqlDeleted = false',
             {'id': record_id, 'doc': json.dumps(row, separators=(',', ':'))})
-    user = {'name': 'oasis_reader', 'password': reader_password, 'databases': {'oasis': 'readonly'}}
+    user = {'name': 'oasis_reader', 'password': reader_password, 'databases': {'oasis': ['oasis_query']}}
     request('/api/v1/server', {'command': 'create user ' + json.dumps(user)})
     proof = request('/api/v1/query/oasis', {'language': 'sql', 'command': 'SELECT oasisId FROM Holon ORDER BY oasisId'},
                     reader=True)
     assert [row['oasisId'] for row in proof['result']] == sorted(ids)
+    request('/api/v1/command/oasis', {'language': 'sql', 'command': 'INSERT INTO Holon SET oasisId = :id',
+                                      'params': {'id': str(uuid4())}}, reader=True, expect_denial=True)
     return {'ids': ids, 'password': reader_password}
 
 
@@ -1596,7 +1615,7 @@ def main():
                         orbit_seed = {'ids': ids[:3], 'address': proof['address']}
             dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
             pgvector_seed = seed_owned_postgres(docker, network, marker, created, vector=True) if 'PgVectorOASIS' in public_providers else None
-            arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
+            arcade_seed = seed_owned_arcade(docker, network, marker, created, tmp) if 'ArcadeDBOASIS' in public_providers else None
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
