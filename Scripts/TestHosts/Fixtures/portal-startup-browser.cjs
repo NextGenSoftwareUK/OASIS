@@ -112,7 +112,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts','/inventory'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts','/inventory','/settings'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -1248,7 +1248,7 @@ async function main(){
    };
    await open('My Avatar','avatar',async (_,result)=>assert.equal(result.profile.avatarId,account.avatar.id),'/api/avatar/profile');
    await open('Wallet','wallet',async popup=>await popup.locator('#wallet-grid-empty').waitFor({state:'visible'}),
-    '/api/wallet/avatar/'+account.avatar.id);
+    '/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false');
    await open('NFT Wallet','nft',async (_,result)=>assert.ok(Array.isArray(result)),
     '/api/nft/load-all-nfts-for-avatar/'+account.avatar.id);
    await open('Karma','karma',async popup=>await popup.locator('#karma-records-list').getByText('No karma records found.').waitFor(),
@@ -1351,8 +1351,11 @@ async function main(){
    stage='Switch menu styles and read back retained Preferences';
    const oldMenu=!(await prefs.locator('#settings-nav-old-menu').isChecked());
    const navPath='/assets/components/side-nav-'+(oldMenu?'old':'new')+'.html';
+   const timeOrigin=await page.evaluate(()=>performance.timeOrigin);
    const [fragment]=await Promise.all([responseFor(navPath),toggle('settings-nav-old-menu')]);
    assert.equal(fragment.status(),200);
+   await page.waitForFunction(previous=>performance.timeOrigin!==previous,timeOrigin);
+   await page.locator('.side-nav').waitFor({state:'attached'});
    await openPrefs();
    const retained=await page.evaluate(()=>[
     localStorage.getItem('nav_old_menu'),localStorage.getItem('oportal-ux'),
@@ -1413,7 +1416,7 @@ async function main(){
     await page.waitForURL(origin+'/portal.html');
     await dashboard.waitFor({state:'visible'});
    };
-   const walletPath='/api/wallet/avatar/'+account.avatar.id;
+   const walletPath='/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false';
    await open('Karma',dashboard.locator('#dash-card-karma'),'/api/karma/activity',karmaEmpty,'#karma-modal-close-btn');
    await open('Files',dashboard.locator('#dash-card-files'),'/api/files/get-all-files-stored-for-current-logged-in-avatar',fileEmpty,'#files-close-btn');
    await open('Wallet',dashboard.locator('#dash-card-wallets'),walletPath,walletEmpty,'#wallet-modal-close-btn');
