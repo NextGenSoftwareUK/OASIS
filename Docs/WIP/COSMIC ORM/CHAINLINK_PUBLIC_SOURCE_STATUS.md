@@ -60,3 +60,6 @@ Native ABI reference: [Chainlink AggregatorV3 API](https://docs.chain.link/data-
 11 November UTC: Chainlink's prior public browser acceptance is retained. The configured PublicNode origin pruned Ethereum genesis, causing startup rejection. The dRPC replacement passed exact genesis and all three configured feed checks from Development WEB4. Settings deployment 44149acb is queued. Live activation and browser verification on dRPC remain pending.
 
 11 November UTC: after the dRPC settings cutover, live Development WEB4 returned three full and two filtered Chainlink finalized feed rows in the Playground. Prior paired HTTP and replica evidence is preserved. Private paired browser verification remains open.
+
+
+5 December 2026. Chainlink passed all four gates in [real shipping-browser CI 47507470554](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507470554). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The independent fixture uses an anonymous Ethereum endpoint that supports both the pinned genesis read and finalized-block calls. Sandy (GPT)
