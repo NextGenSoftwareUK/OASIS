@@ -957,3 +957,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Dapr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Provision the shipping Dapr and Garnet runtimes in owned CI, then verify native GUID queries, original-owner private pairing and replicas. Sandy (GPT) |
 | Verify Dashboard NFT GeoNFT Messages and Subscription entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:33 UTC | IN PROGRESS. Run: isolated WEB4 CI 47510030018, portal 0998c45 and verifier d7d25aae4c. Verify the four distinct cards and exact native WEB4 reads. |
+
+| Qualify Oracle Object Storage end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify documented public object headers, original-owner private browser snapshots and isolated replicas. Sandy (GPT) |
