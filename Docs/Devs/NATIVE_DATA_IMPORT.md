@@ -118,6 +118,10 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Monad (`MonadOASIS`) | Finalized contract-log fields on Monad mainnet (143) or testnet (10143). [Monad network](https://github.com/monad-developers) |
 | Cosmos Hub (`CosmosBlockChainOASIS`) and Celestia (`CelestiaOASIS`) | Indexed committed transactions by SHA-256. Supply `rpcUrl`, `chainId` (`cosmoshub-4` or `celestia`) and up to 16 comma-separated `transactionHashes`. [CometBFT RPC](https://github.com/cometbft/cometbft/blob/main/rpc/openapi/openapi.yaml) |
 | Fantom Opera (`FantomOASIS`) | Finalized contract-log fields on Opera mainnet (250). Uses the canonical head exposed by Lachesis nodes with an Opera epoch marker. [Fantom Opera consensus](https://docs.fantom.foundation/technology/consensus) |
+| Abstract (`AbstractOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 2741 or 11124. [Network documentation](https://github.com/Abstract-Foundation/abstract-docs/blob/main/connect-to-abstract.mdx) |
+| Berachain (`BerachainOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 80094 or 80069. [Network documentation](https://docs.berachain.com/) |
+| Sei (`SeiOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 1329 or 1328. [Network documentation](https://docs.sei.io/learn/rpc-providers) |
+| ZKsync Era (`ZkSyncOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 324 or 312. [Network documentation](https://docs.zksync.io/zksync-network/zksync-era/network-details) |
 | Polybase (`PolybaseOASIS`) | Named self-hosted v0 collection with `endpoint`, `collectionId` and optional expiring `readSignature`. [Polybase node API](https://github.com/polybase/polybase-db#api) |
 | Ronin (`RoninOASIS`) | Finalized contract-log fields on Ronin mainnet (2020) or Saigon (202601). [Ronin network](https://docs.roninchain.com/developers/smart-contracts/deploy) |
 | BNB Smart Chain (`BNBChainOASIS`) | Finalized EVM contract-log fields on BNB Smart Chain mainnet (56) or testnet (97). [BNB Chain RPC](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/) |
