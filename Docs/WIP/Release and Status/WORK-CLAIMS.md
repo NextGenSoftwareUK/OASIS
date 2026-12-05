@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouping and opening a persisted NFT collection from the catalogue | OPORTAL NFT Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:48:11.154Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify direct avatar directory Search and ONODE links against native WEB4 | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:46:21.409Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify the direct Holon Diff and OAPP Map routes with persisted WEB5 records | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:44:53.511Z | IN PROGRESS. Two isolated WEB5 journeys pending. |
 | Verify the direct Games route and popup tabs filter and Refresh through native WEB5 | OPORTAL Games popup and deep link | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:41:48.359Z | IN PROGRESS. Native WEB5 CI pending. |
