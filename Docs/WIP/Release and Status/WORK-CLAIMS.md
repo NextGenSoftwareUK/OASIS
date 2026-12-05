@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Competition season, category and Escape and reconcile the visible controls | OPORTAL Competition popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:11:39.239Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify remaining Holon Browser filters sorting Refresh detail return and Escape | OPORTAL Holon Browser popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:09:51.190Z | IN PROGRESS.  Native CI 47580970103 uses verifier a7a8ecdfa2. |
 | Verify Provider Health Auto-poll start stop and Escape | OPORTAL Provider Health popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:08:51.105Z | IN PROGRESS.  Native CI 47580844489 uses verifier 1964ab1178. |
 | Verify Inventory Escape and the public STARNET asset types destination | OPORTAL Inventory popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:07:23.440Z | IN PROGRESS.  Native CI 47580747034 uses verifier 3b49f7552d. |
