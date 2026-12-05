@@ -365,8 +365,9 @@ account exists: Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, Moth
 Pinata, Cloudflare Workers KV (see the Cloudflare entry below), Lens v2, Upstash and Vercel KV (the open-source
 Upstash proxy does not send the `upstash-sync-token` header the provider requires on every write, checked in CI run
 47477527934 on 5 December 2026, so only a real Upstash database can prove them; secrets `UPSTASH_CI_REST_URL`,
-`UPSTASH_CI_REST_TOKEN` for an empty test database). Also Discord (a test server and bot; secrets `DISCORD_CI_BOT_TOKEN`, `DISCORD_CI_CHANNEL_ID`) and PLAN
-(a PLAN API test account; secrets `PLAN_CI_API_URL`, `PLAN_CI_API_KEY`).
+`UPSTASH_CI_REST_TOKEN` for an empty test database). Discord uses the account already requested in HARNESS-PROVIDER-ACCOUNTS-2026-12-01 (`DISCORDOASIS_BOTTOKEN`,
+`DISCORDOASIS_GUILDID`); no separate ask. PLAN has no local server: its cells need a PLAN API test account
+(secrets `PLAN_CI_API_URL`, `PLAN_CI_API_KEY`).
 
 What only you can do: the same as the entry above. For any you want proven, create a free/test account with a small
 throwaway store and add a scoped credential as a GitHub repository secret (never in chat or source); say which provider it
