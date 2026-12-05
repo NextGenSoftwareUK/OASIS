@@ -59,3 +59,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - LocalFileOASIS ActivateProvider verified real (creates folders, write probe); recorded in _verified_real.
 - Mongo and Neo4j GetBoundHolonReplicationOutbox verified real (capture the native outbox; only the activation guard refuses).
 - Audit rerun: 11138/11693 done, 555 stubs.
+- Cited N/A: ActivityPubOASIS LoadAllHolons (Mastodon timelines are paged, max 40 per page, no full-collection endpoint; https://docs.joinmastodon.org/methods/timelines/).
