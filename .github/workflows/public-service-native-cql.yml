@@ -10,7 +10,7 @@ on:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
       - ".github/workflows/public-service-native-cql.yml"
-      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/EnsPublicResolutionReaderTests.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/*Public*.cs"
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
           - { name: subquery, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests, optin: COSMIC_SUBQUERY_VERIFY_PUBLIC, test: SubqueryDictionaryBlockQueryTests.PublicDictionaryReturnsThreeAndTwoConfiguredBlockMatches }
           - { name: thegraph, project: Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests, optin: COSMIC_THE_GRAPH_VERIFY_PUBLIC, test: TheGraphStudioStatusQueryTests.PublicStudioReturnsThreeAndTwoPinnedDeployments }
           - { name: gomap, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GOMapOASIS.UnitTests, optin: COSMIC_GOMAP_NATIVE_CQL, value: fixed-public-berlin, test: GOMapRouteQueryTests.FixedPublicNativeCqlReturnsThreeAndTwoAttributedRoutes }
-          - { name: akash, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_AKASH_NATIVE, value: bounded-prefix-continuation, test: AkashPublicNativeQualificationTests.QualifyOriginalIndexedProviderCatalogueOnce }
+          - { name: akash, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_AKASH_NATIVE, value: original-provider-qualification, test: AkashPublicNativeQualificationTests.QualifyOriginalIndexedProviderCatalogueOnce }
           - { name: celestia, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS.UnitTests, optin: COSMIC_CELESTIA_NATIVE, value: original-header-qualification, test: CelestiaPublicNativeQualificationTests.OriginalAnonymousMainnetExtendedHeadersUseGuardedTransportWithoutWrites }
           - { name: eclipse, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ECLIPSE_NATIVE, value: original-account-qualification, test: EclipsePublicNativeQualificationTests.QualifyOriginalMetadataOnlyAccountCatalogueOnce }
           - { name: chainflip, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: COSMIC_CHAINFLIP_NATIVE, value: original-sdk-qualification, test: ChainflipNativeSdkQualificationTests.OriginalShippingSdkReadsExplicitHistoricalSwapsWithoutCredentialsOrDispatch }

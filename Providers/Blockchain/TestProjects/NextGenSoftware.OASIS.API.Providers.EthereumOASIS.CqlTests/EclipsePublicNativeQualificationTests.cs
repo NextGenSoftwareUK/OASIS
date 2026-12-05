@@ -9,6 +9,15 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests;
 [TestClass]
 public class EclipsePublicNativeQualificationTests
 {
+    // The OASIS checkout these tests were built from (local worktree or CI), found from the test assembly's location.
+    internal static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Docker", "oasis-dependency-versions.env")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new InvalidOperationException("OASIS repository root not found above the test assembly.");
+    }
+
     [TestMethod, TestCategory("EclipsePublicNativeQualification")]
     public async Task QualifyOriginalMetadataOnlyAccountCatalogueOnce()
     {
@@ -17,7 +26,7 @@ public class EclipsePublicNativeQualificationTests
             Assert.Inconclusive("Explicit native opt-in required.");
             return;
         }
-        const string root = "C:/Source/OASIS-cosmic";
+        var root = RepositoryRoot();
         const string endpoint = "https://mainnetbeta-rpc.eclipse.xyz/";
         var state = Path.Combine(root, "LocalState/COSMIC/EclipsePublicQualificationCurrent");
         var evidence = Path.Combine(root, "TestResults/EclipsePublicSourceCurrent");
