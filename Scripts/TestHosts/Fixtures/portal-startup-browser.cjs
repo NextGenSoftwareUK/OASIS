@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-search','web5-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-search','web5-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -58,7 +58,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -307,7 +307,7 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(['settings-preferences','settings-mfa','standalone-avatar','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(['settings-preferences','settings-mfa','standalone-avatar','avatar-popup','dashboard-web4-cards','dashboard-subscription','header-web4','sidebar-web4','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
   if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -325,7 +325,7 @@ async function main(){
   const popupUsername=updatedUsername+'_popup';
   const popupProfileChanges={title:'Mx',firstName:'Popup Updated',lastName:'Owned Popup',
    username:popupUsername,email:popupUsername+'@startup.invalid',address:'2 Isolated Portal Way'};
-  let expectedProfileChanges=popupProfileChanges, profileWrites=0;
+  let profileWrites=0;
   if(['header-search','sidebar-web4'].includes(popupGroup))recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   let giftId, giftWrites=0;
   const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
@@ -405,10 +405,10 @@ async function main(){
      assert.equal(++ownedLogoutPosts,1);
      return route.continue({url:proxyOrigin+url.pathname});
     }
-    if(popupGroup==='standalone-avatar'&&request.method()==='PATCH'&&url.pathname==='/api/avatar/profile'){
+    if(['standalone-avatar','avatar-popup'].includes(popupGroup)&&request.method()==='PATCH'&&url.pathname==='/api/avatar/profile'){
      const body=request.postDataJSON();
-     assert.ok(++profileWrites<=2);
-     assert.deepEqual(body.changes,expectedProfileChanges);
+     assert.equal(++profileWrites,1);
+     assert.deepEqual(body.changes,popupGroup==='avatar-popup'?popupProfileChanges:standaloneProfileChanges);
      assert.ok(body.avatarRevision?.versionId&&body.detailRevision?.versionId&&body.providerType);
      return route.continue({url:proxyOrigin+url.pathname});
     }
@@ -1769,7 +1769,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: six signed-in header account menu destinations opened, loaded real WEB4 responses, and closed.');
    return;
   }
-  if(popupGroup==='standalone-avatar'){
+  if(['standalone-avatar','avatar-popup'].includes(popupGroup)){
    const profileResponse=method=>page.waitForResponse(r=>new URL(r.url()).pathname==='/api/avatar/profile'&&r.request().method()===method);
    const read=async pending=>{
     const response=await pending;
@@ -1779,42 +1779,47 @@ async function main(){
     assert.equal(body.result.profile.avatarId,account.avatar.id);
     return body.result.profile;
    };
-   const popup=page.locator('#avatar-modal-block');
-   const hero=page.locator('#dashboard .dash-hero-avatar');
-   const field=key=>popup.locator('[data-av-field='+key+']');
-   const openPopup=async()=>{
-    const response=profileResponse('GET');
-    await hero.click();
-    const profile=await read(response);
-    await page.waitForFunction(()=>document.getElementById('av-username')?.disabled===false);
-    return profile;
-   };
-   stage='Open and discard changes in the native Avatar popup';
-   await popup.waitFor({state:'attached'});
-   const original=await openPopup();
-   for(const key of Object.keys(popupProfileChanges))await field(key).fill(key==='email'?'discarded@startup.invalid':'Discarded');
-   await popup.locator('#avatar-modal-discard-btn').click();
-   for(const key of Object.keys(popupProfileChanges))assert.equal(await field(key).inputValue(),original[key]||'');
-   assert.equal(profileWrites,0);
-   stage='Save all Avatar popup fields and reread the native document';
-   for(const [key,value] of Object.entries(popupProfileChanges))await field(key).fill(value);
-   const popupWrite=profileResponse('PATCH');
-   await popup.locator('#avatar-modal-save-btn').click();
-   const popupSaved=await read(popupWrite);
-   for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupSaved[key],value);
-   await popup.locator('#avatar-modal-discard-btn').waitFor({state:'hidden'});
-   await popup.locator('#avatar-modal-close-btn').click();
-   await popup.waitFor({state:'hidden'});
-   await page.waitForURL(origin+'/portal.html');
-   const popupReadback=await openPopup();
-   for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupReadback[key],value);
-   assert.notEqual(popupReadback.avatarRevision.versionId,original.avatarRevision.versionId);
-   assert.notEqual(popupReadback.detailRevision.versionId,original.detailRevision.versionId);
-   await page.keyboard.press('Escape');
-   await popup.waitFor({state:'hidden'});
-   await page.waitForURL(origin+'/portal.html');
-   assert.equal(profileWrites,1);
-   expectedProfileChanges=standaloneProfileChanges;
+   if(popupGroup==='avatar-popup'){
+    const popup=page.locator('#avatar-modal-block');
+    const hero=page.locator('#dashboard .dash-hero-avatar');
+    const field=key=>popup.locator('[data-av-field='+key+']');
+    const openPopup=async()=>{
+     const response=profileResponse('GET');
+     await hero.click();
+     const profile=await read(response);
+     await page.waitForFunction(()=>document.getElementById('av-username')?.disabled===false);
+     return profile;
+    };
+    stage='Open and discard changes in the native Avatar popup';
+    await popup.waitFor({state:'attached'});
+    const original=await openPopup();
+    for(const key of Object.keys(popupProfileChanges))await field(key).fill(key==='email'?'discarded@startup.invalid':'Discarded');
+    await popup.locator('#avatar-modal-discard-btn').click();
+    for(const key of Object.keys(popupProfileChanges))assert.equal(await field(key).inputValue(),original[key]||'');
+    assert.equal(profileWrites,0);
+    stage='Save all Avatar popup fields and reread the native document';
+    for(const [key,value] of Object.entries(popupProfileChanges))await field(key).fill(value);
+    const popupWrite=profileResponse('PATCH');
+    await popup.locator('#avatar-modal-save-btn').click();
+    const popupSaved=await read(popupWrite);
+    for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupSaved[key],value);
+    await popup.locator('#avatar-modal-discard-btn').waitFor({state:'hidden'});
+    await popup.locator('#avatar-modal-close-btn').click();
+    await popup.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    const popupReadback=await openPopup();
+    for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupReadback[key],value);
+    assert.notEqual(popupReadback.avatarRevision.versionId,original.avatarRevision.versionId);
+    assert.notEqual(popupReadback.detailRevision.versionId,original.detailRevision.versionId);
+    await page.keyboard.press('Escape');
+    await popup.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    assert.equal(profileWrites,1);
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AvatarPopup',passed:true,stage:'Avatar popup fields saved and independently reloaded',closePassed:true}]));
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Avatar popup discarded unsaved edits, saved all editable fields, read exact native revisions and dismissed by Escape.');
+    return;
+   }
    const edit=page.locator('#avatar-toggle-edit');
    const input=field=>page.locator('#avatar-'+field);
    const verifyLoaded=async()=>{
@@ -1862,11 +1867,11 @@ async function main(){
    assert.notEqual(after.avatarRevision.versionId,before.avatarRevision.versionId);
    assert.notEqual(after.detailRevision.versionId,before.detailRevision.versionId);
    await verifyLoaded();
-   assert.equal(profileWrites,2);
+   assert.equal(profileWrites,1);
    assert.deepEqual(errors,[]);
    await page.getByRole('link',{name:'Back to portal'}).click();
    await page.waitForURL(url=>url.pathname==='/');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Popup and standalone profiles verified with native save and reload',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Owned standalone profile saved and independently reloaded',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone Avatar loads owned WEB4 profile, cancels edits, confirms profile update, reloads persisted values and returns to portal.');
    return;
   }
@@ -2429,13 +2434,14 @@ async function main(){
    stage='Open the Karma popup and read native score and statistics';
    const karma=page.locator('#karma-modal-block');
    const nativeGet=endpoint=>page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===endpoint);
-   const nativeResult=async response=>{
+   const nativeResult=async (response,label)=>{
+    if(response.status()!==200)stage='Karma '+label+' returned HTTP '+response.status();
     assert.equal(response.status(),200);
     const raw=await response.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
     assert.equal(body.isError,false);return body.result;
    };
    const [,scoreReply,statsReply]=await Promise.all([activity(0),nativeGet('/api/karma/get-karma-for-avatar/'+account.avatar.id),nativeGet('/api/karma/get-karma-stats/'+account.avatar.id),page.goto(origin+'/karma',{waitUntil:'domcontentloaded'})]);
-   const score=await nativeResult(scoreReply),stats=await nativeResult(statsReply);
+   const score=await nativeResult(scoreReply,'score'),stats=await nativeResult(statsReply,'statistics');
    assert.ok(Number.isFinite(score)&&Number.isFinite(stats.transactionCount));
    await karma.waitFor({state:'visible'});
    await page.waitForFunction(value=>document.getElementById('karma-score-value')?.textContent===value.toLocaleString(),score);
@@ -2444,9 +2450,9 @@ async function main(){
    await moreRecords.waitFor({state:'visible'});
    stage='Verify the Stats and Weightings tabs';
    await karma.getByRole('button',{name:'Stats',exact:true}).click();
-   await karma.locator('.karma-stat-card').filter({hasText:'Total Transactions'}).locator('.karma-stat-card-value').getByText(String(stats.transactionCount),{exact:true}).waitFor();
+   await page.waitForFunction(value=>Array.from(document.querySelectorAll('#karma-stats-grid .karma-stat-card')).some(card=>card.querySelector('.karma-stat-card-label')?.textContent==='Total Transactions'&&card.querySelector('.karma-stat-card-value')?.textContent===String(value)),stats.transactionCount);
    const [weightReply]=await Promise.all([nativeGet('/api/karma/weightings'),karma.getByRole('button',{name:'Weightings',exact:true}).click()]);
-   const weighting=await nativeResult(weightReply);
+   const weighting=await nativeResult(weightReply,'weightings');
    const expected=Object.values(weighting).filter(Number.isInteger).map(value=>value>0?'+'+value:String(value)).sort();
    assert.ok(expected.length>0);
    await karma.locator('.karma-weighting-points').last().waitFor();
@@ -2454,13 +2460,13 @@ async function main(){
    stage='Browse the older persisted Akashic Records';
    await karma.getByRole('button',{name:'Akashic Records',exact:true}).click();
    const [olderRecords]=await Promise.all([activity(50),moreRecords.click()]);
-   const prior=await nativeResult(olderRecords);
+   const prior=await nativeResult(olderRecords,'older records');
    assert.ok(prior.some(row=>row.sourceTitle===title(1)));
    await page.waitForFunction(name=>Array.from(document.querySelectorAll('#karma-records-list .karma-record-action')).some(row=>row.firstChild?.textContent===name),title(1));
    assert.equal(await karmaRows.count(),52);
    stage='Refresh Karma and dismiss it with Escape';
    const [newRecords]=await Promise.all([activity(0),karma.locator('#karma-refresh-btn').click()]);
-   assert.ok((await nativeResult(newRecords)).some(row=>row.sourceTitle===title(52)));
+   assert.ok((await nativeResult(newRecords,'refreshed records')).some(row=>row.sourceTitle===title(52)));
    await moreRecords.waitFor({state:'visible'});
    assert.equal(await karmaRows.count(),50);
    await page.keyboard.press('Escape');
@@ -4644,7 +4650,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))

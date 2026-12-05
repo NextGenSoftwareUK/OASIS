@@ -98,7 +98,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'web4-direct-links', 'header-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'settings-preferences', 'settings-mfa', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-search', 'web5-missions', 'web5-inventory', 'wallet-create', 'wallet-controls', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'web4-direct-links', 'header-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'settings-preferences', 'settings-mfa', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-search', 'web5-missions', 'web5-inventory', 'wallet-create', 'wallet-controls', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -178,12 +178,12 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
-            if popup_group == 'gifts':
-                # Two fixture avatars and 50 native seed writes share one runner IP.
-                gift_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
-                rate=gift_dna['OASIS']['Security'].setdefault('RateLimiting',{})
+            if popup_group in ('gifts','karma-ledger'):
+                # The seeded browser groups combine dozens of native writes and reads from one runner IP.
+                seeded_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                rate=seeded_dna['OASIS']['Security'].setdefault('RateLimiting',{})
                 rate['RequestsPerWindow']=200
-                fixture_env['OASIS_DNA_JSON']=json.dumps(gift_dna,separators=(',', ':'))
+                fixture_env['OASIS_DNA_JSON']=json.dumps(seeded_dna,separators=(',', ':'))
             if popup_group in ('mfa-restart','settings-mfa'):
                 mfa_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 mfa_dna['OASIS']['Security']['Mfa']={'Enabled':True}
@@ -203,7 +203,7 @@ def main():
                             ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
                             ((('POST','/api/files/upload-file'),) if popup_group == 'files-write' else
                              (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))))))]
-                if popup_group == 'standalone-avatar':
+                if popup_group in ('standalone-avatar','avatar-popup'):
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'ApplyAvatarProfile','costUsd':0,'catalogueVersion':catalogue})
                     profile_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=16)
