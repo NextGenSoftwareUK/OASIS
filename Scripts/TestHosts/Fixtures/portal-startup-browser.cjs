@@ -3989,7 +3989,7 @@ async function main(){
     const searchCases=[
      ['SearchQuests','Quests','/api/quests',{isActive:true}],
      ['SearchCelestialBodies','Celestial Bodies','/api/celestialbodies',{celestialBodyType:'Planet'}],
-     ['SearchZomes','Zomes','/api/zomes',{holonType:'Zome'}],
+     ['SearchZomes','Zomes','/api/zomes',{holonType:'STARZome'}],
      ['SearchAll','All','/api/holons',{}]
     ];
     const searchEndpoints=['/api/avatar/search-directory','/api/holons/search','/api/oapps/search','/api/quests/search','/api/celestialbodies/search','/api/zomes/search'];
@@ -4039,7 +4039,7 @@ async function main(){
        else if(saved?.isError){
         const message=errorMessage;
         const failure=[
-         [/not found|could not find|unable to load/i,'record resolution'],
+         [/not found|could not find|could not load|unable to load/i,'record resolution'],
          [/version/i,'version validation'],
          [/source|directory|file|dna|path/i,'source package'],
          [/admission|provider|routing|storage/i,'storage admission'],
