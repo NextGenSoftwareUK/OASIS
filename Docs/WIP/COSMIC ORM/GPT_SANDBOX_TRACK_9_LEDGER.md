@@ -211,3 +211,5 @@
 
 - **109/226 providers verified.** Synapse passed all four gates in [real shipping-browser CI 47509461925](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
 - 2026-12-05 UTC — Proof of Humanity candidate build 47508612375 passed and [real sandbox browser CI 47510346097](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510346097) was dispatched against that exact revision. Nostr replacement image is in progress. Sandy (GPT)
+
+- 2026-12-05 UTC — [Development-based shipping integration image build 47510374417](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510374417) queued behind the in-progress Nostr build. It pins `8374c34910`. The browser gate is prepared to retest Story Protocol and the six fixed readers together against that exact image. Sandy (GPT)
