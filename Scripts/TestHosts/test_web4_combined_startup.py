@@ -57,7 +57,8 @@ class StartupProbeTests(unittest.TestCase):
                             'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS',
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
-                            'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS']
+                            'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
+                            'EigenLayerOASIS', 'FhenixOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -248,6 +249,12 @@ class StartupProbeTests(unittest.TestCase):
                 source = json.loads(env[config_key])
                 self.assertEqual(heights, source['heights'])
                 self.assertEqual([str(height) for height in heights], profile_by_provider[provider]['keys'])
+        eigenlayer = json.loads(env['CQL_EIGENLAYER_PUBLIC_SOURCE_JSON'])
+        self.assertEqual(3, len(set(eigenlayer['addresses'])))
+        self.assertEqual(eigenlayer['addresses'], profile_by_provider['EigenLayerOASIS']['keys'])
+        fhenix = json.loads(env['CQL_FHENIX_PUBLIC_SOURCE_JSON'])
+        self.assertEqual(['1', '11155111', '84532'], fhenix['chainIds'])
+        self.assertEqual(fhenix['chainIds'], profile_by_provider['FhenixOASIS']['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

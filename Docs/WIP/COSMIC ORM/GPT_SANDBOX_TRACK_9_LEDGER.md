@@ -107,3 +107,5 @@
 - 2026-12-05 UTC — [Failure-stage CI 47505526554](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505526554) is queued for Bittensor, Eclipse, Chainlink, Blockscout, and Matrix. Verified progress remains 82/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Miden testnet, Espresso mainnet and Axelar mainnet now use bounded native header catalogues in the owned browser CI fixture. Isolated startup 10/10. Real-engine browser qualification is pending. Sandy (GPT)
+
+- 2026-12-05 UTC — EigenLayer and Fhenix now use the fixed operator and task-manager catalogues in the owned browser CI fixture. Isolated startup 10/10. Real-engine browser qualification is pending. Sandy (GPT)

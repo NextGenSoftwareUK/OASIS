@@ -216,6 +216,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     ritual_heights = [1, 2, 3]
     genesis_header_heights = [1, 2, 3]
     axelar_heights = [37269326, 37269327, 37269328]
+    eigenlayer_operators = ['0x39beca54f450fcc4b31729a85b3e9655ec0081d6',
+                            '0xdbed88d83176316fc46797b43adee927dc2ff2f5',
+                            '0xdfcb21ac9b99de986d99f4ce5fce2a6542efe3a1']
+    fhenix_chain_ids = ['1', '11155111', '84532']
     hyperlane_ids = [
         '0x576afd006c7fadada3e2a8eb2548c0da8f876767ee509f72d75a6d0bb692d1cd',
         '0xfefe0b635977c6f182dc834a1e4bbde8fdefe6b3e55ff5cbc0e9453d28a26685',
@@ -352,6 +356,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          [str(height) for height in genesis_header_heights], 30000, {'heights': genesis_header_heights}),
         ('AxelarOASIS', 'CQL_AXELAR_PUBLIC_SOURCE_JSON', 'AxelarBlockHeight',
          [str(height) for height in axelar_heights], 30000, {'heights': axelar_heights}),
+        ('EigenLayerOASIS', 'CQL_EIGENLAYER_PUBLIC_SOURCE_JSON', 'EigenLayerOperatorAddress',
+         eigenlayer_operators, 30000, {'addresses': eigenlayer_operators}),
+        ('FhenixOASIS', 'CQL_FHENIX_PUBLIC_SOURCE_JSON', 'FhenixChainId',
+         fhenix_chain_ids, 30000, {'chainIds': fhenix_chain_ids}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
