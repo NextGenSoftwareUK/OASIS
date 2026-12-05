@@ -814,7 +814,7 @@ async function main(){
    return;
   }
   let page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
-  if(['subscription-statement-links','mfa-restart','web4-direct-links','web5-records','web5-search','remember-login'].includes(popupGroup))page.setDefaultTimeout(12000);
+  if(['subscription-statement-links','mfa-restart','web4-direct-links','web5-records','web5-search','remember-login','gifts'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -1893,7 +1893,9 @@ async function main(){
    };
 
    stage='Sign in as the isolated gift recipient';
+   reportBrowserPhase('gifts-recipient-sign-in');
    const recipientPage=await context.newPage();
+   recipientPage.setDefaultTimeout(12000);
    recipientPage.on('pageerror',()=>errors.push('page-error'));
    await recipientPage.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
    await recipientPage.locator('#login-email').waitFor({state:'attached'});
@@ -1911,6 +1913,7 @@ async function main(){
    await recipientPage.waitForFunction(id=>document.body&&JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null')?.id===id,recipient.avatar.id);
 
    stage='Create the referenced holon and seed owned gift history';
+   reportBrowserPhase('gifts-seed-history');
    const operationId=require('node:crypto').randomUUID();
    const holonResponse=await context.request.post(proxyOrigin+'/api/data/save-holon',{
     headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
@@ -1937,6 +1940,7 @@ async function main(){
    assert.equal(seeded.size,50);
 
    stage='Open Gifts and send one owned gift';
+   reportBrowserPhase('gifts-send');
    await openGifts();
    await popup.locator('[data-tab="send"]').click();
    await popup.locator('#gifts-to-id').fill(recipient.avatar.id);
@@ -1964,6 +1968,7 @@ async function main(){
    assert.equal(initial[0].metadata.holonId,giftHolonId);
 
    stage='Page through the stored sent history';
+   reportBrowserPhase('gifts-sent-history');
    const [firstPage]=await Promise.all([waitGift('GET','/api/gifts/history'),popup.locator('[data-tab="history"]').click()]);
    const firstHistory=(await firstPage.json()).result;
    assert.equal(firstPage.status(),200);
@@ -1981,18 +1986,21 @@ async function main(){
    await more.waitFor({state:'hidden'});
 
    stage='Return to My Gifts and dismiss with Escape';
+   reportBrowserPhase('gifts-dismiss');
    await popup.getByRole('button',{name:'My Gifts',exact:true}).click();
    await popup.locator('#gifts-tab-inbox').waitFor({state:'visible'});
    await page.keyboard.press('Escape');
    await popup.waitFor({state:'hidden'});
 
    stage='Open the authenticated recipient inbox';
+   reportBrowserPhase('gifts-recipient-inbox');
    await page.close();
    page=recipientPage;
    popup=page.locator('#gifts-modal-block');
    await openGifts();
 
    stage='Receive the stored gift through the actual inbox';
+   reportBrowserPhase('gifts-receive');
    const receive=popup.locator('[data-gift-receive="'+giftId+'"]');
    const [received]=await Promise.all([waitGift('POST','/api/gifts/receive-gift/'+giftId),receive.click()]);
    assert.equal(received.status(),200);
@@ -2001,6 +2009,7 @@ async function main(){
    assert.equal((await inbox()).find(row=>row.id===giftId).isReceived,true);
 
    stage='Open the gift and read the stored opened state';
+   reportBrowserPhase('gifts-open');
    const open=popup.locator('[data-gift-open="'+giftId+'"]');
    const [opened]=await Promise.all([waitGift('POST','/api/gifts/open-gift/'+giftId),open.click()]);
    assert.equal(opened.status(),200);
@@ -2015,6 +2024,7 @@ async function main(){
    await row.getByText('Opened',{exact:true}).waitFor({state:'visible'});
 
    stage='Load and refresh the stored gift history';
+   reportBrowserPhase('gifts-refresh-history');
    const [historyLoad]=await Promise.all([
     waitGift('GET','/api/gifts/history'),popup.locator('[data-tab="history"]').click()
    ]);
@@ -4063,7 +4073,7 @@ async function main(){
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
  }finally{
-  if(['mfa-restart','web4-direct-links'].includes(popupGroup))reportBrowserPhase('browser-close');
+  if(['mfa-restart','web4-direct-links','gifts'].includes(popupGroup))reportBrowserPhase('browser-close');
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
