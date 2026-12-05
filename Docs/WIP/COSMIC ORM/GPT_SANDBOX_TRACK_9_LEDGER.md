@@ -75,3 +75,5 @@
 - 2026-12-05 UTC — Filecoin, Bittensor and Eclipse are queued in [real sandbox CI 47495731811](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495731811) at `36bceb3186`. Verified total remains 75/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Queued isolated native mainnet cut for Abstract and zkSync after verifying startup selection. The run covers exact account metadata, original-owner private browser copies and SQLite and Neo4j replicas. Sandy (GPT)
+
+- 2026-12-05 UTC — Abstract and zkSync are queued in [real sandbox CI 47496041463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463) at `9d50f5388e`. The isolated startup suite passed 10/10. Verified total remains 75/226. Sandy (GPT)
