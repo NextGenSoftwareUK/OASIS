@@ -353,7 +353,8 @@ async function main(){
   },origin);
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  const platformDocuments=[
+  const publicDocuments=popupGroup==='web5-grouped-inventory'?
+   [['STARNET asset types','https://starnet.oasisomniverse.one/#holons']]:[
    ['Overview','https://oasisomniverse.one/'],
    ['Documentation','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md'],
    ['Architecture','https://oasisomniverse.one/#web5'],
@@ -413,8 +414,8 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
-   if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
-      platformDocuments.some(([,link])=>{
+   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
+      publicDocuments.some(([,link])=>{
        const target=new URL(link);
        const publicHost=url.origin===target.origin||target.hostname==='oasisomniverse.one'&&url.origin==='https://www.oasisomniverse.one';
        return publicHost&&url.pathname===target.pathname;
@@ -1756,24 +1757,27 @@ async function main(){
    await page.waitForURL(origin+route,{waitUntil:'domcontentloaded'});
   }
 
+  async function verifyPublicTab(link,open){
+   const target=new URL(link);
+   if(target.hostname==='oasisomniverse.one')target.hostname='www.oasisomniverse.one';
+   const [opened,reply]=await Promise.all([
+    context.waitForEvent('page'),
+    context.waitForEvent('response',response=>response.request().isNavigationRequest()&&new URL(response.url()).pathname===target.pathname&&new URL(response.url()).origin===target.origin),
+    open()
+   ]);
+   assert.equal(reply.status(),200);
+   await opened.waitForLoadState('domcontentloaded');
+   assert.equal(opened.url(),target.href);
+   assert.equal(await opened.evaluate(()=>window.opener),null);
+   assert.ok((await opened.title()).trim());
+   if(target.hash)await opened.locator(target.hash).waitFor({state:'attached'});
+   await opened.close();
+  }
   if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)){
    const grouped=popupGroup==='sidebar-grouped-platform';
-   for(const [label,link,sections=['OASIS Platform']] of platformDocuments){
+   for(const [label,link,sections=['OASIS Platform']] of publicDocuments){
     stage='Open public '+label+' from OASIS Platform';
-    const target=new URL(link);
-    if(target.hostname==='oasisomniverse.one')target.hostname='www.oasisomniverse.one';
-    const [opened,reply]=await Promise.all([
-     context.waitForEvent('page'),
-     context.waitForEvent('response',response=>response.request().isNavigationRequest()&&new URL(response.url()).pathname===target.pathname&&new URL(response.url()).origin===target.origin),
-     openSidebarLink(sections,label,grouped)
-    ]);
-    assert.equal(reply.status(),200);
-    await opened.waitForLoadState('domcontentloaded');
-    assert.equal(opened.url(),target.href);
-    assert.equal(await opened.evaluate(()=>window.opener),null);
-    assert.ok((await opened.title()).trim());
-    if(target.hash)await opened.locator(target.hash).waitFor({state:'attached'});
-    await opened.close();
+    await verifyPublicTab(link,()=>openSidebarLink(sections,label,grouped));
    }
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarPlatform',passed:true,stage:grouped?'Grouped platform documents and STARNET CLI guide opened':'Legacy platform submenu opened four public documents and sections',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Platform opened four exact public destinations with no opener.');
@@ -3345,7 +3349,15 @@ async function main(){
    const [sidebarRead]=await readInventory('/api/avatar/inventory',()=>openSidebarLink(['World'],'Inventory',popupGroup==='web5-grouped-inventory'));
    assert.equal(sidebarRead.status(),200);
    await mineCard.waitFor({state:'visible'});
-   await modal.locator('#inventory-close-btn').click();
+   if(popupGroup==='web5-grouped-inventory'){
+    stage='Open the public STARNET asset types guide from Inventory';
+    await modal.locator('[data-tab="all"]').click();
+    await starCard.waitFor({state:'visible'});
+    const guide=modal.getByRole('link',{name:'STARNET asset types',exact:true});
+    await verifyPublicTab('https://starnet.oasisomniverse.one/#holons',()=>guide.click());
+    stage='Dismiss Inventory with Escape after native readback';
+    await page.keyboard.press('Escape');
+   }else await modal.locator('#inventory-close-btn').click();
    await modal.waitFor({state:'hidden'});
    await page.waitForURL(origin+'/portal.html');
    assert.deepEqual(errors,[]);
