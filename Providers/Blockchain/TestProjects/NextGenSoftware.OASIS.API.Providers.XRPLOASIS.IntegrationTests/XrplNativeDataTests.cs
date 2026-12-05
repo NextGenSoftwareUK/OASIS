@@ -93,7 +93,8 @@ public class XrplNativeDataTests
 
     private static async Task<JsonElement> RpcAsync(HttpClient client, string method, object parameters, CancellationToken token)
     {
-        using var answer = await client.PostAsJsonAsync("", new { method, @params = new[] { parameters } }, token);
+        using var answer = await client.PostAsJsonAsync("", new { method, @params = new[] { parameters } },
+            new JsonSerializerOptions { PropertyNamingPolicy = null }, token);
         answer.EnsureSuccessStatusCode();
         using var snapshot = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync(token));
         var result = snapshot.RootElement.GetProperty("result");
