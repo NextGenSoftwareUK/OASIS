@@ -185,6 +185,7 @@ async function main(){
     }
 
   if(['onet','dashboard-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onet/network/status');
+  if(popupGroup==='sidebar-network')await prepareOwnedWizard(account,'/api/v1/onode/active-nodes');
   if(['provider-migration','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account);
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
@@ -1660,7 +1661,9 @@ async function main(){
    const read=async(path,action)=>{
     const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()===path.toLowerCase()&&r.request().method()==='GET'),action()]);
     assert.equal(response.status(),200);
-    const raw=await response.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
+    const raw=await response.json();
+    if(path==='/api/v1/onode/active-nodes'&&Array.isArray(raw))return raw;
+    const body=typeof raw.isError==='boolean'?raw:raw.result;
     assert.equal(body.isError,false);
     return body.result;
    };
@@ -2097,7 +2100,8 @@ async function main(){
    stage='Dashboard ONODE shortcut reads native node discovery';
    const onode=page.locator('#onode-modal-block');
    const [discovery]=await Promise.all([read('/api/v1/onode/active-nodes'),openShortcut('ONODE')]);
-   const nodes=await result(discovery);
+   assert.equal(discovery.status(),200);
+   const nodes=await discovery.json();
    assert.ok(Array.isArray(nodes));
    await onode.locator('#onode-target').waitFor({state:'visible'});
    await page.waitForFunction(ids=>JSON.stringify(Array.from(document.querySelectorAll('#onode-target option'),option=>option.value))===JSON.stringify(['',...ids]),nodes.map(node=>node.nodeId));
