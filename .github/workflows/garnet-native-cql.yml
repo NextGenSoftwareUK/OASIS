@@ -70,7 +70,7 @@ jobs:
           echo "::add-mask::$OASIS_GARNET_NATIVE_PASSWORD"; echo "::add-mask::$OASIS_GARNET_STORAGE_ENCRYPTION_KEY"
           start() {
             # --recover loads the latest checkpoint from the bind-mounted directory; the first start has none.
-            container="$(docker run -d -p 127.0.0.1:16392:6379 -v "$state/data/checkpoints:/checkpoints" "$image" \
+            container="$(docker run -d --user "$(id -u):$(id -g)" -p 127.0.0.1:16392:6379 -v "$state/data/checkpoints:/checkpoints" "$image" \
               --auth Password --password "$OASIS_GARNET_NATIVE_PASSWORD" --lua --lua-transaction-mode \
               --memory 256m --index 16m --checkpointdir /checkpoints --recover)"
             for attempt in $(seq 1 60); do
