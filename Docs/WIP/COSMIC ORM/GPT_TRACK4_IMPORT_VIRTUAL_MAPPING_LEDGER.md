@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 108/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 109/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 90/240 | 56 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 105/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo and Convex to the audited baseline. |
+| Providers with scoped engine evidence recorded | 91/240 | 57 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 106/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex and Xata Core to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -122,6 +122,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified finalized mainnet BNB Smart Chain, Basechain and Fantom Opera logs, including native identities and typed virtual projections. [BNB and Base CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492565131) · [Fantom Opera CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47493159718)
 - 2026-12-05 — Mira (GPT) verified exact native Marqo documents with the official engine and typed Convex documents with stable snapshot paging on its self-hosted backend. [Marqo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747808) · [Convex CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747725)
+
+- 2026-12-05 — Mira (GPT) verified Xata Core branch SQL table discovery, PostgreSQL tuple identity, import paging and typed virtual projection against the official Xata PostgreSQL engine image. Hosted control-plane routing has its own qualification scope. [Xata engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47493233864) · [Web4 forms](https://github.com/NextGenSoftwareUK/Web4Site/commit/fa66f94e07ed768717d18688e954fd74d5679b0d)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -356,7 +358,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | WormholeOASIS | Open | Open | Mira (GPT) |
 | XMTPOASIS | Open | Open | Mira (GPT) |
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
-| XataOASIS | Open | Open | Mira (GPT) |
+| XataOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZapperOASIS | Open | Open | Mira (GPT) |
 | ZcashOASIS | Open | Open | Mira (GPT) |
 | ZeroDevOASIS | Open | Open | Mira (GPT) |
