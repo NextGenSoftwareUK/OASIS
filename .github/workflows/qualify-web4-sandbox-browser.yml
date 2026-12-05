@@ -1,0 +1,75 @@
+name: Qualify owned WEB4 CQL sandbox browser
+on:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - .github/workflows/qualify-web4-sandbox-browser.yml
+      - Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+permissions:
+  contents: read
+  packages: read
+jobs:
+  owned-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_SOURCE: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
+      API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.API_SOURCE }}
+          path: sandbox-api-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/Web4Site
+          ref: 6b4eed1c760e93f345664203f2d629a153528727
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: sandbox-site-source
+          persist-credentials: false
+      - name: Prepare the pinned Chrome driver
+        run: |
+          set -euo pipefail
+          command -v google-chrome >/dev/null
+          runtime="$RUNNER_TEMP/oasis-sandbox-runtime"
+          test ! -e "$runtime"
+          pin="$GITHUB_WORKSPACE/Scripts/TestHosts/Fixtures/profile-browser-runtime.json"
+          version="$(node -p "require(process.argv[1]).version" "$pin")"
+          expected="$(node -p "require(process.argv[1]).integrity" "$pin")"
+          actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$runtime/cache")"
+          test "$actual" = "$expected"
+          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify the pinned API and run the private browser journey
+        working-directory: sandbox-api-source
+        env:
+          OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
+          OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
+        run: |
+          set -euo pipefail
+          docker system df
+          source="$GITHUB_WORKSPACE/Scripts/TestHosts"
+          target=Scripts/TestHosts
+          mkdir -p "$target/Fixtures"
+          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy}.py "$target/"
+          cp "$source/Fixtures/sandbox-startup-browser.cjs" "$target/Fixtures/"
+          python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile cql-api
+          python3 -B "$target/qualify_web4_combined_startup.py" --digest "$API_DIGEST" --profile cql-api
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: owned-web4-sandbox-browser
+          path: |
+            sandbox-api-source/TestResults/Web4FullPackage/*.json
+            sandbox-api-source/TestResults/Web4CombinedStartup/*.json
+          if-no-files-found: error
+          retention-days: 7
