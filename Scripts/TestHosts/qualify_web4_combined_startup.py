@@ -466,6 +466,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                '1ed93a17-ea22-8be0-8e1f-a4b5b3ba672d')
         catalogues.append(('ReclaimProtocolOASIS', None, None, ids, 30000, {}))
         environment['CQL_RECLAIM_VERIFIER_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000007'
+    if 'LivepeerOASIS' in requested:
+        # Stable LivepeerOrchestratorQuerySource.LogicalId values for three reviewed orchestrators.
+        ids = ('7c0d6411-c9a2-8db9-a70e-e642ad52562c',
+               '9632e5da-beee-84ce-8da0-de842541725c',
+               'f5a03ab6-73db-8c44-b53e-f9d997aeb235')
+        catalogues.append(('LivepeerOASIS', None, None, ids, 30000, {}))
+        environment['CQL_LIVEPEER_ORCHESTRATOR_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000008'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',
