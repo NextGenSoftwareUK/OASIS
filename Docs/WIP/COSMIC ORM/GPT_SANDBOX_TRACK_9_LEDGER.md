@@ -349,3 +349,5 @@
 - **132/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [OrbitDBOASIS CI 47576287407](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576287407). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - **133/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PouchDBOASIS CI 47576463381](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576463381). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Story Protocol’s current-Core forward port passed all four real gates in [CI 47576527328](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576527328). The verified parent candidate pins the Story tariff commit 68df9b0920436a44f88c4ca2673ff4b638ca02b4 over the unchanged shared Core base. Story was already counted. Sandy (GPT)
