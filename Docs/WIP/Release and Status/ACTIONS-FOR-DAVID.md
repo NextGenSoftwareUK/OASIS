@@ -1109,6 +1109,7 @@ submission is requested or authorized by this entry.
 ### TRON priority demo dedicated TronGrid reader access — 8 November 2026
 
 - Still open, re-checked 23 November 2026: TRON is the only priority chain with no live sandbox CQL demo. It is not enrolled on dev WEB4 because the reader key is missing. Steps: create a free TronGrid API key (trongrid.io, sign in, Create API key), then set it as Railway dev WEB4 variable `COSMIC_TRON_PUBLIC_READER_KEY` (and the Actions secret of the same name). Tell engineering once done; engineering then enrols the catalogue and verifies live. Never paste the key in chat.
+- 4 December 2026 (Cancun), track 9 pending. Repository secret-name listing did not include `COSMIC_TRON_PUBLIC_READER_KEY`. The latest [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/44630097689) verifies eleven controlled cases. The authenticated native test remains pending the existing restricted reader action. Sandy (GPT)
 
 - Remote qualification option (10 November 2026). The existing [TRON CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/42840387422) passed 38 controlled cases on matching TRON inputs. If the dedicated reader key is available for repository CI, configure it privately as the Actions secret `COSMIC_TRON_PUBLIC_READER_KEY` and let engineering dispatch the existing authenticated-native workflow. This avoids rebuilding the local test bundle.
 
