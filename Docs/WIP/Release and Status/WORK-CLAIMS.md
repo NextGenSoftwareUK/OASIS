@@ -26,9 +26,9 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Verify legacy World Missions against the persisted WEB5 Mission | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.556Z | IN PROGRESS. Native WEB5 CI pending. |
-| Verify legacy World OApps and Quests against persisted WEB5 records | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.316Z | IN PROGRESS. Native WEB5 CI pending. |
-| Verify the legacy World submenu and its populated Inventory and Eggs links | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:12:50.641Z | IN PROGRESS. Native WEB4 and WEB5 CI pending. |
+| Verify legacy World Missions against the persisted WEB5 Mission | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.556Z | IN PROGRESS. Native WEB5 CI 47575728133 uses verifier 584ae43985. |
+| Verify legacy World OApps and Quests against persisted WEB5 records | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.316Z | IN PROGRESS. Native WEB5 CI 47575727989 uses verifier 584ae43985. |
+| Verify the legacy World submenu and its populated Inventory and Eggs links | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:12:50.641Z | IN PROGRESS. Native WEB4 and WEB5 CI 47575637173 and 47575637268 use verifier 8248bef9ae. |
 | Verify Dashboard OASIS AI shortcut with the real WEB6 model catalogue | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:10:35.830Z | IN PROGRESS. Native WEB6 CI 47575389343 on dc63189ab4 reads model and subscription data and verifies the visible picker. |
 | Verify Dashboard Eggs shortcut with the owned WEB4 egg | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:54.683Z | IN PROGRESS. Native WEB4 CI 47575260799 on b15187d4c0 shows the saved owned egg. |
 | Verify Dashboard OAPPs shortcut with the owned WEB5 catalogue record | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:54.454Z | IN PROGRESS. Native WEB5 CI 47575260858 on b15187d4c0 reads back the owned OAPP. |
