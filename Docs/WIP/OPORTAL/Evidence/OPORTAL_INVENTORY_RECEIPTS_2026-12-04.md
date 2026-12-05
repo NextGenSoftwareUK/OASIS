@@ -98,3 +98,13 @@ The mappings below credit individual documented actions. Hosted and device credi
 | inventory | STARNET catalog · My Items · ⟳ Refresh · input Search items… · Refresh (My Items) · Close details | [47478307635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478307635) |
 | Deep links | /karma-ledger | [47477546795](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477546795) |
 | Deep links | /inventory | [47478307635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478307635) |
+
+## Data controls reconciled on 5 December
+
+| Inventory row | Controls exercised | Isolated browser CI |
+| --- | --- | --- |
+| Data | Browse Holons tab · Load by ID tab · Save Holon tab · Enter holon UUID · Load Holon · Holon name · Optional description · Delete confirmation | [45149458665](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45149458665) |
+| Data | Search tab · Enter search term · Metadata checkbox · Metadata key · Exact metadata value · Search Holons | [46252470358](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46252470358) |
+| Data | Back from owned record detail | [46253647827](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46253647827) |
+
+The CRUD run used the entered name, description and UUID against real owned Mongo records. The search run also performed a search with the metadata checkbox cleared. The export run clicked Back and checked that detail actions cleared. The mapped controls retain their IDs on portal dev. Provider selections, unchecked search fields, and additional routes remain open.
