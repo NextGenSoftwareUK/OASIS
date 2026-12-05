@@ -70,6 +70,7 @@ jobs:
             "STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj"
             "OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.ONET.UnitTests/NextGenSoftware.OASIS.ONET.UnitTests.csproj"
             "WEB7/NextGenSoftware.OASIS.Web7.Core.UnitTests/NextGenSoftware.OASIS.Web7.Core.UnitTests.csproj"
             "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"

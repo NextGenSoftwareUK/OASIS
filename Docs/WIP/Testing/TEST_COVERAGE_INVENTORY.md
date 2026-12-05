@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 215/309 |
+| Unit test project | 216/309 |
 | Integration test project | 188/309 |
 | Test harness project | 194/309 |
 | All three | 174/309 |
@@ -27,7 +27,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Blockchain | 64 | 45/64 | 46/64 | 49/64 |
 | Providers/Network | 49 | 31/49 | 27/49 | 27/49 |
 | Providers/Cloud | 18 | 17/18 | 16/18 | 17/18 |
-| OASIS Architecture | 14 | 10/14 | 5/14 | 6/14 |
+| OASIS Architecture | 14 | 11/14 | 5/14 | 6/14 |
 | Providers/Other | 13 | 9/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 5/10 | 5/10 | 3/10 |
@@ -80,7 +80,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | - | - |
 | NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | yes | - | - |
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 14 | 10 | yes |
-| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | - | - | - |
+| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | yes | - | - |
 | OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
 | OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | - | - | - |
 | NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
