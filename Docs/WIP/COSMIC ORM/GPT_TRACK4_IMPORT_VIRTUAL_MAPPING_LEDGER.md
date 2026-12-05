@@ -96,6 +96,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed UrbitOASIS in `be0333e9a3`. The reader authenticates to an explicit Eyre scry and maps the original JSON rows by a chosen unique key. The engine test uses an owned fake ship and exact desk records. [Eyre API](https://docs.urbit.org/urbit-os/kernel/eyre/external-api-ref#scry)
 
+- 2026-12-05 — Mira (GPT) reconciled six earlier scoped native-and-virtual engine results under claim `f790bcf348`. The successful test classes explicitly page native application rows and run filtered virtual queries. Zilliz uses its provider identity against the real Milvus engine, with managed-service acceptance separate. The BigQuery emulator run is recorded as protocol evidence and receives no real-engine credit. [Pinecone Local](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299862) · [Milvus and Zilliz](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299831) · [Weaviate](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299767) · [Meilisearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848300390) · [Typesense](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299941) · [BigQuery protocol](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299955)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
