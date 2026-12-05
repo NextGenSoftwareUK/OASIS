@@ -38,6 +38,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        if (configuration["CQL_DRUID_LOCAL_CATALOGUE"] is string druidCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Druid catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DruidOASIS.DruidOASIS.ForOwnedSandboxQueries(druidCatalogue)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
