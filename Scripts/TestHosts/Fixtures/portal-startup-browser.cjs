@@ -2461,8 +2461,9 @@ async function main(){
    await karma.getByRole('button',{name:'Akashic Records',exact:true}).click();
    const [olderRecords]=await Promise.all([activity(50),moreRecords.click()]);
    const prior=await nativeResult(olderRecords,'older records');
-   assert.ok(prior.some(row=>row.sourceTitle===title(1)));
-   await page.waitForFunction(name=>Array.from(document.querySelectorAll('#karma-records-list .karma-record-action')).some(row=>row.firstChild?.textContent===name),title(1));
+   const oldest=prior.find(row=>row.sourceTitle===title(1));
+   assert.ok(oldest);
+   await page.waitForFunction(name=>Array.from(document.querySelectorAll('#karma-records-list .karma-record-action')).some(row=>row.firstChild?.textContent===name),oldest.sourceDescription||oldest.sourceTitle);
    assert.equal(await karmaRows.count(),52);
    stage='Refresh Karma and dismiss it with Escape';
    const [newRecords]=await Promise.all([activity(0),karma.locator('#karma-refresh-btn').click()]);
