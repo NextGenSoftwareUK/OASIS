@@ -4761,10 +4761,19 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.deepEqual(onetWrites,{'/api/v1/onet/network/start':1,'/api/v1/onet/network/stop':1});
    });
    await checkPopup('HolonDiff','#holon-diff-modal-close-btn',async()=>{
-    stage='Holon Diff published versions';await page.evaluate(id=>window.openHolonDiffModal(id),diffIdentity);
+    stage='Open direct Holon Diff and load the native published versions';
+    await visitSignedInRoute('/holon-diff');
+    const brickId=page.locator('#holon-diff-holon-id');
+    await brickId.fill(diffIdentity);
+    await page.locator('#holon-diff-load-btn').click();
     await page.waitForFunction(()=>document.getElementById('holon-diff-status')?.textContent==='Comparing published versions 1.0.0 and 2.0.0.');
     assert.equal(await page.locator('#holon-diff-ver-a option').count(),2);
     assert.ok((await page.locator('#holon-diff-pre-a').textContent()).includes('1.0.0'));assert.ok((await page.locator('#holon-diff-pre-b').textContent()).includes('2.0.0'));
+    const left=page.locator('#holon-diff-ver-a'),right=page.locator('#holon-diff-ver-b');
+    await left.selectOption({index:1});
+    await right.selectOption({index:0});
+    await page.locator('#holon-diff-compare-btn').click();
+    await page.waitForFunction(()=>document.getElementById('holon-diff-status')?.textContent==='Comparing published versions 2.0.0 and 1.0.0.');
     stage='Holon Diff actual stored seal identities';await page.waitForFunction(()=>{const s=document.getElementById('holon-diff-seal');return s?.children.length===2&&!s.textContent.includes('checking sealed history')&&!s.textContent.includes('verification failed');});
     assert.deepEqual([...diffSealReads].sort(),[...diffStoredIds].sort());
     const seal=await page.locator('#holon-diff-seal').textContent();assert.ok(seal.includes('Version 1.0.0:'));assert.ok(seal.includes('Version 2.0.0:'));
@@ -4793,10 +4802,18 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     execFileSync('docker',['exec',owner+'_api','node','-e',check],{encoding:'utf8',timeout:15000});
    });
    await checkPopup('OappMap','#oapp-map-modal-close-btn',async()=>{
-    stage='OAPP map explicit depth';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),page.evaluate(()=>window.openOappMapModal())]);
+    stage='Open direct OAPP Map and read the native relationship catalogue';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),visitSignedInRoute('/oapp-map')]);
     assert.equal(new URL(response.url()).searchParams.get('loadChildren'),'true');const raw=await response.json();assert.equal(raw.isError,false);assert.ok(Array.isArray(raw.result));assert.equal(raw.result.length,popupGroup==='web5-depth'?1:0);
     await page.waitForFunction(expected=>document.getElementById('oapp-map-status').textContent===expected,popupGroup==='web5-depth'?'1 OAPPs · returned relationships only':'No OAPPs found.');
-    stage='OAPP map filters';await page.locator('#oapp-map-filter').fill('no matching OAPP');assert.equal(await page.locator('#oapp-map-detail').isHidden(),true);await page.locator('#oapp-map-reset-btn').click();
+    stage='OAPP map filter and reset';await page.locator('#oapp-map-filter').fill('no matching OAPP');assert.equal(await page.locator('#oapp-map-detail').isHidden(),true);await page.locator('#oapp-map-reset-btn').click();
+    stage='OAPP map refresh reads the same persisted app';
+    const [refreshed]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'&&new URL(r.url()).searchParams.get('loadChildren')==='true'),
+     page.locator('#oapp-map-refresh-btn').click()
+    ]);
+    assert.equal(refreshed.status(),200);
+    const body=await refreshed.json();assert.equal(body.isError,false);
+    assert.deepEqual(body.result.map(item=>item.id),raw.result.map(item=>item.id));
    });
    await checkPopup('Launcher','#oapp-launcher-modal-close-btn',async()=>{
     stage='OAPP launcher shallow catalogue';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),page.evaluate(()=>window.openOappLauncherModal())]);
