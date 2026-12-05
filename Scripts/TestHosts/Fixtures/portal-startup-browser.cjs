@@ -1184,6 +1184,7 @@ async function main(){
     await page.waitForURL(origin+'/portal.html');
     assert.equal(adapterInvocations,1);
     assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Browser refreshed the owned adapter list and invoked the real WEB6 GraphQL sentiment API.');
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Orchestrator',passed:true,stage:'Browser owned adapter refresh and real WEB6 invocation',closePassed:true}]));
     return;
    }
@@ -1238,6 +1239,7 @@ async function main(){
     stage='Check memory operations and browser errors';
     assert.equal(memoryCreates,1);assert.equal(memoryRecords,1);
     assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Browser refreshed Earth, recorded an insight, and verified the stored insight through WEB6.');
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicMemory',passed:true,stage:'Earth refresh and personal insight persisted readback',closePassed:true}]));
     return;
    }
@@ -1279,6 +1281,7 @@ async function main(){
    stage='Check graph operations and browser errors';
    assert.equal(braidWrites,1);assert.equal(braidReads,1);
    assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Browser saved the graph, loaded the same stored graph through WEB6, and returned to the portal.');
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicBraid',passed:true,stage:'Browser graph save and persisted readback',closePassed:true}]));
    return;
   }
