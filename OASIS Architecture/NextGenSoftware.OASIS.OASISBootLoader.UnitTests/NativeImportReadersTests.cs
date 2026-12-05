@@ -14,8 +14,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(85, NativeImportReaders.SupportedTypes.Count);
-            Assert.Equal(85, NativeImportReaders.SupportedTypes.Distinct().Count());
+            Assert.Equal(86, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(86, NativeImportReaders.SupportedTypes.Distinct().Count());
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
             foreach (var type in new[]
             {
-                ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.BlueSkyOASIS,
+                ProviderType.AlgoliaOASIS, ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.BlueSkyOASIS,
                 ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.DruidOASIS,
                 ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.NetlifyBlobsOASIS,
                 ProviderType.NEAROASIS, ProviderType.OptimismOASIS, ProviderType.StellarOASIS, ProviderType.TablelandOASIS, ProviderType.WakuOASIS, ProviderType.XRPLOASIS

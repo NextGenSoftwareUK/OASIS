@@ -820,6 +820,8 @@ and hosted federation and replication verification.
 
 ## Algolia owned teaching source access - 2026-11-05
 
+- 2026-12-05 — Mira (GPT), Track 4 native import and virtual mapping. Use a dedicated test application index with exactly two records. Set the index in Actions variable `ALGOLIA_TRACK4_INDEX` and supply `ALGOLIA_CI_APP_ID` and `ALGOLIA_TRACK4_BROWSE_KEY` through protected secrets. Restrict the key to this index with the Browse ACL. Seed `track4-alpha` with label `application-alpha` and numeric score 7, and `track4-omega` with label `application-omega` and numeric score 9. Hosted verification remains pending. [Algolia browse API](https://www.algolia.com/doc/rest-api/search/browse)
+
 - Status: pending owned-source/account access; no native request or new account created.
 - Context: bounded canonical-Holons CQL implementation passes31controlled tests; the read-only native qualification fixture compiles. This is not native or hosted Algolia acceptance. No Algolia process-environment credentials/source descriptor have been supplied on this laptop.
 - Concrete owner step: make an owned Algolia teaching application's existing oasis_holons fixture available through a private source descriptor and an index-restricted key with search ACL. Descriptor fields are AppId, Actor, three LiveIds, one soft-deleted DeletedId, and one absent MissingId. Set COSMIC_ALGOLIA_CQL_API_KEY privately in the process environment; keep credentials outside chat and the descriptor. If no teaching fixture exists, identify the owned application and secure provisioning access so engineering can prepare it; David is not asked to write records manually.

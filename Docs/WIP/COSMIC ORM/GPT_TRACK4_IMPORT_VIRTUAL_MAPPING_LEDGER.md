@@ -90,6 +90,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified application import and virtual mapping on Druid, Waku, and Tableland in real-engine CI. Druid and Waku passed after mapping invalid provider data to typed import errors. [Druid](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925280) · [Waku](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925366) · [Tableland](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482597509)
 
+- 2026-12-05 — Mira (GPT) claimed AlgoliaOASIS in `8c34c9e614`. The adapter reads owned index records with Algolia native cursors. The real hosted workflow requires the dedicated fixture logged in ACTIONS-FOR-DAVID. [Algolia browse API](https://www.algolia.com/doc/rest-api/search/browse)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -98,7 +100,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ActivityPubOASIS | Yes | Declared | Mira (GPT) |
 | AkashOASIS | Open | Open | Mira (GPT) |
 | AlchemyOASIS | Open | Open | Mira (GPT) |
-| AlgoliaOASIS | Open | Open | Mira (GPT) |
+| AlgoliaOASIS | Work branch | Work branch | Mira (GPT) |
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
