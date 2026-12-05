@@ -83,6 +83,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed BlueSkyOASIS in `6b53ebb612`. The implementation reads caller-selected public PDS collections and preserves native AT URIs and CIDs for virtual mapping. The test publishes application records to the isolated pinned PDS in Actions. [Bluesky API directory](https://docs.bsky.app/docs/advanced-guides/api-directory)
 
+- 2026-12-05 — Mira (GPT) claimed BitcoinOASIS in `634ca46a18`. The reader uses explicit confirmed transaction IDs on an indexed Bitcoin Core node and verifies the selected network. The pinned Core regtest fixture mines application transactions and checks original transaction identity and block projection. [Bitcoin Core RPC](https://bitcoincore.org/en/doc/30.0.0/rpc/rawtransactions/getrawtransaction/)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -111,7 +113,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BerachainOASIS | Open | Open | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
 | BigQueryOASIS | Yes | Declared | Mira (GPT) |
-| BitcoinOASIS | Open | Open | Mira (GPT) |
+| BitcoinOASIS | Work branch | Work branch | Mira (GPT) |
 | BittensorOASIS | Open | Open | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
 | BlockscoutOASIS | Open | Open | Mira (GPT) |
