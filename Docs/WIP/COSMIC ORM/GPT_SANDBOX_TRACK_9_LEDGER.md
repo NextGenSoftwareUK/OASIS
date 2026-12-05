@@ -329,3 +329,5 @@
 - **129/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [LivepeerOASIS CI 47574969853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574969853). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared GUN’s browser gate against the exact shipped teaching image. The isolated provisioner starts the real native verifier, persists and reopens the Radisk graph, and grants the browser only the three verified public GUIDs. Combined startup tests passed 10/10. No GUN gate is counted until the browser receipt passes. Sandy (GPT)
+
+- 2026-12-05 UTC — The OrbitDB browser fixture uses the shipped Helia runtime, verified indexed native persistence after restart, and a bounded loopback reader for the exact provisioned manifest. The startup suite passed 10/10. GUN browser CI 47576152721 and the private Urbit HTTPS preflight are running. Sandy (GPT)
