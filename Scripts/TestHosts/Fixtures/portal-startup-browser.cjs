@@ -3060,6 +3060,7 @@ async function main(){
     assert.ok(Object.values(refreshed.result).flat().some(wallet=>wallet.walletAddress===address));
     const copy=page.locator('.wallet-copy-btn[data-address="'+address+'"]');
     await copy.click();
+    await copy.filter({hasText:'Copied!'}).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
    });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{
