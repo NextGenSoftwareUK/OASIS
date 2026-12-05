@@ -1172,7 +1172,7 @@ async function main(){
    assert.equal(gift.message,giftMessage);
    assert.match(gift.id,/^[0-9a-f-]{36}$/i);
    giftId=gift.id;
-   await popup.locator('#gifts-status').getByText('Gift sent!',{exact:false}).waitFor({state:'visible'});
+   await page.waitForFunction(()=>document.querySelector('#gifts-status')?.textContent.includes('Gift sent!'));
    const inbox=async()=>await recipient.call('owned inbox readback','GET','/api/gifts/my-gifts',undefined,recipientToken);
    const initial=(await inbox()).filter(row=>row.id===giftId);
    assert.equal(initial.length,1);
@@ -1216,7 +1216,11 @@ async function main(){
    await popup.locator('[data-tab="history"]').click();
    const history=popup.locator('#gifts-history-list');
    await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
-   await popup.locator('#gifts-history-refresh').click();
+   const [historyRefresh]=await Promise.all([
+    waitGift('GET','/api/gifts/history'),popup.locator('#gifts-history-refresh').click()
+   ]);
+   assert.equal(historyRefresh.status(),200);
+   assert.ok((await historyRefresh.json()).result.some(entry=>entry.id===giftId));
    await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
    await popup.locator('#gifts-close-btn').click();
    await popup.waitFor({state:'hidden'});
