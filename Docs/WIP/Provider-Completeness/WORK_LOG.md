@@ -65,3 +65,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Cited N/A: LoadAvatarByEmail for Reservoir and Dune (address-keyed APIs with no email field; same sources as their existing verdicts).
 - Cited N/A: TenderlyOASIS SaveAvatar, LoadAvatar (by OASIS id), LoadAllAvatars, DeleteAvatar, DeleteHolon (simulation/monitoring API, no record store).
 - Audit rerun: 11153/11693 done, 540 stubs.
+- BlockStackClient.ListUserDirectoriesAsync deleted: unused, not an interface method, and Gaia has no user listing.
