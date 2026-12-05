@@ -931,3 +931,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Proof of Humanity end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify both public mainnet registries, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
 | Verify Login modal Escape dismissal through the hosted portal | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:17 UTC | IN PROGRESS. The desktop browser connector returned no available browser. Verify the Escape dismissal from signed-out /beamin in GitHub Actions against the shipping client. |
+
+| Qualify LayerZero V2 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify pinned public Scan messages, original-owner private browser snapshots and isolated replicas. Sandy (GPT) |
