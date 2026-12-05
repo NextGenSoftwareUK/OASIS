@@ -98,7 +98,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'activity-populated', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-inventory', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -182,7 +182,7 @@ def main():
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('data-crud', 'data-edit', 'data-search', 'data-export', 'ai-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
+                if popup_group in ('data-crud', 'data-edit', 'data-search', 'data-export', 'ai-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
@@ -212,6 +212,8 @@ def main():
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue} for operation in ('LoadAvatar','LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                 if popup_group == 'web5-celestial':
                     admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/celestialspaces','/api/celestialbodies')]
+                if popup_group == 'web5-inventory':
+                    admission['routes'].append({'method':'POST','path':'/api/inventoryitems','policy':dict(write_policy)})
                 if popup_group == 'web5-records':
                     import hashlib
                     value=hashlib.sha256((marker+'_records_oapp').encode()).hexdigest()[:32]
@@ -414,11 +416,11 @@ console.log(JSON.stringify(b));
                     SUBSCRIPTION_OUTBOX_DATABASE=marker+'_web5_outbox')
                 web5_admission=json.loads(web5_environment['PREPARED_STORAGE_ADMISSION_JSON'])
                 web5_admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('web5-celestial','web5-diff','web5-records','map-geo'):
+                if popup_group in ('web5-celestial','web5-diff','web5-records','web5-inventory','map-geo'):
                     catalogue=web5_admission['routes'][0]['policy']['pricingCatalogueVersion']
                     web5_admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('LoadHolonsByMetaData','LoadHolonsByMetaDataPairs')]
-                if popup_group in ('web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-geo'):
+                if popup_group in ('web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-inventory', 'map-geo'):
                     web5_admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':web5_admission['routes'][0]['policy']['pricingCatalogueVersion']})
                 web5_environment['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(web5_admission,separators=(',', ':'))
                 if popup_group == 'web5-errors':
@@ -459,7 +461,7 @@ console.log(JSON.stringify(b));
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts','Inventory') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()

@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-inventory','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -112,7 +112,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts','/inventory'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -1698,6 +1698,75 @@ async function main(){
    const response=await context.request.get(proxyOrigin+'/api/karma/activity?limit=50',{headers:headers()}),feed=await response.json();assert.equal(response.status(),200);assert.equal(feed.isError,false);
    assert.equal(feed.result.length,3);assert.ok(feed.result.every(r=>r.avatarId===account.avatar.id&&r.provider==='MongoDBOASIS'&&Number.isFinite(Date.parse(r.date))));
    assert.equal(feed.result.filter(r=>r.isPositive===true).length,2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
+  }
+  if(popupGroup==='web5-inventory'){
+   assert.ok(api5);
+   const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   assert.ok(token);
+   const ownedName='Owned personal item '+require('node:crypto').randomUUID();
+   const personal=await account.call('add isolated personal inventory','POST','/api/avatar/inventory',{name:ownedName,quantity:3},token,true);
+   assert.match(personal.id,/^[0-9a-f-]{36}$/i);
+   const catalogueName='Owned STAR inventory '+require('node:crypto').randomUUID();
+   const operation=require('node:crypto').randomUUID();
+   stage='Persist the real isolated STARNET Inventory item';
+   const created=await context.request.post(proxy5Origin+'/api/inventoryitems',{
+    headers:{Authorization:'Bearer '+token,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation},
+    data:{id:require('node:crypto').randomUUID(),name:catalogueName,description:'Real owned STARNET inventory',holonType:'InventoryItem'}
+   });
+   httpFacts.push({path:'/api/inventoryitems',status:created.status()});
+   assert.equal(created.status(),200);
+   const createdBody=await created.json();
+   assert.equal(createdBody.isError,false);
+   const starId=createdBody.result.id;
+   assert.match(starId,/^[0-9a-f-]{36}$/i);
+
+   const modal=page.locator('#inventory-modal-block');
+   const details=modal.locator('#inv-detail');
+   const readInventory=(path,action)=>Promise.all([
+    page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()===path&&response.request().method()==='GET'),
+    action()
+   ]);
+   stage='Open personal Inventory and refresh the stored item';
+   const [mine]=await readInventory('/api/avatar/inventory',()=>page.goto(origin+'/inventory',{waitUntil:'domcontentloaded'}));
+   assert.equal(mine.status(),200);
+   const mineCard=modal.locator('#inv-mine-list article').filter({hasText:ownedName});
+   await mineCard.getByRole('button',{name:'View details'}).click();
+   await details.getByText(personal.id,{exact:true}).waitFor({state:'visible'});
+   await details.locator('#inv-detail-close').click();
+   await details.waitFor({state:'hidden'});
+   const [mineRefresh]=await readInventory('/api/avatar/inventory',()=>modal.locator('#inv-mine-refresh-btn').click());
+   assert.equal(mineRefresh.status(),200);
+   await mineCard.waitFor({state:'visible'});
+
+   stage='Read the stored STARNET item through the catalogue';
+   const [all]=await readInventory('/api/inventoryitems',()=>modal.locator('[data-tab="all"]').click());
+   assert.equal(all.status(),200);
+   const starCard=modal.locator('#inv-all-list article').filter({hasText:catalogueName});
+   await starCard.getByRole('button',{name:'View details'}).click();
+   await details.getByText(starId,{exact:true}).waitFor({state:'visible'});
+   await details.locator('#inv-detail-close').click();
+   await details.waitFor({state:'hidden'});
+
+   stage='Search and refresh the real STARNET catalogue';
+   const search=modal.locator('#inv-search');
+   await search.fill('Does not match any owned Inventory item');
+   await modal.getByText('No items match your search.',{exact:true}).waitFor({state:'visible'});
+   await search.fill(catalogueName);
+   await starCard.waitFor({state:'visible'});
+   const [starRefresh]=await readInventory('/api/inventoryitems',()=>modal.locator('#inv-refresh-btn').click());
+   assert.equal(starRefresh.status(),200);
+   await starCard.waitFor({state:'visible'});
+
+   stage='Return to My Items and close the Inventory';
+   await modal.locator('[data-tab="mine"]').click();
+   await mineCard.waitFor({state:'visible'});
+   await modal.locator('#inventory-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Inventory',passed:true,stage:'Personal and STARNET catalogue search refresh detail and close',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: persisted personal WEB4 and STARNET WEB5 items rendered, refreshed and opened in the Inventory popup.');
+   return;
   }
   if(popupGroup==='web5-records'){
    ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
