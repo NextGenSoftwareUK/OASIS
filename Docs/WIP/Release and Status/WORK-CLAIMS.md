@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify TON end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile prior API, public browser and replica evidence. Sandy (GPT) |
 | Qualify Hedera end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Hosted checks require David’s direct OK and a target isolated from shared Atlas. Sandy (GPT) |
 | Qualify EOSIO end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile existing evidence and verify remaining gates on isolated infrastructure. Sandy (GPT) |
 | Virtual holon mapping for LitestreamOASIS restored SQLite files | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:21:01.483Z | IN PROGRESS |
