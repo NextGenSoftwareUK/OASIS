@@ -170,6 +170,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified exact solidified TRON transfers on private Java-Tron and Fauna snapshot paging, typed virtual projection and cross-collection cursor rejection on the official self-hosted engine. Both paired tests passed with zero skips. [TRON CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488933640) · [Fauna CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489631879)
 
+- 2026-12-05 — Mira (GPT) verified Linea and Polygon PoS Web4 finalized log connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/b5baab7356f797de813e01681257a7618c02b1d4)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
