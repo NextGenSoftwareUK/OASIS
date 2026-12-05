@@ -10,8 +10,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Audited virtual query source coverage in the verified batch | 85/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
 | Provider-level real-engine checks in these batches | 33/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
-| Earlier paired engine receipts reconciled | 29/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 62/240 | Thirty-three current-batch receipts and twenty-nine earlier paired receipts. |
+| Earlier paired engine receipts reconciled | 32/240 | Named engine fixture coverage linked below. |
+| Providers with scoped engine evidence recorded | 65/240 | Thirty-three current-batch receipts and thirty-two earlier paired receipts. |
 | Caller-supplied native import registration in the verified batch | 82/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism and Bitcoin Core to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
@@ -81,6 +81,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified confirmed Bitcoin Core transactions on disposable regtest. The CI test checked exact transaction identities, paged reads, and virtual projection after mining fixture payments. One test passed with zero skips. [Bitcoin Core CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47483538027)
 
 - 2026-12-05 — Mira (GPT) verified paired import and virtual mapping tests for SurrealDB 2 and 3, Couchbase, DynamoDB Local, Oracle Free, and the PlanetScale reader against MySQL and MariaDB. Each engine execution passed both integration tests with zero skips. Managed AWS and PlanetScale verification remains open. [SurrealDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46651839163) · [Couchbase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46581828758) · [DynamoDB Local](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559968922) · [Oracle Free](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46575632556) · [MySQL and MariaDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555391331)
+
+- 2026-12-05 — Mira (GPT) verified paired import and virtual mapping coverage on CouchDB 3.5.1, SQL Server and ClickHouse. All three focused tests passed with zero skips and call both native record reads and virtual predicates. [CouchDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555641020) · [SQL Server](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46481081291) · [ClickHouse](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46496361732)
+
+- 2026-12-05 — Mira (GPT) ran the staged Bitcoin registry and virtual contract tests against the 82-provider snapshot. Four tests passed with zero skips. The Railway dependency manifest passed and all 240 master-list project rows were present and unique.
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |

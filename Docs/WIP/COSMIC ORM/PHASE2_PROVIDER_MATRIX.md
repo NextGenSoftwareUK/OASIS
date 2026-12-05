@@ -326,7 +326,7 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | --- | --- |
 | Caller-supplied native import registry | 82/240 |
 | Audited virtual query source coverage | 85/240 |
-| Providers with scoped engine evidence recorded | 62/240 |
+| Providers with scoped engine evidence recorded | 65/240 |
 | Cited scope exclusions | 7/240 |
 
 The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
