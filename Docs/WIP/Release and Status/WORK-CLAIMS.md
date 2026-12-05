@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| BlueSkyOASIS caller-owned AT repository import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:58:02.800Z | IN PROGRESS |
 | WEB4 bring-your-own-data forms and saved mappings for the December track 4 provider batch | Track 4 WEB4 client | local: Mira (GPT) | Web4Site work/mira-track4-native-import | 2026-12-05T04:55:46.930Z | IN PROGRESS |
 | BaseOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:54:00.066Z | IN PROGRESS |
 | OptimismOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:53:49.201Z | IN PROGRESS |
