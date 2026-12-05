@@ -4005,7 +4005,36 @@ async function main(){
     stage='Clan add member';await page.locator('#clan-add-username').fill(recipient.username);await page.locator('#clan-add-member-form button').click();
     await page.locator('[data-clan-remove="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
     const native=await recipient.call('owned clan member readback','GET','/api/clan/'+clanId,undefined,recipientToken,true);assert.equal(native.name,clanName+' edited');assert.equal(native.description,'Edited clan journey');assert.ok(native.memberIds.includes(recipient.avatar.id));
+    if(popupGroup==='clan'){
+     const modal=page.locator('#clan-modal-block');
+     const browsePath='/api/clan', detailPath=browsePath+'/'+clanId;
+     const read=async(path,action)=>{
+      const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='GET'),action()]);
+      const raw=await response.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
+      assert.equal(response.status(),200);assert.equal(body.isError,false);return body.result;
+     };
+     stage='Browse and Refresh show the exact stored Clan';
+     const browsed=await read(browsePath,()=>modal.locator('[data-tab="browse"]').click());
+     const refreshed=await read(browsePath,()=>modal.locator('#clan-refresh-btn').click());
+     for(const rows of [browsed,refreshed])assert.ok(rows.some(row=>row.id===clanId&&row.name===native.name));
+     await modal.locator('#clan-browse-list').getByText(native.name,{exact:true}).waitFor();
+     stage='Clan Detail and Refresh details read back the selected Clan';
+     const detail=await read(detailPath,()=>modal.locator('[data-tab="detail"]').click());
+     const reloaded=await read(detailPath,()=>modal.locator('#clan-detail-refresh-btn').click());
+     for(const record of [detail,reloaded]){
+      assert.equal(record.id,clanId);
+      assert.equal(record.description,native.description);
+      assert.deepEqual(record.memberIds,native.memberIds);
+     }
+     await modal.locator('#clan-detail-panel h3').getByText(native.name,{exact:true}).waitFor();
+    }
     stage='Clan delete';page.once('dialog',dialog=>dialog.accept());await page.locator('#clan-delete-btn').click();await page.waitForFunction(()=>document.getElementById('clan-browse-list').textContent.includes('No clans found.')&&document.getElementById('clan-stat-total').textContent==='0');
+    if(popupGroup==='clan'){
+     stage='Dismiss Clan with Escape after the native lifecycle';
+     await page.keyboard.press('Escape');
+     await page.locator('#clan-modal-block').waitFor({state:'hidden'});
+     await page.waitForURL(origin+'/portal.html');
+    }
     assert.equal(clanCreates,1);assert.equal(clanUpdates,1);assert.equal(clanMembers,1);assert.equal(clanDeletes,1);
    });
    await checkPopup('Chat','#messaging-modal-close-btn',async()=>{
