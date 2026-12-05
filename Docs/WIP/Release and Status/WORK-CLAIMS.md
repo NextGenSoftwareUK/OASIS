@@ -911,3 +911,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify NATS JetStream end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Seed and start owned TLS JetStream in CI, then verify native API, browser, original-owner private pairing and replicas. Sandy (GPT) |
 | Reconcile native /ai and /gifts direct-entry evidence with the route inventory | OPORTAL deep links | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 09:51 UTC | DONE isolated native direct routes. Pinned verifiers and accepted CI cover /ai and /gifts. Deep links 23/48. |
+
+| Qualify fixed native endpoints through the owned sandbox catalogue proxy | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the fixed direct-connect readers on isolated CI and preserve the default public-address policy. Sandy (GPT) |
