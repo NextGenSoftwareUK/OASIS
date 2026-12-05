@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'MinIOOASIS' in requested:
+        if minio_seed is None or len(minio_seed['ids']) != 3:
+            raise ValueError('MinIO browser qualification requires three verified native encrypted objects.')
+        catalogues.append(('MinIOOASIS', None, None, minio_seed['ids'], 30000, {}))
+        environment['CQL_MINIO_LOCAL_READER_PASSWORD'] = minio_seed['password']
+        environment['CQL_MINIO_LOCAL_STORAGE_KEY'] = minio_seed['key']
+        environment['CQL_MINIO_LOCAL_PROBE_ID'] = minio_seed['ids'][0]
     if 'MilvusOASIS' in requested:
         if milvus_seed is None or len(milvus_seed['ids']) != 3:
             raise ValueError('Milvus browser qualification requires three verified native rows.')
@@ -703,6 +710,105 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_minio(docker, network, marker, created, directory, api_image, source):
+    access = 'oasisfixture'
+    password = secrets.token_hex(24)
+    reader = 'oasisreader'
+    reader_password = secrets.token_hex(24)
+    key = b64encode(secrets.token_bytes(32)).decode('ascii')
+    name = marker + '_minio'
+    engine = 'ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'minio', '--memory', '768m',
+           '-e', 'MINIO_ROOT_USER=' + access, '-e', 'MINIO_ROOT_PASSWORD=' + password,
+           engine, 'server', '/data', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            with closing(HTTPConnection(str(address), 9000, timeout=3)) as connection:
+                connection.request('GET', '/minio/health/live')
+                with connection.getresponse() as response:
+                    if response.status == 200:
+                        break
+        except (OSError, HTTPException):
+            pass
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned MinIO engine did not become healthy.')
+        time.sleep(1)
+
+    work = Path(directory) / 'minio'
+    work.mkdir(mode=0o700)
+    references = work / 'refs'
+    references.mkdir()
+    export = marker + '_minio_refs'
+    docker('create', '--name', export, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', 'none', api_image)
+    created.append(('container', export))
+    for assembly in (
+        'AWSSDK.Core', 'AWSSDK.S3', 'NextGenSoftware.OASIS.API.Core',
+        'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.API.Providers.MinIOOASIS',
+        'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
+        'NextGenSoftware.OASIS.Providers.Shared.S3',
+    ):
+        docker('cp', f'{export}:/app/{assembly}.dll', str(references))
+    project = source / 'Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj'
+    build = subprocess.run(['dotnet', 'build', str(project), '--output', str(work / 'bin'),
+                            '--nologo', '-v:q', '-p:MinioSeedReferences=' + str(references),
+                            '-p:BaseIntermediateOutputPath=' + str(work / 'obj') + '/'],
+                           capture_output=True, text=True, timeout=120)
+    if build.returncode:
+        raise RuntimeError('The owned MinIO seed harness did not compile: ' + build.stdout[-3500:])
+
+    seed_env = work / 'seed.env'
+    with os.fdopen(os.open(seed_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
+        config.write('OASIS_MINIO_SEED_SCOPE=owned-runner\nOASIS_MINIO_SEED_ACCESS=' + access +
+                     '\nOASIS_MINIO_SEED_PASSWORD=' + password + '\nCQL_MINIO_LOCAL_STORAGE_KEY=' + key + '\n')
+    seeder = marker + '_minio_seed'
+    api_name = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', seeder, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--env-file', str(seed_env),
+           '--mount', f'type=bind,src={work / "bin"},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
+           'exec', '--runtimeconfig', api_name + '.runtimeconfig.json', '--depsfile', api_name + '.deps.json',
+           '/seed/MinioSandboxSeed.dll')
+    created.append(('container', seeder))
+    result = docker('start', '-a', seeder, timeout=45)
+    seed = [line.removeprefix('OASIS_MINIO_SEED=') for line in result.stdout.splitlines()
+            if line.startswith('OASIS_MINIO_SEED=')]
+    if len(seed) != 1:
+        raise RuntimeError('The owned MinIO seed did not emit one native receipt.')
+    ids = json.loads(seed[0])
+    assert len(ids) == len(set(ids)) == 3 and all(str(UUID(key_id)) == key_id for key_id in ids)
+    seed_env.unlink()
+
+    policy = work / 'oasis-minio-query.json'
+    policy.write_text(json.dumps({'Version': '2012-10-17', 'Statement': [
+        {'Effect': 'Allow', 'Action': ['s3:GetObject'], 'Resource': 'arn:aws:s3:::oasis-sandbox/oasis/*'},
+        {'Effect': 'Allow', 'Action': ['s3:ListBucket'], 'Resource': 'arn:aws:s3:::oasis-sandbox',
+         'Condition': {'StringEquals': {'s3:prefix':
+                      ['oasis-avatars/', 'oasis-avatar-details/', 'oasis-holons/', 'oasis-indexes/']}}},
+    ]}), encoding='utf-8')
+    docker('cp', str(policy), f'{name}:/tmp/oasis-minio-query.json')
+    def admin(*args):
+        return docker('exec', '-e', f'MC_HOST_owned=http://{access}:{password}@127.0.0.1:9000',
+                      name, '/usr/bin/mc', 'admin', *args, timeout=20)
+    admin('user', 'add', 'owned', reader, reader_password)
+    admin('policy', 'create', 'owned', 'oasisquery', '/tmp/oasis-minio-query.json')
+    admin('policy', 'attach', 'owned', 'oasisquery', '--user', reader)
+    verified = docker('exec', '-e', f'MC_HOST_reader=http://{reader}:{reader_password}@127.0.0.1:9000',
+                      name, '/usr/bin/mc', 'mb', 'reader/oasis-reader-denied', check=False, timeout=10)
+    if verified.returncode == 0 or 'denied' not in verified.stderr.lower():
+        raise RuntimeError('The owned MinIO reader did not deny bucket creation.')
+    return {'ids': ids, 'password': reader_password, 'key': key}
 
 
 def seed_owned_milvus(docker, network, marker, created, directory):
@@ -1242,13 +1348,14 @@ def main():
             pgvector_seed = seed_owned_pgvector(docker, network, marker, created) if 'PgVectorOASIS' in public_providers else None
             arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
+            minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
