@@ -9,7 +9,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 71/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 5/240 | Two Edge runtime components, a provider template, an inference runtime and a map renderer. |
-| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Prior track receipts are under reconciliation. |
+| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
+| Providers with scoped engine evidence recorded | 32/240 | Nineteen current-batch receipts and thirteen earlier paired receipts. |
 | Caller-supplied native import registration in the verified batch | 69/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix and Deno KV to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
@@ -53,6 +55,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) verified Matrix on Synapse and Deno KV on the standalone denokv engine in GitHub Actions. [Matrix CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476559090) · [Deno KV CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477097863)
 - 2026-12-04 — Mira (GPT) reviewed MapLibre (claim `84d3f9924d`). The provider renders scenes and calls OSRM and Nominatim for directions and place search. The adapter exposes no application-data persistence surface. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
+
+- 2026-12-04 — Mira (GPT) reconciled 13 earlier provider receipts. Import and virtual query are exercised in the named engine fixtures for pgvector, PocketBase, ArcadeDB, Solr, Elasticsearch, OpenSearch, Qdrant, ScyllaDB, Cassandra, QuestDB, InfluxDB and Chroma. PouchDB uses separate import and virtual-query runs on pouchdb-server. [pgvector](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46660510299) · [PocketBase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46662355711) · [ArcadeDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46664016907) · [PouchDB import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668943568) · [PouchDB virtual query](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668998819) · [Solr](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) · [Elasticsearch and OpenSearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) · [Qdrant](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46691004933) · [ScyllaDB and Cassandra](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) · [QuestDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46701619146) · [InfluxDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46713323774) · [Chroma](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46724890450)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
