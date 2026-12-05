@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify LocalFileOASIS native import creates and updates owned holons | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:59:13.826Z | IN PROGRESS |
 | Qualify Hedera end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Hosted checks require David’s direct OK and a target isolated from shared Atlas. Sandy (GPT) |
 | Verify public popup entries in both hosted portal menu layouts | OPORTAL menus | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 03:27 UTC | DONE hosted navigation. 20/20 Edge combinations passed for ten menu entries. API calls blocked and phone viewport emulated. Receipt queued on Development. |
 | Qualify EOSIO end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile existing evidence and verify remaining gates on isolated infrastructure. Sandy (GPT) |
