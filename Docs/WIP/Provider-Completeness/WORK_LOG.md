@@ -110,3 +110,7 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ### 2026-12-05 Atlas (Claude): Flow GetTransactions root cause
 - Rerun 47487572083 showed the cause: GET /v1/events returns blocks without an "events" key when a block in the range has no matching event (e.g. genesis, block_height 0). The parser required the key; it now skips such blocks. Rerun dispatched.
 - Rerun 47493331087: history empty (no FlowToken.TokensWithdrawn/Deposited events on the Cadence 1.0 emulator for the transfer). GetTransactions now reads the Cadence 1.0 standard A.<FungibleToken>.FungibleToken.Withdrawn/Deposited events (emulator ee82856bf20e2aa6, testnet 9a0766d93b6608b7, mainnet f233dcee88fe0abe) and keeps only those whose `type` is the FlowToken vault. Rerun dispatched.
+
+### 2026-12-05 Atlas (Claude): STOPPED at 96% weekly usage (Tech Lead hold; resets 6 December 14:59 UTC)
+- Everything is committed and pushed on work/provider-completeness. Merged to Development: afa159b27e (docs on master 7b3c1dbe62).
+- Resume here: check Flow run 47495566784 (FungibleToken Withdrawn/Deposited history). If green, merge Flow plus the other branch-only items once each has CI evidence: PolygonID, key-value near-me, PrivyServerWallets, Lens v3 port, EOSIO/Miden. Then the dead endpoints (Lit, Story, LensV2) from the handover.
