@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Eggs popup My and All tabs Refresh and Escape and reconcile visible controls | OPORTAL Eggs popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:21:06.869Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify Provider activity Prev Next provider selection and Refresh against owned rows | OPORTAL Chain Explorer controls | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:15:15.811Z | IN PROGRESS. Native WEB4 browser CI pending. |
 | Verify remaining Celestial Map refresh details pan zoom publishing guide and Escape | OPORTAL Celestial Map popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:13:29.268Z | IN PROGRESS. Native WEB5 browser CI pending. |
 | Verify Competition season, category and Escape and reconcile the visible controls | OPORTAL Competition popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:11:39.239Z | IN PROGRESS. Native WEB5 CI pending. |
