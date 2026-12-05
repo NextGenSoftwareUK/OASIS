@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['SeiOASIS,BerachainOASIS']
+        providers: ['ChainflipOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ matrix.providers }}
       cancel-in-progress: false
