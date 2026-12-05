@@ -73,6 +73,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
 
+- 2026-12-04 — Mira (GPT) claimed NetlifyBlobsOASIS in `3931fafd3e`. Import and virtual mapping use the guarded site-store transport and retain exact original bytes. The focused test runs against the official Netlify filesystem server in Actions, with hosted acceptance tracked separately. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -212,7 +214,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
-| NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
+| NetlifyBlobsOASIS | Work branch | Work branch | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |
