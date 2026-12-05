@@ -81,8 +81,8 @@ jobs:
           bitcoin createwallet application >/dev/null
           miner="$(bitcoin -rpcwallet=application getnewaddress)"
           bitcoin generatetoaddress 101 "$miner" >/dev/null
-          tx_first="$(bitcoin -rpcwallet=application sendtoaddress "$(bitcoin -rpcwallet=application getnewaddress)" 1.125)"
-          tx_second="$(bitcoin -rpcwallet=application sendtoaddress "$(bitcoin -rpcwallet=application getnewaddress)" 2.25)"
+          tx_first="$(bitcoin -rpcwallet=application -named sendtoaddress address="$(bitcoin -rpcwallet=application getnewaddress)" amount=1.125 fee_rate=2)"
+          tx_second="$(bitcoin -rpcwallet=application -named sendtoaddress address="$(bitcoin -rpcwallet=application getnewaddress)" amount=2.25 fee_rate=2)"
           bitcoin generatetoaddress 1 "$miner" >/dev/null
           export OASIS_TRACK4_BITCOIN_URL=http://127.0.0.1:18443/
           export OASIS_TRACK4_BITCOIN_TXIDS="$tx_first,$tx_second"
