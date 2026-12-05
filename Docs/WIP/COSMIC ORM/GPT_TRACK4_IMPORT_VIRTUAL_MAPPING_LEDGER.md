@@ -102,6 +102,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the Urbit Web4 Eyre connection form and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/afe1ebc94e8fb1862183b6f4b494f2e375f1146f)
 
+- 2026-12-05 — Mira (GPT) claimed AptosOASIS in `c16992e1e7`. The adapter reads exact committed user transactions from the specified chain. Local-testnet CI seeds a package publication and initialization. [Aptos REST API](https://aptos.dev/rest-api/operations/get_transaction_by_hash)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -114,7 +116,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
-| AptosOASIS | Open | Open | Mira (GPT) |
+| AptosOASIS | Work branch | Work branch | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
 | ArcadeDBOASIS | Yes | Declared | Mira (GPT) |
