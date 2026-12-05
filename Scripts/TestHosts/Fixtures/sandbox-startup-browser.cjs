@@ -30,8 +30,10 @@ async function run(tls) {
   assert.ok(Array.isArray(publicProfiles));
   assert.ok(publicProfiles.every(({ provider, metadataKey, keys }) =>
     typeof provider === 'string' && /^[A-Za-z][A-Za-z0-9]{0,63}OASIS$/.test(provider)
-    && typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey)
-    && Array.isArray(keys) && new Set(keys).size === 3 && keys.length === 3));
+    && Array.isArray(keys) && new Set(keys).size === 3 && keys.length === 3
+    && (metadataKey === null
+      ? keys.every(key => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(key))
+      : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
 
   let origin;
@@ -177,7 +179,7 @@ async function run(tls) {
     }
 
     function assertPublicKeys(rows, profile, count) {
-      const keys = rows.map(row => row.metadata?.[profile.metadataKey]).sort();
+      const keys = rows.map(row => profile.metadataKey === null ? row.id : row.metadata?.[profile.metadataKey]).sort();
       assert.deepEqual(keys, profile.keys.slice(0, count).sort());
     }
     async function publicRows({ page }, profile, suffix, paired) {
@@ -209,8 +211,18 @@ async function run(tls) {
       markStage('preparation');
       await prepareSnapshots(page, '2 saved · 0 already prepared.');
       markStage('pairing');
-      const all = await publicRows(owner, profile, 'records', true);
-      const subset = await publicRows(owner, profile, 'subset', true);
+      const byId = profile.metadataKey === null;
+      const all = byId ? await queryRows(page, '/api/data/query-cql/federation')
+        : await publicRows(owner, profile, 'records', true);
+      let subset;
+      if (byId) {
+        await page.locator('#cql-preset').selectOption('host:mongo-public-subset');
+        await prepareSnapshots(page, '0 saved · 2 already prepared.');
+        subset = await queryRows(page, '/api/data/query-cql/federation');
+        await page.locator('#cql-preset').selectOption('host:mongo-public-records');
+      } else {
+        subset = await publicRows(owner, profile, 'subset', true);
+      }
       assert.equal(all.length, 5);
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);

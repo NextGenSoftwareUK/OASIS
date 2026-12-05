@@ -128,7 +128,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=()):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -362,6 +362,21 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          fhenix_chain_ids, 30000, {'chainIds': fhenix_chain_ids}),
     ]
     requested = set(selected_providers)
+    if 'NATSJetStreamOASIS' in requested:
+        if nats_seed is None:
+            raise ValueError('The real JetStream browser requires its owned native seed.')
+        descriptor, bootstrap = nats_seed
+        nats_ids = json.loads(descriptor)['ids']
+        if len(nats_ids) != 3 or len(set(nats_ids)) != 3 or not all(
+            re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', key) for key in nats_ids
+        ):
+            raise ValueError('The owned NATS seed requires three canonical record GUIDs.')
+        catalogues.append(('NATSJetStreamOASIS', None, None, nats_ids, 30000, {}))
+        environment.update(OASIS_SANDBOX_NATS='true',
+                           CQL_NATS_PUBLIC_SOURCE_USERNAME='cql_reader',
+                           CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
+                           CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
+                           OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
         raise ValueError('Select distinct supported browser catalogue providers.')
     dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -385,9 +400,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
         examples = []
         for count, suffix in ((3, 'records'), (2, 'subset')):
+            selector = ({'field': 'Id', 'scalar': 'Guid'} if metadata_key is None
+                        else {'metadataPath': [metadata_key], 'scalar': 'String'})
             selection = {'orderBy': 'None', 'take': 25, 'includeMetadata': True,
-                         'filters': [{'metadataPath': [metadata_key], 'scalar': 'String',
-                                      'operator': 'In', 'value': keys[:count]}]}
+                         'filters': [dict(selector, operator='In', value=keys[:count])]}
             examples.extend([
                 {'id': 'public-' + suffix, 'label': f'{provider} native records ({count})',
                  'request': dict(selection, provider=provider, maximumDurationMilliseconds=duration)},
@@ -439,6 +455,14 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
+    external_providers = tuple(provider for provider in public_providers if provider != 'NATSJetStreamOASIS')
+    nats_seed = None
+    if 'NATSJetStreamOASIS' in public_providers:
+        seed_dir = Path(os.environ['OASIS_SANDBOX_NATS_SEED_DIRECTORY']).resolve(strict=True)
+        if not seed_dir.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
+            raise ValueError('The owned NATS seed must be under the runner temporary directory.')
+        nats_seed = tuple((seed_dir / name).read_text(encoding='ascii')
+                          for name in ('descriptor.json', 'bootstrap.json'))
     browser_profiles = []
     if public_providers:
         assert sandbox_site, 'Public sources require the owned sandbox browser.'
@@ -526,13 +550,13 @@ def main():
                 if time.monotonic()>deadline:
                     raise RuntimeError('Owned Overpass readiness deadline.')
                 time.sleep(2)
-        elif popup_group == 'map-places' or public_providers:
+        elif popup_group == 'map-places' or external_providers:
             from owned_overpass_proxy import OwnedOverpassProxy
             selected_network=json.loads(docker('network','inspect',network).stdout)[0]
             assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
             catalogue_proxy=processes.enter_context(OwnedOverpassProxy(
                 selected_network['IPAM']['Config'][0]['Gateway'],
-                public_providers=public_providers))
+                public_providers=external_providers))
         docker('create','--name',mongo,'--label','oasis.startup.owner='+marker,'--network',network,
             '--network-alias','mongo','--memory','1g','mongo:8.0.15','--replSet','rs0','--bind_ip_all',timeout=180);created.append(('container',mongo));docker('start',mongo)
         deadline=time.monotonic()+60
@@ -564,7 +588,7 @@ def main():
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
-                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids)
+                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids, nats_seed=nats_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])

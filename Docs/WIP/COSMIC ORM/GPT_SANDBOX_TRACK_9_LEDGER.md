@@ -128,3 +128,5 @@
 - 2026-12-05 UTC — The updated [Matrix CI 47506642846](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506642846) is queued. A bounded diagnostic read against the pinned Ethereum endpoint reproduced all three Chainlink feed descriptions, eight decimals and coherent finalized round timestamps. The isolated Chainlink browser rerun remains the acceptance gate. Sandy (GPT)
 
 - 2026-12-05 UTC — NATS JetStream now has a real-engine CI seed step using the repository's native provider. It writes a fresh three-record public catalogue and a separate foreign private bucket. [CI 47506799669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506799669) will check that the seed test ran and passed before browser integration. Verified remains 89/226. Sandy (GPT)
+
+- 2026-12-05 UTC — [NATS native bundle CI 47506911443](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506911443) was dispatched. The browser harness now uses the shipping site's GUID selection and composed original-owner pairing for that native catalogue. JavaScript syntax and isolated startup 10/10 passed. Browser verification is pending the fresh real seed package. Sandy (GPT)
