@@ -18,12 +18,14 @@ Start a new Claude Code session in `C:\Source\OASIS2` (Opus) and tell it:
 
 ## 2. Team sessions to recreate
 
+Each dev has a name, with its track in brackets in the session title, for example "Cosmo (COSMIC: phase 2 CQL/mapping on every provider)". The GPT agents are Mike (OPORTAL), Mira (import and mapping) and Sandy (WEB4 sandbox); see `../GPT/GPT_AGENT_PROMPTS.md`.
+
 | Session | Track in `Docs/MASTER_ROADMAP.md` | Resume from |
 |---|---|---|
-| COSMIC | 1–4 and 9 (extensions, phase 2 native CQL and mapping on every provider, WEB4 sandbox) | `../cosmic-phase2-handover-2026-12-02.md` (60/248, next: Garnet) |
-| HyperDrive | 5 (failover, replication, load balancing on every provider) | `../hyperdrive-handover-2026-11-30.md`, `Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md` (279/489) |
-| Provider completeness | 6 (every interface method real, with real SDKs, and e2e tested) | `../provider-completeness-handover-2026-12-02.md` (11260/11909; next: TFChain identity) |
-| TestHarness | 7 (full pass) | `Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md` (118/145; next: Convex, Hedera, Holo) |
+| Cosmo (COSMIC) | 1–4 and 9 (extensions, phase 2 native CQL and mapping on every provider, WEB4 sandbox) | `../cosmic-phase2-handover-2026-12-02.md` (60/248, next: Garnet) |
+| Warp (HyperDrive) | 5 (failover, replication, load balancing on every provider) | `../hyperdrive-handover-2026-11-30.md`, `Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md` (279/489) |
+| Atlas (Provider completeness) | 6 (every interface method real, with real SDKs, and e2e tested) | `../provider-completeness-handover-2026-12-02.md` (11260/11909; next: TFChain identity) |
+| Tess (TestHarness) | 7 (full pass) | `Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md` (118/145; next: Convex, Hedera, Holo) |
 
 ### Standing brief for every team session
 
