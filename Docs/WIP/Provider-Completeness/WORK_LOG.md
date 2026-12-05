@@ -63,3 +63,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Cited N/A: LoadAllAvatars for Alchemy, Infura, Safe, Akash (their API references only offer keyed lookups, no account enumeration; same sources as their existing verdicts). ENS left not done: ENSOASIS reads on-chain over RPC (the hosted subgraph was retired), so enumeration would need an ENS event indexer; its existing subgraph citation does not cover this method.
 - Cited N/A: GitcoinPassportOASIS LoadAllAvatars, LoadAllHolons, DeleteAvatar (Passport API v2 reference: four read endpoints).
 - Cited N/A: LoadAvatarByEmail for Reservoir and Dune (address-keyed APIs with no email field; same sources as their existing verdicts).
+- Cited N/A: TenderlyOASIS SaveAvatar, LoadAvatar (by OASIS id), LoadAllAvatars, DeleteAvatar, DeleteHolon (simulation/monitoring API, no record store).
