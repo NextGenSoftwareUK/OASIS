@@ -2249,3 +2249,9 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
 
 **Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
+
+## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
+
+Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
+
+Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)
