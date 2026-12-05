@@ -1,5 +1,17 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Data, Avatar and NFT controls
+
+Four passing WEB4 browser receipts bring Data to 42/42, standalone Avatar to 11/11 and NFT Wallet to 7/64. Inventory is 1315/2294 (378 isolated, 937 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_DATA_AVATAR_NFT_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated linked Data record and hosted presentations
+
+The shipping Data popup opened the exact stored child verified by WEB4 and an independent Mongo read. Hosted Edge also verified three presentation viewer links. Inventory is 1308/2294 (371 isolated, 937 hosted). [Data evidence](Evidence/OPORTAL_ISOLATED_DATA_LINKED_RECORD_2026-12-05.md) · [Browser evidence](Evidence/OPORTAL_HOSTED_PRESENTATION_LINKS_2026-12-05.md).
+
+## 2026-12-05 — hosted WEB6 Orchestrator deployment readback
+
+The dev service responded to health and OpenAPI checks. Its generated schema did not yet expose the Orchestrator routes after the Development pin landed. Hosted acceptance remains open. [Readback](Evidence/OPORTAL_HOSTED_WEB6_ORCHESTRATOR_ROUTE_2026-12-05.md).
+
 ## 2026-12-05 — hosted Developer Portal product and SDK repositories
 
 Mike (GPT) verified 16/17 public repository controls in Edge. The STARNET GitHub link returned 404 and has an owner action. Overall inventory is 1304/2294 (370 isolated, 934 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_PUBLIC_REPOSITORY_LINKS_2026-12-05.md).
