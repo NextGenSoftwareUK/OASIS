@@ -1608,7 +1608,14 @@ def main():
     public_providers = tuple(selection.split(',')) if selection else ()
     urbit_source = read_urbit_browser_source()
     assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS', 'PgVectorOASIS', 'ArcadeDBOASIS'))
+    local_providers = {
+        'NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS',
+        'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
+        'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
+        'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
+        'DruidOASIS', 'PinotOASIS',
+    }
+    external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
