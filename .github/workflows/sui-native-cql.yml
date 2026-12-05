@@ -93,6 +93,8 @@ jobs:
           export OASIS_SUI_CQL_DEPLOYMENT="$OASIS_SUI_TEST_DEPLOYMENT" OASIS_SUI_CQL_STATE=/var/tmp/oasis-sui/cql
           node Scripts/TestHosts/admit-cosmic-sui-source.mjs
           jq -e '.sourceKind == "dedicated-cosmic-cql" and (.storageObjectId | test("^0x[0-9a-f]{64}$"))' "$OASIS_SUI_CQL_STATE/demo-deployment.json" >/dev/null
+          # Native preparation pipes must live under /tmp (prepared-submission.mjs); TMPDIR above was only for the Sui CLI.
+          export TMPDIR=/tmp
           project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests
           dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
           for phase in seed reuse; do
