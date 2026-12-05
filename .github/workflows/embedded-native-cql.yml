@@ -13,6 +13,7 @@ on:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.IntegrationTests/DuckDbCql*.cs"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/LocalFileCql*.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/LocalFileNativeDataTests.cs"
       - ".github/workflows/embedded-native-cql.yml"
 
 permissions:
@@ -97,3 +98,5 @@ jobs:
               raise SystemExit(f"LocalFile CQL: {c}")
           print("LocalFile CQL", c["passed"], "passed")
           PY
+          dotnet test "$local" --no-build --filter 'FullyQualifiedName~LocalFileNativeDataTests' --results-directory "$state/results" --logger "trx;LogFileName=local-native-data.trx"
+          check "local-native-data" 2
