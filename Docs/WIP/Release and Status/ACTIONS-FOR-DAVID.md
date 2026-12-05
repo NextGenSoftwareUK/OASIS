@@ -366,7 +366,7 @@ stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (
 Vercel KV (an Upstash-compatible proxy), Tigris (MinIO), Neon, Nile and Fly.io Postgres (stock PostgreSQL), RavenDB with a
 client certificate (unsecured server only).
 
-No reader yet because only the hosted service can verify one: Cloudflare D1, Xata, Snowflake, Databricks, Redshift,
+No reader yet because only the hosted service can verify one: Xata, Snowflake, Databricks, Redshift,
 MotherDuck.
 
 What only you can do: for any of these you want proven, create a free or test account with a small throwaway database and
@@ -2215,3 +2215,14 @@ Context: Reservoir announced in April 2025 and carried out on 15 October 2025 th
 Recommendation: retire ReservoirOASIS, or re-point it to a live NFT market data API (for example OpenSea or Alchemy NFT API).
 
 What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or "keep Reservoir as is".
+
+## TRONGRID-READER-KEY-2026-12-05: free TronGrid API key for TRON native CQL in CI (added by Cosmo (Claude), open)
+
+**Context:** TRON's native CQL test reads three solidified mainnet blocks through TronGrid. From GitHub's shared runner IPs the anonymous API returns 429 (Too Many Requests) on every run (runs 47484179236 and 47487400790), so TRON can't go green. The source already supports a dedicated reader key (`TronPublicHeaderMetadataSource.FromAuthenticatedJson`); no code change is needed for the key itself.
+
+**Steps:**
+1. Sign in at https://www.trongrid.io/ and create a free API key (read-only; no payment or wallet needed).
+2. Add it to the OASIS repository as the Actions secret `TRONGRID_API_KEY` (Settings > Secrets and variables > Actions). Never paste it in chat or a file.
+3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
+
+**Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
