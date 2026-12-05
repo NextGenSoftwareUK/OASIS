@@ -82,6 +82,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |
 | `EASOASIS` | Official Ethereum EASScan index. Supply up to 16 comma-separated `attestationUids`. Projects schema UID, addresses, transaction hash, timestamps and revocation status. [EAS GraphQL API](https://docs.attest.org/docs/developer-tools/api) |
 | `GUNOASIS` | Supply a secure `relayUrl` and up to 16 comma-separated graph `souls`. Reads native GUN nodes by soul and projects scalar or linked values as `node.<field>`. [GUN graph API](https://gun.eco/docs/Introduction) |
+| `FarcasterOASIS` | Supply a Snapchain `endpoint`, author `fid` and up to 16 comma-separated `castHashes`. An optional `apiKey` supports authenticated nodes. Maps native mainnet cast text, timestamps and signature metadata. [Snapchain Casts API](https://snapchain.farcaster.xyz/reference/httpapi/casts) |
 | `AbstractOASIS` | Finalized contract-log fields on Abstract, chain ID 2741 or 11124. |
 | `BerachainOASIS` | Finalized contract-log fields on Berachain, chain ID 80094 or 80069. |
 | `SeiOASIS` | Finalized contract-log fields on Sei, chain ID 1329 or 1328. |

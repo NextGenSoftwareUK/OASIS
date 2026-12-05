@@ -50,7 +50,7 @@ public sealed class GunNativeGraphReader : INativeDataQueryProvider
             var end = Math.Min(settings.Ids.Length, start + Math.Min(pageSize, 4));
             var records = new List<NativeRecord>(end - start);
             for (var index = start; index < end; index++)
-                records.Add(await ReadAttestationAsync(client, settings.Ids[index], token));
+                records.Add(await ReadNodeAsync(client, settings.Ids[index], token));
             var next = end < settings.Ids.Length ? settings.Scope + ":" + Number(end) : null;
             return new NativeRecordPage(records, next);
         }, cancellationToken);
