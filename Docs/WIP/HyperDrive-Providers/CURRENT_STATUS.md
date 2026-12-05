@@ -1,5 +1,19 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 - Track 5 (failover, replication, load balancing) resumed by Warp (Claude) on branch `work/hd-matrix-wiring`.
+  Found: the 2 Dec pause commit had overwritten `HYPERDRIVE_FEATURE_MATRIX.md` with an empty table (0 of 0); it is being
+  regenerated from the latest runs. New standalone `*-native-storage` workflows so each provider's HYPERDRIVE_MATRIX line
+  appears under its own run: PostgreSQL, MongoDB (local replica set, never Atlas), Oracle, Neo4j, DuckDB, MinIO (plus AWS S3,
+  Tigris and ThreeFold on the same MinIO, reported `compatible`/`native`), Azure Storage (Azurite), Upstash (plus VercelKV,
+  reported `compatible`), Convex (self-hosted backend), SOLID (CI-provisioned Community Solid Server pod; the test reads
+  runner-temp secrets only on GitHub Actions, DPAPI elsewhere) and LocalFile/SQLite (each other's peer: the runner's peer is
+  now a parameter, SQLite by default). The hosted-emulation workflows (Aura, D1, Deno, Fauna, Fly.io, Netlify, Nile, Zilliz,
+  HoloUnity, LanceDB) now also run standalone, and their runners no longer pass a second `verbosity=normal` console logger
+  that hid passing-test output. Still to wire (no conformance call yet): Algolia, Azure Cosmos DB, BigQuery, Cloudinary,
+  Databricks, Discord, EAS, Farcaster, HoloOASIS.Edge, Lens, LensV2, Loom, MotherDuck, Neo4jOASIS2, Oracle Object Storage,
+  PLAN, Pinata, Polybase, Redshift, Snowflake, Story Protocol, Telegram, Xata. EdgeSQLite stays out: it is the Edge sync
+  journal, not an `IOASISStorageProvider` (PROVIDER_MATRIX row). Cloudflare KV needs David's account (existing ACTIONS entry).
+
 - 2026-12-02 - Virtual mappings by bounded exact scan (NativeScanQuery) for Weaviate, Meilisearch, Typesense, Milvus, Pinecone and
   BigQuery, each verified on its real server or emulator (runs 46846748515, 46846748517, 46846748342, 46846748408, 46846748354,
   46846748214). Zilliz uses the same code as Milvus; its own hosted acceptance needs a Zilliz account (David). On Development.

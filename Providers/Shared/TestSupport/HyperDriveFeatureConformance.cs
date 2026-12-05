@@ -34,21 +34,24 @@ public static class HyperDriveFeatureConformance
     }
 
     /// <summary>The provider must already be reachable; it is activated here, and left activated.</summary>
-    public static Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native", Func<Guid, Task> purgeSoftDeleted = null)
+    /// <param name="reportAs">Matrix row name when it differs from the provider type, e.g. an alternate entry point (Neo4jOASIS2)
+    /// that HyperDrive routes under its base provider's type.</param>
+    public static Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native", Func<Guid, Task> purgeSoftDeleted = null,
+        string? reportAs = null)
         => RunAsync(provider, type, mode, purgeSoftDeleted,
-            directory => new SQLLiteDBOASIS($"Data Source={Path.Combine(directory, "peer.db")};Pooling=False"), ProviderType.SQLLiteDBOASIS);
+            directory => new SQLLiteDBOASIS($"Data Source={Path.Combine(directory, "peer.db")};Pooling=False"), ProviderType.SQLLiteDBOASIS, reportAs);
 
     /// <summary>
     /// Same checks against another real peer. Used where the provider under test is SQLite itself, which cannot be its own peer.
     /// The factory receives a fresh temporary directory owned by this run and deleted afterwards.
     /// </summary>
     public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode, Func<Guid, Task> purgeSoftDeleted,
-        Func<string, IOASISStorageProvider> createPeer, ProviderType peerType)
+        Func<string, IOASISStorageProvider> createPeer, ProviderType peerType, string? reportAs = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(createPeer);
         if (peerType == type) throw new ArgumentException("The peer must be a different provider type.", nameof(peerType));
-        var report = new Report { Provider = type.ToString() };
+        var report = new Report { Provider = string.IsNullOrWhiteSpace(reportAs) ? type.ToString() : reportAs };
         var directory = Directory.CreateTempSubdirectory("oasis-hyperdrive-features-");
         var created = new List<Guid>();
         var faultAvatar = Guid.Empty;

@@ -11,6 +11,8 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2.IntegrationTests/**'
   workflow_dispatch:
 
 permissions:
@@ -72,3 +74,6 @@ jobs:
           export OASIS_OWNED_NEO4J_URI="bolt://127.0.0.1:17687"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedStorageInterfacePreservesTheExistingGraph"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|Neo4jOASIS|' "$RUNNER_TEMP/test.log"
+          # The V2 entry point (sealed subclass) runs after the main suite, which needs its graph untouched beforehand.
+          OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://127.0.0.1:17687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=oasis-local-test-only             dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2.IntegrationTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2.IntegrationTests.csproj" --filter "FullyQualifiedName~Neo4jV2HyperDriveFeatureTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/v2.log"
+          grep -q 'HYPERDRIVE_MATRIX|Neo4jOASIS2|' "$RUNNER_TEMP/v2.log"
