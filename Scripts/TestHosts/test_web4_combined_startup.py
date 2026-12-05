@@ -43,12 +43,14 @@ class StartupProbeTests(unittest.TestCase):
             self.assertEqual(mongo_uri, env[key])
 
         import base64
-        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS', 'StellarOASIS']
+        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS', 'StellarOASIS', 'AlgorandOASIS']
+        selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
-        focused = startup['configure_public_browser'](focused_env, source_providers[-2:])
-        self.assertEqual(source_providers[-2:], [profile['provider'] for profile in focused])
+        focused = startup['configure_public_browser'](focused_env, selected)
+        self.assertEqual(selected, [profile['provider'] for profile in focused])
         self.assertNotIn('CQL_EOSIO_PUBLIC_SOURCE_JSON', focused_env)
         self.assertNotIn('CQL_TON_PUBLIC_SOURCE_JSON', focused_env)
+        self.assertNotIn('CQL_ALGORAND_PUBLIC_SOURCE_JSON', focused_env)
         profiles = startup['configure_public_browser'](env, source_providers)
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -80,6 +82,13 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual([str(row['sequence']) for row in stellar['ledgers']], profiles[4]['keys'])
         for row in stellar['ledgers']:
             self.assertRegex(row['hash'], r'^[0-9a-f]{64}$')
+        algorand = json.loads(env['CQL_ALGORAND_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://mainnet-api.algonode.cloud/', algorand['algodUrl'])
+        self.assertEqual('https://mainnet-idx.algonode.cloud/', algorand['indexerUrl'])
+        self.assertEqual('mainnet-v1.0', algorand['genesisId'])
+        self.assertEqual(algorand['accounts'], profiles[5]['keys'])
+        for address in algorand['accounts']:
+            self.assertRegex(address, r'^[A-Z2-7]{58}$')
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

@@ -17,6 +17,7 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
             self.assertEqual(0, proxy.proof()['connections'])
             self.assertEqual(4, proxy.proof()['deniedConnections'])
         self.assertTrue(proxy.proof()['proxyStopped'])
+
         self.assertEqual(0, proxy.proof()['activeTunnels'])
 
     def test_public_boundary_admits_only_the_selected_owned_client_and_catalogues(self):
@@ -36,5 +37,10 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
             self.assertEqual(0, proxy.proof()['connections'])
             self.assertEqual(7, proxy.proof()['deniedConnections'])
         self.assertTrue(proxy.proof()['proxyStopped'])
+
+        with OwnedOverpassProxy('127.0.0.1', public_providers=('AlgorandOASIS',)) as algorand:
+            self.assertEqual(['mainnet-api.algonode.cloud:443', 'mainnet-idx.algonode.cloud:443'],
+                             algorand.proof()['allowedHosts'])
+            self.assertEqual(0, algorand.proof()['connections'])
 
 if __name__ == '__main__': unittest.main()

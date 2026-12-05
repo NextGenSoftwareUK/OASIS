@@ -16,17 +16,18 @@ class OwnedOverpassProxy:
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
         public_hosts = {
-            'EOSIOOASIS': 'vaulta.greymass.com',
-            'TONOASIS': 'toncenter.com',
-            'HashgraphOASIS': 'mainnet.mirrornode.hedera.com',
-            'TelosOASIS': 'rpc.telos.net',
-            'StellarOASIS': 'horizon.stellar.org',
+            'EOSIOOASIS': ('vaulta.greymass.com',),
+            'TONOASIS': ('toncenter.com',),
+            'HashgraphOASIS': ('mainnet.mirrornode.hedera.com',),
+            'TelosOASIS': ('rpc.telos.net',),
+            'StellarOASIS': ('horizon.stellar.org',),
+            'AlgorandOASIS': ('mainnet-api.algonode.cloud', 'mainnet-idx.algonode.cloud'),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
         count = len(public_providers)
-        self.hostnames = tuple(public_hosts[p] for p in public_providers) if count else ('overpass-api.de',)
-        self.maximum_connections = 12 * count if count else 2
+        self.hostnames = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de',)
+        self.maximum_connections = 12 * len(self.hostnames) if count else 2
         self.maximum_window = 120 * count if count else 90
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None

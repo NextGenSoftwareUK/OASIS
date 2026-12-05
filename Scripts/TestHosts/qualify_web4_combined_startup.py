@@ -98,6 +98,11 @@ def configure_public_browser(environment, selected_providers):
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
     hedera_accounts = ['0.0.2', '0.0.3', '0.0.98']
     telos_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    algorand_accounts = [
+        'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ',
+        'AAAAAAAAAATLOVN6WSNYBWSCZGEO4PS5BKS7KGB4PPJXA6WCTIII35HJZE',
+        'AAAAAAAAACV43GFSJHXLCG7ZLTNYZJJLUDOQT35CK4ZB74U3CGSAMNCUBA',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -126,6 +131,10 @@ def configure_public_browser(environment, selected_providers):
          [str(row['sequence']) for row in stellar_ledgers], 30000,
          {'horizonUrl': 'https://horizon.stellar.org/', 'ledgers': stellar_ledgers,
           'networkPassphrase': 'Public Global Stellar Network ; September 2015'}),
+        ('AlgorandOASIS', 'CQL_ALGORAND_PUBLIC_SOURCE_JSON', 'AlgorandAddress', algorand_accounts, 30000,
+         {'algodUrl': 'https://mainnet-api.algonode.cloud/', 'indexerUrl': 'https://mainnet-idx.algonode.cloud/',
+          'genesisId': 'mainnet-v1.0', 'genesisHash': 'wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=',
+          'consistency': 'Current', 'accounts': algorand_accounts}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
