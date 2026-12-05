@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: urbit-http-host-build
+  group: urbit-http-host-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -58,21 +58,36 @@ jobs:
         env:
           URBIT_QUALIFICATION_SCOPE: ${{ inputs.scope }}
         working-directory: OASIS
-        shell: pwsh
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner urbit-http-host-ci -Operation {
-            dotnet build Scripts/TestHosts/UrbitContactsHttpHost/UrbitContactsHttpHost.csproj -c Release /m:2 /nr:false /p:UseSharedCompilation=false
-            if ($LASTEXITCODE) { throw 'Urbit HTTP host compilation failed' }
-            if ($env:URBIT_QUALIFICATION_SCOPE -in @('native-web4', 'native-federation')) {
-              dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' -c Release /m:2 /nr:false /p:UseSharedCompilation=false
-              if ($LASTEXITCODE) { throw 'Urbit native WEB4 test host compilation failed' }
-            }
-            $output = 'TestResults/UrbitHttpHostBuildCurrent'
-            New-Item -ItemType Directory -Path $output -Force | Out-Null
-            $assembly = 'Scripts/TestHosts/UrbitContactsHttpHost/bin/Release/net10.0/UrbitContactsHttpHost.dll'
-            @{ source = $env:GITHUB_SHA; buildQualified = $true; assemblySha256 = (Get-FileHash -LiteralPath $assembly -Algorithm SHA256).Hash.ToLowerInvariant(); nativeHttpClientQualified = $false; cqlQualified = $false; liveDeployment = $false } | ConvertTo-Json | Set-Content "$output/qualification.json"
-          }
+          set -euo pipefail
+          host=Scripts/TestHosts/UrbitContactsHttpHost
+          dotnet build "$host/UrbitContactsHttpHost.csproj" -c Release /m:2 /nr:false /p:UseSharedCompilation=false
+          if [[ "$URBIT_QUALIFICATION_SCOPE" == native-web4 || "$URBIT_QUALIFICATION_SCOPE" == native-federation ]]; then
+            core='OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests'
+            dotnet build "$core/NextGenSoftware.OASIS.API.Core.UnitTests.csproj" -c Release /m:2 /nr:false /p:UseSharedCompilation=false
+          fi
+          python3 -B - "$host/bin/Release/net10.0/UrbitContactsHttpHost.dll" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          assembly = Path(sys.argv[1])
+          report = Path('TestResults/UrbitHttpHostBuildCurrent/qualification.json')
+          report.parent.mkdir(parents=True, exist_ok=True)
+          with assembly.open('rb') as stream:
+              digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+          report.write_text(json.dumps({
+              'source': os.environ['GITHUB_SHA'],
+              'buildQualified': True,
+              'assemblySha256': digest,
+              'nativeHttpClientQualified': False,
+              'cqlQualified': False,
+              'liveDeployment': False,
+          }, indent=2) + '\n', encoding='utf-8')
+          PY
       - name: Diagnose isolated Docker HTTP publication without a native ship
         if: inputs.scope == 'transport'
         working-directory: OASIS
