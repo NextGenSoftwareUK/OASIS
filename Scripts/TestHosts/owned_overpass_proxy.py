@@ -15,12 +15,14 @@ class OwnedOverpassProxy:
     def __init__(self, gateway, *, catalogue='overpass'):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
-        catalogues = {'overpass': ('overpass-api.de', 2), 'eosio': ('vaulta.greymass.com', 12)}
+        catalogues = {
+            'overpass': (('overpass-api.de',), 2, 90),
+            'sandbox-public': (('vaulta.greymass.com', 'toncenter.com'), 24, 240),
+        }
         if catalogue not in catalogues:
             raise ValueError('Choose a reviewed owned catalogue.')
-        self.hostname, self.maximum_connections = catalogues[catalogue]
+        self.hostnames, self.maximum_connections, self.maximum_window = catalogues[catalogue]
         self.maximum_bytes = 5 * 1024 * 1024
-        self.maximum_window = 90 if catalogue == 'overpass' else 180
         self.client = None
         self.lock = threading.Lock()
         self.connections = 0
@@ -38,9 +40,10 @@ class OwnedOverpassProxy:
             def log_message(self, *args):
                 pass  # TLS/catalogue payloads and request headers are never evidence logs.
             def do_CONNECT(self):
+                target_host = self.path.lower().removesuffix(':443')
                 with owner.lock:
                     permitted = (owner.client is not None and self.client_address[0] == owner.client
-                        and self.path.lower() == owner.hostname + ':443'
+                        and self.path.lower() == target_host + ':443' and target_host in owner.hostnames
                         and owner.connections < owner.maximum_connections
                         and (owner.first_connection is None or time.monotonic()-owner.first_connection < owner.maximum_window))
                     if permitted:
@@ -53,7 +56,7 @@ class OwnedOverpassProxy:
                 upstream = None
                 established = False
                 try:
-                    addresses = socket.getaddrinfo(owner.hostname, 443, socket.AF_INET, socket.SOCK_STREAM)
+                    addresses = socket.getaddrinfo(target_host, 443, socket.AF_INET, socket.SOCK_STREAM)
                     if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global for row in addresses):
                         raise ValueError('The reviewed catalogue must resolve to public IPv4 addresses.')
                     upstream = socket.create_connection((addresses[0][4][0], 443), timeout=10)
@@ -110,7 +113,9 @@ class OwnedOverpassProxy:
 
     def proof(self):
         with self.lock:
-            return {'allowedHost':self.hostname + ':443','connections':self.connections,'deniedConnections':self.denied,
+            hosts = [hostname + ':443' for hostname in self.hostnames]
+            destinations = {'allowedHost': hosts[0]} if len(hosts) == 1 else {'allowedHosts': hosts}
+            return {**destinations,'connections':self.connections,'deniedConnections':self.denied,
                 'ciphertextBytes':self.bytes,'maximumConnections':self.maximum_connections,'maximumCiphertextBytes':self.maximum_bytes,
                 'failures':len(self.failures),'boundedDeadlineCloses':self.deadline_closes,'proxyStopped':self.closed and not self.thread.is_alive(),
                 'activeTunnels':len(self.sockets)}

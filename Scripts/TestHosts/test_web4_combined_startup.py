@@ -37,24 +37,40 @@ class StartupProbeTests(unittest.TestCase):
         )
         self.assertEqual({'/api/data/query-cql', '/api/data/query-cql/federation', '/api/data/save-holon'},
                          {route['path'] for route in admission['routes']})
+        self.assertEqual({'api.request'}, {route['policy']['meterCategory'] for route in admission['routes']})
         for key in ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING'):
             self.assertEqual(mongo_uri, env[key])
 
-        startup['configure_eosio_browser'](env)
+        import base64
+        profiles = startup['configure_public_browser'](env)
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
+        source_providers = ['EOSIOOASIS', 'TONOASIS']
         self.assertEqual(providers, admission['ordinaryProviders'])
-        self.assertEqual(['EOSIOOASIS'], admission['queryOnlyProviders'])
-        self.assertEqual(providers + ['EOSIOOASIS'], [row['provider'] for row in admission['queryTariffs']])
-        source = json.loads(env['CQL_EOSIO_PUBLIC_SOURCE_JSON'])
-        self.assertEqual('https://vaulta.greymass.com/', source['apiUrl'])
-        examples = json.loads(env['CQL_HOSTED_QUERY_EXAMPLES__EOSIOOASIS'])
-        self.assertEqual(['public-records', 'mongo-public-records', 'public-subset', 'mongo-public-subset'],
-                         [row['id'] for row in examples])
-        for native, paired, count in ((examples[0], examples[1], 3), (examples[2], examples[3], 2)):
-            self.assertEqual('EOSIOOASIS', native['request']['provider'])
-            self.assertEqual(['MongoDBOASIS', 'EOSIOOASIS'], paired['request']['providers'])
-            self.assertEqual(source['accounts'][:count], native['request']['filters'][0]['value'])
-            self.assertEqual(native['request']['filters'], paired['request']['source']['filters'])
+        self.assertEqual(source_providers, admission['queryOnlyProviders'])
+        self.assertEqual(source_providers, [profile['provider'] for profile in profiles])
+        self.assertEqual(providers + source_providers, [row['provider'] for row in admission['queryTariffs']])
+        eosio = json.loads(env['CQL_EOSIO_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://vaulta.greymass.com/', eosio['apiUrl'])
+        self.assertEqual(eosio['accounts'], profiles[0]['keys'])
+        ton = json.loads(env['CQL_TON_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://toncenter.com/api/v2/', ton['restUrl'])
+        self.assertEqual(-239, ton['globalId'])
+        self.assertEqual([102765318, 102765319, 102765320], [block['seqno'] for block in ton['blocks']])
+        self.assertEqual([block['rootHash'] for block in ton['blocks']], profiles[1]['keys'])
+        for block in ton['blocks']:
+            for key in ('fileHash', 'rootHash'):
+                self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
+        for profile in profiles:
+            provider = profile['provider']
+            examples = json.loads(env['CQL_HOSTED_QUERY_EXAMPLES__' + provider])
+            self.assertEqual(['public-records', 'mongo-public-records', 'public-subset', 'mongo-public-subset'],
+                             [row['id'] for row in examples])
+            for native, paired, count in ((examples[0], examples[1], 3), (examples[2], examples[3], 2)):
+                self.assertEqual(provider, native['request']['provider'])
+                self.assertEqual(['MongoDBOASIS', provider], paired['request']['providers'])
+                self.assertEqual([profile['metadataKey']], native['request']['filters'][0]['metadataPath'])
+                self.assertEqual(profile['keys'][:count], native['request']['filters'][0]['value'])
+                self.assertEqual(native['request']['filters'], paired['request']['source']['filters'])
 
     def test_actual_cql_api_package_requires_all_shipping_readers_and_mixed_grouping(self):
         import json

@@ -55,7 +55,7 @@ jobs:
         env:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
-          OASIS_SANDBOX_BROWSER_EOSIO: 'true'
+          OASIS_SANDBOX_BROWSER_PUBLIC_SOURCES: 'true'
         run: |
           set -euo pipefail
           docker system df

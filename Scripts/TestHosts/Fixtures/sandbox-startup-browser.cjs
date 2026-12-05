@@ -26,12 +26,17 @@ async function run(tls) {
   const { chromium } = require(path.join(runtime, 'node_modules/playwright-core'));
   const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
   assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
-  const eosioEnabled = process.env.OASIS_SANDBOX_BROWSER_EOSIO === 'true';
+  const publicProfiles = JSON.parse(process.env.OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES || '[]');
+  assert.ok(Array.isArray(publicProfiles));
+  assert.ok(publicProfiles.every(({ provider, metadataKey, keys }) =>
+    ['EOSIOOASIS', 'TONOASIS'].includes(provider) && typeof metadataKey === 'string'
+    && Array.isArray(keys) && new Set(keys).size === 3 && keys.length === 3));
+  assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
 
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': eosioEnabled ? 3 : 1,
+    '/api/data/save-holon': 1 + 2 * publicProfiles.length,
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -119,7 +124,13 @@ async function run(tls) {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 45000 });
       await page.locator('#cql-run').click();
-      assert.equal((await query).status(), 200, 'Owned CQL request failed');
+      const reply = await query;
+      if (reply.status() !== 200) {
+        const body = await reply.json().catch(() => null);
+        const code = body?.result?.errorCode ?? body?.errorCode;
+        const label = typeof code === 'string' && /^[A-Z0-9_]{3,80}$/.test(code) ? ' ' + code : '';
+        throw new Error('Owned CQL ' + endpoint + ' returned HTTP ' + reply.status() + label);
+      }
       await page.waitForFunction(() => {
         const run = document.querySelector('#cql-run');
         return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
@@ -157,34 +168,34 @@ async function run(tls) {
       return rows;
     }
 
-    const eosioAccounts = ['eosio', 'eosio.token', 'eosio.msig'];
-    function eosioKeys(rows, count) {
-      assert.deepEqual(rows.map(row => row.metadata?.EOSIOAccountName).sort(), eosioAccounts.slice(0, count).sort());
+    function assertPublicKeys(rows, profile, count) {
+      const keys = rows.map(row => row.metadata?.[profile.metadataKey]).sort();
+      assert.deepEqual(keys, profile.keys.slice(0, count).sort());
     }
-    async function eosioRows({ page }, suffix, paired) {
-      await page.locator('#cql-provider').selectOption('EOSIOOASIS');
+    async function publicRows({ page }, profile, suffix, paired) {
+      await page.locator('#cql-provider').selectOption(profile.provider);
       await page.locator('#cql-preset').selectOption('host:' + (paired ? 'mongo-' : '') + 'public-' + suffix);
       return queryRows(page, '/api/data/query-cql' + (paired ? '/federation' : ''));
     }
     function picked(rows, provider) {
       return rows.map(item => item.selected).filter(item => item.provider === provider).map(item => item.row);
     }
-    async function eosioOwner(owner) {
+    async function preparePublicCopies(owner, profile) {
       const { page } = owner;
-      eosioKeys(await eosioRows(owner, 'records', false), 3);
-      eosioKeys(await eosioRows(owner, 'subset', false), 2);
+      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       await page.locator('#cql-prepare').click();
       await page.waitForFunction(
         () => document.querySelector('#cql-note').textContent.startsWith('2 saved · 0 already prepared.'),
         null, { timeout: 60000 }
       );
-      const all = await eosioRows(owner, 'records', true);
-      const subset = await eosioRows(owner, 'subset', true);
+      const all = await publicRows(owner, profile, 'records', true);
+      const subset = await publicRows(owner, profile, 'subset', true);
       assert.equal(all.length, 5);
       assert.equal(subset.length, 4);
-      eosioKeys(picked(all, 'EOSIOOASIS'), 3);
-      eosioKeys(picked(subset, 'EOSIOOASIS'), 2);
+      assertPublicKeys(picked(all, profile.provider), profile, 3);
+      assertPublicKeys(picked(subset, profile.provider), profile, 2);
       const copyFacts = rows => rows.map(row => ({ id: row.id, name: row.name,
         description: row.description, version: row.version })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
@@ -223,7 +234,7 @@ async function run(tls) {
     const id = randomUUID();
     let visitorId;
     let version;
-    let eosio;
+    const publicSources = {};
     try {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -256,20 +267,23 @@ async function run(tls) {
       assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
       for (const item of paired) exactCopy(item.selected.row);
       assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
-      if (eosioEnabled) eosio = await eosioOwner(owner);
+      for (const profile of publicProfiles) {
+        publicSources[profile.provider] = await preparePublicCopies(owner, profile);
+      }
       const visitor = await session();
       visitorId = visitor.avatarId;
       try {
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
-        if (eosioEnabled) {
-          const foreign = await eosioRows(visitor, 'records', true);
+        for (const profile of publicProfiles) {
+          const result = publicSources[profile.provider];
+          const foreign = await publicRows(visitor, profile, 'records', true);
           assert.equal(foreign.length, 3);
-          eosioKeys(picked(foreign, 'EOSIOOASIS'), 3);
+          assertPublicKeys(picked(foreign, profile.provider), profile, 3);
           assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
-          for (const provider of allProviders) assert.deepEqual(await read(visitor, eosio.copies, provider), []);
-          eosio.foreignPrivateRows = 0;
+          for (const provider of allProviders) assert.deepEqual(await read(visitor, result.copies, provider), []);
+          result.foreignPrivateRows = 0;
         }
       } finally {
         await finish(visitor);
@@ -280,7 +294,7 @@ async function run(tls) {
     assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      ...(eosioEnabled ? { eosio } : {}),
+      publicSources,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
   } finally {
     try {
