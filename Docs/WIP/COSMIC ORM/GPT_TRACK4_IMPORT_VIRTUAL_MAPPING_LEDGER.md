@@ -71,6 +71,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed AppwriteOASIS in `32c0cde36e`. The native reader reuses the Appwrite document transport and pages by the service document ID. The fixture provisions a distinct application schema and verifies cursor paging, typed projection and the original document on self-hosted Appwrite. [Appwrite documents API](https://appwrite.io/docs/products/databases/tablesdb/legacy/documents)
 
+- 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -155,7 +157,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FirebaseOASIS | Yes | Declared | Mira (GPT) |
 | FlowOASIS | Open | Open | Mira (GPT) |
 | FlyIOOASIS | Yes | Inherited | Mira (GPT) |
-| GOMapOASIS | Open | Open | Mira (GPT) |
+| GOMapOASIS | Excluded: map rendering and public routing/search | Excluded: map rendering and public routing/search | Mira (GPT) |
 | GUNOASIS | Open | Open | Mira (GPT) |
 | GaladrielOASIS | Open | Open | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
