@@ -3839,7 +3839,8 @@ async function main(){
     assert.equal(await page.locator('#eggs-all-grid .egg-card').count(),0);
    });
    await checkPopup('ActivityPopulated','#activity-feed-modal-close-btn',async()=>{
-    stage='Activity populated signed records';await page.evaluate(()=>window.openActivityFeedModal());
+    stage='Open direct Activity Feed with the persisted signed records';
+    assert.equal((await page.goto(origin+'/activity-feed',{waitUntil:'domcontentloaded'})).status(),200);
     await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
     assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),3);
     assert.ok((await page.locator('#activity-feed-list').textContent()).includes('Owned negative activity'));
@@ -3853,7 +3854,8 @@ async function main(){
     assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Pause live updates');
    });
    await checkPopup('ProviderActivityPopulated','#chain-explorer-modal-close-btn',async()=>{
-    stage='Provider activity populated records';await page.evaluate(()=>window.openChainExplorerModal());
+    stage='Open direct Provider activity with the persisted records';
+    assert.equal((await page.goto(origin+'/chain-explorer',{waitUntil:'domcontentloaded'})).status(),200);
     await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');
     assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('MongoDBOASIS'));
     stage='Provider activity selected source and type';await page.locator('#chain-explorer-provider-select').selectOption('MongoDBOASIS');
@@ -4457,8 +4459,8 @@ async function main(){
     stage='OAPP launcher filter';await page.locator('#oapp-launcher-search').fill('no matching OAPP');assert.equal(await page.locator('#oapp-launcher-browse-btn').isHidden(),true);
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
-    stage='Social graph native contacts';
-    await page.evaluate(()=>window.openSocialGraphModal());
+    stage='Open direct Social Graph with the persisted contact';
+    assert.equal((await page.goto(origin+'/social-graph',{waitUntil:'domcontentloaded'})).status(),200);
     await page.waitForFunction(()=>document.getElementById('social-graph-status').textContent.includes('1 messaging contacts'));
     const contact=page.locator('#social-graph-svg [data-contact-id="'+recipient.avatar.id.toLowerCase()+'"]');
     await contact.waitFor({state:'visible'});
