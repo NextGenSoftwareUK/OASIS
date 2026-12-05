@@ -180,6 +180,18 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'erd1rf4hv70arudgzus0ymnnsnc4pml0jkywg2xjvzslg0mz4nn2tg7q7k0t6p',
         'erd18mv2z6r2ksn4rfmm52tmhkc6x5tz6achmynvxftq4ay927029qqqmqpzfw',
     ]
+    stacks_principal = 'SP000000000000000000002Q6VF78'
+    stacks_principals = [stacks_principal, stacks_principal + '.pox-4', stacks_principal + '.pox-5']
+    celestia_headers = {
+        '15521793': 'C5858141B5FCF467EB2AA6C3E457B884A0D9533A59386B08B7590E3C69D9EA44',
+        '15521794': '8DE5AE221DC66F0749067BBA865AA34A2AF14623A2A65599507CE065354C94C1',
+        '15521795': '849D3A19D8DDD54A6241D559DDBB9223223346C0119E1AE61BB1BBC0259F41B4',
+    }
+    akash_owners = [
+        'akash10cl5rm0cqnpj45knzakpa4cnvn5amzwp4lhcal',
+        'akash1ccktptfkvdc67msasmesuy5m7gpc76z75kukpz',
+        'akash1f6gmtjpx4r8qda9nxjwq26fp5mcjyqmaq5m6j7',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -237,6 +249,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('ElrondOASIS', 'CQL_ELROND_PUBLIC_SOURCE_JSON', 'ElrondAccountAddress', elrond_accounts, 30000,
          {'apiUrl': 'https://api.multiversx.com/', 'chainId': '1', 'consistency': 'LatestIndexed',
           'addresses': elrond_accounts}),
+        ('BlockStackOASIS', 'CQL_STACKS_PUBLIC_SOURCE_JSON', 'StacksPrincipal', stacks_principals, 30000,
+         {'apiUrl': 'https://api.hiro.so/', 'principals': stacks_principals}),
+        ('CelestiaOASIS', 'CQL_CELESTIA_PUBLIC_SOURCE_JSON', 'CelestiaHeight', list(celestia_headers), 30000,
+         {'rpcUrl': 'https://public-endpoint.celestia-mainnet.quiknode.pro/', 'chainId': 'celestia',
+          'headers': celestia_headers}),
+        ('AkashOASIS', 'CQL_AKASH_PUBLIC_SOURCE_JSON', 'AkashProviderAddress', akash_owners, 30000,
+         {'apiUrl': 'https://console-api.akash.network/', 'providerOwners': akash_owners}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

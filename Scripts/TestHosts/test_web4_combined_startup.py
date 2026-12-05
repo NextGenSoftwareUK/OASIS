@@ -49,7 +49,8 @@ class StartupProbeTests(unittest.TestCase):
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
                             'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
                             'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
-                            'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS']
+                            'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS',
+                            'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -59,6 +60,7 @@ class StartupProbeTests(unittest.TestCase):
         self.assertNotIn('CQL_ALGORAND_PUBLIC_SOURCE_JSON', focused_env)
         status_ids = ['101', '102', '103']
         profiles = startup['configure_public_browser'](env, source_providers, mastodon_ids=status_ids)
+        profile_by_provider = {profile['provider']: profile for profile in profiles}
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
         self.assertEqual(providers, admission['ordinaryProviders'])
@@ -67,91 +69,108 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(providers + source_providers, [row['provider'] for row in admission['queryTariffs']])
         eosio = json.loads(env['CQL_EOSIO_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://vaulta.greymass.com/', eosio['apiUrl'])
-        self.assertEqual(eosio['accounts'], profiles[0]['keys'])
+        self.assertEqual(eosio['accounts'], profile_by_provider['EOSIOOASIS']['keys'])
         ton = json.loads(env['CQL_TON_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://toncenter.com/api/v2/', ton['restUrl'])
         self.assertEqual(-239, ton['globalId'])
         self.assertEqual([102765318, 102765319, 102765320], [block['seqno'] for block in ton['blocks']])
-        self.assertEqual([block['rootHash'] for block in ton['blocks']], profiles[1]['keys'])
+        self.assertEqual([block['rootHash'] for block in ton['blocks']], profile_by_provider['TONOASIS']['keys'])
         hedera = json.loads(env['CQL_HEDERA_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://mainnet.mirrornode.hedera.com/api/v1/', hedera['mirrorUrl'])
         self.assertEqual('LatestIndexed', hedera['consistency'])
         self.assertEqual(['0.0.2', '0.0.3', '0.0.98'], hedera['accounts'])
-        self.assertEqual(hedera['accounts'], profiles[2]['keys'])
+        self.assertEqual(hedera['accounts'], profile_by_provider['HashgraphOASIS']['keys'])
         telos = json.loads(env['CQL_TELOS_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://rpc.telos.net/', telos['rpcUrl'])
         self.assertEqual('0x28', telos['chainId'])
         self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], telos['addresses'])
-        self.assertEqual(telos['addresses'], profiles[3]['keys'])
+        self.assertEqual(telos['addresses'], profile_by_provider['TelosOASIS']['keys'])
         stellar = json.loads(env['CQL_STELLAR_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://horizon.stellar.org/', stellar['horizonUrl'])
         self.assertEqual([65247993, 65247992, 65247991], [row['sequence'] for row in stellar['ledgers']])
-        self.assertEqual([str(row['sequence']) for row in stellar['ledgers']], profiles[4]['keys'])
+        self.assertEqual([str(row['sequence']) for row in stellar['ledgers']], profile_by_provider['StellarOASIS']['keys'])
         for row in stellar['ledgers']:
             self.assertRegex(row['hash'], r'^[0-9a-f]{64}$')
         algorand = json.loads(env['CQL_ALGORAND_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://mainnet-api.algonode.cloud/', algorand['algodUrl'])
         self.assertEqual('https://mainnet-idx.algonode.cloud/', algorand['indexerUrl'])
         self.assertEqual('mainnet-v1.0', algorand['genesisId'])
-        self.assertEqual(algorand['accounts'], profiles[5]['keys'])
+        self.assertEqual(algorand['accounts'], profile_by_provider['AlgorandOASIS']['keys'])
         for address in algorand['accounts']:
             self.assertRegex(address, r'^[A-Z2-7]{58}$')
         bitcoin = json.loads(env['CQL_BITCOIN_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://blockstream.info/api/', bitcoin['rpcUrl'])
         self.assertEqual(bitcoin['genesisHash'], bitcoin['blockHashes'][0])
-        self.assertEqual(bitcoin['blockHashes'], profiles[6]['keys'])
+        self.assertEqual(bitcoin['blockHashes'], profile_by_provider['BitcoinOASIS']['keys'])
         for block_hash in bitcoin['blockHashes']:
             self.assertRegex(block_hash, r'^[0-9a-f]{64}$')
         arweave = json.loads(env['CQL_ARWEAVE_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://arweave.net/', arweave['restUrl'])
         self.assertEqual('arweave.N.1', arweave['network'])
-        self.assertEqual(arweave['blockHashes'], profiles[7]['keys'])
+        self.assertEqual(arweave['blockHashes'], profile_by_provider['ArweaveOASIS']['keys'])
         for block_hash in arweave['blockHashes']:
             self.assertRegex(block_hash, r'^[A-Za-z0-9_-]{64}$')
         zcash = json.loads(env['CQL_ZCASH_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://api.zecblock.com/', zcash['apiUrl'])
         self.assertEqual([1, 2, 3], [row['height'] for row in zcash['blocks']])
-        self.assertEqual([row['hash'] for row in zcash['blocks']], profiles[8]['keys'])
+        self.assertEqual([row['hash'] for row in zcash['blocks']], profile_by_provider['ZcashOASIS']['keys'])
         for row in zcash['blocks']:
             self.assertRegex(row['hash'], r'^[0-9a-f]{64}$')
         radix = json.loads(env['CQL_RADIX_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://mainnet.radixdlt.com/', radix['gatewayUrl'])
         self.assertEqual(1, radix['networkId'])
         self.assertEqual('PerQueryLedgerState', radix['consistency'])
-        self.assertEqual(radix['resources'], profiles[9]['keys'])
+        self.assertEqual(radix['resources'], profile_by_provider['RadixOASIS']['keys'])
         activity_settings = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']['ActivityPubOASIS']
         self.assertEqual({'BaseUrl': 'https://mastodon.social/', 'EnableCqlStatusKeySets': True}, activity_settings)
-        self.assertEqual(status_ids, profiles[10]['keys'])
-        self.assertEqual('MastodonStatusId', profiles[10]['metadataKey'])
+        self.assertEqual(status_ids, profile_by_provider['ActivityPubOASIS']['keys'])
+        self.assertEqual('MastodonStatusId', profile_by_provider['ActivityPubOASIS']['metadataKey'])
         xrpl = json.loads(env['CQL_XRPL_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://s2.ripple.com:51234/', xrpl['rpcUrl'])
         self.assertEqual(0, xrpl['networkId'])
-        self.assertEqual(xrpl['ledgerHashes'], profiles[11]['keys'])
+        self.assertEqual(xrpl['ledgerHashes'], profile_by_provider['XRPLOASIS']['keys'])
         for ledger_hash in xrpl['ledgerHashes']:
             self.assertRegex(ledger_hash, r'^[0-9A-F]{64}$')
         aptos = json.loads(env['CQL_APTOS_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://api.mainnet.aptoslabs.com/v1/', aptos['restUrl'])
         self.assertEqual(1, aptos['chainId'])
         self.assertEqual('PerQueryLedgerVersion', aptos['consistency'])
-        self.assertEqual(aptos['accounts'], profiles[12]['keys'])
+        self.assertEqual(aptos['accounts'], profile_by_provider['AptosOASIS']['keys'])
         cardano = json.loads(env['CQL_CARDANO_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://api.koios.rest/api/v1/', cardano['restUrl'])
         self.assertEqual('764824073', cardano['networkMagic'])
-        self.assertEqual(cardano['blockHashes'], profiles[13]['keys'])
+        self.assertEqual(cardano['blockHashes'], profile_by_provider['CardanoOASIS']['keys'])
         for block_hash in cardano['blockHashes']:
             self.assertRegex(block_hash, r'^[0-9a-f]{64}$')
         starknet = json.loads(env['CQL_STARKNET_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://starknet-rpc.publicnode.com/', starknet['rpcUrl'])
-        self.assertEqual(starknet['blockHashes'], profiles[14]['keys'])
+        self.assertEqual(starknet['blockHashes'], profile_by_provider['StarknetOASIS']['keys'])
         for block_hash in [starknet['genesisHash'], *starknet['blockHashes']]:
             self.assertRegex(block_hash, r'^0x[0-9a-f]{1,64}$')
         elrond = json.loads(env['CQL_ELROND_PUBLIC_SOURCE_JSON'])
         self.assertEqual('https://api.multiversx.com/', elrond['apiUrl'])
         self.assertEqual('1', elrond['chainId'])
         self.assertEqual('LatestIndexed', elrond['consistency'])
-        self.assertEqual(elrond['addresses'], profiles[15]['keys'])
+        self.assertEqual(elrond['addresses'], profile_by_provider['ElrondOASIS']['keys'])
         for address in elrond['addresses']:
             self.assertRegex(address, r'^erd1[a-z0-9]{58}$')
+        stacks = json.loads(env['CQL_STACKS_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.hiro.so/', stacks['apiUrl'])
+        self.assertEqual(stacks['principals'], profile_by_provider['BlockStackOASIS']['keys'])
+        self.assertEqual(['SP000000000000000000002Q6VF78',
+                          'SP000000000000000000002Q6VF78.pox-4',
+                          'SP000000000000000000002Q6VF78.pox-5'], stacks['principals'])
+        celestia = json.loads(env['CQL_CELESTIA_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://public-endpoint.celestia-mainnet.quiknode.pro/', celestia['rpcUrl'])
+        self.assertEqual('celestia', celestia['chainId'])
+        self.assertEqual(['15521793', '15521794', '15521795'], profile_by_provider['CelestiaOASIS']['keys'])
+        for header in celestia['headers'].values():
+            self.assertRegex(header, r'^[0-9A-F]{64}$')
+        akash = json.loads(env['CQL_AKASH_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://console-api.akash.network/', akash['apiUrl'])
+        self.assertEqual(akash['providerOwners'], profile_by_provider['AkashOASIS']['keys'])
+        for address in akash['providerOwners']:
+            self.assertRegex(address, r'^akash1[a-z0-9]{38}$')
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

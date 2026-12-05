@@ -32,6 +32,9 @@ class OwnedOverpassProxy:
             'CardanoOASIS': ('api.koios.rest:443',),
             'StarknetOASIS': ('starknet-rpc.publicnode.com:443',),
             'ElrondOASIS': ('api.multiversx.com:443',),
+            'BlockStackOASIS': ('api.hiro.so:443',),
+            'CelestiaOASIS': ('public-endpoint.celestia-mainnet.quiknode.pro:443',),
+            'AkashOASIS': ('console-api.akash.network:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
