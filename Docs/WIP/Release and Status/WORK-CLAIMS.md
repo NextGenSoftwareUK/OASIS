@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| ReservoirOASIS Track 4 source scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:18:03.309Z | IN PROGRESS |
 | ImmutableZkEVMOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:14:33.029Z | IN PROGRESS |
 | FantomOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:14:28.358Z | IN PROGRESS. Native Lachesis finality and mainnet fixture pushed 8f312c61e5. Web4 form passed at 88b6c65483. Mira (GPT) |
 | CelestiaOASIS exact native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:08:26.981Z | IN PROGRESS. Source and mainnet workflow pushed 446692b531. Local integration project compiled and its artifacts were cleaned. Web4 contracts passed at 351a88f5f8. Mira (GPT) |
