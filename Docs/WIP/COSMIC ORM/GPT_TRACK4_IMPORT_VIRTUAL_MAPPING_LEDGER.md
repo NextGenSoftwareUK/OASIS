@@ -7,10 +7,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 69/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 4/240 | Two Edge runtime components, a provider template and an inference runtime. |
-| Provider-level real-engine checks in these batches | 17/240 | Passing CI receipts at the provider scope below. Prior track receipts are under reconciliation. |
-| Caller-supplied native import registration in the verified batch | 67/240 | Adds LocalFile, JetStream, Cloudflare D1 and Nostr to the audited baseline. |
+| Audited virtual query source coverage in the verified batch | 71/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Cited exclusions | 5/240 | Two Edge runtime components, a provider template, an inference runtime and a map renderer. |
+| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Prior track receipts are under reconciliation. |
+| Caller-supplied native import registration in the verified batch | 69/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix and Deno KV to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -47,9 +47,15 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) confirmed the Redis-family matrix passed on Redis, Valkey, KeyDB, Dragonfly and Garnet [47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622). [Kubo](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475706053), [Nostr relay](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475666980) and [arlocal](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475896504) passed their distinct source checks.
 - 2026-12-04 — Mira (GPT) confirmed [Cosmos emulator](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774142), [LanceDB worker regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475800226) and [LocalFile owned holon import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476250503). The LocalFile journey created, re-imported, and updated the same owned holon.
+- 2026-12-04 — Mira (GPT) claimed Matrix room-message import in `6af3935f46`. It uses the guarded HTTPS timeline reader and stable event IDs for native paging and virtual queries. The local OASIS build passed and its generated outputs were removed. Synapse acceptance runs on the work branch in GitHub Actions.
 
-| Provider project | Import registered on Development | Track 4 audit owner |
-| --- | --- | --- |
+- 2026-12-04 — Mira (GPT) claimed Deno KV in `434ed00259`. It reads strongly consistent application ranges, preserves exact packed keys and value bytes, and exposes typed virtual filters through the shared adapter. The OASIS project built locally and temporary outputs were removed. The real denokv test runs in GitHub Actions.
+
+- 2026-12-04 — Mira (GPT) verified Matrix on Synapse and Deno KV on the standalone denokv engine in GitHub Actions. [Matrix CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476559090) · [Deno KV CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477097863)
+- 2026-12-04 — Mira (GPT) reviewed MapLibre (claim `84d3f9924d`). The provider renders scenes and calls OSRM and Nominatim for directions and place search. The adapter exposes no application-data persistence surface. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
+
+| Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
+| --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
 | AWSS3OASIS | Yes | Inherited | Mira (GPT) |
 | AbstractOASIS | Open | Open | Mira (GPT) |
@@ -105,7 +111,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | DaprOASIS | Open | Open | Mira (GPT) |
 | DatabricksOASIS | Open | Open | Mira (GPT) |
 | DecentralandOASIS | Open | Open | Mira (GPT) |
-| DenoDeployOASIS | Open | Open | Mira (GPT) |
+| DenoDeployOASIS | Yes | Declared | Mira (GPT) |
 | DiscordOASIS | Open | Open | Mira (GPT) |
 | DragonflyOASIS | Yes | Inherited | Mira (GPT) |
 | DruidOASIS | Open | Open | Mira (GPT) |
@@ -166,10 +172,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LivepeerOASIS | Open | Open | Mira (GPT) |
 | LocalFileOASIS | Yes | Declared | Mira (GPT) |
 | LoomOASIS | Open | Open | Mira (GPT) |
-| MapLibreOASIS | Open | Open | Mira (GPT) |
+| MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | Open | Open | Mira (GPT) |
 | MarqoOASIS | Open | Open | Mira (GPT) |
-| MatrixOASIS | Open | Open | Mira (GPT) |
+| MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
 | MemcachedOASIS | Open | Open | Mira (GPT) |
 | MidenOASIS | Open | Open | Mira (GPT) |

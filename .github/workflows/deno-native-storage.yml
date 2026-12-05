@@ -5,6 +5,10 @@ on:
       source:
         required: true
         type: string
+      native_data:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -48,6 +52,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Run shipping Deno KV provider through the real 52-check suite
+        if: ${{ !inputs.native_data }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -55,6 +60,11 @@ jobs:
             python3 -B Scripts/TestHosts/run_deno_native.py
             if ($LASTEXITCODE) { throw 'Real Deno KV native storage failed.' }
           }
+      - name: Verify Deno KV import and virtual mapping on the native engine
+        if: ${{ inputs.native_data }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_deno_native.py
       - name: Clean exact owned native runtime and build outputs
         if: always()
         working-directory: OASIS
