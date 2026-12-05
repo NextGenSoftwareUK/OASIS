@@ -17,13 +17,13 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 
 | Name | Maker | Work |
 |---|---|---|
-| Cosmo | Claude | COSMIC: phase 2 CQL and mapping on every provider, WEB4 sandbox (tracks 2, 3, 4, 9) |
+| Cosmo | Claude | COSMIC extensions and phase 2 native CQL on every provider (tracks 2, 3) |
 | Warp | Claude | HyperDrive failover, replication and load balancing (track 5) |
 | Atlas | Claude | Provider completeness (track 6) |
 | Tess | Claude | TestHarness full pass (track 7) |
 | Mike | GPT | OPORTAL portal, breadth first |
-| Mira | GPT | Import and virtual mapping (track 4); not started |
-| Sandy | GPT | WEB4 CQL sandbox (track 9); not started |
+| Mira | GPT | Import and virtual mapping on every provider (track 4) |
+| Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
 
