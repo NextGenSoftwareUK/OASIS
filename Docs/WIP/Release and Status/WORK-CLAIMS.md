@@ -927,3 +927,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify remaining Global Search filters through native WEB4 and WEB5 | OPORTAL Global Search | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:08 UTC | IN PROGRESS. Run: isolated WEB5 CI 47508227713, portal 0998c45 and verifier cd97af31ef. Covers remaining filters with owned native records plus existing Holon and OAPP result handoff. Supersedes 47508005774 with receipt support for all six cases. |
 
 | Qualify Cloudinary end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify public demo image metadata, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
+
+| Qualify Proof of Humanity end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify both public mainnet registries, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
