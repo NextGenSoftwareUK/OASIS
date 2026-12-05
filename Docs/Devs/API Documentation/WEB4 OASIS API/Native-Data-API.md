@@ -59,6 +59,8 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `TablelandOASIS` | HTTPS validator `endpoint`, `chainId`, `tableName`, and `keyColumn`. |
 | `OptimismOASIS` | Ethereum contract-log fields. Chain ID `10` or `11155420`. |
 | `ScrollOASIS` | Ethereum contract-log fields for Scroll mainnet, chain ID `534352`. |
+| `ArbitrumOASIS` | Finalized Ethereum-compatible contract-log fields for Arbitrum One, Nova or Sepolia, chain ID `42161`, `42170` or `421614`. |
+| `AvalancheOASIS` | Finalized Ethereum-compatible contract-log fields for Avalanche C-Chain, chain ID `43114` or `43113`. |
 | `BNBChainOASIS` | Finalized Ethereum-compatible contract-log fields for BNB Smart Chain, chain ID `56` or `97`. |
 | `BasechainOASIS` | Finalized Ethereum-compatible contract-log fields for Base, chain ID `8453` or `84532`. |
 | `LineaOASIS` | Ethereum contract-log fields for Linea, chain ID `59144` or `59141`. |

@@ -113,6 +113,8 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Tableland (`TablelandOASIS`) | HTTPS validator `endpoint`, decimal `chainId`, full `tableName`, and unique `keyColumn`. Reads up to 1,000 application rows and preserves native string or integer identities. [Tableland validator API](https://docs.tableland.xyz/validator/api) |
 | Optimism (`OptimismOASIS`) | Same finalized contract-log fields and block limits as Ethereum, using OP Mainnet (10) or OP Sepolia (11155420). [Optimism OP Chains registry](https://docs.optimism.io/rust/kona/sdk/protocol/registry) |
 | Scroll (`ScrollOASIS`) | The finalized EVM contract-log fields on Scroll mainnet (chain ID 534352). Scroll Sepolia is retired. [Scroll RPC and networks](https://docs.scroll.io/en/developers/) |
+| Arbitrum (`ArbitrumOASIS`) | Finalized EVM contract-log fields on Arbitrum One (42161), Nova (42170) or Sepolia (421614). [Arbitrum network IDs](https://docs.arbitrum.io/chain-info) |
+| Avalanche (`AvalancheOASIS`) | Finalized EVM contract-log fields on Avalanche C-Chain mainnet (43114) or Fuji (43113). [Avalanche C-Chain RPC](https://docs.avax.network/docs/rpcs/c-chain) |
 | BNB Smart Chain (`BNBChainOASIS`) | Finalized EVM contract-log fields on BNB Smart Chain mainnet (56) or testnet (97). [BNB Chain RPC](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/) |
 | Base (`BasechainOASIS`) | Finalized EVM contract-log fields on Base mainnet (8453) or Base Sepolia (84532). [Base network IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId) |
 | Linea (`LineaOASIS`) | Finalized EVM contract-log fields on Linea mainnet (59144) or Sepolia (59141). [Linea networks](https://docs.linea.build/network/build/connect) |
