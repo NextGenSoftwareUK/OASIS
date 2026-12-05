@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| GUNOASIS caller-owned relay graph import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:05:52.886Z | IN PROGRESS. Mira (GPT) |
 | EASOASIS caller-owned native Ethereum attestation import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:02:52.649Z | IN PROGRESS. Mira (GPT) |
 | AkashOASIS committed CometBFT transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:59:08.920Z | IN PROGRESS. Mira (GPT) |
 | EclipseOASIS finalized SVM transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:55:48.837Z | VERIFIED. Source 70ca7ab17f, real-engine CI 47506858659. Staged for Development. Mira (GPT) |
