@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Web4 Marqo native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:33:48.049Z | IN PROGRESS |
 | FaunaOASIS self-hosted native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:30:58.736Z | IN PROGRESS |
 | FaunaOASIS Track 4 source scope and availability audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:30:08.340Z | Hosted Fauna retired. Official self-hosted Fauna remains in Track 4 and has an existing real engine CI fixture. |
 | MarqoOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:27:13.714Z | IN PROGRESS |
