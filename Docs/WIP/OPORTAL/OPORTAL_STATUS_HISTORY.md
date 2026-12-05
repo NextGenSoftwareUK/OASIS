@@ -1,5 +1,20 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-04 — isolated WEB6 Braid and Memory
+
+**319/2429** verified. Twelve distinct AI controls passed against isolated WEB6. The browser saved and loaded the same Braid graph and recorded a personal insight that the WEB6 search API read back. Both flows returned to the portal. The retained browser and cleanup artifacts passed. The CI wrapper failed a missing duplicate marker, which is fixed for the queued reruns. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_ISOLATED_WEB6_MEMORY_BRAID_2026-12-04.md)
+
+
+## 2026-12-04 — hosted Developer Portal npm links
+
+**307/2429** verified. All 26 npm links opened their intended package paths in Edge. The npm website returned an HTTP 403 Cloudflare challenge. The official registry independently confirmed that all 14 packages were published. Package-page rendering remains open. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_NPM_LINKS_2026-12-04.md)
+
+
+## 2026-12-04 — hosted API reference links
+
+**307/2429** verified. The five targeted Developer Portal API-reference destinations opened in Edge and returned HTTP 200 from GitHub. The signed-in test credentials are still absent from the portal repository Actions secret list, so hosted account journeys remain open. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_API_REFERENCE_LINKS_2026-12-04.md).
+
+
 ## 2026-12-04 — isolated Files, Wallet and Karma
 
 **302/2429** verified. The route assertion repair at `7082b70646` passed with shipping portal `6efba6b` and immutable WEB4 `85d41ba7`. Owned isolated reads produced the Files and Wallet empty states and Karma records and stats. All three popups closed to `/portal.html`. Artifact 15912464349 confirms isolated networking, graceful API exit and all five cleanup results. The release checklist remains **19/24**. [Isolated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096).
