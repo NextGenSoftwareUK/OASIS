@@ -867,3 +867,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify ThreeFold end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 | Verify Developer Portal public presentation document links | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 07:57 UTC | IN PROGRESS. Run: hosted browser click and signed-out presentation viewer readback. |
+
+| Qualify Nostr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
