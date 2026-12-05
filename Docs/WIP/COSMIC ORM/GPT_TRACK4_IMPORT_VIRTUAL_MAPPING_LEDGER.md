@@ -42,6 +42,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed the real Kubo verification in `5179358456`. CI `47475274978` checks stable directory-entry keys, virtual projection and original file readback. Redis-family CI `47475131622` is queued.
 - 2026-12-04 — Mira (GPT) reviewed IntelOpenVINOOASIS under `d4a9ee3208`. OpenVINO executes inference and its OASIS version adapter exposes runtime metadata. The project has no application-data store to import or virtually map. [OpenVINO runtime guide](https://docs.openvino.ai/2026/openvino-workflow/running-inference/optimize-inference.html)
 
+- 2026-12-04 — Mira (GPT) claimed signed public-note import in `f178f05875`. Nostr reuses the guarded relay read and existing NIP-01 event verification for both import pages and virtual queries. The OASIS project build passed, its build outputs were removed, and the actual relay check runs in GitHub Actions.
+- 2026-12-04 — Mira (GPT) updated the WEB4 form branch to `55122ffe51` for Litestream, Tigris and Nostr. The focused form and virtual connection tests passed 2/2; owned scratch files were removed.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
