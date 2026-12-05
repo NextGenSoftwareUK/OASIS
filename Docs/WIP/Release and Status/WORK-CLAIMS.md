@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Virtual holon mapping for LitestreamOASIS restored SQLite files | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:21:01.483Z | IN PROGRESS |
 | Native import and virtual mapping for LocalFileOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:16:57.246Z | IN PROGRESS |
 | Resume a Social Graph contacts page after session renewal | OPORTAL Social Graph | local: gpt-hyperdrive | work/gpt-oportal-social-graph-renewal | 2026-11-30 UTC | ACTIVE. Portal 04b514b489da passed focused regression and exact Preview readback. Browser 46509120749 verifies the owned contact against real WEB4. Layout 5c0ef071b4e0 preserves positions and has an isolated timing receipt. |
 | Verify checkout return resumes on native WEB4 token renewal | OPORTAL Subscriptions | local: gpt-hyperdrive | work/gpt-oportal-checkout-return-renewal | 2026-11-30 18:38:32 UTC | DONE isolated and recorded in Development. 46493634020 verified renewed bearer, unchanged checkout identity, the real unavailable notice and dismissal. Artifact 15414455081 passed cleanup. Hosted Stripe remains open. |
