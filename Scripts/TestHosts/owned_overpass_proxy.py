@@ -29,6 +29,9 @@ class OwnedOverpassProxy:
             'ActivityPubOASIS': ('mastodon.social:443',),
             'XRPLOASIS': ('s2.ripple.com:51234',),
             'AptosOASIS': ('api.mainnet.aptoslabs.com:443',),
+            'CardanoOASIS': ('api.koios.rest:443',),
+            'StarknetOASIS': ('starknet-rpc.publicnode.com:443',),
+            'ElrondOASIS': ('api.multiversx.com:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')

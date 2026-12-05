@@ -48,7 +48,8 @@ class StartupProbeTests(unittest.TestCase):
         import base64
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
                             'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
-                            'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS']
+                            'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
+                            'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -133,6 +134,24 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(1, aptos['chainId'])
         self.assertEqual('PerQueryLedgerVersion', aptos['consistency'])
         self.assertEqual(aptos['accounts'], profiles[12]['keys'])
+        cardano = json.loads(env['CQL_CARDANO_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.koios.rest/api/v1/', cardano['restUrl'])
+        self.assertEqual('764824073', cardano['networkMagic'])
+        self.assertEqual(cardano['blockHashes'], profiles[13]['keys'])
+        for block_hash in cardano['blockHashes']:
+            self.assertRegex(block_hash, r'^[0-9a-f]{64}$')
+        starknet = json.loads(env['CQL_STARKNET_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://starknet-rpc.publicnode.com/', starknet['rpcUrl'])
+        self.assertEqual(starknet['blockHashes'], profiles[14]['keys'])
+        for block_hash in [starknet['genesisHash'], *starknet['blockHashes']]:
+            self.assertRegex(block_hash, r'^0x[0-9a-f]{1,64}$')
+        elrond = json.loads(env['CQL_ELROND_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.multiversx.com/', elrond['apiUrl'])
+        self.assertEqual('1', elrond['chainId'])
+        self.assertEqual('LatestIndexed', elrond['consistency'])
+        self.assertEqual(elrond['addresses'], profiles[15]['keys'])
+        for address in elrond['addresses']:
+            self.assertRegex(address, r'^erd1[a-z0-9]{58}$')
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

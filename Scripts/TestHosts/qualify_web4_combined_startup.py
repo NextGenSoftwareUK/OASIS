@@ -162,6 +162,21 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         '9F7C6331BE65A669963F42357757C6E0C47B7B2A52E67793E86AA87A877BC87A',
     ]
     aptos_accounts = [f'0x{value:064x}' for value in (1, 3, 4)]
+    cardano_blocks = [
+        'fb9087c9f1408a7bbd7b022fd294ab565fec8dd3a8ef091567482722a1fa4e30',
+        '60188a8dcb6db0d80628815be2cf626c4d17cb3e826cebfca84adaff93ad492a',
+        'c6646214a1f377aa461a0163c213fc6b86a559a2d6ebd647d54c4eb00aaab015',
+    ]
+    starknet_blocks = [
+        '0x2a70fb03fe363a2d6be843343a1d81ce6abeda1e9bd5cc6ad8fa9f45e30fdeb',
+        '0x4e1f77f39545afe866ac151ac908bd1a347a2a8a7d58bef1276db4f06fdf2f6',
+        '0x3dc0a914e03f075189841f7e41ffcac0ec2c6d6b06c22def89149a51de39a74',
+    ]
+    elrond_accounts = [
+        'erd1qqqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqplllst77y4l',
+        'erd1rf4hv70arudgzus0ymnnsnc4pml0jkywg2xjvzslg0mz4nn2tg7q7k0t6p',
+        'erd18mv2z6r2ksn4rfmm52tmhkc6x5tz6achmynvxftq4ay927029qqqmqpzfw',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -210,6 +225,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('AptosOASIS', 'CQL_APTOS_PUBLIC_SOURCE_JSON', 'AptosAccountAddress', aptos_accounts, 30000,
          {'restUrl': 'https://api.mainnet.aptoslabs.com/v1/', 'chainId': 1,
           'consistency': 'PerQueryLedgerVersion', 'accounts': aptos_accounts}),
+        ('CardanoOASIS', 'CQL_CARDANO_PUBLIC_SOURCE_JSON', 'CardanoBlockHash', cardano_blocks, 30000,
+         {'restUrl': 'https://api.koios.rest/api/v1/', 'networkMagic': '764824073', 'blockHashes': cardano_blocks}),
+        ('StarknetOASIS', 'CQL_STARKNET_PUBLIC_SOURCE_JSON', 'StarknetBlockHash', starknet_blocks, 30000,
+         {'rpcUrl': 'https://starknet-rpc.publicnode.com/',
+          'genesisHash': '0x47c3637b57c2b079b93c61539950c17e868a28f46cdef28f88521067f21e943',
+          'blockHashes': starknet_blocks}),
+        ('ElrondOASIS', 'CQL_ELROND_PUBLIC_SOURCE_JSON', 'ElrondAccountAddress', elrond_accounts, 30000,
+         {'apiUrl': 'https://api.multiversx.com/', 'chainId': '1', 'consistency': 'LatestIndexed',
+          'addresses': elrond_accounts}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
