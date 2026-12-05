@@ -47,6 +47,8 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `FlowOASIS` | Flow Access API `endpoint`, `chainId`, `eventType` and sealed `fromBlock` / `toBlock` range. Typed Cadence fields use `cadence.`. |
 | `DecentralandOASIS` | Catalyst HTTPS `endpoint` and up to 16 immutable scene `entityIds`. Verifies raw SHA-256 CIDv1 content and projects title, base parcel, and content counts. [Decentraland content pointers](https://docs.decentraland.org/contributor/content/pointers) |
 | `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |
+| `EASOASIS` | Official Ethereum EASScan index. Supply up to 16 comma-separated `attestationUids`. Projects schema UID, addresses, transaction hash, timestamps and revocation status. [EAS GraphQL API](https://docs.attest.org/docs/developer-tools/api) |
+| `PolybaseOASIS` | Polybase v0 `endpoint`, exact `collectionId`, and optional expiring `readSignature`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
 | `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
