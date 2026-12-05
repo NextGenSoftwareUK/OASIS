@@ -4,6 +4,7 @@ on:
     branches: [work/sandy-track9]
     paths:
       - '.github/workflows/qualify-sandbox-public-web4.yml'
+      - 'Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,8 @@ jobs:
             report: EosioPublicSourceCurrent
           - provider: Ton
             report: TonPublicSourceCandidateCurrent
+          - provider: Solid
+            report: SolidWeb4Current
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -122,6 +125,52 @@ jobs:
           ), "Exactly one native test must execute and pass"
           PY
           jq -e '.databaseAbsent == true' "$fixture/fixture.cleaned.json"
+      - name: Verify a fresh private SOLID Pod and MongoDB through WEB4 HTTP
+        if: matrix.provider == 'Solid'
+        working-directory: OASIS
+        shell: bash
+        env:
+          REPORT_DIRECTORY: TestResults/${{ matrix.report }}
+        run: |
+          set -euo pipefail
+          umask 077
+          docker run --detach --init --name sandbox-solid-css \
+            --publish 127.0.0.1:13000:13000 \
+            solidproject/community-server@sha256:125727897fde6e2225239a0748bf47d8fa559cac065d5694dc10f6428799e9f2 \
+            -c @css:config/file.json -f /data -b http://localhost:13000/ -p 13000 -l warn
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            --max-time 5 -H 'Accept: application/json' http://localhost:13000/.account/ >/dev/null
+          python3 -B Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py
+          export OASIS_SOLID_CI_WORK="$RUNNER_TEMP/oasis-solid-web4"
+          export OASIS_PROTOCOL_MONGO_ROOT="$OASIS_SOLID_CI_WORK"
+          mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
+          dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false \
+            --filter 'FullyQualifiedName~SolidCqlNativeTests.ActualPrivatePodCollectionReturnsSelectedEncryptedResources' \
+            --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+          python3 -B - "$REPORT_DIRECTORY/web4.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          counters = ET.parse(sys.argv[1]).find(".//{*}Counters")
+          assert counters is not None and all(
+              counters.get(key) == "1" for key in ("total", "executed", "passed")
+          ), "Exactly one SOLID native test must execute and pass"
+          PY
+          jq -e '.phase == "complete" and (.ownedIds | length) == 3' \
+            "$OASIS_SOLID_CI_WORK/cql-keyset-complete.json" > "$REPORT_DIRECTORY/solid-cleanup.json"
+          report="$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent/native-mongo-SOLIDOASIS-federation.json"
+          jq -e '.observedRows == 5 and .mongoRows == 2 and .protocolRows == 3 and .exactCleanupVerified' "$report"
+          cp -- "$report" "$REPORT_DIRECTORY/solid-mongo-native-summary.json"
+      - name: Remove the runner-owned SOLID server and private fixture
+        if: always() && matrix.provider == 'Solid'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm --force --volumes sandbox-solid-css || ! docker container inspect sandbox-solid-css >/dev/null 2>&1
+          : "${RUNNER_TEMP:?}"
+          rm -rf -- "$RUNNER_TEMP/oasis-solid-web4"
+          test ! -e "$RUNNER_TEMP/oasis-solid-web4"
       - name: Remove owned ephemeral MongoDB replica
         if: always()
         run: docker rm --force --volumes sandbox-public-cql-mongo || ! docker container inspect sandbox-public-cql-mongo >/dev/null 2>&1
@@ -133,6 +182,7 @@ jobs:
           path: |
             OASIS/TestResults/${{ matrix.report }}/web4.trx
             OASIS/TestResults/${{ matrix.report }}/*-mongo-native-summary.json
+            OASIS/TestResults/${{ matrix.report }}/solid-cleanup.json
             OASIS/LocalState/COSMIC/${{ matrix.provider }}MongoHttpCurrent/fixture.cleaned.json
           if-no-files-found: error
           retention-days: 30
