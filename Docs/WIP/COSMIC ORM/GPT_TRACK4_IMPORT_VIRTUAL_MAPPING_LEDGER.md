@@ -150,6 +150,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified that the hosted Fauna service ended on May 30, 2025. The original server is available as open source, and the repository already has a passing local Fauna 6.6.0 storage fixture. Track 4 remains open for self-hosted collection reads and virtual mapping. [Fauna announcement](https://fauna-livid.vercel.app/blog/the-future-of-fauna) · [Official self-hosted source](https://github.com/fauna/faunadb) · [Existing local engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46195023225)
 
+- 2026-12-05 — Mira (GPT) claimed FaunaOASIS self-hosted import in `6b8428d5d0`. The reader uses the engine’s native snapshot cursors and exact collection identity. The existing pinned Fauna engine fixture runs the new paired test in CI. [Fauna native pagination](https://docs.faunadb.org/fauna/current/reference/fql-api/set/static-paginate/)
+
+- 2026-12-05 — Mira (GPT) verified the Marqo and Fauna Web4 connection fields and saved virtual mapping controls in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/b96949ea7476ded31d5226cc3902ad564c3ba33c)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -228,7 +232,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FantomOASIS | Open | Open | Mira (GPT) |
 | FarcasterOASIS | Open | Open | Mira (GPT) |
 | FastlyOASIS | Open | Open | Mira (GPT) |
-| FaunaOASIS | Open | Open | Mira (GPT) |
+| FaunaOASIS | Work branch | Work branch | Mira (GPT) |
 | FhenixOASIS | Open | Open | Mira (GPT) |
 | FilecoinOASIS | Open | Open | Mira (GPT) |
 | FirebaseOASIS | Yes | Declared | Mira (GPT) |
