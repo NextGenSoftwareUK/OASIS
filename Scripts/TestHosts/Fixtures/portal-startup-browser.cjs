@@ -4006,13 +4006,28 @@ async function main(){
     await page.locator('#ph-check-btn').click();assert.equal((await again).status(),200);
     await page.waitForFunction(()=>!document.getElementById('ph-check-btn').disabled);
     assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
-    stage='Health explicit poll and close';
-    await page.locator('#ph-poll-btn').click();assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Stop auto-poll'));
+    stage='Start Auto-poll and read the scheduled native health response';
+    const poll=page.locator('#ph-poll-btn');
+    const next=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/health',{timeout:40000});
+    await poll.click();
+    assert.match(await poll.textContent(),/Stop auto-poll/);
+    const scheduled=await next;
+    assert.equal(scheduled.status(),200);
+    assert.equal((await scheduled.json()).status,'healthy');
+    stage='Stop Auto-poll and verify native requests stop';
+    await poll.click();
+    assert.match(await poll.textContent(),/Auto-poll \(30s\)/);
+    await new Promise(resolve=>setTimeout(resolve,31000));
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,3);
+    stage='Dismiss Provider Health by Escape';
+    await page.keyboard.press('Escape');
+    await page.locator('#provider-health-modal-block').waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
    });
    if(popupGroup==='provider-health'){
     assert.ok((await page.locator('#ph-poll-btn').textContent()).includes('Auto-poll (30s)'));
     assert.equal(await page.locator('#ph-check-btn').isDisabled(),false);
-    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,2);
+    assert.equal(reads.filter(r=>r.path==='/api/health'&&r.status===200).length,3);
    }
    await checkPopup('HolonBrowserPopulated','#holon-browser-modal-close-btn',async()=>{
     stage='Open the persisted Holon from legacy Network Smart Bricks';
