@@ -1494,7 +1494,7 @@ async function main(){
    }
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: five direct authenticated routes loaded real WEB4 responses and rendered their corresponding popups.');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar, Wallet, NFT, Karma and Messages direct native routes',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar Wallet NFT Karma and Messages direct native routes',closePassed:true}]));
    return;
   }
   if(popupGroup==='sidebar-web4'){
@@ -2112,7 +2112,7 @@ async function main(){
    await page.waitForURL(origin+'/portal.html');
    assert.equal(giftWrites,3);
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Gifts',passed:true,stage:'Direct My Gifts, persisted holon reference, older native history and Escape dismissal',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Gifts',passed:true,stage:'Direct Gifts inbox and persisted holon reference and older history',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: owned sender and recipient persisted one gift and read the received and opened states through isolated WEB4.');
    return;
   }
