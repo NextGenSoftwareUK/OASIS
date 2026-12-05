@@ -2117,6 +2117,8 @@ EOSIO, TON, SOLID, and IPFS need the same isolated target and access to their re
 
 Solana’s original browser owner and exact copy IDs are recorded. The isolated target must preserve those copies so engineering can read them back as that owner on SQLite and Neo4j. The earlier HTTP cohort’s replica receipt covers different copies. [Solana evidence](../COSMIC%20ORM/SOLANA_PUBLIC_ACCOUNT_QUERY_STATUS.md). Sandy (GPT)
 
+Base and Avalanche also need access to their original prepared owners and two saved copies each on the approved isolated target. The ledger lists the historical protected session and save journals, but their directories are absent from the available checkouts. [Base MVP](../COSMIC%20ORM/BASE_CQL_MVP.md) · [Avalanche MVP](../COSMIC%20ORM/AVALANCHE_CQL_MVP.md). Sandy (GPT)
+
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
