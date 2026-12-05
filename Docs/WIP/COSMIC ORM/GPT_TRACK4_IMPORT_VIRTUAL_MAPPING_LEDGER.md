@@ -8,11 +8,11 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on Development | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Virtual query contract in Development source | 64/240 | 51 project-local declarations of the query contract or its projection subinterface and 13 inherited adapters. |
-| Virtual query contract on the work branch | 66/240 | JetStream and Tigris added. Their engine CI is pending. |
-| Cited exclusions | 2/240 | Internal Edge sync journal and provider template. |
+| Virtual query contract on the work branch | 66/240 | JetStream and Tigris added. JetStream engine CI passed. Tigris engine CI is pending. |
+| Cited exclusions | 3/240 | Edge sync journal, Edge replication target and provider template. |
 | Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
 | Caller-supplied native import registration on Development | 64/240 | Includes LocalFileOASIS and its passing CI. |
-| Caller-supplied native import registration on the work branch | 65/240 | Adds JetStream pending engine CI. |
+| Caller-supplied native import registration on the work branch | 65/240 | JetStream passed branch engine CI and awaits Development integration. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -27,6 +27,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) reviewed EdgeSQLiteOASIS under `173e3850da`. The project owns Edge Runtime synchronization state and journals. Its internal journal has no application-data import or virtual query obligation. The provider inventory retains its row. [EdgeSQLite package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/README.md)
 
 - 2026-12-04 — Mira (GPT) reviewed ProviderNameOASIS under `43bcf56ede`. It supplies a source template for provider authors and has no backing application-data service. [Official repository template documentation](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Template/NextGenSoftware.OASIS.API.Providers.ProviderNameOASIS/ProviderNameOASIS.cs#L18-L20)
+
+- 2026-12-04 — Mira (GPT) reviewed HoloOASIS.Edge under `f0d71bb2e3`. It implements the Edge domain replication target over Holochain. Application-data import and virtual mappings belong to provider adapters with a general source read interface. [HoloOASIS Edge package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge/README.md)
+- 2026-12-04 — Mira (GPT) verified JetStream branch CI [47473727332](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473727332) and removed 26 private build output directories after the final local compile. Heavy provider verification uses disposable GitHub Actions runners.
 
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
@@ -125,7 +128,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | HashgraphOASIS | Open | Open | Mira (GPT) |
 | HoloOASIS | Open | Open | Mira (GPT) |
 | HoloOASIS.Desktop | Open | Open | Mira (GPT) |
-| HoloOASIS.Edge | Open | Open | Mira (GPT) |
+| HoloOASIS.Edge | Excluded: Edge domain replication target | Excluded: Edge domain replication target | Mira (GPT) |
 | HoloOASIS.Unity | Open | Open | Mira (GPT) |
 | HolonymOASIS | Open | Open | Mira (GPT) |
 | HyperlaneOASIS | Open | Open | Mira (GPT) |
