@@ -43,7 +43,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `BitcoinOASIS` | HTTPS indexed Bitcoin Core `rpcUrl`, `network`, up to 16 comma-separated confirmed `txids`, and optional RPC `username` and `password`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
 | `NEAROASIS` | HTTPS `rpcUrl`, `chainId`, `signerId`, and up to 16 comma-separated finalized `transactionHashes`. |
-| `CosmosBlockChainOASIS` and `CelestiaOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
+| `CosmosBlockChainOASIS`, `CelestiaOASIS` and `AkashOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
 | `FlowOASIS` | Flow Access API `endpoint`, `chainId`, `eventType` and sealed `fromBlock` / `toBlock` range. Typed Cadence fields use `cadence.`. |
 | `DecentralandOASIS` | Catalyst HTTPS `endpoint` and up to 16 immutable scene `entityIds`. Verifies raw SHA-256 CIDv1 content and projects title, base parcel, and content counts. [Decentraland content pointers](https://docs.decentraland.org/contributor/content/pointers) |
 | `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |

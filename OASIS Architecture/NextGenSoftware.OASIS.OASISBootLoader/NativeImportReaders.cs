@@ -192,6 +192,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ConvexOASIS => new ConvexNativeDataReader(),
             ProviderType.CosmosBlockChainOASIS => new CometBftNativeTransactionReader(ProviderType.CosmosBlockChainOASIS),
             ProviderType.CelestiaOASIS => new CometBftNativeTransactionReader(ProviderType.CelestiaOASIS),
+            ProviderType.AkashOASIS => new CometBftNativeTransactionReader(ProviderType.AkashOASIS),
             ProviderType.AbstractOASIS => new EvmNativeLogReader(ProviderType.AbstractOASIS),
             ProviderType.BerachainOASIS => new EvmNativeLogReader(ProviderType.BerachainOASIS),
             ProviderType.SeiOASIS => new EvmNativeLogReader(ProviderType.SeiOASIS),

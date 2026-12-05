@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify exact transactions on real Cosmos Hub and Celestia mainnets
+      - name: Verify exact transactions on real Cosmos Hub, Celestia and Akash mainnets
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/cometbft-track4.XXXXXXXX")"
           cleanup() {
@@ -62,4 +62,4 @@ jobs:
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.IntegrationTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~CometBftNativeTransactionTests" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=cometbft.trx"
-          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/cometbft.trx"
+          grep -q 'total="3"[^>]*passed="3"' "$fixture/results/cometbft.trx"
