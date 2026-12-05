@@ -108,6 +108,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the earlier ArangoDB and Turso import and virtual mapping checks. Each engine suite passed both tests with zero skips. Turso evidence covers the pinned local libSQL engine. [ArangoDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583292526) · [Turso/libSQL CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583840591)
 
+- 2026-12-05 — Mira (GPT) verified confirmed Bitcoin Core transactions on disposable regtest. The CI test checked exact transaction identities, paged reads, and virtual projection after mining fixture payments. One test passed with zero skips. [Bitcoin Core CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47483538027)
+
+- 2026-12-05 — Mira (GPT) verified paired import and virtual mapping tests for SurrealDB 2 and 3, Couchbase, DynamoDB Local, Oracle Free, and the PlanetScale reader against MySQL and MariaDB. Each engine execution passed both integration tests with zero skips. Managed AWS and PlanetScale verification remains open. [SurrealDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46651839163) · [Couchbase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46581828758) · [DynamoDB Local](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559968922) · [Oracle Free](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46575632556) · [MySQL and MariaDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555391331)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
