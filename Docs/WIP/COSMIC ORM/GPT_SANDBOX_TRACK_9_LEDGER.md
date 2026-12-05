@@ -241,3 +241,6 @@
 - 2026-12-05 UTC — Waku native archive requalification dispatched in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512056057. The rerun uses Bash, checks exact TRX totals and hashes the sealed artifact. The reviewed metadata image is queued in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512053834. Dapr browser rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511843663 is queued. Sandy (GPT)
 
 - 2026-12-05 UTC — Restored the reviewed native Waku verifier and real WEB4/Mongo HTTP test from Development verbatim. The browser fixture requires the sealed archive, checks its digest and three exact native hashes, and derives the public GUID grants. Combined startup tests passed 10/10. Real Waku checks remain pending. Sandy (GPT)
+
+- **112/226 providers verified.** Cloudinary passed all four gates in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511491550. Native API and public browser read 3/2, original-owner private pairing read 5/4, and SQLite and Neo4j each held two exact copies. The foreign visitor saw zero private rows, both sessions revoked, and resource cleanup passed. Sandy (GPT)
+- 2026-12-05 UTC — Waku native archive rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512368880 uses the restored verifier and real WEB4 HTTP test. Sandy (GPT)
