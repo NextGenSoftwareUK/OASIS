@@ -154,8 +154,22 @@ jobs:
                 --publish 127.0.0.1:13000:13000 \
                 solidproject/community-server@sha256:125727897fde6e2225239a0748bf47d8fa559cac065d5694dc10f6428799e9f2 \
                 -c @css:config/file.json -f /data -b http://localhost:13000/ -p 13000 -l warn
-              curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
-                --max-time 5 -H 'Accept: application/json' http://localhost:13000/.account/ >/dev/null
+              solid_ready=false
+              for attempt in {1..30}; do
+                if [[ "$(docker inspect --format '{{.State.Running}}' sandbox-solid-css)" != true ]]; then
+                  break
+                fi
+                if curl --fail --silent --max-time 3 -H 'Accept: application/json' \
+                  http://localhost:13000/.account/ >/dev/null; then
+                  solid_ready=true
+                  break
+                fi
+                sleep 1
+              done
+              if [[ "$solid_ready" != true ]]; then
+                docker logs --tail 80 sandbox-solid-css
+                exit 1
+              fi
               python3 -B Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py
               export OASIS_SOLID_CI_WORK="$RUNNER_TEMP/oasis-solid-web4"
               export OASIS_PROTOCOL_MONGO_ROOT="$OASIS_SOLID_CI_WORK"
