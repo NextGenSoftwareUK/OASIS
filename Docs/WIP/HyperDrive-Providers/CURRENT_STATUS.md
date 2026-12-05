@@ -1,5 +1,26 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
+  and 9384a8bcc7.
+  - 38 new projects, all added to The OASIS.sln (Biconomy, XMTP, ZeroDev and Pimlico providers were also missing from it):
+    - 35 UnitTests projects and the HoloOASIS.Desktop UnitTests;
+    - IntegrationTests for Civic, Reclaim and Subquery.
+  - Every non-Live test passes. Live tests call `Assert.Fail` when their key is missing; they never skip.
+  - Provider bugs the tests exposed and fixed (each one reported failure as success):
+    - Espresso and Gelato never marked themselves activated, and swallowed load, search and save errors.
+    - Reservoir, Tenderly, Dune and MoralisStreams `ImportAsync` ignored failed saves.
+    - Biconomy, EAS and Pimlico NearMe returned empty successes. Biconomy's sync `LoadAllHolons` passed its arguments in
+      the wrong order.
+    - EAS activation sent a GET that the GraphQL endpoint rejects with 400.
+    - Pimlico had no API key setting; it now checks `eth_chainId` against the configured chain.
+  - Open, each needs a real key to confirm (keys are in HARNESS-PROVIDER-ACCOUNTS-2026-12-01):
+    - Subquery: the default project URL returns 404, so the Live activation test fails.
+    - Dune: activation calls `echo/test`, which returns 404.
+    - Nansen: targets the retired `v1/wallet` API.
+    - Moralis Streams: targets `beta/streams`; the current API is `streams/evm`.
+  - Holo Edge and Unity integration are already covered by HoloOASIS.IntegrationTests, behind the `HoloEdgeReplicationTests`
+    and `HoloUnityTests` build flags.
+
 - 2026-12-05 (later) - Track 5, Warp (Claude). Wired more providers into the matrix:
   - EOSIO (antelope workflow), Web3CoreOASIS (new row in the EVM suite, built as its test harness builds it), AWSOASIS and
     DynamoDBOASIS (new `aws-dynamodb-native-storage.yml` on checksum-pinned DynamoDB Local) and IPFS (its conformance
