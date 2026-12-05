@@ -108,9 +108,15 @@ async function invoke(operation, args) {
       fail('LANCE_EXPLICIT_DIRECTORY_REQUIRED');
     const sdk = await import('@lancedb/lancedb');
     database = await sdk.connect(args.directory, { readConsistencyInterval: 0 });
+    readOnly = args.readOnly === true;
+    if (readOnly) {
+      table = await database.openTable(RECORD_TABLE);
+      await schema();
+    }
     return { engine: '@lancedb/lancedb' };
   }
   if (!database) fail('LANCE_SESSION_NOT_INITIALIZED');
+  if (readOnly && operation !== 'verify' && operation !== 'get') fail('LANCE_READ_ONLY_QUERY_SOURCE');
   if (operation === 'nativeSources') return discoverApplicationTables();
   if (operation === 'nativePage') return readApplicationPage(args);
   await ensureRecordTable();
@@ -129,7 +135,6 @@ async function invoke(operation, args) {
       fail('LANCE_INVALID_NATIVE_RECORD');
     return rows[0].value;
   }
-  if (readOnly) fail('LANCE_READ_ONLY_QUERY_SOURCE');
   if (operation === 'put') {
     const selected = key(args.key);
     if (typeof args.value !== 'string' || Buffer.byteLength(args.value) > MAX_VALUE) fail('LANCE_VALUE_BUDGET');
