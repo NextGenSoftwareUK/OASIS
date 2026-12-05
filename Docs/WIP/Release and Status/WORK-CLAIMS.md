@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Dashboard OASIS AI shortcut with the real WEB6 model catalogue | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:10:35.830Z | IN PROGRESS. Native WEB6 CI pending. |
 | Verify Dashboard Eggs shortcut with the owned WEB4 egg | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:54.683Z | IN PROGRESS. Native CI pending. |
 | Verify Dashboard OAPPs shortcut with the owned WEB5 catalogue record | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:54.454Z | IN PROGRESS. Native CI pending. |
 | Verify the Dashboard My Rank This Year entry against native WEB5 | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:08:11.941Z | IN PROGRESS. Native WEB5 CI pending. |
