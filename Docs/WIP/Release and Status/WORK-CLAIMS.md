@@ -841,3 +841,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify Developer Portal public GitHub documentation links | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 07:40 UTC | DONE hosted Edge. 49/49 public doc clicks covered 47 distinct inventory controls. Staged overall 1288/2294. |
 | Verify Developer Portal public product and SDK repository destinations | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 07:42 UTC | PARTIAL hosted Edge 16/17. STARNET GitHub returned anonymous 404 and is recorded for David. |
 | Verify and fix OPORTAL Remember me session behavior | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 07:47 UTC | IN PROGRESS. Run: inspect inherited local persistence and implement distinct remembered and session-only browser sign-in behavior. |
+
+| Qualify Abstract end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
