@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Web4 TRON native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:25:55.013Z | IN PROGRESS |
+| Web4 TRON native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:25:55.013Z | Verified on Web4 work branch c8af0effcb (2 focused tests passed) |
 | TRONOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:16:05.202Z | IN PROGRESS |
 | Track 4 paired PostgreSQL and TimescaleDB engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:12:00.477Z | Verified both real engines in CI 46410216371 with zero skips; staged |
 | Web4 Temporal native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:10:38.992Z | Verified on Web4 work branch 19f2b1bcb1 (2 focused tests passed) |
