@@ -63,7 +63,8 @@ jobs:
           work="$(mktemp -d "$RUNNER_TEMP/oasis-near-cql.XXXXXXXX")"
           host=Scripts/TestHosts/near-local
           pid=""
-          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- "$work" "$host/node_modules" "$host/build"' EXIT
+          bridge=Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.NEAROASIS/SdkBridge
+          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- "$work" "$host/node_modules" "$host/build" "$bridge/node_modules"' EXIT
           (cd "$host" && npm ci --no-audit --no-fund && npm run build:contract)
           sandbox="$(find "$host/node_modules/near-sandbox" -type f -executable -name 'near-sandbox*' ! -name '*.js' | head -1)"
           [[ -n "$sandbox" ]]
@@ -95,6 +96,7 @@ jobs:
           echo "::add-mask::$OASIS_NEAR_STORAGE_ENCRYPTION_KEY"
           mkdir "$OASIS_NEAR_CQL_STATE"
           project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.NEAROASIS.IntegrationTests
+          npm ci --prefix "$bridge" --no-audit --no-fund
           dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
           check() {
             python3 - "$1" <<'PY'

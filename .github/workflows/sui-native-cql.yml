@@ -60,11 +60,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          runtime=/var/tmp/oasis-sui/runtime network=/var/tmp/oasis-sui/network reports="$PWD/TestResults/SuiRuntime"
+          runtime=/var/tmp/oasis-runtimes/sui-1.81.1 network=/var/tmp/oasis-sui/network reports="$PWD/TestResults/SuiRuntime"
           provider="$PWD/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS"
           sdk="$provider/SdkBridge"
           pid=""
-          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- /var/tmp/oasis-sui "$reports" "$sdk/node_modules" "$provider/contracts/build" "$provider/contracts/deps"' EXIT
+          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- /var/tmp/oasis-sui /var/tmp/oasis-runtimes "$reports" "$sdk/node_modules" "$provider/contracts/build" "$provider/contracts/deps"' EXIT
           mkdir -p "$runtime" "$network" "$reports"
           # Same pinned runtime, localnet and package publication as sui-native-storage.yml.
           archive="$runtime/sui.tgz"
