@@ -271,3 +271,5 @@
 - 2026-12-05 UTC — Nostr retry follow-up logs the relay endpoint, handshake attempt and delay through the normal warning logger. The local TCP test relay issues real HTTP 503, 101 upgrades and non-503 refusals. The focused workflow checks all eight executed tests. GitHub Actions acceptance is pending. Sandy (GPT)
 
 - 2026-12-05 UTC — Five independent browser jobs stopped on the shared SQLite read before provider qualification. The fixture now gives only SQLite HTTP 503 CQL_QUERY_FAILED a bounded read retry during outbox delivery, records each retry count, and still checks the exact rows and copy payloads. Browser syntax and combined startup tests passed 10/10. Nostr focused tests are running in [CI 47572426759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572426759). Sandy (GPT)
+
+- 2026-12-05 UTC — Integration rerun 47571282284 again passed six providers and again rejected Fhenix at its native browser read with HTTP 503. Claimed an independent Fhenix integration check. The new runner diagnostic reports status and bounded result categories for each reviewed RPC call, and retains no RPC payloads. Sandy (GPT)
