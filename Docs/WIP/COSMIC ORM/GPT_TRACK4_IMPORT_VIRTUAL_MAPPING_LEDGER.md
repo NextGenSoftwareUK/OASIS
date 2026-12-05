@@ -5,14 +5,14 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Measure | Done/total | Evidence |
 | --- | --- | --- |
 | Master provider inventory | 240/240 | Exact provider project name match |
-| Caller-supplied native import registration on Development | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
+| Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Virtual query contract in Development source | 64/240 | 51 project-local declarations of the query contract or its projection subinterface and 13 inherited adapters. |
-| Virtual query contract on the work branch | 66/240 | JetStream and Tigris added. JetStream engine CI passed. Tigris engine CI is pending. |
-| Cited exclusions | 3/240 | Edge sync journal, Edge replication target and provider template. |
+| Virtual query contract on the work branch | 68/240 | JetStream, Tigris, D1 and embedded LanceDB. Engine CI passed for all four at their recorded scope. |
+| Cited exclusions | 4/240 | Two Edge runtime components, a provider template and an inference runtime. |
 | Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
 | Caller-supplied native import registration on Development | 64/240 | Includes LocalFileOASIS and its passing CI. |
-| Caller-supplied native import registration on the work branch | 65/240 | JetStream passed branch engine CI and awaits Development integration. |
+| Caller-supplied native import registration on the work branch | 66/240 | JetStream and D1 passed branch engine CI and await Development integration. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -37,6 +37,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed focused virtual acceptance for Redis, Valkey, KeyDB, Dragonfly and Garnet in `bcc46f89e8`, `646d82d775`, `6f89aef51a`, `0353b4bbc7`, `bd6a475d3c`. The existing engine matrix verifies provider identity, typed filtering, projection, and zero source writes in each separate real backend.
 - 2026-12-04 — Mira (GPT) added WEB4 connection forms and saved virtual source controls in Web4Site `e6973842c0`. The focused client suite passed 2/2 with no skips and the temporary test files were removed. Hosted promotion is coordinated with the verified backend batch.
+
+- 2026-12-04 — Mira (GPT) recorded passing engine CI for [Tigris, AWS S3 and MinIO protocol coverage](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474441674), [Cloudflare D1 official local transport](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774137), and [embedded LanceDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474884393). These receipts cover the native provider paths exercised by each fixture. Hosted acceptance remains open.
+- 2026-12-04 — Mira (GPT) claimed the real Kubo verification in `5179358456`. CI `47475274978` checks stable directory-entry keys, virtual projection and original file readback. Redis-family CI `47475131622` is queued.
+- 2026-12-04 — Mira (GPT) reviewed IntelOpenVINOOASIS under `d4a9ee3208`. OpenVINO executes inference and its OASIS version adapter exposes runtime metadata. The project has no application-data store to import or virtually map. [OpenVINO runtime guide](https://docs.openvino.ai/2026/openvino-workflow/running-inference/optimize-inference.html)
 
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
@@ -143,7 +147,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ImmutableZkEVMOASIS | Open | Open | Mira (GPT) |
 | InfluxDBOASIS | Yes | Declared | Mira (GPT) |
 | InfuraOASIS | Open | Open | Mira (GPT) |
-| IntelOpenVINOOASIS | Open | Open | Mira (GPT) |
+| IntelOpenVINOOASIS | Excluded: inference runtime | Excluded: runtime version metadata only | Mira (GPT) |
 | KeyDBOASIS | Yes | Inherited | Mira (GPT) |
 | LanceDBOASIS | Open | Work branch, embedded configuration only | Mira (GPT) |
 | LayerZeroOASIS | Open | Open | Mira (GPT) |
