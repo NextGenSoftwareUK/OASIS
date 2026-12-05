@@ -31,6 +31,11 @@ jobs:
           - { name: selfprotocol, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests, optin: COSMIC_SELF_PROTOCOL_VERIFY_PUBLIC, test: SelfProtocolRegistryQueryTests.PublicRegistryCqlReturnsThreeAndTwoExactCanonicalObservations }
           - { name: subquery, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests, optin: COSMIC_SUBQUERY_VERIFY_PUBLIC, test: SubqueryDictionaryBlockQueryTests.PublicDictionaryReturnsThreeAndTwoConfiguredBlockMatches }
           - { name: thegraph, project: Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests, optin: COSMIC_THE_GRAPH_VERIFY_PUBLIC, test: TheGraphStudioStatusQueryTests.PublicStudioReturnsThreeAndTwoPinnedDeployments }
+          - { name: gomap, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GOMapOASIS.UnitTests, optin: COSMIC_GOMAP_NATIVE_CQL, value: fixed-public-berlin, test: GOMapRouteQueryTests.FixedPublicNativeCqlReturnsThreeAndTwoAttributedRoutes }
+          - { name: akash, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_AKASH_NATIVE, value: bounded-prefix-continuation, test: AkashPublicNativeQualificationTests.QualifyOriginalIndexedProviderCatalogueOnce }
+          - { name: celestia, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS.UnitTests, optin: COSMIC_CELESTIA_NATIVE, value: original-header-qualification, test: CelestiaPublicNativeQualificationTests.OriginalAnonymousMainnetExtendedHeadersUseGuardedTransportWithoutWrites }
+          - { name: eclipse, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ECLIPSE_NATIVE, value: original-account-qualification, test: EclipsePublicNativeQualificationTests.QualifyOriginalMetadataOnlyAccountCatalogueOnce }
+          - { name: chainflip, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: COSMIC_CHAINFLIP_NATIVE, value: original-sdk-qualification, test: ChainflipNativeSdkQualificationTests.OriginalShippingSdkReadsExplicitHistoricalSwapsWithoutCredentialsOrDispatch }
     name: native-cql (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -72,9 +77,12 @@ jobs:
           PROJECT: ${{ matrix.project }}
           OPTIN: ${{ matrix.optin }}
           TEST: ${{ matrix.test }}
+          VALUE: ${{ matrix.value || '1' }}
         run: |
           set -euo pipefail
-          export "$OPTIN=1"
+          export "$OPTIN=$VALUE"
+          # GoMap writes its evidence to the one directory its test accepts under the workspace.
+          export COSMIC_GOMAP_NATIVE_CQL_EVIDENCE_DIRECTORY="$GITHUB_WORKSPACE/OASIS/TestResults/GOMapRouteQueryCurrent/native"
           dotnet test "Providers/$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$TEST" \
             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=native.trx"
           python3 - "$RUNNER_TEMP/results/native.trx" <<'PY'
