@@ -238,10 +238,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                             using var page = JsonDocument.Parse(await events.Content.ReadAsStringAsync());
                             foreach (var block in page.RootElement.EnumerateArray())
                             {
-                                if (!block.TryGetProperty("block_height", out var heightProp) || !block.TryGetProperty("events", out _))
+                                if (!block.TryGetProperty("block_height", out var heightProp))
                                     throw new FormatException($"Unexpected /v1/events block shape: {block.GetRawText()}");
+                                // The Access API omits "events" for blocks in the range that have no matching event.
+                                if (!block.TryGetProperty("events", out var blockEvents)) continue;
                                 ulong height = ulong.Parse(heightProp.GetString()!, CultureInfo.InvariantCulture);
-                                foreach (var ev in block.GetProperty("events").EnumerateArray())
+                                foreach (var ev in blockEvents.EnumerateArray())
                                 {
                                     if (!ev.TryGetProperty("transaction_id", out var txProp) || !ev.TryGetProperty("payload", out var payloadProp))
                                         throw new FormatException($"Unexpected /v1/events event shape: {ev.GetRawText()}");

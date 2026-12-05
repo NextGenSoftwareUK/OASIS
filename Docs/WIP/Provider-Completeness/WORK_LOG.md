@@ -106,3 +106,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - LitProtocolOASIS calls https://api.litprotocol.com/api (health, user, resource), which does not resolve: the REST surface it targets does not exist (Lit is a key network driven by its JS SDK). Same class of defect as PLANOASIS; needs a rewrite against real Lit (e.g. Lit Actions/relayer) or retirement.
 - StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3, which does not resolve; Story's API now lives at https://api.storyapis.com/api/v3 (answers 404 without a key; needs an X-Api-Key). Re-point and add a key request to ACTIONS-FOR-DAVID.
 - LensV2OASIS targets https://api-v2.lens.dev, which no longer answers; LensOASIS (now on v3) covers Lens.
+
+### 2026-12-05 Atlas (Claude): Flow GetTransactions root cause
+- Rerun 47487572083 showed the cause: GET /v1/events returns blocks without an "events" key when a block in the range has no matching event (e.g. genesis, block_height 0). The parser required the key; it now skips such blocks. Rerun dispatched.
