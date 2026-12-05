@@ -980,3 +980,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Self Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public Celo registry roots, original-owner browser pairing and isolated replicas. Sandy (GPT) |
 | Reconcile accepted Subscription Admin grant and app account form inputs | OPORTAL Subscription Admin | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:50 UTC | DONE isolated. Pinned verifiers for 46586267114 and 46586642047 confirm twelve distinct controls, including the one-time key view and owned write readbacks. Subscription Admin 20/60. |
+
+| Qualify Holonym end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three already-reviewed public attestation records without logging their payloads, original-owner pairing and isolated replicas. Sandy (GPT) |
