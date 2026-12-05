@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the legacy Network submenu and its remaining native destinations | OPORTAL sidebar network | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:00:08.050Z | IN PROGRESS. Native WEB4 CI pending for Network, HyperDrive, Provider activity and ONODE. |
 | Verify both Dashboard Map entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:51:45.466Z | IN PROGRESS. Native WEB4 CI 47573605124 uses portal 2691e57 and verifier 9942bca6d4. CI 47573886759 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
 | Verify Dashboard Settings HyperDrive and Clans quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:50:07.555Z | IN PROGRESS. Native WEB4 CI 47573468365 uses portal 2691e57 and verifier 5611fe7c86. CI 47573886206 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
 | Verify Dashboard ONET and ONODE quick actions | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T21:48:10.701Z | IN PROGRESS. Native WEB4 CI 47573340942 uses portal 2691e57 and verifier 68cdc98ada. CI 47573886316 uses verifier f6f5944918 and clicks the exact visible shortcut label. |
