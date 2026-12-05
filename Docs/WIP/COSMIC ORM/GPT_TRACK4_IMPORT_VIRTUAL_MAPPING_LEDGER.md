@@ -20,6 +20,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) recorded Litestream native CI [47473060420](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060420). Both first-batch providers have passing native CI.
 - 2026-12-04 — Mira (GPT) claimed JetStream in `e89a502bf4`. The reader uses stored-message requests with no consumer or acknowledgements. Branch CI verifies published payloads, ordering, stable keys and unchanged stream state. Windows build outputs were removed after each batch. The one worktree and pinned source dependencies are retained for continuing Track 4.
 
+- 2026-12-04 — Mira (GPT) claimed Tigris virtual mapping in `1896c526ca`. Tigris delegates virtual reads to its existing S3 reader. The real S3 protocol fixture verifies the same key and projected field across Tigris, MinIO and AWS S3 adapters. Hosted Tigris acceptance is separate.
+- 2026-12-04 — Mira (GPT) reviewed EdgeSQLiteOASIS under `173e3850da`. The project owns Edge Runtime synchronization state and journals. Its internal journal has no application-data import or virtual query obligation. The provider inventory retains its row. [EdgeSQLite package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/README.md)
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Open | Mira (GPT) |
@@ -89,7 +92,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ENSOffchainOASIS | Open | Open | Mira (GPT) |
 | EOSIOOASIS | Open | Open | Mira (GPT) |
 | EclipseOASIS | Open | Open | Mira (GPT) |
-| EdgeSQLiteOASIS | Open | Open | Mira (GPT) |
+| EdgeSQLiteOASIS | Excluded: internal Edge sync journal | Excluded: internal Edge sync journal | Mira (GPT) |
 | EigenLayerOASIS | Open | Open | Mira (GPT) |
 | ElasticsearchOASIS | Yes | Yes | Mira (GPT) |
 | ElrondOASIS | Open | Open | Mira (GPT) |
