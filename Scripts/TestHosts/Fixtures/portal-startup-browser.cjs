@@ -58,7 +58,7 @@ async function main(){
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
  let dataSearchRequests=0;const dataSearchRecords=[];let dataSearchForeignId;
  let dataExportRecordId,dataParentId,dataChildId;
- const dataChildImage="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=";
+ const dataChildImage="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPgs4r6DwACngGiywzPOgAAAABJRU5ErkJggg==";
  const dataName='Owned portal record '+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
  if(api5){assert.equal(api5.hostname,'127.0.0.1');assert.equal(api5.protocol,'http:');}
  function readOwnedVerificationToken(username,avatarId){
