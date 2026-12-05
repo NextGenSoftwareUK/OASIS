@@ -581,8 +581,8 @@ async function main(){
       assert.equal(request.postDataJSON().password,recoveryPassword);ownedOperation=true;
      }
     }
-    if(selectedPopups.length&&request.method()==='POST'){
-     if(selectedPopups.includes('Data')&&url.pathname==='/api/data/load-holons-for-parent'){
+    if((selectedPopups.length||popupGroup==='dashboard-web4')&&request.method()==='POST'){
+     if((selectedPopups.includes('Data')||popupGroup==='dashboard-web4')&&url.pathname==='/api/data/load-holons-for-parent'){
       assert.equal(++dataReads,1,'One actual Data browse');
       assert.deepEqual(request.postDataJSON(),{id:account.avatar.id,holonType:'All',loadChildren:false,recursive:false});
       ownedOperation=true;
@@ -1180,9 +1180,45 @@ async function main(){
    await open('Inventory',dashboard.locator('#dash-card-inventory'),'/api/avatar/inventory',inventoryEmpty,'#inventory-close-btn');
    await open('Karma through View All',dashboard.getByRole('button',{name:'View All',exact:true}),'/api/karma/activity',karmaEmpty,'#karma-modal-close-btn');
    await open('Wallet through its panel',dashboard.getByRole('button',{name:'Open',exact:true}),walletPath,walletEmpty,'#wallet-modal-close-btn');
+
+   stage='Dashboard Data card reads owned holons';
+   const [dataReply]=await Promise.all([
+    page.waitForResponse(response=>new URL(response.url()).pathname==='/api/data/load-holons-for-parent'&&response.request().method()==='POST'),
+    dashboard.locator('#dash-card-holons').click()
+   ]);
+   assert.equal(dataReply.status(),200);
+   const rawData=await dataReply.json(), data=typeof rawData.isError==='boolean'?rawData:rawData.result;
+   assert.equal(data.isError,false);
+   assert.ok(Array.isArray(data.result));
+   await page.waitForFunction(count=>document.querySelector('#data-modal-block').classList.contains('is-selected')&&
+    document.querySelector('#data-modal-status').hidden&&document.querySelectorAll('#data-browse-grid .data-holon-card').length===count,data.result.length);
+   await page.locator('#data-modal-close-btn').click();
+   await page.waitForURL(origin+'/portal.html');
+   assert.equal(dataReads,1);
+
+   for(const [description,action] of [
+    ['profile hero',dashboard.locator('.dash-hero-avatar')],
+    ['My Avatar quick action',dashboard.locator('.dash-qa-btn').filter({hasText:'My Avatar'})]
+   ]){
+    stage='Dashboard '+description+' reads the owned profile';
+    const [profileReply]=await Promise.all([
+     page.waitForResponse(response=>new URL(response.url()).pathname==='/api/avatar/profile'&&response.request().method()==='GET'),
+     action.click()
+    ]);
+    assert.equal(profileReply.status(),200);
+    const raw=await profileReply.json(), profile=typeof raw.isError==='boolean'?raw:raw.result;
+    assert.equal(profile.isError,false);
+    assert.equal(profile.result.profile.avatarId,account.avatar.id);
+    await page.waitForFunction(name=>{
+     const input=document.getElementById('av-username');
+     return input?.value===name&&!input.disabled&&document.getElementById('avatar-modal-block').classList.contains('is-selected');
+    },profile.result.profile.username);
+    await page.locator('#avatar-modal-close-btn').click();
+    await page.waitForURL(origin+'/portal.html');
+   }
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardWeb4',passed:true,stage:'Owned dashboard and seven popup destinations',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: dashboard navigation opened real WEB4 Karma, Files, Wallet, Gifts and Inventory views and returned after each.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardWeb4',passed:true,stage:'Owned dashboard and ten popup entry controls',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: dashboard navigation opened real WEB4 Karma, Files, Wallet, Gifts, Inventory, Data and Avatar views and returned after each.');
    return;
   }
   if(popupGroup==='notifications-list'){
