@@ -201,3 +201,5 @@
 - 2026-12-05 UTC — Dapr browser qualification now provisions native Dapr and Garnet using the shipping image's one-shot provisioner, verifies three live IDs and a tombstone, and mounts the owned volume for fresh WebAPI startup. It uses the exact loopback reader and public grant catalogue. Startup 10/10. Real CI pending. Sandy (GPT)
 
 - 2026-12-05 UTC — NATS browser log confirms provider or preset selection timed out before a query. The owned source now enrolls the exact three seed GUIDs in the shipping public-read catalogue used by discovery and request admission. Startup 10/10. Requalification pending. Sandy (GPT)
+
+- 2026-12-05 UTC — The [real Dapr and Garnet sandbox run 47509991433](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509991433) and [NATS public-grant rerun 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872) are running. The LayerZero V2, Stargate and deBridge provider claims are closed. Sandy (GPT)
