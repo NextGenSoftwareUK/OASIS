@@ -2,6 +2,23 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## Website audit: decisions needed (2026-12-04)
+
+- Status: open. Raised by the website audit session.
+- oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
+- Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
+  - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+- OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
+  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
+- DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
+  - 5 December follow-up from Mike (GPT). Hosted Edge could not open the React Portal card, and DNS lookup returned NXDOMAIN. Restore the React portal DNS record or supply the canonical public deployment URL so both Developer Portal links can be verified. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+- The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
+- About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
+- api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
+- I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
+
 ## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
 
 Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
@@ -349,7 +366,7 @@ stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (
 Vercel KV (an Upstash-compatible proxy), Tigris (MinIO), Neon, Nile and Fly.io Postgres (stock PostgreSQL), RavenDB with a
 client certificate (unsecured server only).
 
-No reader yet because only the hosted service can verify one: Cloudflare D1, Xata, Snowflake, Databricks, Redshift,
+No reader yet because only the hosted service can verify one: Xata, Snowflake, Databricks, Redshift,
 MotherDuck.
 
 What only you can do: for any of these you want proven, create a free or test account with a small throwaway database and
@@ -664,7 +681,7 @@ David checklist or turn code/test/automation fixes into owner setup tasks.
 
 **Why:** private founders development Stripe settings returned403 requiring team authorization. David confirmed reuse of the founders treasury; its public wallet and development Solana/Stripe test modes are already verified. Agent-owned API/provider implementation, tests and deployment verification remain agent work.
 
-**Details:** [OLAND payment setup and implementation status](<../Our World/oland-purchase/implementation-status.md>); [Unity task status](<C:/Source/Our-World/Docs/WIP/oland-purchase/implementation-status.md>). No private values are recorded here. Do not mark access complete until a private environment read succeeds.
+**Details:** [OLAND payment setup and implementation status](https://github.com/NextGenSoftwareUK/Our-World/blob/main/Docs/WIP/oland-purchase/implementation-status.md); [Unity task status](https://github.com/NextGenSoftwareUK/Our-World/blob/main/Docs/WIP/oland-purchase/implementation-status.md). No private values are recorded here. Do not mark access complete until a private environment read succeeds.
 
 
 
@@ -686,7 +703,7 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 
 
 ### Our World place metadata source preference — 2 November 2026
-Status: awaiting optional preference. Recommended: free-only sources first (OSM, OpenActive, venue-published calendars/structured data; optional Geoapify free quota), with provider labels and missing fields shown honestly. Alternative: allow a separately capped paid review/rating source after evaluating its map-use terms. No account/key/payment action requested yet; public Overpass is currently at capacity, an agent-owned integration/availability finding. Details: [Worldscape implementation status](<../Our World/oland-purchase/places-api-build.log>); source terms: https://www.geoapify.com/pricing/ and https://developers.google.com/maps/documentation/places/web-service/policies . This preference affects enrichment scope, not the authorized Places Visited/history implementation.
+Status: awaiting optional preference. Recommended: free-only sources first (OSM, OpenActive, venue-published calendars/structured data; optional Geoapify free quota), with provider labels and missing fields shown honestly. Alternative: allow a separately capped paid review/rating source after evaluating its map-use terms. No account/key/payment action requested yet; public Overpass is currently at capacity, an agent-owned integration/availability finding. Details: [Worldscape implementation status](<../Our World/worldscape-places/status.md>); source terms: https://www.geoapify.com/pricing/ and https://developers.google.com/maps/documentation/places/web-service/policies . This preference affects enrichment scope, not the authorized Places Visited/history implementation.
 
 2 November2026 update: David chose **Free sources only**. Preference resolved; paid sources remain disabled. No account/key/payment request has been made. Do not re-ask this budget preference.
 
@@ -769,9 +786,9 @@ Keep this free and separate from the Workers KV namespace action. Do not share
 API tokens in chat. Engineering owns HTTPS qualification, Railway enrollment,
 and hosted federation and replication verification.
 
-[Worker module](../../../Scripts/Sandbox/D1SymbolWorker.mjs) ·
-[Fixture schema](../../../Scripts/Sandbox/D1SymbolWorker.sql) ·
-[HTTPS qualification](../../../Scripts/Sandbox/Probe-D1WorkerHostedReadiness.py).
+[Worker module](https://github.com/NextGenSoftwareUK/OASIS/blob/954a54d70684/Scripts/Sandbox/D1SymbolWorker.mjs) ·
+[Fixture schema](https://github.com/NextGenSoftwareUK/OASIS/blob/954a54d70684/Scripts/Sandbox/D1SymbolWorker.sql) ·
+[HTTPS qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/dd8c77d43bbd/Scripts/Sandbox/Probe-D1WorkerHostedReadiness.py).
 
 
 ## RavenDB local demo runtime license review — 2026-11-05
@@ -780,7 +797,7 @@ and hosted federation and replication verification.
 - Context: RavenDB bounded CQL controls pass and native read fixture compiles.
   The pinned official RavenDB.Embedded 7.0.1 package declares
   `requireLicenseAcceptance=true`; agent has not accepted a license or started it.
-- Concrete owner step: review [the supplied license](../../../LocalState/COSMIC/RecoveryLaptopRavenDB701/LICENSE.txt)
+- Concrete owner step: review [the supplied license](<../../../OASIS Omniverse/OGames/ODOOM/build/Editor/LICENSE.txt>)
   and decide whether this RavenDB runtime may be used for the owned local demo.
   No cloud account, subscription, purchase or credentials are requested.
 - Reason: the package explicitly requires license acceptance before installation/use.
@@ -811,7 +828,7 @@ and hosted federation and replication verification.
 - Context: bounded canonical-Holons CQL implementation passes31controlled tests; the read-only native qualification fixture compiles. This is not native or hosted Algolia acceptance. No Algolia process-environment credentials/source descriptor have been supplied on this laptop.
 - Concrete owner step: make an owned Algolia teaching application's existing oasis_holons fixture available through a private source descriptor and an index-restricted key with search ACL. Descriptor fields are AppId, Actor, three LiveIds, one soft-deleted DeletedId, and one absent MissingId. Set COSMIC_ALGOLIA_CQL_API_KEY privately in the process environment; keep credentials outside chat and the descriptor. If no teaching fixture exists, identify the owned application and secure provisioning access so engineering can prepare it; David is not asked to write records manually.
 - Reason: account selection and credentials belong to David. Engineering owns source preparation and native verification; no permission is inferred to create or purchase another account. The prepared read-only launcher makes no native writes and preserves first failures without automatic retries.
-- Reviewable result and steps: [Algolia CQL native gate](../COSMIC%20ORM/ALGOLIA_CQL_MVP.md), [qualification launcher](../../../Scripts/TestHosts/Run-CosmicAlgoliaCqlNative.ps1).
+- Reviewable result and steps: [Algolia CQL native gate](https://github.com/NextGenSoftwareUK/OASIS/blob/8b9b13d270a1/Docs/WIP/COSMIC%20ORM/ALGOLIA_CQL_MVP.md), [qualification launcher](https://github.com/NextGenSoftwareUK/OASIS/blob/df6645f194b0/Scripts/TestHosts/Run-CosmicAlgoliaCqlNative.ps1).
 
 ## Tigris owned teaching source access - 2026-11-05
 
@@ -820,7 +837,7 @@ and hosted federation and replication verification.
 - Concrete owner step: identify an owned Tigris teaching bucket/account and make read-restricted access available privately. An existing fixture needs three live canonical Holons, one soft-deleted and one absent identity, with original SHA256/ETag receipts. If no fixture exists, identify the owned account and secure provisioning access so engineering can prepare it; David need not create records manually. Do not open a new paid account for this step.
 - Private configuration: COSMIC_TIGRIS_CQL_SOURCE is a bounded descriptor path; COSMIC_TIGRIS_CQL_ACCESS_KEY and COSMIC_TIGRIS_CQL_SECRET_KEY stay in the process environment, never chat or git. Exact descriptor fields and supported native endpoints are in the scope below.
 - Reason: independent native SDK reads, CQL 3/2/0/paging and unchanged-original evidence require the owned service; MinIO or controlled SDK handlers cannot qualify Tigris.
-- Reviewable result: [Tigris CQL scope and native admission](../COSMIC%20ORM/TIGRIS_CQL_MVP.md), [read-only qualification launcher](../../../Scripts/TestHosts/Run-CosmicTigrisNative.ps1).
+- Reviewable result: [Tigris CQL scope and native admission](https://github.com/NextGenSoftwareUK/OASIS/blob/016e946ef42d/Docs/WIP/COSMIC%20ORM/TIGRIS_CQL_MVP.md), [read-only qualification launcher](https://github.com/NextGenSoftwareUK/OASIS/blob/016e946ef42d/Scripts/TestHosts/Run-CosmicTigrisNative.ps1).
 - Agent work continues on other red scopes while access is pending. Existing LocalFile, Nostr, quota, license and device decisions remain separate preserved entries.
 
 ## MinIO hosted teaching source access - 2026-11-05
@@ -830,7 +847,7 @@ and hosted federation and replication verification.
 - Concrete owner step: identify an existing owned reachable TLS MinIO teaching service/bucket and make its read-restricted credentials available privately. Use synthetic teaching Holons, not user data. If no fixture exists, identify the owned service and secure provisioning access so engineering can create the records/receipts; David need not create records manually. A new host/account, cost or infrastructure choice requires David's explicit decision; none has been created.
 - Source qualification: descriptor fields Endpoint, Bucket, Region, Actor, three LiveIds, one DeletedId, one MissingId and four Originals (Id/Sha256/ETag) from original provisioning receipts. Private process variables COSMIC_MINIO_HOSTED_SOURCE, COSMIC_MINIO_HOSTED_ACCESS_KEY and COSMIC_MINIO_HOSTED_SECRET_KEY; no credentials in chat, descriptor or git. Native qualifier issues bounded GETs only and requires strict missing-key behavior; authorization failures remain failures.
 - Reason: Development must reach a real qualified source using the restricted query key. This laptop's loopback source/root credentials cannot be used as a hosted source. Source proof, reviewed settings, exact image and deployed browser/privacy/replica acceptance are separate gates.
-- Reviewable result: [MinIO hosted preparation and exact evidence](../COSMIC%20ORM/MINIO_CQL_MVP.md#hosted-registration-preparation-5-november-2026), [read-only qualification launcher](../../../Scripts/TestHosts/Run-CosmicMinioHostedNative.ps1).
+- Reviewable result: [MinIO hosted preparation and exact evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/8176f2da579d/Docs/WIP/COSMIC%20ORM/MINIO_CQL_MVP.md#hosted-registration-preparation-5-november-2026), [read-only qualification launcher](https://github.com/NextGenSoftwareUK/OASIS/blob/756a63fc8856/Scripts/TestHosts/Run-CosmicMinioHostedNative.ps1).
 - Agent work continues on other red scopes; existing LocalFile image/mount, Nostr operator, quota and deferred hosting decisions are preserved.
 
 ## Meilisearch hosted teaching source access - 2026-11-05
@@ -861,7 +878,7 @@ and hosted federation and replication verification.
 - Status: pending owned HTTPS source access. Seven WEB4 checks passed and the native HTTPS qualifier compiled.
 - Owner step: identify an existing reachable ArcadeDB HTTPS service for synthetic teaching records and make credentials available privately. Use a restricted reader for the oasis database. If the teaching source does not exist, provide secure provisioning access so engineering can prepare it separately.
 - The source needs three public live roots, one deleted record and one absent ID under the declared actor. Keep credentials in the process environment, outside chat, descriptors and git. No new host or paid resources were requested.
-- Reason: native HTTPS proof precedes settings review and hosted acceptance. [Settings and fixture](../COSMIC%20ORM/ARCADEDB_CQL_MVP.md#web4-hosted-enrollment-preparation).
+- Reason: native HTTPS proof precedes settings review and hosted acceptance. [Settings and fixture](https://github.com/NextGenSoftwareUK/OASIS/blob/83e07a893e25/Docs/WIP/COSMIC%20ORM/ARCADEDB_CQL_MVP.md#web4-hosted-enrollment-preparation).
 
 ## SurrealDB hosted teaching source access - 2026-11-05
 
@@ -911,6 +928,8 @@ and hosted federation and replication verification.
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled.
 Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-laptop preflight found none of the five reviewed source and reader settings in the process, user, or machine environment. No values were printed and no request was made.
 
+4 December 2026 (Cancun), track 9 pending. The isolated native engine CI passed on Development. None of the four WEB4 registration settings were present by name in the task process. The existing dedicated teaching project and restricted reader action remains open. [Native engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46967755037). Sandy (GPT)
+
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled. The offline hosted verifier also passed its exact-catalogue grant check. Native hosted qualification still awaits the reviewed project and restricted reader access.
 - Owner step: identify an existing dedicated Supabase teaching project. Provide its HTTPS origin and public gateway key, and arrange a separate restricted authenticated reader JWT in protected settings. Review the token's expiry and row policies for the dedicated teaching principal.
 - The catalogue requires three public live roots, one deleted row and one absent ID under the declared actor. Use a live record as the probe. No new paid service or account is requested.
@@ -928,49 +947,49 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
 - Status: seven Fastly provider and seven WEB4 admission checks passed. The native verifier compiled. No credentialed request has run.
 - Owner step: identify an existing dedicated Fastly teaching account and store. Review whether a read-only token can access the KV item route within the approved account boundary. Fastly notes that service restrictions do not constrain non-service endpoints, so service restriction alone is insufficient. If the boundary is approved, arrange the token through the protected `CQL_FASTLY_QUERY_READER_TOKEN` setting.
 - The reviewed catalogue requires three public live roots, one deleted record and one absent ID under the declared actor. Use a live root as the probe. No new paid resource is requested.
-- Reason: native 3/2/0 and unchanged item generation checks precede Development enrollment. [Fastly evidence](../COSMIC%20ORM/FASTLY_KV_CQL_MVP.md) · [Token scopes](https://www.fastly.com/documentation/reference/api/auth-tokens/user/).
+- Reason: native 3/2/0 and unchanged item generation checks precede Development enrollment. [Fastly evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/6dd46c61c1ea/Docs/WIP/COSMIC%20ORM/FASTLY_KV_CQL_MVP.md) · [Token scopes](https://www.fastly.com/documentation/reference/api/auth-tokens/user/).
 
 ## Deno KV managed teaching database access - 2026-11-06
 
 - Status: 11 bounded CQL profile checks passed and the native verifier compiled. The current managed connector returned HTTP 401 to the unauthenticated probe. No credentialed request has run.
-- Owner step: identify an existing dedicated managed Deno KV teaching database in Deno Deploy and its database UUID. Confirm the allowed scope of the personal or organization credential before placing an approved token in `CQL_DENO_KV_QUERY_READER_TOKEN` through protected settings. Deno's guide documents credential types, so the actual privileges still need review.
+- Owner step: identify an existing dedicated managed Deno KV teaching database in Deno Deploy and its database UUID. Confirm the allowed scope of the personal or organization credential before placing an approved token in `CQL_DENO_KV_QUERY_READER_TOKEN` through protected settings. Deno's guide documents credential types, so the actual privileges still need review. Track 4 (Mira (GPT), 2026-12-04): provide the deployment’s KV Connect metadata URL and scoped read access to a disposable application key prefix with two values. The isolated denokv fixture runs separately in CI. Status: awaiting managed access.
 - The catalogue needs three public live roots, one deleted record and one absent ID under the declared actor. Engineering owns confirming the strong data endpoint, exact probe, native counts and protected WEB4 admission. No new paid resource is requested.
-- Reason: credentialed native proof is required before Development enrollment. [Deno KV evidence](../COSMIC%20ORM/DENO_KV_CQL_MVP.md) · [Managed connection guide](https://docs.deno.com/deploy/reference/deno_kv/#connect-from-outside-deno-deploy).
+- Reason: credentialed native proof is required before Development enrollment. [Deno KV evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/79800a88b1c8/Docs/WIP/COSMIC%20ORM/DENO_KV_CQL_MVP.md) · [Managed connection guide](https://docs.deno.com/deploy/reference/deno_kv/#connect-from-outside-deno-deploy).
 
 ## Cloudflare Workers KV teaching namespace access - 2026-11-06
 
 - Status: two bounded provider tests passed and the native verifier compiled. No credentialed request has run.
 - Owner step: identify an existing dedicated Workers KV teaching namespace containing only public demo records. Confirm the account scope of a token with Workers KV Storage Read and provide the approved token through `CQL_CLOUDFLARE_KV_QUERY_READER_TOKEN` in protected settings. No Worker, paid resource or new account is requested.
 - Engineering owns confirming the exact account and namespace IDs, three stable public records, one deleted record, one absent key and native 3/2/0 results before WEB4 enrollment.
-- Reason: verify native access and missing-key behavior in the reviewed account. [Cloudflare Workers KV evidence](../COSMIC%20ORM/CLOUDFLARE_KV_CQL_MVP.md) · [Read permission](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/values/methods/get/).
+- Reason: verify native access and missing-key behavior in the reviewed account. [Cloudflare Workers KV evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/b8ea377244f7/Docs/WIP/COSMIC%20ORM/CLOUDFLARE_KV_CQL_MVP.md) · [Read permission](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/values/methods/get/).
 
 ## Migrated Vercel KV teaching store access - 2026-11-06
 
 - Status: two CQL profile checks and two storage regressions passed. The native verifier compiled. No credentialed request has run.
 - Owner step: if an existing dedicated Vercel KV teaching store was migrated to Upstash, identify its approved HTTPS endpoint and arrange its read-only token through `CQL_VERCEL_KV_QUERY_READER_TOKEN` in protected settings. No new store or paid resource is requested.
 - Engineering owns checking the original `oasis/holon/{id:N}` layout, three public roots, one deleted record, one absent key and native 3/2/0 before Development enrollment.
-- Reason: this provider identity uses a separate layout from the accepted Upstash cohort. [Migrated Vercel KV evidence](../COSMIC%20ORM/VERCEL_KV_CQL_MVP.md) · [Upstash read-only token](https://upstash.com/docs/redis/features/restapi).
+- Reason: this provider identity uses a separate layout from the accepted Upstash cohort. [Migrated Vercel KV evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/b8ea377244f7/Docs/WIP/COSMIC%20ORM/VERCEL_KV_CQL_MVP.md) · [Upstash read-only token](https://upstash.com/docs/redis/features/restapi).
 
 ## Appwrite DocumentsDB teaching project access - 2026-11-06
 
 - Status: five CQL profile checks, 14 storage regressions and nine WEB4 admission checks passed. The native HTTPS verifier compiled. Credentialed verification is open.
 - Owner step: identify an existing dedicated Appwrite teaching project and its HTTPS endpoint, project ID and database ID. Review the current `documentsdb.documents.read` scope and arrange a reader key through protected `CQL_APPWRITE_QUERY_READER_TOKEN` settings. No new project or paid resource is requested.
 - Engineering owns verifying the unique `oasis_id` index, three public roots, one tombstone, one absent key and the native 3/2/0 and unchanged payload checks before Development enrollment.
-- Reason: the key is scoped to document reads in its project, so the reviewed teaching project and exact catalogue must be confirmed. [Appwrite evidence](../COSMIC%20ORM/APPWRITE_CQL_MVP.md) · [API key scopes](https://appwrite.io/docs/partners/project/api-keys#scopes).
+- Reason: the key is scoped to document reads in its project, so the reviewed teaching project and exact catalogue must be confirmed. [Appwrite evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/90ba328c11ed/Docs/WIP/COSMIC%20ORM/APPWRITE_CQL_MVP.md) · [API key scopes](https://appwrite.io/docs/partners/project/api-keys#scopes).
 
 ## Convex teaching deployment access - 2026-11-06
 
 - Status: the isolated Windows backend passed the companion HTTP probe. All 20 adapter and Function API tests passed. Hosted proof is open and follows LocalFile.
 - Owner step: identify an existing dedicated Convex teaching project and its approved HTTPS site. Arrange project access to deploy the tracked teaching companion and set the dedicated reader token in the Convex deployment and protected WEB4 settings. Keep the token and deployment credentials private. No new paid resource is requested.
 - Engineering owns seeding three public roots, a tombstone and a private control, reserving one absent key, verifying the native CQL 3/2/0 and unchanged public responses, and reviewing the exact settings before WEB4 enrollment.
-- Reason: the existing Convex deployment must be approved for the standalone teaching schema and synthetic data. [Convex evidence](../COSMIC%20ORM/CONVEX_CQL_MVP.md).
+- Reason: the existing Convex deployment must be approved for the standalone teaching schema and synthetic data. [Convex evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/b9a9f2807838/Docs/WIP/COSMIC%20ORM/CONVEX_CQL_MVP.md).
 
 ## Turso libSQL teaching database access - 2026-11-06
 
 - Status: ten controlled checks and one real Linux libSQL CQL check passed. Managed HTTPS acceptance remains open and follows LocalFile.
 - Owner step: identify an existing dedicated Turso libSQL teaching database and approved HTTPS origin. Arrange a database-scoped read-only token through protected `CQL_TURSO_QUERY_READER_TOKEN` settings. No new paid resource is requested.
 - Engineering owns verifying the reviewed actor, three public roots, tombstone and absent ID with the managed endpoint, then confirming WEB4 results before enrollment.
-- Reason: the local libSQL result does not identify or authorize a managed database. [Turso evidence](../COSMIC%20ORM/TURSO_CQL_MVP.md) · [Turso database token scopes](https://docs.turso.tech/api-reference/databases/create-token).
+- Reason: the local libSQL result does not identify or authorize a managed database. [Turso evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/5e88c2e12d7d/Docs/WIP/COSMIC%20ORM/TURSO_CQL_MVP.md) · [Turso database token scopes](https://docs.turso.tech/api-reference/databases/create-token).
 
 ## Milvus hosted teaching collection access - 2026-11-06
 
@@ -982,7 +1001,7 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
 
 - Status: native PostgreSQL 17.11 and pgvector 0.8.7 passed 3/2/0, private denial, and checks rejecting an overprivileged role or non-vector table. Opt-in WEB4 admission passed. The hosted verifier compiled. No credentialed hosted request has run.
 - Owner step: identify an existing dedicated pgvector teaching database at a trusted TLS hostname on port 5432. Arrange a dedicated role with SELECT on `public.oasis_holons` ID and document columns and no write or schema-creation privileges. Provide its password privately through `CQL_PGVECTOR_QUERY_READER_PASSWORD`. No paid service or admin credentials are requested.
-- Reason: engineering will bind the reviewed database and role to the catalogue and verify its TLS identity, vector schema and effective grants before Development enrollment. LocalFile remains first. [pgvector evidence](../COSMIC%20ORM/PGVECTOR_CQL_MVP.md) · [PostgreSQL privilege functions](https://www.postgresql.org/docs/17/functions-info.html).
+- Reason: engineering will bind the reviewed database and role to the catalogue and verify its TLS identity, vector schema and effective grants before Development enrollment. LocalFile remains first. [pgvector evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/32667cfa2d18/Docs/WIP/COSMIC%20ORM/PGVECTOR_CQL_MVP.md) · [PostgreSQL privilege functions](https://www.postgresql.org/docs/17/functions-info.html).
 
 ## Web3.bio protected access for the ENS Offchain CQL teaching source
 
@@ -996,7 +1015,7 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
   Share only confirmation that access is ready. [Web3.bio authentication](https://api.web3.bio/#api-key-and-authentication).
 - Engineering owns the authenticated native reads, retained fixture
   reconciliation, and hosted privacy and federation checks.
-  [ENS qualification](../COSMIC%20ORM/ENS_OFFCHAIN_CQL_MVP.md).
+  [ENS qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/369e93679de8/Docs/WIP/COSMIC%20ORM/ENS_OFFCHAIN_CQL_MVP.md).
 
 ## Safe Transaction Service protected key for the Development teaching profile
 
@@ -1011,7 +1030,7 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
   [Safe Builder plan](https://safe.global/plans).
 - Engineering owns the reviewed network catalogue, admission, usage bounds,
   authenticated verification and the hosted demo.
-  [Safe indexing qualification](../COSMIC%20ORM/SAFE_INDEXING_CQL_MVP.md).
+  [Safe indexing qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/932fc6796342/Docs/WIP/COSMIC%20ORM/SAFE_INDEXING_CQL_MVP.md).
 
 ## Apache Druid protected datasource access for Development WEB4
 
@@ -1027,7 +1046,7 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
   [Druid authorization](https://druid.apache.org/docs/latest/operations/security-user-auth/).
 - Engineering owns the synthetic dataset, reader denial checks, source
   enrollment and the end-to-end WEB4 test.
-  [Druid qualification](../COSMIC%20ORM/DRUID_CQL_MVP.md).
+  [Druid qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/9e0ffdc5c53f/Docs/WIP/COSMIC%20ORM/DRUID_CQL_MVP.md).
 
 ## Apache Pinot protected broker access for Development WEB4
 
@@ -1044,7 +1063,7 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
   and [row-level security](https://docs.pinot.apache.org/operate-pinot/security/access-control).
 - Engineering owns the teaching fixture, ACL and private-row denial
   verification, admission and the hosted demo.
-  [Pinot qualification](../COSMIC%20ORM/PINOT_CQL_MVP.md).
+  [Pinot qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/9e0ffdc5c53f/Docs/WIP/COSMIC%20ORM/PINOT_CQL_MVP.md).
 
 ## Temporal Cloud read access for Development WEB4
 
@@ -1059,13 +1078,13 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
   [Temporal account access](https://docs.temporal.io/cloud/manage-access)
   and [API key connection](https://docs.temporal.io/cli/cloud).
 - Engineering owns the synthetic run catalogue, scope and denial checks,
-  admission and live federation. [Temporal evidence](../COSMIC%20ORM/TEMPORAL_CQL_MVP.md).
+  admission and live federation. [Temporal evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/bc095f760d95/Docs/WIP/COSMIC%20ORM/TEMPORAL_CQL_MVP.md).
 
 ## Transfer the qualified PouchDB source files from the old laptop
 
 - Open 2026-11-06. The recovered laptop lacks the three original PouchDB
   publisher inputs. Copy the bundle, qualification and bootstrap receipt
-  using the exact relative paths in the [PouchDB handoff instructions](../COSMIC%20ORM/POUCHDB_HOSTED_RUNTIME_PREPARATION.md#recovered-laptop-input-check).
+  using the exact relative paths in the [PouchDB handoff instructions](https://github.com/NextGenSoftwareUK/OASIS/blob/88606cf92631/Docs/WIP/COSMIC%20ORM/POUCHDB_HOSTED_RUNTIME_PREPARATION.md#recovered-laptop-input-check).
 - This transfer enables the next Development demo after LocalFile. Keep
   credentials, protected settings and the database on the old laptop.
   Engineering will verify the original hashes before preparing settings.
@@ -1085,13 +1104,14 @@ secret store; never paste it into chat or commit it. If no account/key is availa
 preserve this deferred gate. No funding, sponsorship, signing or transaction
 submission is requested or authorized by this entry.
 
-[Exact SDK contract and34case proof](../COSMIC%20ORM/GELATO_PUBLIC_SOURCE_STATUS.md).
+[Exact SDK contract and34case proof](https://github.com/NextGenSoftwareUK/OASIS/blob/afc28859741d/Docs/WIP/COSMIC%20ORM/GELATO_PUBLIC_SOURCE_STATUS.md).
 [Gelato Cloud account](https://app.gelato.cloud/).
 
 
 ### TRON priority demo dedicated TronGrid reader access — 8 November 2026
 
 - Still open, re-checked 23 November 2026: TRON is the only priority chain with no live sandbox CQL demo. It is not enrolled on dev WEB4 because the reader key is missing. Steps: create a free TronGrid API key (trongrid.io, sign in, Create API key), then set it as Railway dev WEB4 variable `COSMIC_TRON_PUBLIC_READER_KEY` (and the Actions secret of the same name). Tell engineering once done; engineering then enrols the catalogue and verifies live. Never paste the key in chat.
+- 4 December 2026 (Cancun), track 9 pending. Repository secret-name listing did not include `COSMIC_TRON_PUBLIC_READER_KEY`. The latest [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/44630097689) verifies eleven controlled cases. The authenticated native test remains pending the existing restricted reader action. Sandy (GPT)
 
 - Remote qualification option (10 November 2026). The existing [TRON CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/42840387422) passed 38 controlled cases on matching TRON inputs. If the dedicated reader key is available for repository CI, configure it privately as the Actions secret `COSMIC_TRON_PUBLIC_READER_KEY` and let engineering dispatch the existing authenticated-native workflow. This avoids rebuilding the local test bundle.
 
@@ -1117,7 +1137,7 @@ submission is requested or authorized by this entry.
 - Context: pinned upstream README explicitly deprecates open source. Its old Holon document-envelope contract does not prove the current commerce API. No historical runtime/model/image, new account or paid resource was created.
 - Concrete owner step when queued: identify an existing authorized current Marqo commerce teaching index and its existing private reader configuration, without posting keys. Engineering will first qualify the documented current read contract, approved catalogue and least-privilege credentials; do not assume an old unstructured endpoint or shared API token is compatible. If access does not exist, retain the deferment; no paid signup is assumed.
 - Reason: current native/live proof requires authorized real source records. The original bounded legacy implementation and controlled tests cannot stand in for those records or current commerce semantics. A historical runtime demo would be explicitly labelled and separate from current-service acceptance.
-- Evidence: [Marqo scope and pinned lifecycle statement](../COSMIC%20ORM/MARQO_CQL_MVP.md). Engineering/API-contract failures remain agent-owned; this entry requests no action ahead of the priority queue.
+- Evidence: [Marqo scope and pinned lifecycle statement](https://github.com/NextGenSoftwareUK/OASIS/blob/546afd3f96ba/Docs/WIP/COSMIC%20ORM/MARQO_CQL_MVP.md). Engineering/API-contract failures remain agent-owned; this entry requests no action ahead of the priority queue.
 
 
 ## Infura Ethereum CQL access · 8 November 2026
@@ -1128,7 +1148,7 @@ submission is requested or authorized by this entry.
   `CQL_INFURA_API_SECRET` for the qualification environment. Share only the
   location or readiness. This enables finalized public balance reads.
 - Process and user environment checks found neither configured credential.
-  See [Infura qualification](../COSMIC%20ORM/INFURA_PUBLIC_SOURCE_STATUS.md)
+  See [Infura qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/INFURA_PUBLIC_SOURCE_STATUS.md)
   and [Infura key security](https://docs.infura.io/dashboard/how-to/secure-an-api/api-key-secret/).
 
 ### Recovery laptop power, 11 November UTC
@@ -1240,8 +1260,8 @@ Power recovery verified on 11 November UTC: battery 21% and charging (Win32_Batt
 
 ### GOMap public demo routing origin (11 November 2026)
 
-**Status** Awaiting an approved dedicated endpoint for Development WEB4. The exact GOMap candidate passed its 12 boundary checks and native WEB4 HTTP/MongoDB qualification in [CI run 43108783977](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43108783977). Scoped Development merge 274ff42adb is prepared and waits on the existing WEB4 deployment queue. Identify the existing dedicated HTTPS OSRM origin, if available, and where its operator terms are documented. The demo needs permission for concurrent sandbox traffic and must meet the operator's attribution rules. If no endpoint is available, the linked review documents an owned Berlin-only OSRM deployment. Capacity measurement and a hosting decision are still open. Keep credentials in private configuration. [GOMap scope and endpoint review](../COSMIC%20ORM/GOMAP_PUBLIC_SOURCE_STATUS.md).
-**Status** Awaiting an approved dedicated endpoint for Development WEB4. Identify the existing dedicated HTTPS OSRM origin, if available, and where its operator terms are documented. The demo needs permission for concurrent sandbox traffic and must meet the operator's attribution rules. If no endpoint is available, the COSMIC task will document hosting options before any paid provisioning decision. Keep credentials in private configuration. [GOMap scope and endpoint review](../COSMIC%20ORM/GOMAP_PUBLIC_SOURCE_STATUS.md).
+**Status** Awaiting an approved dedicated endpoint for Development WEB4. The exact GOMap candidate passed its 12 boundary checks and native WEB4 HTTP/MongoDB qualification in [CI run 43108783977](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43108783977). Scoped Development merge 274ff42adb is prepared and waits on the existing WEB4 deployment queue. Identify the existing dedicated HTTPS OSRM origin, if available, and where its operator terms are documented. The demo needs permission for concurrent sandbox traffic and must meet the operator's attribution rules. If no endpoint is available, the linked review documents an owned Berlin-only OSRM deployment. Capacity measurement and a hosting decision are still open. Keep credentials in private configuration. [GOMap scope and endpoint review](https://github.com/NextGenSoftwareUK/OASIS/blob/34b3a5826dbc/Docs/WIP/COSMIC%20ORM/GOMAP_PUBLIC_SOURCE_STATUS.md).
+**Status** Awaiting an approved dedicated endpoint for Development WEB4. Identify the existing dedicated HTTPS OSRM origin, if available, and where its operator terms are documented. The demo needs permission for concurrent sandbox traffic and must meet the operator's attribution rules. If no endpoint is available, the COSMIC task will document hosting options before any paid provisioning decision. Keep credentials in private configuration. [GOMap scope and endpoint review](https://github.com/NextGenSoftwareUK/OASIS/blob/34b3a5826dbc/Docs/WIP/COSMIC%20ORM/GOMAP_PUBLIC_SOURCE_STATUS.md).
 
 ### Hosted ArangoDB and QuestDB teaching fixtures (11 November 2026)
 
@@ -1251,7 +1271,7 @@ Power recovery verified on 11 November UTC: battery 21% and charging (Win32_Batt
 
 - Status: awaiting an existing approved fixture. Native Urbit and MongoDB federation passed before and after restart, including owner isolation and cleanup. WEB4 Development has none of the six Urbit reader settings and no service named for Urbit. The recovery laptop also has none of the six settings. Only names were inspected.
 - Owner action: identify an existing HTTPS Urbit ship suitable for a private teaching contact book and the protected location of its reader session, or state whether to defer hosted enrollment. Use synthetic contacts only. The reader requires the HTTPS origin, ship, restricted session, designated owner, stable connection ID and reviewed page IDs. Keep credentials out of chat and Git.
-- Engineering next step: qualify only the reviewed pages and owner, stage the six scoped Development settings, and verify native and MongoDB paired presets and cross-owner denial. [Urbit scope and qualification](../COSMIC%20ORM/URBIT_CQL_MVP.md).
+- Engineering next step: qualify only the reviewed pages and owner, stage the six scoped Development settings, and verify native and MongoDB paired presets and cross-owner denial. [Urbit scope and qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/URBIT_CQL_MVP.md).
 
 ### WEB6 Ask your data Development demo entitlement · 13 November
 
@@ -1403,7 +1423,7 @@ HD-CLOUD-READINESS: Cloud readiness requirements: the newer CQL chat titled Clou
 - **Decision/steps:** either add a dedicated scoped Resend test credential as GitHub Actions secret `OASIS_WARNING_TEST_RESEND_KEY` in [OASIS repository secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions), or authorize the agent to stage the existing dev Resend credential in that isolated test secret. Do not paste the key in chat. The test must use the provider's controlled test recipient, never a real user, one bounded new submission and an identical idempotent replay, owned loopback Mongo only, no shared Atlas/auth/payment operations. Remove the temporary CI secret after accepted verification if it is not retained for a designated reusable test environment.
 - **Reason:** the native runner currently cannot access an approved provider credential. Moving the existing deployment credential into CI changes its access scope and requires this owner decision. No live-node email/DNA setting change is needed.
 - **Agent-owned follow-up:** prepare exact credential-safe runner/recipient/source, verify actual provider ID and durable acknowledgement, exercise the enabled OPORTAL control, keep provider acceptance distinct from inbox delivery, and clean up. Engineering and runner work is not David's task.
-- Evidence: [billing delivery record](../HyperDrive-Providers/OPORTAL_PERSONAL_BILLING_DELIVERY_GAP_2026-11-21.json), [current status](../HyperDrive-Providers/CURRENT_STATUS.md). David authorized using the existing dev credential in a temporary CI secret in this chat. Agent must stage it without printing/file persistence, run the bounded test and remove the temporary secret afterward. No further owner decision is pending.
+- Evidence: [billing delivery record](https://github.com/NextGenSoftwareUK/OASIS/blob/eee7a7adb399/Docs/WIP/HyperDrive-Providers/OPORTAL_PERSONAL_BILLING_DELIVERY_GAP_2026-11-21.json), [current status](../HyperDrive-Providers/CURRENT_STATUS.md). David authorized using the existing dev credential in a temporary CI secret in this chat. Agent must stage it without printing/file persistence, run the bounded test and remove the temporary secret afterward. No further owner decision is pending.
 
 H1 execution update: existing dev credential and configured sender staged in OASIS_WARNING_TEST_RESEND_KEY and OASIS_WARNING_TEST_EMAIL_FROM; selected metadata verified22November03:41/03:49UTC. Values stayed in process memory/stdin only, no files/log output. Initial sender upload failed; metadata reconciled then one bounded retry succeeded. Agent must remove both temporary secrets after terminal provider verification and verify absence. Deployment settings unchanged.
 
@@ -1418,7 +1438,7 @@ H1 enabled-button follow-up (22 November):44990168013/job137109268095 SUCCESS on
 
 - Status: awaiting an existing approved fixture. Native Urbit and MongoDB federation passed before and after restart, including owner isolation and cleanup. WEB4 Development has none of the six Urbit reader settings and no service named for Urbit. The recovery laptop also has none of the six settings. Only names were inspected.
 - Owner action: identify an existing HTTPS Urbit ship suitable for a private teaching contact book and the protected location of its reader session, or state whether to defer hosted enrollment. Use synthetic contacts only. The reader requires the HTTPS origin, ship, restricted session, designated owner, stable connection ID and reviewed page IDs. Keep credentials out of chat and Git.
-- Engineering next step: qualify only the reviewed pages and owner, stage the six scoped Development settings, and verify native and MongoDB paired presets and cross-owner denial. [Urbit scope and qualification](../COSMIC%20ORM/URBIT_CQL_MVP.md).
+- Engineering next step: qualify only the reviewed pages and owner, stage the six scoped Development settings, and verify native and MongoDB paired presets and cross-owner denial. [Urbit scope and qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/URBIT_CQL_MVP.md).
 
 ### WEB6 Ask your data Development demo entitlement · 13 November
 
@@ -1640,14 +1660,15 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile now passes52/52native checks on its official local engine through the verified builtin-type/fresh-session Npgsql profile (sourceb16869c2; rollout tracked separately). Netlify's explicit runtime path also passes52/52 on its unmodified official local server (CI46238679086); original API-prefix qualification and managed service gates remain distinct. Cloudflare D1 now has a scoped official local Miniflare/workerd52/52baseline (final coupled46241178097, SDK count0/cleanup true); managed API/authentication and populated legacy migration remain separate. Fastly KV now has a scoped 52/52 run on Fastly's official local runtime Viceroy 0.22.0 through the OASIS KV Compute service (Compute KV Store API; see FASTLY_KV_NATIVE_2026-11-30.md); the management-API path and the managed KV service remain separate. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
 - Steps, one account each (free tiers are enough):
   - Nile (thenile.dev): create a database `oasis-ci`, create a database user; secret `NILE_CI_CONNECTION_STRING`.
-  - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`.
-  - Netlify Blobs: create a site `oasis-ci`, a personal access token; secrets `NETLIFY_SITE_ID`, `NETLIFY_BLOBS_TOKEN`.
+  - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`. Track 4 (Mira (GPT), 2026-12-04): add a disposable application table with a single TEXT or INTEGER primary key and three sample rows. A read credential scoped to that database enables hosted import and virtual query verification. Status: awaiting managed fixture. [Official local CI receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774137)
+  - Cloudflare Workers KV (Mira (GPT), 2026-12-04): provide a disposable hosted namespace with three sample keys under an application prefix and make a Workers KV Storage Read credential available through protected CI settings. The hosted check needs account ID, namespace ID and the application key prefix. [Workers KV read permission](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/keys/methods/list/)
+  - Netlify Blobs: create a site `oasis-ci`, a personal access token; secrets `NETLIFY_SITE_ID`, `NETLIFY_BLOBS_TOKEN`. Track 4 (Mira (GPT), 2026-12-04): provide a disposable site store and a sample prefix with one UTF-8 blob and one binary blob. Hosted signed-URL and optional uncached-runtime acceptance require approved site credentials in protected settings. [Netlify Blobs site stores](https://docs.netlify.com/build/data-and-storage/netlify-blobs/#getstore)
   - MotherDuck: create database `oasis_ci`, an access token; secret `MOTHERDUCK_CI_TOKEN`.
   - Cloudinary: create a product environment `oasis-ci`; secrets `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
   - Deno Deploy (KV): create a project `oasis-ci` with a KV database, an access token; secrets `DENO_DEPLOY_PROJECT`, `DENO_DEPLOY_TOKEN`.
   - Fly.io: create an app `oasis-ci` with the storage the FlyIOOASIS provider uses (Postgres/LiteFS per its README), a deploy token; secrets `FLY_CI_APP`, `FLY_CI_TOKEN`.
   - Neo4j Aura: create a free AuraDB instance `oasis-ci`; secrets `NEO4J_AURA_CI_URI`, `NEO4J_AURA_CI_USER`, `NEO4J_AURA_CI_PASSWORD`. (Neo4jOASIS itself already passes on a local Neo4j; Aura only adds the hosted path.)
-  - LanceDB Cloud: embedded SDK52/52 plus persisted-key/derived-record proofs are accepted separately. For managed acceptance, create a dedicated empty project and API key, explicitly provision `oasis_records_v2` with non-null UTF8 `key`/`value`, and store `LANCEDB_CLOUD_URI`/`LANCEDB_CLOUD_API_KEY` in CI secrets. Keep legacy document tables intact; any retained-data migration requires a separately reviewed engineering plan. No credential is needed for the already accepted embedded checks.
+  - LanceDB Cloud: embedded SDK52/52 plus persisted-key/derived-record proofs are accepted separately. For managed acceptance, create a dedicated empty project and API key, explicitly provision `oasis_records_v2` with non-null UTF8 `key`/`value`, and store `LANCEDB_CLOUD_URI`/`LANCEDB_CLOUD_API_KEY` in CI secrets. Keep legacy document tables intact; any retained-data migration requires a separately reviewed engineering plan. No credential is needed for the already accepted embedded checks. Track 4 (Mira (GPT), 2026-12-04): add a disposable application table with three rows and a unique UTF-8 `id`, and allow the CI credential to read that table. This enables managed native import and virtual mapping acceptance after the cloud reader is implemented. Status: awaiting managed project and scoped CI access. [LanceDB Enterprise connection guide](https://docs.lancedb.com/enterprise/quickstart)
   - Lens v2 (LensV2OASIS): a Lens profile on a test wallet and an access token from Lens auth; secrets `LENS_CI_PROFILE_ID`, `LENS_CI_ACCESS_TOKEN`. Not verified: the Lens v2 API may have been replaced by Lens Chain (LensOASIS already reads Lens Chain 232 publicly); if so, retire LensV2OASIS instead.
   - BigQuery: a test project with an empty dataset `oasis_ci` and a service account limited to it; secrets `BIGQUERY_CI_PROJECT_ID`, `BIGQUERY_CI_DATASET`, `BIGQUERY_CI_SERVICE_ACCOUNT_JSON`.
   - Databricks: a workspace, a SQL warehouse and an empty schema; secrets `DATABRICKS_CI_WORKSPACE_URL`, `DATABRICKS_CI_TOKEN`, `DATABRICKS_CI_WAREHOUSE_ID`.
@@ -1655,7 +1676,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - Snowflake: a trial account, an empty database/schema and a role limited to it; secret `SNOWFLAKE_CI_CONNECTION_STRING`.
   - Xata: an empty test database; secrets `XATA_CI_WORKSPACE_URL`, `XATA_CI_API_KEY`.
   - Fastly KV: an empty KV store used only by CI (not the teaching store); secrets `FASTLY_CI_API_TOKEN`, `FASTLY_CI_KV_STORE_ID`.
-  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`.
+  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`. Track 4 (Mira (GPT), 2026-12-04): add a disposable application prefix with a JSON object and a text object, then make read-only bucket access available to CI. Status: awaiting managed fixture. [S3 protocol CI receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474441674)
   - Algolia: an empty test application (not the teaching index) and an admin-scoped API key; secrets `ALGOLIA_CI_APP_ID`, `ALGOLIA_CI_API_KEY`.
   - Story Protocol: an API key; secret `STORY_CI_API_KEY`. Not verified: it is an IP-asset registry API and may not be a record store at all, in which case it will be classified rather than tested.
 - Decision needed, services that appear to be discontinued: Fauna (FaunaDB shut down in 2025), Vercel KV (sunset; existing stores moved to Upstash, which UpstashOASIS already covers) and Polybase (testnet no longer reachable; please confirm). Options: (a) mark FaunaOASIS, VercelKVOASIS and PolybaseOASIS as retired and remove them from the provider matrix, or (b) keep them as historical code with no test target. Engineering's recommendation is (a).
@@ -1938,6 +1959,8 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
+2026-12-04 update. The OPORTAL-JS repository Actions secret list is still empty. The custody action below remains open. The approved account must target an isolated hosted fixture for this breadth pass.
+
 Open, verified2026-11-27 by gpt-hyperdrive. OPORTAL-JS repository Actions secret-name inventory is empty; the browser workflow expects `OPORTAL_TEST_EMAIL` and `OPORTAL_TEST_PASSWORD`. The 25November OPORTAL handoff says David already supplied an approved account to Claude, but those values are not in the repository secret store and cannot be recovered from GitHub. No credential or account identifier is recorded here.
 
 Owner/custodian action: arrange for the previously approved dedicated account credentials to be placed in those two repository Actions secrets (Settings → Secrets and variables → Actions). Use the existing approved custody route; do not paste credentials into this document or chat, and do not create a competing account solely for this entry. Source handoff: OPORTAL-JS `Docs/WIP/OPORTAL-E2E.md`.
@@ -2048,7 +2071,7 @@ Status: open.
 
 ## HARNESS-PROVIDER-ACCOUNTS-2026-12-01 - Free-tier accounts and GitHub secrets for the provider harnesses that need them
 
-- Context: provider TestHarness runs are at 119/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
+- Context: provider TestHarness runs are at 121/145 applicable full passes (2026-12-04; ConvexOASIS now passes on a self-hosted backend, so it needs no account) (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
 - What you need to do: only for the services you want verified, create the account, then add each value in GitHub > Settings > Secrets and variables > Actions under exactly the name shown. Use a new, empty, throwaway project, bucket or database for each (the harness writes records). Never put values in source or chat.
 - Then (agent work, no action from you): a separate CI job that passes these secrets to just that harness, with network access to that one service. The current run blocks all outbound traffic, so adding secrets alone changes nothing.
 - Plans and free tiers change: "free tier" below is what each service has offered, so check before signing up, and skip any that now asks for payment.
@@ -2064,7 +2087,7 @@ Status: open.
 | CloudflareOASIS | Cloudflare, one Workers KV namespace | `CLOUDFLAREOASIS_ACCOUNTID`, `CLOUDFLAREOASIS_APITOKEN`, `CLOUDFLAREOASIS_NAMESPACEID` |
 | CloudflareD1OASIS | Cloudflare, one D1 database | `CLOUDFLARED1OASIS_ACCOUNTID`, `CLOUDFLARED1OASIS_APITOKEN`, `CLOUDFLARED1OASIS_DATABASEID` |
 | CloudinaryOASIS | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
-| ConvexOASIS | Convex test deployment | `CONVEXOASIS_DEPLOYMENTURL`, `CONVEXOASIS_DEPLOYKEY` |
+| NetlifyBlobsOASIS | Netlify, one site with Blobs (2026-12-04: the local Blobs runtime does not serve this provider's API path) | `NETLIFYBLOBS_SITEID`, `NETLIFYBLOBS_TOKEN` |
 | DatabricksOASIS | Databricks Free Edition | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
 | LanceDBOASIS | LanceDB Cloud | `LANCEDB_URL`, `LANCEDB_API_KEY`, `LANCEDB_PROJECT` |
 | MotherDuckOASIS | MotherDuck | `MOTHERDUCK_TOKEN`, `MOTHERDUCK_DB` |
@@ -2090,6 +2113,14 @@ Rows not listed here need no account: they are local servers or chains still to 
 - What you need to do: tell the COSMIC session directly how many test avatars and test records it may create on dev, and confirm it must delete them afterwards. Example: "yes, up to N sandbox avatars and 200 test records, delete afterwards".
 - Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
 
+4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
+
+EOSIO, TON, SOLID, and IPFS need the same isolated target and access to their respective original prepared owner sessions and receipts for private paired-browser verification. Their saved records must be preserved. [EOSIO evidence](../COSMIC%20ORM/EOSIO_PUBLIC_SOURCE_STATUS.md) · [TON evidence](../COSMIC%20ORM/TON_PUBLIC_SOURCE_STATUS.md) · [SOLID and IPFS evidence](../COSMIC%20ORM/PROVIDER_CQL_AND_SANDBOX_STATUS.md). Sandy (GPT)
+
+Solana’s original browser owner and exact copy IDs are recorded. The isolated target must preserve those copies so engineering can read them back as that owner on SQLite and Neo4j. The earlier HTTP cohort’s replica receipt covers different copies. [Solana evidence](../COSMIC%20ORM/SOLANA_PUBLIC_ACCOUNT_QUERY_STATUS.md). Sandy (GPT)
+
+Base and Avalanche also need access to their original prepared owners and two saved copies each on the approved isolated target. The ledger lists the historical protected session and save journals, but their directories are absent from the available checkouts. [Base MVP](../COSMIC%20ORM/BASE_CQL_MVP.md) · [Avalanche MVP](../COSMIC%20ORM/AVALANCHE_CQL_MVP.md). Sandy (GPT)
+
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
@@ -2105,6 +2136,55 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
 5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API. The same app also unblocks PrivyServerWalletsOASIS: its new Guid/email methods have an integration test (PrivyServerWalletsOASIS.IntegrationTests, added 2026-12-05 by Atlas (Claude)) that creates and deletes a throwaway user with these two secrets.
+
+## GitBook docs are stale: re-point its GitHub sync (added 2026-12-04, open)
+
+Context: https://oasis-web4.gitbook.io/oasis-web4-docs still says "50+ providers", shows 2017-2025 milestone ranges and a "Last Updated: December 2024" status page, and its docs badge points at the old `max-build2` branch. The repo docs now say 238 provider projects, 531 MCP tools and the correct timeline (designed 2018, development 2019, alpha October 2020, v2.1 May 2022).
+Steps: in GitBook, open the space's Integrations > GitHub Sync and point it at `NextGenSoftwareUK/OASIS`, branch `master`, root `Docs/`. Then resync.
+Why it needs you: only the GitBook space admin can change the sync source.
+
+## lumina-j5-bootstrap licence wording (added 2026-12-04 by Docs Auditor (Claude), open)
+
+Context: `lumina-j5-bootstrap/README.md` says the project is MIT-licensed and links to a `LICENSE` file that does not exist in that folder. The repository root `LICENSE` is the HoloSource License v1.1.
+Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to the folder) or covered by HoloSource (then the README line should point to `../LICENSE`)? I have not changed it because it is a licensing decision.
+## SECURITY: rotate leaked secrets - 2026-12-04 (security audit session)
+
+- Context: the security audit found live secrets committed in `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.TestHarness/OASIS_DNA.json` and avatar wallet files in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/wallets*.json`. They are removed from the current tree on branch `security/audit-2026-12-04` but remain in git history (no history rewrite without your OK).
+- What you need to do:
+  1. Rotate the MongoDB Atlas user `OASISWEB4` password (oasisweb4 cluster), then update Railway `OASIS_DNA_JSON` and anywhere else it is used.
+  2. Revoke/regenerate the Telegram bot token (bot id 7927576561) in @BotFather and update deployed config.
+  3. Treat the wallets in the committed `wallets*.json` files as compromised: move any funds and stop using them.
+  4. Decide whether to purge these from git history (needs a force-push of shared branches).
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md`.
+- Status: closed 2026-12-05. David's decision (relayed by the Tech Lead session): these secrets are old, so no rotation is needed and history will not be purged. Removed from the current tree only.
+
+## SECURITY: old tokens found in git history - 2026-12-05 (security audit session (Claude))
+
+- Context: a full-history gitleaks scan found credentials in files that are no longer in the tree (history only): GitHub personal access tokens in `TimoRides/quick-push.sh`, `SmartContractGenerator/ScGen.UI/GITHUB_TOKEN_SETUP.md` and `UniversalAssetBridge/contract-generator-ui/GITHUB_TOKEN_SETUP.md`; Paystack secret keys in TimoRides scripts and `Docs/Strategic/TimoRides_Paystack_FIAT_Integration.md`; Google API keys in TimoRides `.env` files. Dates Nov 2025 to Oct 2026. Submodule scans (2026-12-05) added: a Pinata API key, secret and JWT in OASIS-ONODE-Core history (`STARNETManagerBase.Publish.Build.cs`, Aug 2026) and a CoinGecko demo API key in OASIS-API-Core history (`CoinGeckoExchangeRateService.cs`, Aug 2026).
+- What you need to do: in GitHub Settings > Developer settings > Personal access tokens, delete any token you no longer recognise or use (the repo is public, so treat them as exposed). In the Paystack dashboard, roll the secret key if a live key was ever used in those files. Restrict or delete old Google API keys in the Cloud console. Revoke the Pinata key in the Pinata dashboard and regenerate the CoinGecko demo key if they are still in use. If these are as old as the earlier Atlas/Telegram secrets and you decide no action is needed, say so and this entry will be closed.
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md` (third pass). The CI report is the `gitleaks-report` artifact of run 47474004982 (redacted).
+- Status: open.
+
+## OPORTAL production My Avatar entry
+
+Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
+
+## CI-RUNNER-CAPACITY-2026-12-05: more CI runner capacity (decision, paid)
+
+**Status:** open, waiting on David's decision (5 December 2026).
+
+**Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
+
+**Options:**
+- **Standard GitHub runners (now):** free for public repositories, but concurrency is capped, so jobs queue.
+- **Larger GitHub runners:** about $0.012 a minute for 4-core Linux, up to about $0.25 a minute for 96 cores. Always billed, even on public repositories, and the included minutes don't apply. At about 3,000 runner-minutes a day on 4 cores, that's about $36 a day, roughly $1,100 a month.
+- **Self-hosted runner on a rented server (recommended):** GitHub charges nothing (the announced $0.002 a minute fee was postponed). A rented server with 4–16 cores costs about $15–60 a month. It's a fixed cost, it keeps the load off David's PC, and it adds capacity alongside the free runners.
+- **Not recommended:** a self-hosted runner on David's PC, because it brings back the disk and slowdown problems.
+
+**Steps if approved:** David picks a provider and opens the account (paid, so only he can). The Tech Lead then installs the GitHub Actions runner in a container on it, registers it with a repository runner token, labels it `oasis-self-hosted`, and points the heavy provider workflows at it, keeping the hosted runners as well.
+
+**Sources:** https://resources.github.com/actions/2026-pricing-changes-for-github-actions/ and https://docs.github.com/en/enterprise-cloud@latest/billing/reference/actions-runner-pricing
+
 
 ## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
 

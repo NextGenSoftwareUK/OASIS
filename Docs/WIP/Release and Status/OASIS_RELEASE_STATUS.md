@@ -236,7 +236,7 @@ Latest OG profile run 38284824702 passed nine of ten platform/profile builds. Re
 
 ## Publication requirements
 
-See [the four cross-referenced Edge/game-client distributions](<../Edge and Games/EDGE_DISTRIBUTIONS.md>). Unity integration includes OGEngineClient + Edge; it is separate from standalone DLL archives and both explicit OGEngineClient profiles. Historical OGEngineClient 2.0.2 was Edge-enabled, not RemoteOnly.
+See [the four cross-referenced Edge/game-client distributions](<../Archive/Edge and Games/EDGE_DISTRIBUTIONS.md>). Unity integration includes OGEngineClient + Edge; it is separate from standalone DLL archives and both explicit OGEngineClient profiles. Historical OGEngineClient 2.0.2 was Edge-enabled, not RemoteOnly.
 
 - Promoted master `7f622f9c2c28d5b4fb18b01ceef6fa57794f2cab`: all 14 staging/production WEB4–WEB10 deployments verified successful/sleeping; all 14 Swagger endpoints plus WEB6 health/discovery in both environments returned HTTP 200 before dispatch.
 - Every binary product release must have verified Windows, Linux and macOS assets for its supported architectures. OASIS Runtime, STAR Runtime and Native Endpoint each have five successful hosted platform builds and five nonempty public release archives. Other products' platform audits remain outstanding.

@@ -34,4 +34,7 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

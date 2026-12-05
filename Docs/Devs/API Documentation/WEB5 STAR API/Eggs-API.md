@@ -102,4 +102,4 @@ Authorization: Bearer YOUR_TOKEN
 
 ## Navigation
 
-**← Previous:** [Messaging API](Messaging-API.md) | **Next:** [CelestialBodies API](CelestialBodies-API.md) →
+**← Previous:** [Messaging API](../WEB4%20OASIS%20API/Messaging-API.md) | **Next:** [CelestialBodies API](CelestialBodies-API.md) →

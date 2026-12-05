@@ -127,6 +127,6 @@ Translates a `MeshMessage`'s payload back into a target external wire format.
 
 ## See also
 
-- [WEB8 REST API Reference](WEB8_REST_API_Reference.md) *(in development — MCP tools are the primary access method now)*
+- WEB8 REST API Reference *(in development — MCP tools are the primary access method now)*
 - [Full MCP Tool Reference (all layers)](../WEB6/WEB6_MCP_Tool_Reference.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [MCP Server README](../README.md)

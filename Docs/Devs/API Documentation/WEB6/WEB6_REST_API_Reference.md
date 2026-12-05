@@ -1395,4 +1395,4 @@ Returns the same specification in YAML format.
 
 - [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md)
 - [WEB6 User Guide](WEB6_User_Guide.md)
-- [WEB4 API Reference](../WEB4%20OASIS%20API/WEB4_OASIS_API_Documentation.md)
+- [WEB4 API Reference](../WEB4_OASIS_API_Documentation.md)

@@ -114,6 +114,6 @@ Unique IDs, owner/time, status/expiry, service/recovery and period indexes suppo
 
 ## Reference and verification
 
-See the [Subscription API](<../API Documentation/WEB4 OASIS API/Subscription-API.md>), [Postman collection](<../API Documentation/WEB4 OASIS API/WEB4-Subscription-Usage.postman_collection.json>), and [operations/test matrix](WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md). Source guards supplement runtime tests; they do not prove deployed provider billing correctness.
+See the [Subscription API](<../../Devs/API Documentation/WEB4 OASIS API/Subscription-API.md>), [Postman collection](<../../Devs/API Documentation/WEB4 OASIS API/WEB4-Subscription-Usage.postman_collection.json>), and [operations/test matrix](WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md). Source guards supplement runtime tests; they do not prove deployed provider billing correctness.
 
 Primary references: [MongoDB C# transactions](https://www.mongodb.com/docs/drivers/csharp/v2.x/fundamentals/transactions/) and [Stripe meter-event identifiers](https://docs.stripe.com/api/billing/meter-event/create). Provider and billing-system acknowledgement are distinct from independent invoice reconciliation.

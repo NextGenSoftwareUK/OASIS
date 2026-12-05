@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MatrixOASIS
     ///
     /// Authentication: an access token, or a username and password for <c>m.login.password</c>.
     /// </summary>
-    public class MatrixOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class MatrixOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         /// <param name="homeserver">Homeserver base URL, e.g. <c>https://matrix.example.org</c>.</param>
         /// <param name="accessToken">Access token of the storage account.</param>

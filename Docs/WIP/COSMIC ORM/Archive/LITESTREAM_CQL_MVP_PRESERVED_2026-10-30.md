@@ -214,4 +214,4 @@ implementation and reusable native resources. Preserve this green Linux scope,
 Windows failure and all owned source/identity/replica receipts. No further hardening
 without a reproduced bug; deeper parity remains deferred for breadth.
 
-[Inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](CURRENT_STATUS.md).
+[Inventory](../CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](../CURRENT_STATUS.md).

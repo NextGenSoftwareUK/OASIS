@@ -2,7 +2,7 @@
 
 # CQL completion roadmap
 
-Current phase: [CURRENT_STATUS](CURRENT_STATUS.md). The [parity checklist](CQL_PARITY_CHECKLIST.md) remains authoritative.
+Current phase: [CURRENT_STATUS](../CURRENT_STATUS.md). The [parity checklist](../CQL_PARITY_CHECKLIST.md) remains authoritative.
 
 1. Q49a:216 native source checks pass across MongoDB, SQLite and Neo4j; freeze verified source composition.
 2. Q23e: completed168-check native gate; freeze verified projected-All behavior. Parent Q23 audit and24 shipping C# demo examples now pass; freeze these rows.
@@ -14,4 +14,4 @@ Current phase: [CURRENT_STATUS](CURRENT_STATUS.md). The [parity checklist](CQL_P
 
 The 12 investor-demo rows are green. They are a scoped milestone, not full ORM parity.
 Source APIs remain capability-aware and provider-scoped; unsupported forms fail explicitly. No client materialization, silent retry or fallback may replace a missing native implementation.
-[Full roadmap/history](Archive/CQL_COMPLETION_ROADMAP_history_2026-10-27.md) retains the earlier acceptance criteria.
+[Full roadmap/history](CQL_COMPLETION_ROADMAP_history_2026-10-27.md) retains the earlier acceptance criteria.

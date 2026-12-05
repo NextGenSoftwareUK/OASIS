@@ -1622,7 +1622,7 @@ Appwrite28October outcome:13 targeted regressions observed red, final19unit case
 
 28October native checkpoint: RTDB JAR4.11.2 actual34,495,935 B/hash verified; help passes on retained Java21. Launch rejected by execution policy; no owner file/19000listener, no retry/bypass. Firebase binding builds with23controls+2skipped, no native pass. S3 CI52/52 and2post-suite-empty cases verified; artifact3,205 B retrieved once, raw TRX4,077 B compressed/decompressed-verified to1,244 B and removed. Compact summary preserves source/artifact/provider-alias identities; see S3_COMPATIBLE_STORAGE_BASELINE.md. Last C free105,215,623,168 B (shared-machine observation). A later bulk shell documentation/rollover command was also rejected before execution; used explicit reviewed documentation patches instead, with no archive changes or cleanup in that command.
 
-Updated 2026-10-27. Owner: HyperDrive provider task. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [current inventory](ENVIRONMENT_INVENTORY.md), not thousands of historical entries, to resume.
+Updated 2026-10-27. Owner: HyperDrive provider task. Use [CURRENT_STATUS.md](../CURRENT_STATUS.md) and [current inventory](ENVIRONMENT_INVENTORY.md), not thousands of historical entries, to resume.
 
 ## Current rules
 
@@ -1649,9 +1649,9 @@ Updated 2026-10-27. Owner: HyperDrive provider task. Use [CURRENT_STATUS.md](CUR
 
 No broad filesystem or cache cleanup was performed here. Current free-space measurements are machine-wide observations, not proof of exclusive reclaim; inspect current disk state before substantial work.
 
-Complete history: [Archive/WORKSPACE_CLEANUP_LEDGER.md](Archive/WORKSPACE_CLEANUP_LEDGER.md). Do not read it by default. Historical provenance/ownership is not retrospectively asserted complete.
+Complete history: [Archive/WORKSPACE_CLEANUP_LEDGER.md](WORKSPACE_CLEANUP_LEDGER.md). Do not read it by default. Historical provenance/ownership is not retrospectively asserted complete.
 
-Earlier 28October milestones are preserved verbatim in [the dated rollover](Archive/WORKSPACE_CLEANUP_LEDGER_CHECKPOINTS_2026-10-28.md); hashes in the archive index.
+Earlier 28October milestones are preserved verbatim in [the dated rollover](WORKSPACE_CLEANUP_LEDGER_CHECKPOINTS_2026-10-28.md); hashes in the archive index.
 
 - S3 native28October retrieval: CI40754776833/job123050672281 completed success on b5a7906de. Retrieve existing artifact12845074648 once to fixed TestResults/HyperDrive-Providers/S3CompatibleCurrent/incoming; ZIP7,365B GitHub digest48b98487bf3896e12b389ad7934fd233a00d75d5d8344b473c5cf3eeddd08be4. Metadata/reports only; no local MinIO runtime or hosted AWS/QSS. Validate reports, TRX post-cleanup success and DLL/service identities before replacing current summaries; preserve failed/unknown evidence, compress owned TRX after verification.
 

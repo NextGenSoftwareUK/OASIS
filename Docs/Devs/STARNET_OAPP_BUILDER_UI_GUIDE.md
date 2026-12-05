@@ -329,7 +329,7 @@ const versionInfo = {
 
 ### **Documentation**
 - **[OAPP Builder Documentation](./API%20Documentation/STAR_OAPP_Builder_Documentation.md)** - Complete builder guide
-- **[Component Reference](./COMPONENT_REFERENCE.md)** - Component documentation
+- **Component Reference** - Component documentation
 - **[Tutorials](./TUTORIALS/)** - Step-by-step tutorials
 
 ### **Community**

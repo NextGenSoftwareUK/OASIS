@@ -76,13 +76,12 @@
 
 2026-11-23 STOREFRONT BATCH ACCEPTED AND PUBLISHED:45114577286/job137494371969 SUCCESS, exact21abed0b/Corefc2470e/Portal71ea125. Native Inventory declarations and Mongo list/URI representation fix accepted in combined Games/OAPPs/Inventory journey. Both module and parent Development fast-forward pushes completed; all8 branch gates and paired dependency pins passed. Existing CQL preserved; no repeated accepted cohorts. GitHub owned fixture/browser cleanup steps SUCCESS. Railway running acceptance pending. Full OPORTAL/Startup/hosted Stripe/legacy data migration remain open; breadth-first work continues. No local runtime/build/env/database/download or shared Atlas/PIPER operations.
 
+
+> OPORTAL entries moved to [OPORTAL_STATUS_LOG_TO_2026-11-23.md](../../OPORTAL/Archive/OPORTAL_STATUS_LOG_TO_2026-11-23.md) on 4 December 2026.
+
 ## 2026-11-23 - Inventory persistence source fixed preserving latest fluent CQL
 
 45112267754/job137487070020 compiled0errors7m10.38; real Inventory route/catalogue200 thenquantity3lost. Corefc2470e7 adds18modelpersistence annotations(19lines) on latest854fluent source; Mongo nativeURI/list8lines. Candidate21abed0b on aa257 includespairedpin andone reviewed metadata-wrapper manifestrow.45113881509 stoppedbeforebuild onthat stale signature; gateunchanged.45114577286 active forpackednativeitem/thumbnail/browserflow. Legacyassessment/fullStartup/wholeportal open; no sharedbackend/localoutputs.
-
-## 2026-11-23 - Games/OAPP browser paths observed; Inventory fixture route fixed
-
-45110969977/job137482995228 compiled0errors6m58.00; nativeBSON/typedGame plus Gamesall/mine/filter/details/link and OAPPown/all/search/details/link/normalnavigation passed. FirstAvatarInventoryGET500: combinedfixture registeredbothrealWEB4 routeandWEB5proxy underoneorigin. Fixture nowselectsactualWEB4controller withoutprod/auth/storagechanges;45112267754 active. OwnedDB/DNA/container/browserruntime/cache absenceverified. NewscrollCSS/page served200 exact71ea125. d531Mongo6linewritefixnotdeployed; legacyassessment/fullStartup/wholeportalremainopen. Prioracceptedcohortsnotselected.
 
 ## 2026-11-23 - Native Mongo list fix passed; real popup viewport bug source-fixed
 
@@ -112,14 +111,6 @@ Developmentae9d72651bdffefce8d2695f09f9060f052c8703 preserves currentCQL5ea and 
 
 45104328970/job137462037424 SUCCESS, sourcea61af6a6/Cored73/Portal a85a0c5, build0errors4m13.31. Two avatars send/receive/open/history/logout and missing-recipient no-write passed; DB/DNA/container/browser runtime/cache absent. Current peer5ea/Core4c9 preserved in prepared d06a42ca/Core80400 with only exact16-line gift validation restored and pairedpin; compile-only45105105606 active, no native/browser replay or backend deployment. Public3changed scripts200 match source. Whole OPORTAL/hosted Stripe/permanent erasure remain open.
 
-## 2026-11-23 - Gifts real-browser qualification active; lost validation restored in candidate
-
-Run45104328970 on control05fca0cb active; candidatea61af6a6/Cored73ea6af restores exact previously accepted recipient guard absent from deployed6df/newer4c9, paired pins checked. Portal a85a0c5, one unknown-recipient no-write check plus actual two-avatar send/receive/open/history/logout. First2attempts stopped beforebuild on workflow guard issues, corrected; no functional acceptance or deployment yet. No old native cohort replay/shared Atlas/PIPER/local runtime/build/DB/download. Next observe exactrun, then scoped peer-preserving source composition only after acceptance. See GIFTS_BROWSER_2026-11-23.json.
-
-## 2026-11-23 - OPORTAL breadth: subscription renewal and Gifts sign-out fixed
-
-Portal dev f5283af updates visible MCP credentials after acknowledged session renewal and gives explicit checkout reopen guidance; a85a0c5 removes duplicate Gifts logout handler using undefined variables and resets send UI in the single current cleanup owner. Focused changed DOM/auth controls, syntax, endpoint drift and whitespace pass; full browser/backend Gifts and hosted Stripe/whole portal remain open. Prior native/backend/browser evidence retained, no cohort replay. Next: representative real Gifts browser/HTTP journey using existing isolated CI fixture, then remaining unaccepted screens. COSMIC status reviewed read-only; no provider overlap or shared Atlas/PIPER calls.
-
 ## 2026-11-23 - Worker-status rollout source-equivalent runtime accepted
 
 All7 SUCCESS and running revisions checked. WEB5/6/7/8/10=bea1473a; WEB4/9=d74ceb6d after release back-merge. Both Git trees exactly70a805b9515a9c97f58f755e54a5f1dcd19522d7; no source regression or forced restarts. New WEB4 public Swagger field backgroundWorkersPauseConfigured is boolean;3selected running pause flags true. Existing7dev watch policies verified read-only, no setting change; optional skipped-build cache remains unaudited/not enabled. Normal CI still tracked separately; no hosted auth/data/payment operations.
@@ -144,10 +135,6 @@ Portal43cf6d6 displays operator pause configuration separately from routing swit
 
 Portal devf573156 (report6feabcd): MCP tab awaits the existing shared refresh readiness before reading/displaying its bearer/config, discards stale client/session results and reports readiness failure. No new API request/polling. Syntax/endpoint/diff passed; browser acceptance pending. Focused real LocalFile HTTP fixture45097985487/job137442005421 active. Previously accepted7dev rollouts/session/MFA/browser evidence retained; no extra Dev deployment.
 
-## 2026-11-23 - Seven dev deployments and account-review browser accepted
-
-All7 exact Railway dev deployments SUCCESS and in-container source6bbbae4b confirmed. WEB4 three selected worker-pause flags all true, unchanged. Live Swagger metadata833WEB4/640WEB5 includes new assessment/checkout routes; canonical portal catalogue refreshedf69a2f8. New review browser45096493185/job137437334269 SUCCESS,0errors5m31.31; real owned-app requirement, no browser mutations, native avatar unchanged/session active. Both remote cleanup steps SUCCESS. BroadCI integration45095683887 has one failed old subject-only-JWT fixture; f4ff99e source corrects it to actual persisted issuance, focused verification pending. No middleware weakening/shared backend calls. Permanent erasure/real hosted Stripe/whole OPORTAL remain incomplete.
-
 ## 2026-11-23 - Pending rollout and bounded history check
 
 WEB4 exact deployment78ee234f still BUILDING; account-review45096493185/job137437334269 active. Six other dev containers already verified6bbbae4b. Read-only merge-tree back-sync reports no common ancestor in shallow repository, even after one bounded16commit fetch of the two named branches. No force/unrelated-history merge, branch switch, source checkout or submodule change performed. Future back-sync needs explicit history reconciliation; qualified source remains exact immutable refs/Development. This is agent-owned maintenance, not a user-access blocker.
@@ -155,10 +142,6 @@ WEB4 exact deployment78ee234f still BUILDING; account-review45096493185/job13743
 ## 2026-11-23 - Six running container revisions accepted; WEB4 building
 
 WEB5/WEB6/WEB7/WEB8/WEB9/WEB10 SUCCESS and exact selected in-container source6bbbae4b verified. WEB4 remains BUILDING, not accepted. New account-review browser45096493185 queued on e4e3241, one real read-only Settings flow only; accepted sign-out assertions not replayed. No shared auth/data/payment probes, config changes or local outputs.
-
-## 2026-11-23 - New account-requirements browser check prepared
-
-Actual Settings review flow pins Portal145d58f and accepted combined backendb71528fb: one real login, explicit real assessment GET/owned-app requirement DOM, zero browser mutations, unchanged native avatar/version and active session. No accepted sign-out/billing/MFA/35case assertions replayed. Prepared only; no browser acceptance or deletion claim. Running Railway rollout remains separately tracked.
 
 ## 2026-11-23 - Three running dev container revisions verified
 
@@ -192,25 +175,9 @@ Prepared rootb71528fb/Core6df988c8/WEB678a27a29 preserves Development721f3313 ma
 
 Portal devc856109 replaces inert Coming Soon action with explicit real read-only account-dependency review, timestamp, billing/ownership requirements and subscription/usage navigation. No startup request or mutation. Captured actor/client/bearer/revision guards, login/logout private-state clearing. Syntax/diff checks only; new browser flow pending. Permanent account/data erasure remains incomplete. Settings sign-out run45092519963/job137425049453 is active on pinned Portal282eb9a and cannot certify this later review action.
 
-## 2026-11-23 - Settings browser checkout correction
-
-45092112547/job137423771196 failed before compilation: committed fixture HTML/script were omitted from limited control checkout. Added both exact paths; no product failure or browser acceptance inferred. Native fixture and browser runtime/cache removal steps both SUCCESS. Earlier general session acceptance45091356813 retained. Replacement will run only the same unaccepted Settings journey.
-
-## 2026-11-23 - Subscription breadth source fixes and browser qualification
-
-Portal dev a5a6a56: missing subscription no longer triggers plan-specific history, My subscriptions now has an explicit Retry; Orders Retry retained. Five changed source-expression cases/syntax/diff passed; no browser/API acceptance inferred. Actual Settings button run45092112547 on ee351724210 pins Portal282eb9a (Settings unchanged by later subscription edit); do not dispatch a duplicate. General native acceptance45091356813 retained.
-
 ## 2026-11-23 - General session real native acceptance
 
 Run45091356813/job137421421351 SUCCESS on ec097f7e/Core27dae38d: build0errors4m11.77; real Mongo/SQLite password issuance/provenance, actor session capability/global POST, access/refresh refusal, fresh login and explicit incomplete revocation during real paused Mongo. Owned SQLite absent/Mongo unpaused and fixture removal SUCCESS. Accepted billing assertions retained, not replayed. This is not enabled-MFA HA, actual browser/full Startup/hosted or full OPORTAL acceptance. Next descriptor pins Portal282eb9a for actual Settings selected/global button journey only.
-
-## 2026-11-23 - Settings browser host wired; shared review current
-
-Host/workflow e3bbf646166 optionally verifies actual selected/global Settings buttons, two real issued credentials and native refusal after sign-out, without replaying the general cohort. Not enabled/run yet. Native run45091356813/job137421421351 remains active. Shared Development721f3313 reviewed with peer COSMIC status; own candidate not deployed/merged as unverified. OPORTAL dev282eb9a is latest source.
-
-## 2026-11-23 - OPORTAL Orders recovery delivered to dev source
-
-OPORTAL dev 282eb9a adds explicit Retry orders after readiness/read errors, using the existing SDK and current-session guards. Syntax/diff checks passed; browser/live acceptance pending. MFA source candidate run45091356813/job137421421351 is running the native invariant step. No duplicate run dispatched.
 
 ## 2026-11-23 - MFA dependency source fix prepared
 
@@ -239,10 +206,6 @@ Run45081933164/job137391813475 built0errors6m00.75, then failed closed-account u
 ## 22 November: Orders invoice links wired; owned ledger fixture corrected
 
 Portal dev5adca39 adds invoice/PDF links from actual order data, no extra request. Focused actual-source link checks and syntax/endpoint drift passed; dev script HTTP200/hash7d2d9675d827244cc31d18fa79ae0c121d77b37deed5b371fd732cae9706c778 matches. API actual signed Stripe invoice URL persistence committed f831741773d, not backend accepted yet. Run45080960598 built0errors and passed checkout/dependency marker, then fixture opening-balance guard refused new ledger write. Corrected fixture initializes its owned empty ledger through production SaveSubscriptionAsync before audit writes; guard unchanged. Run45081933164 is in progress on control78d9cc44/candidate2faa1118. Prior native fixture removal succeeded. No hosted/paid/full portal acceptance; shared Atlas untouched.
-
-## 22 November: OPORTAL recovered-checkout confirmation fixed and delivered
-
-Portal dev8fd470c (docs5ab50d8) now waits for a refreshed subscription matching the checkout plan before reporting active success. Five focused actual-source unit states/syntax/endpoint drift passed. Public dev HTML and referenced script both HTTP200; SHA25674f946043cc28a05c7c0deb84c9b2f1c471f0b063d3ba1464e8277210f70f672 matches source. Static delivery is not browser/Stripe acceptance. Backend run45080960598/job137388797973 remains in progress. Shared Developmentb82 and COSMIC current status reviewed without modifying peer checkouts or deploying unverified source. No shared Atlas calls or local builds/downloads/environments.
 
 ## 22 November: checkout native flow progressed; real failover next
 
@@ -1738,7 +1701,7 @@ Still required: immutable operation shard and payer/terms bindings with an evide
 | Controlled52/52 only | KeyDB, ValKey, Dragonfly, Garnet; product-native shared-suite runs pending |
 | Non-storage ActivityPub | Native public-GET capability5/5, controlled291; full social operations open |
 | Other controlled cases | Firebase23, Appwrite19, PocketBase24, Convex20; these do not certify native storage |
-| Partial native | Solana 4/52. The retained validator did not return a referenced finalized memo chunk. The recovery laptop has no registered WSL distribution or retained validator export in the task cache. Read-only diagnosis requires the original ledger or a verified copy. [Retained diagnostic](NativeEvidence/solana-core-read-diagnostic.json) |
+| Partial native | Solana 4/52. The retained validator did not return a referenced finalized memo chunk. The recovery laptop has no registered WSL distribution or retained validator export in the task cache. Read-only diagnosis requires the original ledger or a verified copy. [Retained diagnostic](../NativeEvidence/solana-core-read-diagnostic.json) |
 
 2026-11-23 CURRENT DEV UI ASSETS VERIFIED; CHAT BUILD NOW ACTIVE. Four bounded static dev requests returned200 and exactly matched current Data/dashboard/messaging/HyperDrive source after LF normalization; selected hashes recorded in OPORTAL_CHAT_HYPERDRIVE_2026-11-23.json. No hosted auth/data/performance probe. Chat image45152795368 now active Build and push/job137621749663 on candidatee372; source all8fresh refs/paired pins passed. Same handle retained, no duplicate build/deploy. WEB4 SDK pin includes shipping-main fixes, WEB5 pinned master unchanged, WEB6 registry latest2.1.2 matches; no install/update/test required. Chat runtime/publication and overall portal remain open.
 
@@ -1810,10 +1773,6 @@ Still required: immutable operation shard and payer/terms bindings with an evide
 
 45112267754/job137487070020 compiled0errors7m10.38; real Inventory route/catalogue200 thenquantity3lost. Corefc2470e7 adds18modelpersistence annotations(19lines) on latest854fluent source; Mongo nativeURI/list8lines. Candidate21abed0b on aa257 includespairedpin andone reviewed metadata-wrapper manifestrow.45113881509 stoppedbeforebuild onthat stale signature; gateunchanged.45114577286 active forpackednativeitem/thumbnail/browserflow. Legacyassessment/fullStartup/wholeportal open; no sharedbackend/localoutputs.
 
-## 2026-11-23 - Games/OAPP browser paths observed; Inventory fixture route fixed
-
-45110969977/job137482995228 compiled0errors6m58.00; nativeBSON/typedGame plus Gamesall/mine/filter/details/link and OAPPown/all/search/details/link/normalnavigation passed. FirstAvatarInventoryGET500: combinedfixture registeredbothrealWEB4 routeandWEB5proxy underoneorigin. Fixture nowselectsactualWEB4controller withoutprod/auth/storagechanges;45112267754 active. OwnedDB/DNA/container/browserruntime/cache absenceverified. NewscrollCSS/page served200 exact71ea125. d531Mongo6linewritefixnotdeployed; legacyassessment/fullStartup/wholeportalremainopen. Prioracceptedcohortsnotselected.
-
 ## 2026-11-23 - Native Mongo list fix passed; real popup viewport bug source-fixed
 
 45109755916/job137479162945 compiled0errors5m39.11, rawSupportedPlatformsBSONarray/exacttypedGamepassed; browserGamesdetails/developer/platform/SSO/suppliedlaunchhref rendered thenMyGamescontroloutsideviewport. Shipping7popupwidthrule lackedheight/scroll. Portal71ea125 adds3sharedCSSlines; fixtureusesall6shippingstyles andclosespopupbeforenextopen. Samejourney45110969977 active on d531writerfix; no overallbrowseracceptance/backenddeploymentyet. Legacystringassessment remainsopen. All7Giftsruntimeproofs retained; no sharedbackend/localoutputs.
@@ -1842,14 +1801,6 @@ Developmentae9d72651bdffefce8d2695f09f9060f052c8703 preserves currentCQL5ea and 
 
 45104328970/job137462037424 SUCCESS, sourcea61af6a6/Cored73/Portal a85a0c5, build0errors4m13.31. Two avatars send/receive/open/history/logout and missing-recipient no-write passed; DB/DNA/container/browser runtime/cache absent. Current peer5ea/Core4c9 preserved in prepared d06a42ca/Core80400 with only exact16-line gift validation restored and pairedpin; compile-only45105105606 active, no native/browser replay or backend deployment. Public3changed scripts200 match source. Whole OPORTAL/hosted Stripe/permanent erasure remain open.
 
-## 2026-11-23 - Gifts real-browser qualification active; lost validation restored in candidate
-
-Run45104328970 on control05fca0cb active; candidatea61af6a6/Cored73ea6af restores exact previously accepted recipient guard absent from deployed6df/newer4c9, paired pins checked. Portal a85a0c5, one unknown-recipient no-write check plus actual two-avatar send/receive/open/history/logout. First2attempts stopped beforebuild on workflow guard issues, corrected; no functional acceptance or deployment yet. No old native cohort replay/shared Atlas/PIPER/local runtime/build/DB/download. Next observe exactrun, then scoped peer-preserving source composition only after acceptance. See GIFTS_BROWSER_2026-11-23.json.
-
-## 2026-11-23 - OPORTAL breadth: subscription renewal and Gifts sign-out fixed
-
-Portal dev f5283af updates visible MCP credentials after acknowledged session renewal and gives explicit checkout reopen guidance; a85a0c5 removes duplicate Gifts logout handler using undefined variables and resets send UI in the single current cleanup owner. Focused changed DOM/auth controls, syntax, endpoint drift and whitespace pass; full browser/backend Gifts and hosted Stripe/whole portal remain open. Prior native/backend/browser evidence retained, no cohort replay. Next: representative real Gifts browser/HTTP journey using existing isolated CI fixture, then remaining unaccepted screens. COSMIC status reviewed read-only; no provider overlap or shared Atlas/PIPER calls.
-
 ## 2026-11-23 - Worker-status rollout source-equivalent runtime accepted
 
 All7 SUCCESS and running revisions checked. WEB5/6/7/8/10=bea1473a; WEB4/9=d74ceb6d after release back-merge. Both Git trees exactly70a805b9515a9c97f58f755e54a5f1dcd19522d7; no source regression or forced restarts. New WEB4 public Swagger field backgroundWorkersPauseConfigured is boolean;3selected running pause flags true. Existing7dev watch policies verified read-only, no setting change; optional skipped-build cache remains unaudited/not enabled. Normal CI still tracked separately; no hosted auth/data/payment operations.
@@ -1874,10 +1825,6 @@ Portal43cf6d6 displays operator pause configuration separately from routing swit
 
 Portal devf573156 (report6feabcd): MCP tab awaits the existing shared refresh readiness before reading/displaying its bearer/config, discards stale client/session results and reports readiness failure. No new API request/polling. Syntax/endpoint/diff passed; browser acceptance pending. Focused real LocalFile HTTP fixture45097985487/job137442005421 active. Previously accepted7dev rollouts/session/MFA/browser evidence retained; no extra Dev deployment.
 
-## 2026-11-23 - Seven dev deployments and account-review browser accepted
-
-All7 exact Railway dev deployments SUCCESS and in-container source6bbbae4b confirmed. WEB4 three selected worker-pause flags all true, unchanged. Live Swagger metadata833WEB4/640WEB5 includes new assessment/checkout routes; canonical portal catalogue refreshedf69a2f8. New review browser45096493185/job137437334269 SUCCESS,0errors5m31.31; real owned-app requirement, no browser mutations, native avatar unchanged/session active. Both remote cleanup steps SUCCESS. BroadCI integration45095683887 has one failed old subject-only-JWT fixture; f4ff99e source corrects it to actual persisted issuance, focused verification pending. No middleware weakening/shared backend calls. Permanent erasure/real hosted Stripe/whole OPORTAL remain incomplete.
-
 ## 2026-11-23 - Pending rollout and bounded history check
 
 WEB4 exact deployment78ee234f still BUILDING; account-review45096493185/job137437334269 active. Six other dev containers already verified6bbbae4b. Read-only merge-tree back-sync reports no common ancestor in shallow repository, even after one bounded16commit fetch of the two named branches. No force/unrelated-history merge, branch switch, source checkout or submodule change performed. Future back-sync needs explicit history reconciliation; qualified source remains exact immutable refs/Development. This is agent-owned maintenance, not a user-access blocker.
@@ -1885,10 +1832,6 @@ WEB4 exact deployment78ee234f still BUILDING; account-review45096493185/job13743
 ## 2026-11-23 - Six running container revisions accepted; WEB4 building
 
 WEB5/WEB6/WEB7/WEB8/WEB9/WEB10 SUCCESS and exact selected in-container source6bbbae4b verified. WEB4 remains BUILDING, not accepted. New account-review browser45096493185 queued on e4e3241, one real read-only Settings flow only; accepted sign-out assertions not replayed. No shared auth/data/payment probes, config changes or local outputs.
-
-## 2026-11-23 - New account-requirements browser check prepared
-
-Actual Settings review flow pins Portal145d58f and accepted combined backendb71528fb: one real login, explicit real assessment GET/owned-app requirement DOM, zero browser mutations, unchanged native avatar/version and active session. No accepted sign-out/billing/MFA/35case assertions replayed. Prepared only; no browser acceptance or deletion claim. Running Railway rollout remains separately tracked.
 
 ## 2026-11-23 - Three running dev container revisions verified
 
@@ -1922,25 +1865,9 @@ Prepared rootb71528fb/Core6df988c8/WEB678a27a29 preserves Development721f3313 ma
 
 Portal devc856109 replaces inert Coming Soon action with explicit real read-only account-dependency review, timestamp, billing/ownership requirements and subscription/usage navigation. No startup request or mutation. Captured actor/client/bearer/revision guards, login/logout private-state clearing. Syntax/diff checks only; new browser flow pending. Permanent account/data erasure remains incomplete. Settings sign-out run45092519963/job137425049453 is active on pinned Portal282eb9a and cannot certify this later review action.
 
-## 2026-11-23 - Settings browser checkout correction
-
-45092112547/job137423771196 failed before compilation: committed fixture HTML/script were omitted from limited control checkout. Added both exact paths; no product failure or browser acceptance inferred. Native fixture and browser runtime/cache removal steps both SUCCESS. Earlier general session acceptance45091356813 retained. Replacement will run only the same unaccepted Settings journey.
-
-## 2026-11-23 - Subscription breadth source fixes and browser qualification
-
-Portal dev a5a6a56: missing subscription no longer triggers plan-specific history, My subscriptions now has an explicit Retry; Orders Retry retained. Five changed source-expression cases/syntax/diff passed; no browser/API acceptance inferred. Actual Settings button run45092112547 on ee351724210 pins Portal282eb9a (Settings unchanged by later subscription edit); do not dispatch a duplicate. General native acceptance45091356813 retained.
-
 ## 2026-11-23 - General session real native acceptance
 
 Run45091356813/job137421421351 SUCCESS on ec097f7e/Core27dae38d: build0errors4m11.77; real Mongo/SQLite password issuance/provenance, actor session capability/global POST, access/refresh refusal, fresh login and explicit incomplete revocation during real paused Mongo. Owned SQLite absent/Mongo unpaused and fixture removal SUCCESS. Accepted billing assertions retained, not replayed. This is not enabled-MFA HA, actual browser/full Startup/hosted or full OPORTAL acceptance. Next descriptor pins Portal282eb9a for actual Settings selected/global button journey only.
-
-## 2026-11-23 - Settings browser host wired; shared review current
-
-Host/workflow e3bbf646166 optionally verifies actual selected/global Settings buttons, two real issued credentials and native refusal after sign-out, without replaying the general cohort. Not enabled/run yet. Native run45091356813/job137421421351 remains active. Shared Development721f3313 reviewed with peer COSMIC status; own candidate not deployed/merged as unverified. OPORTAL dev282eb9a is latest source.
-
-## 2026-11-23 - OPORTAL Orders recovery delivered to dev source
-
-OPORTAL dev 282eb9a adds explicit Retry orders after readiness/read errors, using the existing SDK and current-session guards. Syntax/diff checks passed; browser/live acceptance pending. MFA source candidate run45091356813/job137421421351 is running the native invariant step. No duplicate run dispatched.
 
 ## 2026-11-23 - MFA dependency source fix prepared
 
@@ -1969,10 +1896,6 @@ Run45081933164/job137391813475 built0errors6m00.75, then failed closed-account u
 ## 22 November: Orders invoice links wired; owned ledger fixture corrected
 
 Portal dev5adca39 adds invoice/PDF links from actual order data, no extra request. Focused actual-source link checks and syntax/endpoint drift passed; dev script HTTP200/hash7d2d9675d827244cc31d18fa79ae0c121d77b37deed5b371fd732cae9706c778 matches. API actual signed Stripe invoice URL persistence committed f831741773d, not backend accepted yet. Run45080960598 built0errors and passed checkout/dependency marker, then fixture opening-balance guard refused new ledger write. Corrected fixture initializes its owned empty ledger through production SaveSubscriptionAsync before audit writes; guard unchanged. Run45081933164 is in progress on control78d9cc44/candidate2faa1118. Prior native fixture removal succeeded. No hosted/paid/full portal acceptance; shared Atlas untouched.
-
-## 22 November: OPORTAL recovered-checkout confirmation fixed and delivered
-
-Portal dev8fd470c (docs5ab50d8) now waits for a refreshed subscription matching the checkout plan before reporting active success. Five focused actual-source unit states/syntax/endpoint drift passed. Public dev HTML and referenced script both HTTP200; SHA25674f946043cc28a05c7c0deb84c9b2f1c471f0b063d3ba1464e8277210f70f672 matches source. Static delivery is not browser/Stripe acceptance. Backend run45080960598/job137388797973 remains in progress. Shared Developmentb82 and COSMIC current status reviewed without modifying peer checkouts or deploying unverified source. No shared Atlas calls or local builds/downloads/environments.
 
 ## 22 November: checkout native flow progressed; real failover next
 

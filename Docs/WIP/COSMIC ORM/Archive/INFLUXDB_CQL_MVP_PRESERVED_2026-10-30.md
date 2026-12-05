@@ -49,9 +49,9 @@ active cancellation, failed new/existing identity, staged payload equality,
 unsupported history and batch counts. Flux controls preserve UTF8 and reject invalid
 UTF16; native query shape retains tied heads. No backend used by these controls.
 
-[Query tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDBNativeQueryBoundaryTests.cs),
-[save tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDBSaveOwnershipTests.cs),
-[Flux tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDbFluxBoundaryTests.cs).
+[Query tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDBNativeQueryBoundaryTests.cs),
+[save tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDBSaveOwnershipTests.cs),
+[Flux tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.UnitTests/InfluxDbFluxBoundaryTests.cs).
 Raw TestResults/InfluxDbCqlCurrent/controls.trx SHA256
 `c8371f839278a415de45e2c166484137096f8a5bf5348d7c0be4f41aa1ad2756`.
 Stale EnumValue assertion fixed; nonexistent GetProviderVersion test removed rather
@@ -103,7 +103,7 @@ Broader existing avatar/lookup/delete/history paths remain a separate audit scop
 No hosted-cloud, distributed snapshot or full EF/NHibernate parity claim.
 [Official Flux string syntax](https://docs.influxdata.com/flux/v0/data-types/basic/string/).
 [Pinned SDK streaming API](https://github.com/influxdata/influxdb-client-csharp/blob/v5.1.0/Client/QueryApi.cs).
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 Initial setup used container-default SIGTERM; native2.7.12 registers SIGINT instead,
 so it exited2 abruptly after acknowledged setup, before any business writes. Corrected

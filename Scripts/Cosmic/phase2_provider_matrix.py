@@ -7,7 +7,8 @@ caps = {"CQL query (JSON, SQL and Ask compile to it)": r"\bICosmicQueryStoragePr
 projects = {}
 for dirpath, dirs, files in os.walk(os.path.join(root, "Providers")):
     dirs[:] = [d for d in dirs if d not in ("bin", "obj") and "Test" not in d]
-    if any(f.endswith(".csproj") for f in files) and "Test" not in dirpath:
+    # Master provider list: each NextGenSoftware.OASIS.API.Providers.*.csproj outside test projects (240 on 2026-12-02).
+    if any(f.startswith("NextGenSoftware.OASIS.API.Providers.") and f.endswith(".csproj") for f in files) and "Test" not in dirpath:
         projects[os.path.relpath(dirpath, root).replace(os.sep, "/")] = set()
 for project in projects:
     for dirpath, dirs, files in os.walk(os.path.join(root, project)):

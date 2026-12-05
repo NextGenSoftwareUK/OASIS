@@ -910,7 +910,7 @@ public class CustomBlockchainOASIS : OASISStorageProviderBase, IOASISBlockchainS
 ## Support and Resources
 
 ### Documentation
-- [OASIS API Reference](./OASIS_API_Reference.md)
+- [OASIS API Reference](API%20Documentation/OASIS_API_Reference.md)
 - [OASIS Test Harnesses Guide](./OASIS_Test_Harnesses_Guide.md)
 - [OASIS Quick Start Guide](./OASIS_Quick_Start_Guide.md)
 

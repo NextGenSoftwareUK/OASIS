@@ -108,4 +108,4 @@ Authorization: Bearer YOUR_TOKEN
 
 ## Navigation
 
-**← Previous:** [Quests API](Quests-API.md) | **Next:** [Chat API](Chat-API.md) →
+**← Previous:** [Quests API](Quests-API.md) | **Next:** [Chat API](../WEB4%20OASIS%20API/Chat-API.md) →

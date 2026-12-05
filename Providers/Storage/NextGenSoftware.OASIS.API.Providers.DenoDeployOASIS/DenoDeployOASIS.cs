@@ -17,6 +17,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.Utilities;
 
 [assembly: InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests")]
+[assembly: InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests")]
 
 namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
 {
@@ -25,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
     /// (https://github.com/denoland/denokv/blob/main/proto/kv-connect.md): a metadata exchange returns the data
     /// endpoints and a short-lived token, then reads and writes are protobuf SnapshotRead / AtomicWrite requests.
     /// </summary>
-    public class DenoDeployOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class DenoDeployOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         /// <param name="accessToken">A Deno Deploy access token with access to the database.</param>
         /// <param name="databaseId">The Deno KV database id (shown in the Deno Deploy dashboard).</param>
@@ -53,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
             => string.IsNullOrWhiteSpace(databaseId) ? throw new ArgumentException("A Deno KV database id is required.", nameof(databaseId)) : Uri.EscapeDataString(databaseId);
     }
 
-    internal sealed class DenoKvConnectBackend : IKeyValueBackend
+    internal sealed class DenoKvConnectBackend : IKeyValueBackend, IDisposable
     {
         private const int PageSize = 500;
         private static readonly int[] SupportedVersions = { 1, 2, 3 };
@@ -249,6 +250,38 @@ namespace NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS
                 if (page.Count < PageSize) return keys;
                 start = page[^1].Key.ToByteArray().Append((byte)0x00).ToArray();
             }
+        }
+
+
+        internal async Task<IReadOnlyList<KvEntry>> ReadApplicationRangeAsync(string prefix, byte[] after, int limit,
+            CancellationToken cancellationToken)
+        {
+            var (start, end) = PrefixRange(prefix);
+            if (after != null)
+            {
+                if (!after.AsSpan().StartsWith(start) || after.AsSpan().SequenceCompareTo(end) >= 0)
+                    throw new ArgumentException("Deno KV continuation is outside the selected prefix.");
+                start = after.Append((byte)0).ToArray();
+            }
+
+            var entries = await ReadRangeAsync(start, end, limit, cancellationToken);
+            if (entries.Count > limit)
+                throw new InvalidOperationException("Deno KV exceeded the requested range limit.");
+            byte[] previous = null;
+            foreach (var entry in entries)
+            {
+                if (entry.Key.Span.SequenceCompareTo(start) < 0 || entry.Key.Span.SequenceCompareTo(end) >= 0 ||
+                    (previous != null && entry.Key.Span.SequenceCompareTo(previous) <= 0))
+                    throw new InvalidOperationException("Deno KV returned out-of-range or unordered keys.");
+                previous = entry.Key.ToByteArray();
+            }
+            return entries;
+        }
+
+        public void Dispose()
+        {
+            _http.Dispose();
+            _metadataLock.Dispose();
         }
 
         public async Task VerifyAsync(CancellationToken cancellationToken = default)

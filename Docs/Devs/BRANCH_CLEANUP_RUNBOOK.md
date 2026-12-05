@@ -49,4 +49,4 @@ Whole projects that belong in their own repository: create a private repo from t
 - Merge into `Development` first; production reaches `master` only through the promotion process (`DEVELOPMENT_TO_MASTER_PROMOTION.md`).
 - Never force-push and never delete a branch another agent is working on; check `git worktree list` and recent activity first.
 - Other contributors' uncommitted edits stay untouched; commit only the files you changed.
-- Report what was done in `Docs/WIP/` (example: `Docs/WIP/BRANCH_CLEANUP_AND_PROVIDER_KEY_FIXES_2026-10-20.md`).
+- Report what was done in `Docs/WIP/` (example: `Docs/WIP/Archive/2026-10-and-early-11/BRANCH_CLEANUP_AND_PROVIDER_KEY_FIXES_2026-10-20.md`).

@@ -36,7 +36,7 @@ public class RedisNativeDataImportTests
     [TestMethod]
     public async Task ImportsAnotherApplicationsKeysWithoutWritingToThem()
     {
-        if (string.IsNullOrEmpty(Password)) Assert.Inconclusive("No disposable Redis configured.");
+        if (string.IsNullOrEmpty(Password)) throw new InvalidOperationException("A disposable CI Redis-family engine is required.");
         await using var admin = await ConnectionMultiplexer.ConnectAsync($"127.0.0.1:16390,password={Password},allowAdmin=true");
         var database = admin.GetDatabase();
         var server = admin.GetServer("127.0.0.1", 16390);
@@ -81,6 +81,16 @@ public class RedisNativeDataImportTests
             Assert.AreEqual(36L, records[3].Fields["age"]);
             Assert.AreEqual(true, records[3].Fields["active"]);
             Assert.AreEqual("[1]", records[3].Fields["tags"]);
+
+            var sourceConnection = Connection();
+            Assert.AreEqual(reader.DescribeNativeConnection(sourceConnection), reader.DescribeVirtualQueryConnection(sourceConnection));
+            var virtualResult = await reader.QueryNativeRecordsAsync("user:*",
+                new[] { new KeyValuePair<string, object>("name", "Ada"), new KeyValuePair<string, object>("active", true) },
+                new[] { "age" }, 1, sourceConnection);
+            Assert.IsFalse(virtualResult.IsError, virtualResult.Message);
+            var mapped = virtualResult.Result.Single();
+            Assert.AreEqual(records[3].NativeKey, mapped.NativeKey);
+            Assert.AreEqual(36L, mapped.Fields.Single().Value);
 
             var queues = await reader.ReadNativeRecordsAsync("queue:*", null!, 10, Connection());
             Assert.IsFalse(queues.IsError, queues.Message);
