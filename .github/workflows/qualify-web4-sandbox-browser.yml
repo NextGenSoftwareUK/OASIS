@@ -11,6 +11,12 @@ on:
         required: false
         default: false
         type: boolean
+      direct_candidate:
+        description: Qualify fixed provider readers on the commit-only transport image
+        required: false
+        type: choice
+        default: none
+        options: [none, headers, operators, ritual]
   push:
     branches: [work/sandy-track9]
     paths:
@@ -30,10 +36,10 @@ jobs:
       matrix:
         providers: ['ChainLinkOASIS']
     concurrency:
-      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
+      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.direct_candidate == 'headers' && 'MidenOASIS,EspressoSystemsOASIS,AxelarOASIS' || inputs.direct_candidate == 'operators' && 'EigenLayerOASIS,FhenixOASIS' || inputs.direct_candidate == 'ritual' && 'RitualOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
       cancel-in-progress: false
     env:
-      API_SOURCE: ${{ inputs.story_candidate && '5577932f1ad1c7ab39d9accbb78f2f7bc5278e65' || 'fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717' }}
+      API_SOURCE: ${{ inputs.story_candidate && '5577932f1ad1c7ab39d9accbb78f2f7bc5278e65' || contains(fromJSON('["headers","operators","ritual"]'), inputs.direct_candidate) && 'e9e284bc9e07508fc752151edb06203eacfedec7' || 'fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717' }}
       API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
     steps:
       - name: Validate manual qualification scope
@@ -41,7 +47,13 @@ jobs:
         env:
           STORY: ${{ inputs.story_candidate }}
           NATS_SEED: ${{ inputs.nats_seed_run }}
-        run: '[[ ("$STORY" == true && -z "$NATS_SEED") || ("$STORY" != true && -n "$NATS_SEED") ]]'
+          DIRECT: ${{ inputs.direct_candidate }}
+        run: |
+          count=0
+          if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
+          if [[ -n "$NATS_SEED" ]]; then count=$((count + 1)); fi
+          if [[ "$DIRECT" =~ ^(headers|operators|ritual)$ ]]; then count=$((count + 1)); fi
+          [[ "$count" == 1 ]]
       - name: Validate the owned JetStream seed reference
         if: inputs.nats_seed_run != ''
         env:
@@ -86,8 +98,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Resolve the commit-only Story image digest
-        if: inputs.story_candidate
+      - name: Resolve the commit-only candidate image digest
+        if: inputs.story_candidate || contains(fromJSON('["headers","operators","ritual"]'), inputs.direct_candidate)
         run: |
           set -euo pipefail
           image="ghcr.io/nextgensoftwareuk/oasis-web4:$API_SOURCE"
@@ -100,7 +112,7 @@ jobs:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
           OASIS_SANDBOX_NATS_SEED_DIRECTORY: ${{ runner.temp }}/oasis-sandy-nats-seed
-          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
+          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.direct_candidate == 'headers' && 'MidenOASIS,EspressoSystemsOASIS,AxelarOASIS' || inputs.direct_candidate == 'operators' && 'EigenLayerOASIS,FhenixOASIS' || inputs.direct_candidate == 'ritual' && 'RitualOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
         run: |
           set -euo pipefail
           test -n "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS"
