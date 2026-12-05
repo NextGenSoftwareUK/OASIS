@@ -162,17 +162,7 @@ jobs:
           run denokv -p 127.0.0.1:4512:4512 ghcr.io/denoland/denokv:0.14.0 --sqlite-path /tmp/denokv.sqlite serve --access-token harness-only-token
           # A Dapr sidecar with one Redis state store component for DaprOASIS.
           mkdir -p "$RUNNER_TEMP/dapr-components"
-          printf 'apiVersion: dapr.io/v1alpha1
-kind: Component
-metadata:
-  name: statestore
-spec:
-  type: state.redis
-  version: v1
-  metadata:
-  - name: redisHost
-    value: redis-dapr:6379
-' > "$RUNNER_TEMP/dapr-components/statestore.yaml"
+          printf '%s\n' 'apiVersion: dapr.io/v1alpha1' 'kind: Component' 'metadata:' '  name: statestore' 'spec:' '  type: state.redis' '  version: v1' '  metadata:' '  - name: redisHost' '    value: redis-dapr:6379' > "$RUNNER_TEMP/dapr-components/statestore.yaml"
           run redis-dapr redis:7.4
           run daprd -p 127.0.0.1:50001:50001 --link redis-dapr:redis-dapr -v "$RUNNER_TEMP/dapr-components:/components" daprio/daprd:1.14.4 ./daprd --app-id oasis-harness --resources-path /components --dapr-grpc-port 50001 --log-level warn
           # Vercel KV speaks the Upstash REST protocol; it gets its own Redis and REST server, apart from UpstashOASIS.
