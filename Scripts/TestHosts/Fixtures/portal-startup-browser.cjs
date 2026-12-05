@@ -2262,7 +2262,7 @@ async function main(){
     const saved=await context.request.post(proxyOrigin+'/api/data/save-holon',{
      headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
      data:{holon:{id:nft.id,name:nft.name,description:'Owned NFT catalogue metadata',holonType:'Web4NFT',parentHolonId:account.avatar.id,
-      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Name:nft.name,MintedByAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value}})}},
+      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Title:nft.name,MintedByAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value}})}},
       saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[nft.id]:null}}
     });
     if(saved.status()!==200)stage='Native NFT catalogue metadata save HTTP '+saved.status();
@@ -2283,7 +2283,7 @@ async function main(){
     for(const expected of fixtures){
      const stored=body.result.find(item=>item.id===expected.id);
      assert.equal(stored?.onChainProvider?.name,expected.provider);
-     assert.equal(stored?.name||stored?.title,expected.name);
+     assert.equal(stored?.title,expected.name);
     }
    };
    stage='Read both exact native NFT catalogue entries from the shipping popup';
