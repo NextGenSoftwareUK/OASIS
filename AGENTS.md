@@ -31,6 +31,7 @@ The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this
 
 Keep David's Windows host clean. Provider dependencies filled and slowed his previous laptops.
 
+- **Local OASIS builds and unit tests are fine** (dotnet build/test of OASIS projects, npm builds of the SDKs and sites); this rule is about provider engines and their dependencies.
 - **Heavy end-to-end provider tests run in GitHub Actions** against real engines (the existing real-engine workflows), not on the PC. Locally, edit and compile; push to your branch and let CI run databases, chain nodes and SDK toolchains on throwaway runners. CI runs on real engines are the accepted evidence.
 - **Never install a database, chain node, emulator or provider SDK toolchain on Windows** (no Cassandra, Neo4j, Postgres, EVM or Solana nodes, Java or Rust toolchains for one provider). If you must run an engine locally, run it as a Docker container, and stop and remove it with its volumes when the test is done (`docker rm -f`, `docker volume rm`).
 - **Docker stays capped.** Check `docker system df` before pulling large images; run `docker system prune -f` (only your own stopped containers and dangling images) after a batch. Never prune other agents' running containers or named volumes.
