@@ -34,16 +34,15 @@ def run(protocol=False,derived=False,native_data=False):
         command(['dotnet','publish',TESTS,'--configuration','Release','-o',publish,'-m:2','-nr:false','-p:UseSharedCompilation=false'],env)
         bridge=publish/'LanceDbSdkBridge'
         command(['sh',bridge/'install-sdk.sh',bridge],env)
-        selection = ('ApplicationTablesImportAndVirtuallyMapWithoutCreatingProviderTables' if native_data else
+        selection = ('ApplicationTablesImportAndVirtuallyMapWithoutCreatingProviderTables|FullyQualifiedName~ShippingConstructorUsesRealLanceSdk' if native_data else
                      'DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance' if derived else 'ShippingConstructorUsesRealLanceSdk')
         command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=detailed','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
         outcomes=ET.parse(fixture/'results/lance.trx').findall('.//{*}UnitTestResult')
-        assert len(outcomes)==(1 if derived or native_data else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
+        assert len(outcomes)==(3 if native_data else 1 if derived else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
         if native_data:
             extra=json.loads((fixture/'native-data.json').read_text())
             assert extra=={'passed':1,'workerStopped':True,'sourceRecords':3}
             (RECEIPTS/'native-data.json').write_text(json.dumps(dict(extra,source=source,sdk='@lancedb/lancedb0.41.0')))
-            return
         if derived:
             extra=json.loads((fixture/'derived-extra.json').read_text())
             assert all(extra[k] for k in ['runtimeTypePreserved','customFieldPreserved','decimalPreserved','freshInstanceRead','workerStopped']) and extra['nativeRecords']==0
