@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
             foreach (var type in new[]
             {
-                ProviderType.AlgoliaOASIS, ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.BlueSkyOASIS,
+                ProviderType.AlgoliaOASIS, ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.ZcashOASIS, ProviderType.BlueSkyOASIS,
                 ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.DruidOASIS, ProviderType.FaunaOASIS, ProviderType.ConvexOASIS,
                 ProviderType.EthereumOASIS, ProviderType.HashgraphOASIS, ProviderType.MemcachedOASIS, ProviderType.NetlifyBlobsOASIS,
                 ProviderType.AptosOASIS, ProviderType.NEAROASIS, ProviderType.MarqoOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.XataOASIS, ProviderType.PolybaseOASIS, ProviderType.PinotOASIS, ProviderType.StellarOASIS, ProviderType.SuiOASIS, ProviderType.TablelandOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.UrbitOASIS, ProviderType.WakuOASIS, ProviderType.XRPLOASIS
