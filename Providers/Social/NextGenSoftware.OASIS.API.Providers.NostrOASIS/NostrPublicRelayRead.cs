@@ -20,13 +20,35 @@ internal static class NostrPublicRelayRead
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
         using var invoker = new HttpMessageInvoker(handler, true);
-        using var socket = new ClientWebSocket();
-        await ConnectAsync(socket, invoker, relay, deadline.Token);
+        using var socket = await ConnectWithBackoffAsync(invoker, relay, deadline.Token);
         try { return await ReadConnectedAsync(socket, ids, "cosmic-" + Guid.NewGuid().ToString("N"), deadline.Token); }
         catch (Exception error)
         {
             error.Data["COSMIC.NativeStage"] = "subscription";
             throw;
+        }
+    }
+
+    private static async Task<ClientWebSocket> ConnectWithBackoffAsync(HttpMessageInvoker invoker, Uri relay, CancellationToken token)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            var socket = new ClientWebSocket();
+            try
+            {
+                await ConnectAsync(socket, invoker, relay, token);
+                return socket;
+            }
+            catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && attempt < 2)
+            {
+                socket.Dispose();
+                await Task.Delay(TimeSpan.FromSeconds(attempt + 1), token);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
         }
     }
 
