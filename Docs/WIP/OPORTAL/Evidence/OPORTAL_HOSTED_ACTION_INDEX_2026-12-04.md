@@ -32,3 +32,7 @@ have distinct isolated browser action mappings, and 74 have hosted evidence.
 [Four hosted Terms and signup navigation checks](OPORTAL_HOSTED_TERMS_AND_LANDING_NPM_2026-12-04.md).
 
 [14 standalone guest navigation controls](OPORTAL_STANDALONE_GUEST_NAV_2026-12-04.md) cover activation and recovery.
+
+[14 hosted API entry links](OPORTAL_HOSTED_DEVELOPER_API_ENTRY_LINKS_2026-12-04.md) cover Swagger navigation from the Developer Portal.
+
+[Hosted WEB4 Nitro IDE entry](OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md).
