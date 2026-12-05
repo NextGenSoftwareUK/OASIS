@@ -1056,7 +1056,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Livepeer end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47574969853. Native API and browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
-| Qualify Push Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Push Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47577589680. Native public reads, browser, original-owner private pairing and exact replicas passed. Sandy (GPT) |
 
 | Qualify Discord's public invite catalogue end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
