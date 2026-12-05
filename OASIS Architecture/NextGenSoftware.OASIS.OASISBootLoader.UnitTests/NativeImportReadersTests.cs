@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -14,11 +15,17 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(91, NativeImportReaders.SupportedTypes.Count);
-            Assert.Equal(91, NativeImportReaders.SupportedTypes.Distinct().Count());
-            foreach (var type in NativeImportReaders.SupportedTypes)
+            var supported = NativeImportReaders.SupportedTypes;
+            Assert.Equal(108, supported.Count);
+            Assert.Equal(supported.Count, supported.Distinct().Count());
+            foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
                 var reader = NativeImportReaders.Create(type);
+                if (!supported.Contains(type))
+                {
+                    Assert.Null(reader);
+                    continue;
+                }
                 Assert.NotNull(reader);
                 Assert.Equal(type, reader.NativeDataProviderType);
             }
