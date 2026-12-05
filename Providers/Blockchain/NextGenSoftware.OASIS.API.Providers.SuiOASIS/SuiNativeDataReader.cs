@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -100,7 +100,8 @@ public sealed class SuiNativeDataReader : INativeDataQueryProvider
         CancellationToken token)
     {
         object request = variables == null ? new { query } : new { query, variables };
-        using var response = await client.PostAsJsonAsync("", request, token);
+        using var bodyContent = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
+        using var response = await client.PostAsync(client.BaseAddress, bodyContent, token);
         response.EnsureSuccessStatusCode();
         using var body = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
         if (body.RootElement.TryGetProperty("errors", out var errors) && errors.GetArrayLength() != 0)
@@ -168,8 +169,16 @@ public sealed class SuiNativeDataReader : INativeDataQueryProvider
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Sui GraphQL transaction read timed out.");
         }
+        catch (HttpRequestException cause) when (cause.StatusCode is { } status)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", $"The Sui GraphQL service returned HTTP {(int)status}.");
+        }
+        catch (InvalidDataException cause)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", cause.Message);
+        }
         catch (Exception cause) when (cause is ArgumentException or InvalidOperationException or HttpRequestException
-            or JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
+            or JsonException or IOException or FormatException or KeyNotFoundException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Sui transaction could not be read as checkpointed.");
         }
