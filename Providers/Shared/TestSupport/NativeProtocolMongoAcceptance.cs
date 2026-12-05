@@ -85,10 +85,11 @@ internal static class NativeProtocolMongoAcceptance
                     .WithReadAccess(foreignAccess.Result)
                     .Where(row=>ids.Contains(row.Id));
                 Assert.False(query.IsError,query.Message);
-                var plan=CosmicQueryPlanner.Plan(query.Result,ProviderType.MongoDBOASIS,
-                    new[]{new CosmicQueryTarget(ProviderType.MongoDBOASIS,mongo.QueryCapabilities)});
+                ICosmicQueryStorageProvider target=mongo;
+                var plan=CosmicQueryPlanner.Plan(query.Result,target.QueryProviderType,
+                    new[]{new CosmicQueryTarget(target.QueryProviderType,target.QueryCapabilities)});
                 Assert.False(plan.IsError,plan.Message);
-                var foreign=await mongo.ExecuteCosmicQueryAsync(plan.Result);
+                var foreign=await target.ExecuteCosmicQueryAsync(plan.Result);
                 Assert.False(foreign.IsError,foreign.Message);
                 Assert.Empty(foreign.Result);
             }
