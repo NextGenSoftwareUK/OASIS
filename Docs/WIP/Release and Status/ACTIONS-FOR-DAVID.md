@@ -926,8 +926,6 @@ and hosted federation and replication verification.
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled.
 Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-laptop preflight found none of the five reviewed source and reader settings in the process, user, or machine environment. No values were printed and no request was made.
 
-4 December 2026 (Cancun), track 9 pending. The isolated native engine CI passed on Development. None of the four WEB4 registration settings were present by name in the task process. The existing dedicated teaching project and restricted reader action remains open. [Native engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46967755037). Sandy (GPT)
-
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled. The offline hosted verifier also passed its exact-catalogue grant check. Native hosted qualification still awaits the reviewed project and restricted reader access.
 - Owner step: identify an existing dedicated Supabase teaching project. Provide its HTTPS origin and public gateway key, and arrange a separate restricted authenticated reader JWT in protected settings. Review the token's expiry and row policies for the dedicated teaching principal.
 - The catalogue requires three public live roots, one deleted row and one absent ID under the declared actor. Use a live record as the probe. No new paid service or account is requested.
@@ -2111,8 +2109,6 @@ Rows not listed here need no account: they are local servers or chains still to 
 
 4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
 
-EOSIO, TON, SOLID, and IPFS need the same isolated target and access to their respective original prepared owner sessions and receipts for private paired-browser verification. Their saved records must be preserved. [EOSIO evidence](../COSMIC%20ORM/EOSIO_PUBLIC_SOURCE_STATUS.md) · [TON evidence](../COSMIC%20ORM/TON_PUBLIC_SOURCE_STATUS.md) · [SOLID and IPFS evidence](../COSMIC%20ORM/PROVIDER_CQL_AND_SANDBOX_STATUS.md). Sandy (GPT)
-
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
@@ -2152,7 +2148,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## SECURITY: old tokens found in git history - 2026-12-05 (security audit session (Claude))
 
-- Context: a full-history gitleaks scan found credentials in files that are no longer in the tree (history only): GitHub personal access tokens in `TimoRides/quick-push.sh`, `SmartContractGenerator/ScGen.UI/GITHUB_TOKEN_SETUP.md` and `UniversalAssetBridge/contract-generator-ui/GITHUB_TOKEN_SETUP.md`; Paystack secret keys in TimoRides scripts and `Docs/Strategic/TimoRides_Paystack_FIAT_Integration.md`; Google API keys in TimoRides `.env` files. Dates Nov 2025 to Oct 2026.
-- What you need to do: in GitHub Settings > Developer settings > Personal access tokens, delete any token you no longer recognise or use (the repo is public, so treat them as exposed). In the Paystack dashboard, roll the secret key if a live key was ever used in those files. Restrict or delete old Google API keys in the Cloud console. If these are as old as the earlier Atlas/Telegram secrets and you decide no action is needed, say so and this entry will be closed.
+- Context: a full-history gitleaks scan found credentials in files that are no longer in the tree (history only): GitHub personal access tokens in `TimoRides/quick-push.sh`, `SmartContractGenerator/ScGen.UI/GITHUB_TOKEN_SETUP.md` and `UniversalAssetBridge/contract-generator-ui/GITHUB_TOKEN_SETUP.md`; Paystack secret keys in TimoRides scripts and `Docs/Strategic/TimoRides_Paystack_FIAT_Integration.md`; Google API keys in TimoRides `.env` files. Dates Nov 2025 to Oct 2026. Submodule scans (2026-12-05) added: a Pinata API key, secret and JWT in OASIS-ONODE-Core history (`STARNETManagerBase.Publish.Build.cs`, Aug 2026) and a CoinGecko demo API key in OASIS-API-Core history (`CoinGeckoExchangeRateService.cs`, Aug 2026).
+- What you need to do: in GitHub Settings > Developer settings > Personal access tokens, delete any token you no longer recognise or use (the repo is public, so treat them as exposed). In the Paystack dashboard, roll the secret key if a live key was ever used in those files. Restrict or delete old Google API keys in the Cloud console. Revoke the Pinata key in the Pinata dashboard and regenerate the CoinGecko demo key if they are still in use. If these are as old as the earlier Atlas/Telegram secrets and you decide no action is needed, say so and this entry will be closed.
 - Details: `Docs/WIP/Security/AUDIT_2026-12-04.md` (third pass). The CI report is the `gitleaks-report` artifact of run 47474004982 (redacted).
 - Status: open.
