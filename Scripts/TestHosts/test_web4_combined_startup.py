@@ -47,7 +47,7 @@ class StartupProbeTests(unittest.TestCase):
 
         import base64
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
-                            'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS']
+                            'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS', 'ZcashOASIS', 'RadixOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -99,6 +99,23 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(bitcoin['blockHashes'], profiles[6]['keys'])
         for block_hash in bitcoin['blockHashes']:
             self.assertRegex(block_hash, r'^[0-9a-f]{64}$')
+        arweave = json.loads(env['CQL_ARWEAVE_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://arweave.net/', arweave['restUrl'])
+        self.assertEqual('arweave.N.1', arweave['network'])
+        self.assertEqual(arweave['blockHashes'], profiles[7]['keys'])
+        for block_hash in arweave['blockHashes']:
+            self.assertRegex(block_hash, r'^[A-Za-z0-9_-]{64}$')
+        zcash = json.loads(env['CQL_ZCASH_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.zecblock.com/', zcash['apiUrl'])
+        self.assertEqual([1, 2, 3], [row['height'] for row in zcash['blocks']])
+        self.assertEqual([row['hash'] for row in zcash['blocks']], profiles[8]['keys'])
+        for row in zcash['blocks']:
+            self.assertRegex(row['hash'], r'^[0-9a-f]{64}$')
+        radix = json.loads(env['CQL_RADIX_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://mainnet.radixdlt.com/', radix['gatewayUrl'])
+        self.assertEqual(1, radix['networkId'])
+        self.assertEqual('PerQueryLedgerState', radix['consistency'])
+        self.assertEqual(radix['resources'], profiles[9]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

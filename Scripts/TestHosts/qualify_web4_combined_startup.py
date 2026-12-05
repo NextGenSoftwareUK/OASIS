@@ -110,6 +110,21 @@ def configure_public_browser(environment, selected_providers):
         '00000000839a8e6886ab5951d76f411475428afc90947ee320161bbf18eb6048',
         '000000006a625f06636b8bb6ac7b960a8d03705d1ace08b1a19da3fdcc99ddbd',
     ]
+    arweave_blocks = [
+        '5H-hJycMS_PnPOpobXu2CNobRlgqmw4yEMQSc5LeBfS7We63l8HjS-Ek3QaxK8ug',
+        '1CsR1sm252CmX61pxrXMFOqbh1qTBKcIJH4xTxtxMFqjU8EBIiko2tVik8Z4LUKz',
+        '8yrEN8WMkC0RLNX-2ee0aApnf8gsAi2DJ9zvxqHNLB5f0rWnHye0-aZyYxAxKHA7',
+    ]
+    zcash_blocks = [
+        {'height': 1, 'hash': '0007bc227e1c57a4a70e237cad00e7b7ce565155ab49166bc57397a26d339283'},
+        {'height': 2, 'hash': '0002a26c902619fc964443264feb16f1e3e2d71322fc53dcb81cc5d797e273ed'},
+        {'height': 3, 'hash': '0006f6c4e5bb8e97d65ac9f3fc4bcd8770a6350f9eed0943d84ce9ca65eac67f'},
+    ]
+    radix_resources = [
+        'resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd',
+        'resource_rdx1nfxxxxxxxxxxsecpsgxxxxxxxxx004638826440xxxxxxxxxsecpsg',
+        'resource_rdx1nfxxxxxxxxxxed25sgxxxxxxxxx002236757237xxxxxxxxxed25sg',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -144,6 +159,14 @@ def configure_public_browser(environment, selected_providers):
           'consistency': 'Current', 'accounts': algorand_accounts}),
         ('BitcoinOASIS', 'CQL_BITCOIN_PUBLIC_SOURCE_JSON', 'BitcoinBlockHash', bitcoin_blocks, 30000,
          {'rpcUrl': 'https://blockstream.info/api/', 'genesisHash': bitcoin_blocks[0], 'blockHashes': bitcoin_blocks}),
+        ('ArweaveOASIS', 'CQL_ARWEAVE_PUBLIC_SOURCE_JSON', 'ArweaveBlockHash', arweave_blocks, 30000,
+         {'restUrl': 'https://arweave.net/', 'network': 'arweave.N.1', 'blockHashes': arweave_blocks}),
+        ('ZcashOASIS', 'CQL_ZCASH_PUBLIC_SOURCE_JSON', 'ZcashBlockHash', [row['hash'] for row in zcash_blocks], 30000,
+         {'apiUrl': 'https://api.zecblock.com/',
+          'genesisHash': '00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08', 'blocks': zcash_blocks}),
+        ('RadixOASIS', 'CQL_RADIX_PUBLIC_SOURCE_JSON', 'RadixResourceAddress', radix_resources, 30000,
+         {'gatewayUrl': 'https://mainnet.radixdlt.com/', 'networkId': 1,
+          'consistency': 'PerQueryLedgerState', 'resources': radix_resources}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

@@ -23,6 +23,9 @@ class OwnedOverpassProxy:
             'StellarOASIS': ('horizon.stellar.org',),
             'AlgorandOASIS': ('mainnet-api.algonode.cloud', 'mainnet-idx.algonode.cloud'),
             'BitcoinOASIS': ('blockstream.info',),
+            'ArweaveOASIS': ('arweave.net',),
+            'ZcashOASIS': ('api.zecblock.com',),
+            'RadixOASIS': ('mainnet.radixdlt.com',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
