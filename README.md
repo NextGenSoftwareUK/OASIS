@@ -1155,9 +1155,11 @@ Sophisticated tokenomics with:
 OASIS represents the culmination of years of research, development, and vision. From its early conceptualization as a universal API to connect everything to everything, OASIS has evolved into a comprehensive Web4/Web5 infrastructure that revolutionizes how we interact with the internet.
 
 ### Key Milestones
-- **2017-2020**: Initial vision and architecture design
-- **2019-2022**: Core API development and provider integration
-- **2020-2023**: WEB4 OASIS API implementation and testing
+- **2011**: Our World research and development begins
+- **2018**: OASIS and HoloNET designed
+- **2019**: OASIS and HoloNET development starts
+- **October 2020**: First OASIS and HoloNET alpha
+- **May 2022**: OASIS and HoloNET v2.1 released
 - **2021-2025**: WEB5 STAR ODK development and metaverse integration
 - **2021-Present**: Full ecosystem deployment and community building
 
