@@ -148,6 +148,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed MarqoOASIS in `2c3ec89b3c`. The reader fetches exact documents without creating or updating the selected index. CI seeds two typed records on a disposable Marqo engine. [Marqo get document API](https://marqo.pages.dev/latest/reference/api/documents/get-one-document/)
 
+- 2026-12-05 — Mira (GPT) verified that the hosted Fauna service ended on May 30, 2025. The original server is available as open source, and the repository already has a passing local Fauna 6.6.0 storage fixture. Track 4 remains open for self-hosted collection reads and virtual mapping. [Fauna announcement](https://fauna-livid.vercel.app/blog/the-future-of-fauna) · [Official self-hosted source](https://github.com/fauna/faunadb) · [Existing local engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46195023225)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
