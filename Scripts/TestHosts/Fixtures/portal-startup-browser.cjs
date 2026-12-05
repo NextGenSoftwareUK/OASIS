@@ -4391,7 +4391,16 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       for(const response of responses){
        const path=new URL(response.url()).pathname.toLowerCase();
        const rawSearch=await response.json(), result=typeof rawSearch.isError==='boolean'?rawSearch:rawSearch.result;
-       httpFacts.push({path,status:response.status(),isError:result?.isError===true});
+       if(caseName==='SearchZomes'){
+        const message=String(result?.message||rawSearch?.title||'');
+        const routingMessage=/credential|password|secret|bearer|token|connectionstring/i.test(message)
+         ?'Sensitive detail withheld'
+         :message.replace(/(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+/gi,'[URI]').replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi,'[ID]')
+          .replace(/[\r\n]+/g,' ').slice(0,220);
+        httpFacts.push({path,status:response.status(),isError:result?.isError===true,routingMessage});
+        if(response.status()!==200)stage='Native Zome search HTTP '+response.status();
+        else if(result?.isError===true)stage='Native Zome search returned a logical error';
+       }else httpFacts.push({path,status:response.status(),isError:result?.isError===true});
        assert.equal(response.status(),200);assert.equal(result.isError,false);
        if(path===endpoint+'/search')assert.ok(result.result.some(row=>row.id===storedId));
       }
