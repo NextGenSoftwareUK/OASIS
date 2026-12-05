@@ -130,7 +130,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -547,6 +547,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'GUNOASIS' in requested:
+        if gun_ids is None or len(gun_ids) != 3:
+            raise ValueError('GUN browser qualification requires three verified native Radisk records.')
+        catalogues.append(('GUNOASIS', None, None, gun_ids, 30000, {}))
+        environment.update(OASIS_SANDBOX_GUN='true',
+                           CQL_GUN_QUERY_SIDECAR='http://127.0.0.1:54870/',
+                           CQL_GUN_QUERY_READER_TOKEN=secrets.token_hex(32),
+                           CQL_GUN_QUERY_PROBE_ID=gun_ids[0])
     if 'IntelOpenVINOOASIS' in requested:
         if environment.get('OASIS_SANDBOX_OPENVINO') != 'true':
             raise ValueError('OpenVINO browser qualification requires the packaged model server.')
@@ -683,7 +691,7 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -825,13 +833,47 @@ def main():
                 selected_ip=selected_mongo['NetworkSettings']['Networks'][network]['IPAddress']
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
+            data_mount = []
+            gun_ids = None
+            if 'GUNOASIS' in public_providers:
+                volume = marker + '_native_catalogue'
+                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker,
+                       '--label', 'owner=sandy-gpt', volume)
+                created.append(('volume', volume))
+                data_mount = ['--mount', 'type=volume,src=' + volume + ',dst=/data/COSMIC']
+                native_scripts = root / 'Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/CqlTeachingCompanion'
+                mounts = []
+                for script in ('verify-teaching.mjs', 'probe-teaching.mjs'):
+                    mounts.extend(['--mount', 'type=bind,src=' + str((native_scripts / script).resolve(strict=True))
+                                   + ',dst=/opt/teaching/gun/' + script + ',readonly'])
+                seed = (
+                    "const {execFileSync}=require('node:child_process');"
+                    "const {readFileSync}=require('node:fs');"
+                    "const dir='/data/COSMIC/SandboxGUN';"
+                    "const proof=execFileSync(process.execPath,['/opt/teaching/gun/verify-teaching.mjs',dir],"
+                    "{encoding:'utf8',timeout:90000});"
+                    "if(!proof.includes('PASS: native GUN Radisk HTTP reads'))process.exit(1);"
+                    "console.log(readFileSync(dir+'/fixture.json','utf8'));"
+                )
+                provisioner = marker + '_gun_provision'
+                assert absent('container', provisioner)
+                proof = json.loads(docker(
+                    'run', '--rm', '--name', provisioner, '--label', 'oasis.startup.owner=' + marker,
+                    '--label', 'owner=sandy-gpt', '--network', 'none', *data_mount, *mounts, '--entrypoint', 'node',
+                    image, '-e', seed, timeout=110).stdout)
+                assert absent('container', provisioner)
+                ids = proof['ids']
+                assert len(ids) == 6 and len(set(ids + [proof['actor']])) == 7
+                assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', key)
+                           for key in ids + [proof['actor']])
+                gun_ids = ids[:3]
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -967,8 +1009,7 @@ def main():
                 del generated,wallet_dna
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
-            data_mount = []
-            if nats_seed is not None or dapr_plan is not None or waku_seed is not None:
+            if not data_mount and (nats_seed is not None or dapr_plan is not None or waku_seed is not None):
                 volume = marker + '_native_catalogue'
                 docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
                 created.append(('volume', volume))
