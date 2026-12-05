@@ -7,7 +7,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.Logging;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.NostrOASIS;
 
@@ -29,7 +31,8 @@ internal static class NostrPublicRelayRead
         }
     }
 
-    private static async Task<ClientWebSocket> ConnectWithBackoffAsync(HttpMessageInvoker invoker, Uri relay, CancellationToken token)
+    // Busy relays can answer the WebSocket upgrade with HTTP 503.
+    internal static async Task<ClientWebSocket> ConnectWithBackoffAsync(HttpMessageInvoker invoker, Uri relay, CancellationToken token)
     {
         for (int attempt = 0; ; attempt++)
         {
@@ -42,7 +45,10 @@ internal static class NostrPublicRelayRead
             catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && attempt < 2)
             {
                 socket.Dispose();
-                await Task.Delay(TimeSpan.FromSeconds(attempt + 1), token);
+                var delay = TimeSpan.FromSeconds(attempt + 1);
+                var endpoint = relay.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+                LoggingManager.Log($"Nostr relay {endpoint} returned HTTP 503. Retrying handshake attempt {attempt + 2} of 3 in {delay.TotalMilliseconds:0} ms.", LogType.Warning);
+                await Task.Delay(delay, token);
             }
             catch
             {
