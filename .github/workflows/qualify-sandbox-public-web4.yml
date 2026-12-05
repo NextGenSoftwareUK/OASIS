@@ -28,6 +28,8 @@ jobs:
             report: SolidWeb4Current
           - provider: Ipfs
             report: IpfsWeb4Current
+          - provider: ActivityPub
+            report: ActivityPubWeb4Current
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -128,7 +130,7 @@ jobs:
           PY
           jq -e '.databaseAbsent == true' "$fixture/fixture.cleaned.json"
       - name: Verify an isolated protocol source and MongoDB through WEB4 HTTP
-        if: matrix.provider == 'Solid' || matrix.provider == 'Ipfs'
+        if: matrix.provider == 'Solid' || matrix.provider == 'Ipfs' || matrix.provider == 'ActivityPub'
         working-directory: OASIS
         shell: bash
         env:
@@ -171,6 +173,16 @@ jobs:
                 --filter 'FullyQualifiedName~IPFSCqlNativeTests.ActualKuboCollectionSelectsSeveralEncryptedRecords' \
                 --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
               ;;
+            ActivityPub)
+              PROTOCOL=ActivityPubOASIS
+              export OASIS_ACTIVITYPUB_PUBLIC_LIVE=1
+              export OASIS_PROTOCOL_MONGO_ROOT="$RUNNER_TEMP/oasis-activitypub-web4"
+              mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
+              dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests \
+                -m:2 -nr:false -p:UseSharedCompilation=false \
+                --filter 'FullyQualifiedName~PublicMastodonKeySetTests.NativeBatchFiltersSeveralExistingPublicStatusesWithoutPointFanout' \
+                --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+              ;;
             *) exit 1 ;;
           esac
           python3 -B - "$REPORT_DIRECTORY/web4.trx" <<'PY'
@@ -182,8 +194,10 @@ jobs:
               counters.get(key) == "1" for key in ("total", "executed", "passed")
           ), "Exactly one protocol native test must execute and pass"
           PY
-          jq -e '.phase == "complete" and (.ownedIds | length) == 3' \
-            "$OASIS_PROTOCOL_MONGO_ROOT/cql-keyset-complete.json" > "$REPORT_DIRECTORY/protocol-cleanup.json"
+          if [[ "$PROVIDER" != ActivityPub ]]; then
+            jq -e '.phase == "complete" and (.ownedIds | length) == 3' \
+              "$OASIS_PROTOCOL_MONGO_ROOT/cql-keyset-complete.json" > "$REPORT_DIRECTORY/protocol-cleanup.json"
+          fi
           report="$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent/native-mongo-$PROTOCOL-federation.json"
           jq -e '.observedRows == 5 and .mongoRows == 2 and .protocolRows == 3 and .exactCleanupVerified' "$report"
           cp -- "$report" "$REPORT_DIRECTORY/protocol-mongo-native-summary.json"
@@ -205,6 +219,14 @@ jobs:
           : "${RUNNER_TEMP:?}"
           rm -rf -- "$RUNNER_TEMP/oasis-ipfs-web4"
           test ! -e "$RUNNER_TEMP/oasis-ipfs-web4"
+      - name: Remove the ActivityPub runner fixture
+        if: always() && matrix.provider == 'ActivityPub'
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RUNNER_TEMP:?}"
+          rm -rf -- "$RUNNER_TEMP/oasis-activitypub-web4"
+          test ! -e "$RUNNER_TEMP/oasis-activitypub-web4"
       - name: Remove owned ephemeral MongoDB replica
         if: always()
         run: docker rm --force --volumes sandbox-public-cql-mongo || ! docker container inspect sandbox-public-cql-mongo >/dev/null 2>&1
