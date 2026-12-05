@@ -1306,9 +1306,23 @@ async function main(){
     const direct=await context.request.post(proxy6Origin+'/graphql',{
      headers:{Authorization:'Bearer '+token},data:{query,variables:{input:adapterInput}}
     });
-    httpFacts.push({path:'/graphql',status:direct.status()});
+    const directBody=await direct.json().catch(()=>null);
+    const gqlError=directBody?.errors?.[0];
+    const errorCode=gqlError?.extensions?.code;
+    const text=String(gqlError?.message||directBody?.title||'');
+    const routingMessage=[
+     [/does not exist|not defined|unknown field/i,'UNKNOWN_FIELD'],
+     [/syntax|unexpected|parse/i,'GRAPHQL_PARSE'],
+     [/content.type|request body/i,'REQUEST_BODY'],
+     [/authoriz|authenticat|access denied/i,'GRAPHQL_AUTH'],
+     [/schema|unable to infer/i,'GRAPHQL_SCHEMA'],
+     [/variables|variable|argument/i,'GRAPHQL_ARGUMENT'],
+     [/operation/i,'GRAPHQL_OPERATION']
+    ].find(([pattern])=>pattern.test(text))?.[1]||'UNCLASSIFIED';
+    httpFacts.push({path:'/graphql',status:direct.status(),isError:!!gqlError,
+     resultShape:directBody===null?'non-json':gqlError?'graphql-errors':'json',
+     routingMessage,...(typeof errorCode==='string'&&/^[A-Z0-9_]{1,60}$/.test(errorCode)?{errorCode}:{})});
     assert.equal(direct.status(),200);
-    const directBody=await direct.json();
     assert.equal(directBody.data?.analyseSentiment,'Positive');
 
     stage='Provision an owned Orchestrator adapter for the real WEB6 sentiment API';
