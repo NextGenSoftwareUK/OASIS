@@ -18,7 +18,7 @@ Start a new Claude Code session in `C:\Source\OASIS2` (Opus) and tell it:
 
 ## 2. Team sessions to recreate
 
-Each dev has a name, with its track in brackets in the session title, for example "Cosmo (COSMIC: phase 2 CQL/mapping on every provider)". The GPT agents are Mike (OPORTAL), Mira (import and mapping) and Sandy (WEB4 sandbox); see `../GPT/GPT_AGENT_PROMPTS.md`.
+Each dev has a name, with its track in brackets in the session title, for example "Cosmo (COSMIC: phase 2 CQL/mapping on every provider)". The GPT agents are Mike (OPORTAL), Mira (import and mapping) and Sandy (WEB4 sandbox); see `../GPT/GPT_AGENT_PROMPTS.md`. Only Mike is running (OPORTAL is the top priority). Mira and Sandy are not started, so tracks 4 and 9 are not reserved: Cosmo owns them and any Claude dev that runs out of its own work may pick them up through the claims branch.
 
 | Session | Track in `Docs/MASTER_ROADMAP.md` | Resume from |
 |---|---|---|
