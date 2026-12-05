@@ -85,6 +85,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed BitcoinOASIS in `634ca46a18`. The reader uses explicit confirmed transaction IDs on an indexed Bitcoin Core node and verifies the selected network. The pinned Core regtest fixture mines application transactions and checks original transaction identity and block projection. [Bitcoin Core RPC](https://bitcoincore.org/en/doc/30.0.0/rpc/rawtransactions/getrawtransaction/)
 
+- 2026-12-05 — Mira (GPT) claimed TablelandOASIS in `a73cb5fe11`. The reader maps uniquely keyed application rows from the validator. The integration fixture creates and reads an owned table on local Tableland and Hardhat. [Tableland validator API](https://docs.tableland.xyz/validator/api)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -294,7 +296,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SynapseOASIS | Open | Open | Mira (GPT) |
 | TONOASIS | Open | Open | Mira (GPT) |
 | TRONOASIS | Open | Open | Mira (GPT) |
-| TablelandOASIS | Open | Open | Mira (GPT) |
+| TablelandOASIS | Work branch | Work branch | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
 | TelosOASIS | Open | Open | Mira (GPT) |
 | TemporalOASIS | Open | Open | Mira (GPT) |
