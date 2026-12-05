@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Solana end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify evidence for the original owner, rendered private pairing and exact replicas. Sandy (GPT) |
 | Native import and virtual mapping for EthereumOASIS contract logs | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:10:04.089Z | IN PROGRESS |
 | Track 4 eligibility and official citation for MapLibreOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:08:34.913Z | IN PROGRESS |
 | Qualify TRON end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile hosted authenticated source readiness and the dedicated reader prerequisite. Sandy (GPT) |
