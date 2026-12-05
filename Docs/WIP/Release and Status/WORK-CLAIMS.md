@@ -26,8 +26,8 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Web4 Polygon PoS native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:15.251Z | IN PROGRESS |
-| Web4 Linea native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:10.777Z | IN PROGRESS |
+| Web4 Polygon PoS native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:15.251Z | Verified on Web4 work branch b5baab7356 (2 focused tests passed) |
+| Web4 Linea native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:50:10.777Z | Verified on Web4 work branch b5baab7356 (2 focused tests passed) |
 | PolygonOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:52.765Z | IN PROGRESS |
 | LineaOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:46:47.918Z | IN PROGRESS |
 | Web4 Hedera Hashgraph native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:45:51.959Z | Verified on Web4 work branch 698a3a2ba3 (2 focused tests passed) |
