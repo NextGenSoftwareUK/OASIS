@@ -486,6 +486,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'IntelOpenVINOOASIS' in requested:
+        if environment.get('OASIS_SANDBOX_OPENVINO') != 'true':
+            raise ValueError('OpenVINO browser qualification requires the packaged model server.')
+        # Stable OpenVinoVersionQuerySource.LogicalId values for model versions 1, 2 and 3.
+        ids = ('76dc34ff-dbbc-8541-9fd4-6708c14086a9',
+               '9a25a55f-5a66-85d0-9700-891eacd87dd6',
+               'acd7cd30-fffe-844a-a048-a20e67e1afed')
+        catalogues.append(('IntelOpenVINOOASIS', None, None, ids, 30000, {}))
     if 'WakuOASIS' in requested:
         if waku_seed is None:
             raise ValueError('The Waku browser requires a qualified native Store archive.')
@@ -550,8 +558,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     for provider, config_key, metadata_key, keys, duration, source in catalogues:
         if provider not in requested:
             continue
-        admission['queryOnlyProviders'].append(provider)
-        admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
+        if provider not in admission['queryOnlyProviders']:
+            admission['queryOnlyProviders'].append(provider)
+            admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
         examples = []
         for count, suffix in ((3, 'records'), (2, 'subset')):
             selector = ({'field': 'Id', 'scalar': 'Guid'} if metadata_key is None
@@ -613,7 +622,7 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -638,7 +647,8 @@ def main():
     if public_providers:
         assert sandbox_site, 'Public sources require the owned sandbox browser.'
     if sandbox_site:
-        assert o.profile == 'cql-api' and not web5_app and not os.environ.get('OASIS_STARTUP_PORTAL_ROOT'), 'Select only the isolated CQL sandbox browser.'
+        browser_profile = 'full' if public_providers == ('IntelOpenVINOOASIS',) else 'cql-api'
+        assert o.profile == browser_profile and not web5_app and not os.environ.get('OASIS_STARTUP_PORTAL_ROOT'), 'Select only the isolated CQL sandbox browser.'
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
