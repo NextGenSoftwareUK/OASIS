@@ -161,7 +161,13 @@ def run_owned_browser(command, environment, timeout=150):
                                stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as timeout_error:
+        partial_stderr = timeout_error.stderr or ''
+        if isinstance(partial_stderr, bytes):
+            partial_stderr = partial_stderr.decode('utf-8', errors='replace')
+        phases = re.findall(r'^PORTAL_STARTUP_BROWSER_PHASE:([a-z-]{1,64})$', partial_stderr, re.MULTILINE)
+        if phases:
+            print('Owned portal browser phases before deadline: ' + ', '.join(phases[-12:]), flush=True)
         try:
             os.killpg(process.pid, signal.SIGTERM)
         except ProcessLookupError:

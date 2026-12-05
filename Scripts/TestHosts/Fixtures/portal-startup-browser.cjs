@@ -4,6 +4,9 @@ const http=require('node:http'),https=require('node:https'),{execFileSync,spawnS
 const {createOwnedAvatar}=require('./startup-authentication.cjs');
 let stage='preparation';
 const httpFacts=[];
+function reportBrowserPhase(phase){
+ console.error('PORTAL_STARTUP_BROWSER_PHASE:'+phase);
+}
 async function main(){
  assert.equal(process.env.GITHUB_ACTIONS,'true');
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
@@ -952,8 +955,10 @@ async function main(){
   let authenticatorCode;
   if(popupGroup==='mfa-restart'){
    stage='Configure authenticator for the owned avatar';
+   reportBrowserPhase('mfa-configure');
    const {jwtToken}=await account.call('fixture sign-in','POST','/api/avatar/authenticate',
     {username:account.username,password:account.password},undefined,true);
+   reportBrowserPhase('mfa-enrol');
    const {secret}=await account.call('authenticator enrolment','POST','/api/avatar/mfa/enrol',undefined,jwtToken,true);
    assert.ok(typeof secret==='string'&&/^[A-Z2-7]+$/.test(secret),'Expected a Base32 enrolment secret');
    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -966,6 +971,7 @@ async function main(){
     return ((mac.readUInt32BE(mac.at(-1)&15)&0x7fffffff)%1000000).toString().padStart(6,'0');
    }
    const step=Math.floor(Date.now()/30000);
+   reportBrowserPhase('mfa-confirm');
    await account.call('confirm authenticator','POST','/api/avatar/mfa/confirm',{code:codeFor(step)},jwtToken,true);
    authenticatorCode=async()=>{
     const untilNext=(step+1)*30000-Date.now();
@@ -991,7 +997,9 @@ async function main(){
     return pending.metaData.mfaChallengeToken;
    };
    stage='Restart the token-free native MFA challenge';
+   reportBrowserPhase('mfa-first-challenge');
    const firstChallenge=await challenge();
+   reportBrowserPhase('mfa-reset-panel');
    await code.fill('000000');
    await page.getByRole('button',{name:'Start sign-in again',exact:true}).click();
    await panel.waitFor({state:'hidden'});
@@ -999,9 +1007,11 @@ async function main(){
    assert.equal(await password.inputValue(),'');
    assert.equal(await page.evaluate(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true'),false);
    assert.equal(mfaConfirmations,0);
+   reportBrowserPhase('mfa-second-challenge');
    expectedMfaChallenge=await challenge();
    assert.notEqual(expectedMfaChallenge,firstChallenge);
    stage='Complete the fresh native MFA challenge';
+   reportBrowserPhase('mfa-submit');
    expectedMfaCode=await authenticatorCode();
    await code.fill(expectedMfaCode);
    const [confirmation]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/avatar/authenticate-mfa'&&r.request().method()==='POST'),signIn.click()]);
@@ -1466,12 +1476,14 @@ async function main(){
    ];
    for(const entry of routes){
     stage='Authenticated direct entry '+entry.route;
+    reportBrowserPhase('direct'+entry.route.replace('/','-')+'-navigate');
     const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===entry.endpoint&&r.request().method()==='GET'),
      page.goto(origin+entry.route,{waitUntil:'domcontentloaded'}).then(navigation=>assert.equal(navigation.status(),200))]);
     assert.equal(response.status(),200);
     const payload=await response.json(), body=typeof payload.isError==='boolean'?payload:payload.result;
     assert.equal(body.isError,false);
     if(entry.check)entry.check(body.result);
+    reportBrowserPhase('direct'+entry.route.replace('/','-')+'-view');
     const modal=page.locator('#'+entry.modal+'-modal-block');
     await modal.waitFor({state:'visible'});
     if(entry.selector)await modal.locator(entry.selector).waitFor({state:'visible'});
@@ -4051,6 +4063,7 @@ async function main(){
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
  }finally{
+  if(['mfa-restart','web4-direct-links'].includes(popupGroup))reportBrowserPhase('browser-close');
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
