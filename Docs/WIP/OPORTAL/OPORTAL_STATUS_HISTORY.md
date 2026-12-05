@@ -1,5 +1,37 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated generic legacy Games links
+
+Games and Game both opened the normal Games popup. Each loaded the actual isolated WEB5 catalogue, rendered the exact returned count and closed. The distinct Our World link stays with its existing owner. Progress 42/43 for this row and 1591/2282 overall (641 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GENERIC_LEGACY_GAMES_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated Provider activity table completion
+
+Provider activity rendered twelve real WEB4 records. Next and Prev switched between the ten-row and two-row pages. Provider selection and Refresh loaded the expected rows, and Escape closed the browser popup. Provider activity is 9/9 and inventory is 1589/2282 (639 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_PROVIDER_ACTIVITY_TABLE_2026-12-05.md)
+
+## 2026-12-05 — isolated Celestial Map completion and Competition filters
+
+Celestial Map verified space selection, Hide details, refresh, drag, wheel zoom, the public publishing guide and Escape. Competition verified category and season selection against real ranked WEB5 data and closed by Escape. Celestial Map is 12/12, Competition is 11/12, and the inventory is 1584/2284 (634 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_CELESTIAL_AND_COMPETITION_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Inventory and Provider Health completion
+
+Inventory opened the public STARNET asset-types guide and closed by Escape after showing persisted WEB4 and WEB5 items. Provider Health ran a scheduled native WEB4 check, stopped polling for the next interval and closed by Escape. Inventory is 11/11 and Provider Health is 6/6. The inventory is 1574/2288 (624 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_INVENTORY_AND_PROVIDER_HEALTH_COMPLETION_2026-12-05.md)
+
+## 2026-12-05 — isolated Activity Feed and Provider activity deep links
+
+The authenticated browser opened Activity Feed and Provider activity directly. Each popup rendered three persisted WEB4 activity records and closed through its normal controls. Progress 36/48 for this row and 1569/2290 overall (619 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ACTIVITY_FEED_AND_PROVIDER_ACTIVITY_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated WEB5 direct routes
+
+Three more authenticated direct routes opened their native popups. OApps displayed the saved catalogue item, Competition displayed the saved leaderboard rank, and Celestial Map opened the saved space and body. Deep links are 34/48 and inventory is 1567/2290 (617 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WEB5_DIRECT_ROUTES_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Celestial Map
+
+The grouped World Celestial Map link opened the native WEB5 map and rendered the exact saved celestial space and body. The browser selected the body, matched its persisted details and closed the popup. Progress 54/60 for this row and 1564/2290 overall (614 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_CELESTIAL_MAP_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Inventory
+
+The grouped World Inventory link opened the saved personal WEB4 item. The native journey also exercised the stored WEB5 catalogue item before reopening the personal list through the grouped menu. Progress 53/60 for this row and 1563/2290 overall (613 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_INVENTORY_2026-12-05.md)
+
 ## 2026-12-05 — isolated grouped STARNET Quest guide
 
 Publish quests on STARNET opened the exact public CLI guide in a new tab. The browser confirmed the section anchor and closed the tab. Progress 52/60 for this row and 1562/2290 overall (612 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_STARNET_QUEST_GUIDE_2026-12-05.md)
