@@ -27,7 +27,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
 | SuiOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:52:47.986Z | IN PROGRESS |
-| Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | IN PROGRESS |
+| Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | Verified five provider receipts with zero skips; staged |
 | Track 4 paired ArangoDB and Turso CI evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:49:52.709Z | Verified paired engine tests (2/2 each, no skips); receipts 46583292526, 46583840591 |
 | Web4 Aptos native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:48:58.295Z | Verified on Web4 work branch 07a7ac1d04 (2 focused tests passed) |
 | AptosOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:45:36.753Z | IN PROGRESS |
@@ -42,7 +42,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | StellarOASIS application transaction import and virtual mapping through Horizon | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:23:26.303Z | IN PROGRESS |
 | XRPLOASIS validated application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:12:47.808Z | IN PROGRESS |
 | TablelandOASIS caller-owned validator table import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:07:47.513Z | VERIFIED Tableland validator and Hardhat CI 47482597509; next Development batch pending. — Mira (GPT) |
-| BitcoinOASIS confirmed application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:02:41.286Z | IN PROGRESS |
+| BitcoinOASIS confirmed application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:02:41.286Z | Verified real Bitcoin Core regtest CI 47483538027 (1/1, zero skips); staged |
 | BlueSkyOASIS caller-owned AT repository import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:58:02.800Z | DONE at scoped official isolated Bluesky PDS CI 47481614766; published in Development d3b37d0b42. — Mira (GPT) |
 | WEB4 bring-your-own-data forms and saved mappings for the December track 4 provider batch | Track 4 WEB4 client | local: Mira (GPT) | Web4Site work/mira-track4-native-import | 2026-12-05T04:55:46.930Z | VERIFIED 2/2 focused form and saved mapping checks on Web4Site 19569c2acf. Hosted promotion pending. — Mira (GPT) — Mira (GPT) |
 | BaseOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:54:00.066Z | DONE at scoped Base Anvil job 145552512503, run 47481260695; published in Development d3b37d0b42. — Mira (GPT) |
