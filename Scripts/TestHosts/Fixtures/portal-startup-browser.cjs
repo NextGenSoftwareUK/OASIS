@@ -816,7 +816,7 @@ async function main(){
   let page=await context.newPage();
   page.on('pageerror',error=>{
    errors.push('page-error');
-   if(popupGroup==='dashboard-subscription'){
+   if(['dashboard-subscription','dashboard-web4-cards'].includes(popupGroup)){
     const match=String(error.stack||'').match(new RegExp('assets/js/([a-z0-9-]+)[.]js(?:[?][A-Za-z0-9_=-]+)?:([0-9]+):','i'));
     if(match)errors.push('page-error '+match[1]+' '+match[2]);
    }
@@ -1615,6 +1615,7 @@ async function main(){
    }
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarWeb4',passed:true,stage:'Account menu and eleven signed-in links opened native WEB4 destinations',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: The Account sidebar opened its authenticated WEB4 destinations and displayed the owned data.');
    return;
   }
   if(popupGroup==='header-web4'){
@@ -1843,11 +1844,14 @@ async function main(){
    await messaging.locator('#messaging-modal-close-btn').click();
    await messaging.waitFor({state:'hidden'});
 
+   if(errors[1])stage='Dashboard JS failure '+errors[1];
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardAccountCards',passed:true,stage:'NFT GeoNFT and Messages opened native WEB4 content',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard NFT, GeoNFT and Messages opened the matching native WEB4 content.');
    return;
   }
   if(popupGroup==='dashboard-subscription'){
+   const dashboard=page.locator('#dashboard');
    stage='Dashboard Subscription card opens the native personal account';
    await dashboard.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block');
@@ -1861,9 +1865,10 @@ async function main(){
    await subscription.locator('#sub-mysubs-list').getByText(active.planName||'Subscription',{exact:true}).waitFor();
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
-   if(errors.length)stage='Dashboard JS failure '+errors[1];
+   if(errors[1])stage='Dashboard JS failure '+errors[1];
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardSubscription',passed:true,stage:'Subscription card rendered the stored native Free plan',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: The Dashboard Subscription card displayed the owned Free plan from native WEB4.');
    return;
   }
   if(popupGroup==='dashboard-web4'){
@@ -2857,6 +2862,7 @@ async function main(){
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MissionControls',passed:true,stage:'Dashboard entry and native Mission tabs search refresh details and close',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: The Dashboard opened an owned Mission and the browser read its exact WEB5 record through tab, refresh and search controls.');
    return;
   }
   if(popupGroup==='web5-records'){
