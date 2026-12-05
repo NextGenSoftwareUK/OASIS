@@ -71,14 +71,19 @@ jobs:
           (cd "$css" && nohup node node_modules/@solid/community-server/bin/server.js -c @css:config/file.json -f data -p 13000 -l warn >"$css/css.log" 2>&1 &)
           curl -sS --retry 60 --retry-all-errors --retry-delay 2 --max-time 3 -f -o /dev/null http://localhost:13000/.account/
           python3 - "$fixture" <<'PY'
-          import json, os, sys, urllib.request
+          import json, os, sys, urllib.error, urllib.request
           fixture = sys.argv[1]
           def call(url, body=None, token=None):
-              headers = {"Accept": "application/json", "Content-Type": "application/json"}
+              # Content-Type only on POSTs: CSS tries to parse a JSON body on a GET that declares one and answers 500.
+              headers = {"Accept": "application/json"}
               if token: headers["Authorization"] = "CSS-Account-Token " + token
               data = None if body is None else json.dumps(body).encode()
-              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method="GET" if body is None else "POST")) as r:
-                  return json.load(r)
+              if data is not None: headers["Content-Type"] = "application/json"
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method="GET" if body is None else "POST")) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"{e.code} from {url}: {e.read().decode(errors='replace')[:800]}")
           index = call("http://localhost:13000/.account/")
           token = call(index["controls"]["account"]["create"], {})["authorization"]
           controls = call("http://localhost:13000/.account/", token=token)["controls"]
