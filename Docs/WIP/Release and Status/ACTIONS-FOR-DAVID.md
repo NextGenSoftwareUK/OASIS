@@ -362,7 +362,7 @@ stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (
 Vercel KV (an Upstash-compatible proxy), Tigris (MinIO), Neon, Nile and Fly.io Postgres (stock PostgreSQL), RavenDB with a
 client certificate (unsecured server only).
 
-No reader yet because only the hosted service can verify one: Cloudflare D1, Xata, Snowflake, Databricks, Redshift,
+No reader yet because only the hosted service can verify one: Xata, Snowflake, Databricks, Redshift,
 MotherDuck.
 
 What only you can do: for any of these you want proven, create a free or test account with a small throwaway database and
@@ -1653,7 +1653,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - Context (corrected 2026-11-29): this list requests managed-service acceptance, not proof that every product lacks a local engine. Official local Fauna and Deno KV, the shipping FlyIO PostgreSQL adapter and the Aura compatibility constructor now have scoped native52/52 evidence; their managed-service gates remain separate. Nile now passes52/52native checks on its official local engine through the verified builtin-type/fresh-session Npgsql profile (sourceb16869c2; rollout tracked separately). Netlify's explicit runtime path also passes52/52 on its unmodified official local server (CI46238679086); original API-prefix qualification and managed service gates remain distinct. Cloudflare D1 now has a scoped official local Miniflare/workerd52/52baseline (final coupled46241178097, SDK count0/cleanup true); managed API/authentication and populated legacy migration remain separate. Fastly KV now has a scoped 52/52 run on Fastly's official local runtime Viceroy 0.22.0 through the OASIS KV Compute service (Compute KV Store API; see FASTLY_KV_NATIVE_2026-11-30.md); the management-API path and the managed KV service remain separate. Each hosted test still needs a dedicated empty project/database that CI may fill and clear. Never reuse a production database. Put credentials in the secret store, never Git or chat.
 - Steps, one account each (free tiers are enough):
   - Nile (thenile.dev): create a database `oasis-ci`, create a database user; secret `NILE_CI_CONNECTION_STRING`.
-  - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`.
+  - Cloudflare D1: create a D1 database `oasis-ci`; an API token with D1 edit on that account; secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_TOKEN`. Track 4 (Mira (GPT), 2026-12-04): add a disposable application table with a single TEXT or INTEGER primary key and three sample rows. A read credential scoped to that database enables hosted import and virtual query verification. Status: awaiting managed fixture. [Official local CI receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774137)
   - Netlify Blobs: create a site `oasis-ci`, a personal access token; secrets `NETLIFY_SITE_ID`, `NETLIFY_BLOBS_TOKEN`.
   - MotherDuck: create database `oasis_ci`, an access token; secret `MOTHERDUCK_CI_TOKEN`.
   - Cloudinary: create a product environment `oasis-ci`; secrets `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
@@ -1668,7 +1668,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
   - Snowflake: a trial account, an empty database/schema and a role limited to it; secret `SNOWFLAKE_CI_CONNECTION_STRING`.
   - Xata: an empty test database; secrets `XATA_CI_WORKSPACE_URL`, `XATA_CI_API_KEY`.
   - Fastly KV: an empty KV store used only by CI (not the teaching store); secrets `FASTLY_CI_API_TOKEN`, `FASTLY_CI_KV_STORE_ID`.
-  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`.
+  - Tigris: an empty bucket `oasis-ci` and a key limited to it; secrets `TIGRIS_CI_ACCESS_KEY`, `TIGRIS_CI_SECRET_KEY`, `TIGRIS_CI_BUCKET`. Track 4 (Mira (GPT), 2026-12-04): add a disposable application prefix with a JSON object and a text object, then make read-only bucket access available to CI. Status: awaiting managed fixture. [S3 protocol CI receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474441674)
   - Algolia: an empty test application (not the teaching index) and an admin-scoped API key; secrets `ALGOLIA_CI_APP_ID`, `ALGOLIA_CI_API_KEY`.
   - Story Protocol: an API key; secret `STORY_CI_API_KEY`. Not verified: it is an IP-asset registry API and may not be a record store at all, in which case it will be classified rather than tested.
 - Decision needed, services that appear to be discontinued: Fauna (FaunaDB shut down in 2025), Vercel KV (sunset; existing stores moved to Upstash, which UpstashOASIS already covers) and Polybase (testnet no longer reachable; please confirm). Options: (a) mark FaunaOASIS, VercelKVOASIS and PolybaseOASIS as retired and remove them from the provider matrix, or (b) keep them as historical code with no test target. Engineering's recommendation is (a).
