@@ -3632,6 +3632,53 @@ async function main(){
        if(path===endpoint+'/search')assert.ok(result.result.some(row=>row.id===storedId));
       }
       await modal.locator('#gs-results').getByText(name,{exact:true}).waitFor();
+      if(caseName==='SearchQuests'){
+       await modal.locator('#global-search-modal-close-btn').click();
+       await modal.waitFor({state:'hidden'});
+       await page.waitForURL(origin+'/portal.html');
+       const quests=page.locator('#quests-modal-block');
+       const dashboardQuest=page.locator('#dash-card-quests');
+       const readQuest=async(endpoint,action,query)=>{
+        const [response]=await Promise.all([page.waitForResponse(r=>{
+         const u=new URL(r.url());
+         return r.request().method()==='GET'&&u.pathname.toLowerCase()===endpoint&&(!query||u.searchParams.get('query')===query);
+        }),action()]);
+        const raw=await response.json(), result=typeof raw.isError==='boolean'?raw:raw.result;
+        assert.equal(response.status(),200);assert.equal(result.isError,false);
+        return result.result;
+       };
+       const hasQuest=list=>assert.ok(list.some(row=>row.id===storedId&&row.name===name));
+       stage='Open Dashboard Quests and read the owned item';
+       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>dashboardQuest.click()));
+       await quests.locator('#quests-my-list').getByText(name,{exact:true}).waitFor();
+       stage='Browse all Quests and refresh the stored item';
+       hasQuest(await readQuest('/api/quests',()=>quests.getByRole('button',{name:'All Quests',exact:true}).click()));
+       await quests.locator('#quests-all-list').getByText(name,{exact:true}).waitFor();
+       hasQuest(await readQuest('/api/quests',()=>quests.locator('#quests-refresh-btn').click()));
+       await quests.locator('#quests-all-list').getByText(name,{exact:true}).waitFor();
+       stage='Search native Quests and open exact saved details';
+       await quests.locator('[data-tab=search]').click();
+       await quests.locator('#quests-search-input').fill(name);
+       hasQuest(await readQuest('/api/quests/search',()=>quests.locator('#quests-search-btn').click(),name));
+       const card=quests.locator('#quests-search-results .quest-card').filter({hasText:name});
+       const detail=await readQuest('/api/quests/'+storedId.toLowerCase(),()=>card.getByRole('button',{name:'View details',exact:true}).click());
+       assert.equal(detail.id,storedId);
+       assert.equal(detail.description,'Owned portal breadth search result');
+       await quests.locator('#quests-detail').getByText(detail.description,{exact:true}).waitFor();
+       await quests.locator('#quests-detail-close-btn').click();
+       await quests.locator('#quests-detail').waitFor({state:'hidden'});
+       await quests.getByRole('button',{name:'My Quests',exact:true}).click();
+       await quests.locator('#quests-my-list').getByText(name,{exact:true}).waitFor();
+       await quests.locator('#quests-modal-close-btn').click();
+       await quests.waitFor({state:'hidden'});
+       await page.waitForURL(origin+'/portal.html');
+       stage='Dismiss the reopened owned Quests popup with Escape';
+       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>dashboardQuest.click()));
+       await quests.locator('#quests-my-list').getByText(name,{exact:true}).waitFor();
+       await page.keyboard.press('Escape');
+       await quests.waitFor({state:'hidden'});
+       await page.waitForURL(origin+'/portal.html');
+      }
      });
     }
    }
