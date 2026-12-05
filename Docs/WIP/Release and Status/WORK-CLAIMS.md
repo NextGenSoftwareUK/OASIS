@@ -26,9 +26,6 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Qualify TON end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile prior API, public browser and replica evidence. Sandy (GPT) |
-| Qualify Hedera end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Hosted checks require David’s direct OK and a target isolated from shared Atlas. Sandy (GPT) |
-| Qualify EOSIO end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile existing evidence and verify remaining gates on isolated infrastructure. Sandy (GPT) |
 | Virtual holon mapping for LitestreamOASIS restored SQLite files | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:21:01.483Z | IN PROGRESS |
 | Native import and virtual mapping for LocalFileOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:16:57.246Z | IN PROGRESS |
 | Resume a Social Graph contacts page after session renewal | OPORTAL Social Graph | local: gpt-hyperdrive | work/gpt-oportal-social-graph-renewal | 2026-11-30 UTC | ACTIVE. Portal 04b514b489da passed focused regression and exact Preview readback. Browser 46509120749 verifies the owned contact against real WEB4. Layout 5c0ef071b4e0 preserves positions and has an isolated timing receipt. |
@@ -634,5 +631,3 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify Developer Portal diagram and training resource links | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 03:11 UTC | DONE hosted 12/12. Ten diagrams rendered, two PDF destinations served, and all twelve assets matched 6b440b9 source bytes. Receipt queued on Development. |
 | Audit Developer Portal links into the public OASIS source tree | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 03:16 UTC | DONE hosted 4/4 after portal dev c9664ea. Sixteen private SDK links remain covered by the existing owner action. Receipt queued on Development. |
 | Restore the Developer Portal fragment cache key after component link updates | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 03:20 UTC | IN PROGRESS. Run: a6c041f cache-key regression and hosted byte readback. |
-| Verify public master Developer Portal links to OASIS API reference documents | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 03:41 UTC | DONE hosted 5/5. Edge opened the five public master API reference documents with HTTP 200. Receipt queued on Development. |
-| Verify isolated WEB6 Holonic Braid save and load from OPORTAL | WEB6 AI portal breadth | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 03:43 UTC | IN PROGRESS. Run: isolated Holonic Braid browser round trip; workflow dispatch pending. |
