@@ -97,6 +97,7 @@ jobs:
           mkdir "$OASIS_NEAR_CQL_STATE"
           project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.NEAROASIS.IntegrationTests
           npm ci --prefix "$bridge" --no-audit --no-fund
+          export OASIS_NEAR_SDK_BRIDGE="$PWD/$bridge/bridge.mjs"
           dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
           check() {
             python3 - "$1" <<'PY'
