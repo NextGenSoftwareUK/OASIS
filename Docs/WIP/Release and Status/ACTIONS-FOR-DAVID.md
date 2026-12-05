@@ -2105,3 +2105,9 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
 5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+
+## GitBook docs are stale: re-point its GitHub sync (added 2026-12-04, open)
+
+Context: https://oasis-web4.gitbook.io/oasis-web4-docs still says "50+ providers", shows 2017-2025 milestone ranges and a "Last Updated: December 2024" status page, and its docs badge points at the old `max-build2` branch. The repo docs now say 238 provider projects, 531 MCP tools and the correct timeline (designed 2018, development 2019, alpha October 2020, v2.1 May 2022).
+Steps: in GitBook, open the space's Integrations > GitHub Sync and point it at `NextGenSoftwareUK/OASIS`, branch `master`, root `Docs/`. Then resync.
+Why it needs you: only the GitBook space admin can change the sync source.
