@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| AlgorandOASIS confirmed round transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:44:00.501Z | IN PROGRESS |
 | RadixOASIS committed ledger transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:41:22.538Z | IN PROGRESS |
 | TONOASIS bounded account transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:38:31.781Z | IN PROGRESS |
 | FlowOASIS sealed native event import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:35:07.749Z | IN PROGRESS |
