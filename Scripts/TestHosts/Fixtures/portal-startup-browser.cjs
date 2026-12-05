@@ -2944,8 +2944,14 @@ async function main(){
    await modal.locator('#missions-my-list').getByText(name,{exact:true}).waitFor();
    await modal.locator('#missions-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
+   stage='Dismiss the reopened owned mission list with Escape';
+   const reopened=await read('/api/missions/load-all-for-avatar',()=>page.locator('#dash-card-missions').click());
+   assert.ok(reopened.some(row=>row.id===missionId));
+   await modal.locator('#missions-my-list').getByText(name,{exact:true}).waitFor();
+   await page.keyboard.press('Escape');
+   await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MissionControls',passed:true,stage:'Dashboard entry and native Mission tabs search refresh details and close',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MissionControls',passed:true,stage:'Dashboard entry and native Mission tabs search refresh detail and Escape',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: The Dashboard opened an owned Mission and the browser read its exact WEB5 record through tab, refresh and search controls.');
    return;
   }
