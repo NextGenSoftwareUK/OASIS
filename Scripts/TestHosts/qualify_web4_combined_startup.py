@@ -374,7 +374,7 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
+        if popup_group in ('provider-migration', 'onet', 'web4-search-onode-direct', 'web4-onode-direct', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'

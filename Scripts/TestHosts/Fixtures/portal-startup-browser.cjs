@@ -187,7 +187,7 @@ async function main(){
     }
 
   if(['onet','dashboard-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onet/network/status');
-  if(['sidebar-network','sidebar-grouped-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onode/active-nodes');
+  if(['sidebar-network','sidebar-grouped-network','web4-search-onode-direct','web4-onode-direct'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onode/active-nodes');
   if(['provider-migration','map-search','web5-competition','web5-grouped-competition','web5-competition-pages'].includes(popupGroup))await prepareOwnedWizard(account);
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
@@ -331,7 +331,7 @@ async function main(){
    username:popupUsername,email:popupUsername+'@startup.invalid',address:'2 Isolated Portal Way'};
   let profileWrites=0,portraitWrites=0;
   const portraitPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOQSJrzHwADwgIW+Sj1YQAAAABJRU5ErkJggg==','base64');
-  if(['header-search','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','sidebar-web4','sidebar-grouped-account'].includes(popupGroup))recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+  if(['header-search','web4-search-onode-direct','web4-avatar-search-direct','sidebar-web4','sidebar-grouped-account'].includes(popupGroup))recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   let giftId, giftWrites=0;
   const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
   let ownedLogoutToken, ownedLogoutPosts=0;
