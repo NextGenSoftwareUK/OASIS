@@ -3324,8 +3324,8 @@ async function main(){
     assert.equal(deleted.result.isError,false);assert.equal(deleted.result.result.id,savedHolonId,'Acknowledged deleted holon identity');
     const remaining=await (await after).json();assert.equal(remaining.result.isError,false);assert.ok(Array.isArray(remaining.result.result));
     assert.ok(!remaining.result.result.some(row=>row.id===savedHolonId));
-    await page.waitForFunction(id=>document.getElementById('data-modal-status').hidden&&
-     !document.querySelector('#data-browse-grid [data-holon-idx="'+id+'"]'),savedHolonId);
+    await deleteButton.waitFor({state:'detached'});
+    await page.locator('#data-modal-status.data-status--success').getByText('Holon deleted.',{exact:true}).waitFor({state:'visible'});
     assert.equal(holonSaves,popupGroup==='data-edit'?2:1);assert.equal(pointReads,popupGroup==='data-edit'?2:1);assert.equal(holonDeletes,1);
    });
    await checkPopup('ClanLeave','#clan-close-btn',async()=>{
