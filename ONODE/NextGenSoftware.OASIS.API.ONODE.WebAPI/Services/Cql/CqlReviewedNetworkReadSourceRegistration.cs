@@ -30,6 +30,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
 {
     public static void AddReviewedNetworkReadSources(this IServiceCollection services, IConfiguration configuration, bool sandboxEnabled = false)
     {
+        if (configuration["CQL_MARQO_LOCAL_CATALOGUE"] is string marqoCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Marqo catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MarqoOASIS.MarqoOASIS.ForOwnedSandboxQueries(marqoCatalogue)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
