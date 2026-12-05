@@ -131,7 +131,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -548,6 +548,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'DynamoDBOASIS' in requested:
+        if dynamo_ids is None or len(dynamo_ids) != 3:
+            raise ValueError('DynamoDB browser qualification requires three verified native items.')
+        catalogues.append(('DynamoDBOASIS', None, None, dynamo_ids, 30000, {}))
+        environment['CQL_DYNAMODB_LOCAL_QUERY_SOURCE'] = 'true'
     if 'PouchDBOASIS' in requested:
         actor = str(uuid4())
         ids = [str(uuid4()) for _ in range(3)]
@@ -684,6 +689,56 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     return browser_profiles
 
 
+def seed_owned_dynamodb(docker, network, marker, created):
+    name = marker + '_dynamo'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'dynamodb',
+           '--memory', '768m', 'amazon/dynamodb-local:2.5.4',
+           '-jar', 'DynamoDBLocal.jar', '-inMemory', '-sharedDb', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+    credentials = dict(os.environ, AWS_ACCESS_KEY_ID='sandbox', AWS_SECRET_ACCESS_KEY='sandboxLocal1',
+                       AWS_SESSION_TOKEN='', AWS_EC2_METADATA_DISABLED='true', AWS_PAGER='')
+    command = ['aws', '--endpoint-url', f'http://{address}:8000', '--region', 'us-east-1',
+               '--no-cli-pager', '--output', 'json', '--cli-connect-timeout', '2', '--cli-read-timeout', '3', 'dynamodb']
+
+    def request(operation, *args, ready=False):
+        result = subprocess.run(command + [operation, *args], env=credentials,
+                                capture_output=True, text=True, timeout=10)
+        if not ready and result.returncode:
+            raise RuntimeError('Owned DynamoDB native operation failed: ' + operation)
+        return result
+
+    deadline = time.monotonic() + 45
+    while request('list-tables', ready=True).returncode:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned DynamoDB Local was not ready.')
+        time.sleep(1)
+    table = json.loads(request('create-table', '--table-name', 'OasisHolons', '--billing-mode', 'PAY_PER_REQUEST',
+                              '--key-schema', 'AttributeName=id,KeyType=HASH',
+                              '--attribute-definitions', 'AttributeName=id,AttributeType=S').stdout)
+    assert table['TableDescription']['TableName'] == 'OasisHolons'
+    request('wait', 'table-exists', '--table-name', 'OasisHolons')
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': record_id, 'CreatedByAvatarId': owner, 'Name': f'Owned DynamoDB record {index}',
+               'IsPublic': True, 'MetaData': {'DemoSource': 'Owned DynamoDB Local'}}
+        key = {'id': {'S': record_id}}
+        item = dict(key, data_json={'S': json.dumps(row, separators=(',', ':'))})
+        request('put-item', '--table-name', 'OasisHolons', '--item', json.dumps(item),
+                '--condition-expression', 'attribute_not_exists(id)')
+        stored = json.loads(request('get-item', '--table-name', 'OasisHolons',
+                                    '--key', json.dumps(key), '--consistent-read').stdout)
+        assert stored['Item'] == item
+    return ids
+
+
 def image_health_ready(state):
     test = state.get('Config', {}).get('Healthcheck', {}).get('Test', [])
     if not test or test[0] not in ('CMD', 'CMD-SHELL'):
@@ -718,7 +773,7 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -907,13 +962,14 @@ def main():
                     else:
                         assert re.fullmatch(r'/orbitdb/z[1-9A-HJ-NP-Za-km-z]{40,80}', proof['address'])
                         orbit_seed = {'ids': ids[:3], 'address': proof['address']}
+            dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
