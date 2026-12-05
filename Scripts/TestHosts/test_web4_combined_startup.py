@@ -75,6 +75,12 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual({'DaprOASIS': dapr_profile['keys']}, json.loads(dapr_env['CQL_PUBLIC_READ_CATALOGUES_JSON']))
         self.assertEqual('http://127.0.0.1:54862/', dapr_env['CQL_DAPR_QUERY_GRPC_ENDPOINT'])
         self.assertEqual(dapr_profile['keys'][0], dapr_env['CQL_DAPR_QUERY_PROBE_ID'])
+        nats_env = env.copy()
+        nats_ids = ['12345678-1234-1234-1234-123456789ab' + tail for tail in '123']
+        nats_seed = (json.dumps({'ids': nats_ids}), '{}')
+        nats_profile, = startup['configure_public_browser'](nats_env, ['NATSJetStreamOASIS'], nats_seed=nats_seed)
+        self.assertEqual(nats_ids, nats_profile['keys'])
+        self.assertEqual({'NATSJetStreamOASIS': nats_ids}, json.loads(nats_env['CQL_PUBLIC_READ_CATALOGUES_JSON']))
         status_ids = ['101', '102', '103']
         profiles = startup['configure_public_browser'](env, source_providers, mastodon_ids=status_ids)
         profile_by_provider = {profile['provider']: profile for profile in profiles}

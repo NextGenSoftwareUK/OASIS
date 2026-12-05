@@ -445,6 +445,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ):
             raise ValueError('The owned NATS seed requires three canonical record GUIDs.')
         catalogues.append(('NATSJetStreamOASIS', None, None, nats_ids, 30000, {}))
+        grants = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
+        grants['NATSJetStreamOASIS'] = nats_ids
+        environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants, separators=(',', ':'))
         environment.update(OASIS_SANDBOX_NATS='true',
                            CQL_NATS_PUBLIC_SOURCE_USERNAME='cql_reader',
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
