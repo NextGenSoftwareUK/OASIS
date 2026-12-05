@@ -94,6 +94,11 @@ def configure_sandbox_browser(environment, marker, neo_password):
 
 def configure_public_browser(environment):
     """Enroll the reviewed read-only Vaulta account and TON header catalogues."""
+    dna = json.loads(environment['OASIS_DNA_JSON'])
+    # The native clients connect to the private gateway of this internal runner network.
+    # The runner-owned proxy still restricts TLS to the exact public catalogue hosts.
+    dna['OASIS']['NativeImport']['AllowPrivateAddresses'] = True
+    environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
     blocks = [

@@ -38,11 +38,13 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual({'/api/data/query-cql', '/api/data/query-cql/federation', '/api/data/save-holon'},
                          {route['path'] for route in admission['routes']})
         self.assertEqual({'api.request'}, {route['policy']['meterCategory'] for route in admission['routes']})
+        self.assertFalse(oasis['NativeImport']['AllowPrivateAddresses'])
         for key in ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING'):
             self.assertEqual(mongo_uri, env[key])
 
         import base64
         profiles = startup['configure_public_browser'](env)
+        self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
         source_providers = ['EOSIOOASIS', 'TONOASIS']
         self.assertEqual(providers, admission['ordinaryProviders'])
