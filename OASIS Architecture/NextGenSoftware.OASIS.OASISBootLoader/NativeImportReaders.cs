@@ -77,6 +77,7 @@ using NextGenSoftware.OASIS.API.Providers.BitcoinOASIS;
 using NextGenSoftware.OASIS.API.Providers.StellarOASIS;
 using NextGenSoftware.OASIS.API.Providers.NEAROASIS;
 using NextGenSoftware.OASIS.API.Providers.AptosOASIS;
+using NextGenSoftware.OASIS.API.Providers.UrbitOASIS;
 using NextGenSoftware.OASIS.API.Providers.WakuOASIS;
 using NextGenSoftware.OASIS.API.Providers.DruidOASIS;
 using NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS;
@@ -101,7 +102,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
         {
             ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.AzureCosmosDBOASIS,
             ProviderType.SOLIDOASIS, ProviderType.ActivityPubOASIS, ProviderType.IPFSOASIS, ProviderType.SolanaOASIS,
-            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.MemcachedOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.OptimismOASIS, ProviderType.TablelandOASIS, ProviderType.WakuOASIS, ProviderType.DruidOASIS, ProviderType.BaseOASIS, ProviderType.BlueSkyOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.AppwriteOASIS, ProviderType.CloudflareD1OASIS, ProviderType.CloudflareOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
+            ProviderType.DuckDBOASIS, ProviderType.LocalFileOASIS, ProviderType.NATSJetStreamOASIS, ProviderType.NostrOASIS, ProviderType.MatrixOASIS, ProviderType.DenoDeployOASIS, ProviderType.MemcachedOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.OptimismOASIS, ProviderType.TablelandOASIS, ProviderType.WakuOASIS, ProviderType.DruidOASIS, ProviderType.BaseOASIS, ProviderType.BlueSkyOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.UrbitOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.AppwriteOASIS, ProviderType.CloudflareD1OASIS, ProviderType.CloudflareOASIS, ProviderType.ArweaveOASIS, ProviderType.CouchDBOASIS, ProviderType.MeilisearchOASIS,
             ProviderType.SolrOASIS, ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.RedisOASIS,
             ProviderType.ArangoDBOASIS, ProviderType.ElasticsearchOASIS, ProviderType.OpenSearchOASIS, ProviderType.TypesenseOASIS,
             ProviderType.QdrantOASIS, ProviderType.DynamoDBOASIS, ProviderType.CassandraOASIS, ProviderType.ScyllaDBOASIS,
@@ -141,6 +142,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.StellarOASIS => new StellarNativeDataReader(),
             ProviderType.NEAROASIS => new NearNativeDataReader(),
             ProviderType.AptosOASIS => new AptosNativeDataReader(),
+            ProviderType.UrbitOASIS => new UrbitNativeDataReader(),
             ProviderType.WakuOASIS => new WakuNativeDataReader(),
             ProviderType.DruidOASIS => new DruidNativeDataReader(),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),
