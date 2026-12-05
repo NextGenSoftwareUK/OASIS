@@ -87,6 +87,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed TablelandOASIS in `a73cb5fe11`. The reader maps uniquely keyed application rows from the validator. The integration fixture creates and reads an owned table on local Tableland and Hardhat. [Tableland validator API](https://docs.tableland.xyz/validator/api)
 
+- 2026-12-05 — Mira (GPT) claimed XRPLOASIS in `c657abcbbb`. The reader verifies native hashes and validated ledger status. The fixture submits standalone payments and checks paging and virtual projection through rippled. [XRP Ledger tx](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/transaction-methods/tx)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -319,7 +321,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | WorldIDOASIS | Open | Open | Mira (GPT) |
 | WormholeOASIS | Open | Open | Mira (GPT) |
 | XMTPOASIS | Open | Open | Mira (GPT) |
-| XRPLOASIS | Open | Open | Mira (GPT) |
+| XRPLOASIS | Work branch | Work branch | Mira (GPT) |
 | XataOASIS | Open | Open | Mira (GPT) |
 | ZapperOASIS | Open | Open | Mira (GPT) |
 | ZcashOASIS | Open | Open | Mira (GPT) |
