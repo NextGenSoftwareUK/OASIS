@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the legacy OASIS Platform submenu and four public destinations | OPORTAL legacy sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:39:09.588Z | IN PROGRESS. Browser CI pending. |
 | Verify grouped Network Smart Bricks with a persisted native WEB5 Holon | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:36:21.141Z | IN PROGRESS. Native WEB5 CI 47577975368 uses verifier 0d7f793980. |
 | Verify grouped Quests My All and Search links with native WEB5 data | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:36:20.914Z | IN PROGRESS. Native WEB5 CI 47577975368 uses verifier 0d7f793980. |
 | Verify grouped OApps My All and Search links with native WEB5 data | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:36:20.685Z | IN PROGRESS. Native WEB5 CI 47577975368 uses verifier 0d7f793980. |
