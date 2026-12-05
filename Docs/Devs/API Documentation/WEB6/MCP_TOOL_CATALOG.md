@@ -487,7 +487,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_star_zome_load_all_for_avatar` | WEB5 STARNET: loads every STAR Zome published by or accessible to an avatar. |
 | `web5_star_zome_search` | WEB5 STARNET: searches STAR Zomes on STARNET by a free-text search term. |
 
-## WEB6 commands (42)
+## WEB6 commands (44)
 
 | Command | Description |
 |---|---|
