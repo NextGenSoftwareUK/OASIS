@@ -21,6 +21,8 @@ jobs:
             report: HederaPublicSourceCandidateCurrent
           - provider: Eosio
             report: EosioPublicSourceCurrent
+          - provider: Ton
+            report: TonPublicSourceCandidateCurrent
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -92,6 +94,16 @@ jobs:
                 schema: 1, apiUrl: "https://vaulta.greymass.com/",
                 chainId: "aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906",
                 accounts: ["eosio", "eosio.token", "eosio.msig"], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            Ton)
+              jq -n --arg owner "$owner" '{
+                schema: 1, restUrl: "https://toncenter.com/api/v2/", globalId: -239,
+                blocks: [
+                  {seqno: 102765318, fileHash: "fm6uQx6+r+QPcjvxtYiKq2RYdJ14If7BcskBcBGpFAY=", rootHash: "Y9wDd3pZpST/McLYMsPERk6s7WO6+p19kJ36oNcBOc8="},
+                  {seqno: 102765319, fileHash: "8rGzd/bbQwbuEk76O1OyobR3vZoBnR6GWVbx4AZkLRc=", rootHash: "gzkgCwmATjDXVh41RK0tjESsu0V+EG0ApXxQe6zsOP4="},
+                  {seqno: 102765320, fileHash: "Y2mAEz86fWZD6YToEZrMbPnTg9aB0ZTRqX+RFwJVjKk=", rootHash: "Xhj82aH+7pa4qHMEe2NCR2/O0gzJy/nAL/VrYi0cLTU="}
+                ], sourceOwner: $owner
               }' > "$profile/source.json"
               ;;
             *) exit 1 ;;
