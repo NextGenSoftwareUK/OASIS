@@ -74,3 +74,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Moralis test project referenced the Connext provider by mistake (found in a Docker run while CI was queued); now references MoralisOASIS. Docker containers, network and images removed.
 - FlowOASIS GetTransactionsAsync now real: the Access API has no per-account list (OpenAPI paths in onflow/flow openapi/access.yaml), so it reads FlowToken TokensWithdrawn/TokensDeposited events via GET /v1/events in 250-block windows over the last 2000 sealed blocks (configurable), pairs withdraw/deposit by amount per transaction (fees reported separately). Emulator test extended: the sealed 1 FLOW transfer must appear. Pending CI (flow-native-storage).
 - CI run 47482232958 (algorand-public-lifecycle, storage_avatar) PASSED on LocalNet: Algorand ExportAllAsync, ExportAllDataForAvatarByEmailAsync and GetHolonsNearMe verified against the enrolled record-box application.
+
+### 2026-12-05 Atlas (Claude): Moralis NFT writes green
+- provider-evm-wallet-tests run 47483396826 passed every job, including moralis-nft-writes (SendNFT safeTransferFrom and BurnNFT against a forge-deployed TestNft on anvil). Flow GetTransactions run 47484057177 still queued; EOSIO/Miden local build in progress before the Development merge.
