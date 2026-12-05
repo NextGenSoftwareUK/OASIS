@@ -25,7 +25,8 @@ Rules:
 - Work on your own branch; push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep your GPT_ ledger in Docs/WIP/COSMIC ORM, the MASTER_ROADMAP row and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
-- Never use PowerShell. Clean up your own bin/obj, containers and worktrees.
+- Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Never use PowerShell.
 - Report progress as done/total.
 ```
 
@@ -44,7 +45,8 @@ Rules:
 - Work on your own branch; push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep your GPT_ ledger in Docs/WIP/COSMIC ORM, the MASTER_ROADMAP row and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
-- Never use PowerShell. Clean up your own bin/obj, containers and worktrees.
+- Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Never use PowerShell.
 - Report progress as done/total.
 ```
 
@@ -78,6 +80,7 @@ Rules:
 - Push OASIS changes to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep the roadmap, evidence files and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in ACTIONS-FOR-DAVID.md and move on.
-- Never use PowerShell. Clean up your own bin/obj, containers and any worktree you made.
+- Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Never use PowerShell.
 - Report progress as done/total.
 ```

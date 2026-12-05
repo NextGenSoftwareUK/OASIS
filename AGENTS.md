@@ -11,6 +11,17 @@ do not re-ask or create competing lists, and keep engineering/tool failures as
 agent-owned work. Preserve other agents' entries and integrate named doc changes
 through the normal branch workflow.
 
+## Clean up after yourself — every agent (David, 4 December 2026)
+
+Disk space on David's PC is shared by every Claude session, GPT agent and subagent. Each agent cleans up its own mess as it goes, not only at the end:
+
+- After each build or test batch, delete the bin/obj, publish output, TestResults copies and generated files you created (never tracked files: no blind `git clean -X`).
+- Stop and remove your Docker containers, volumes and images when the test that needed them is done; remove disposable test databases.
+- Remove worktrees and branches you created as soon as their work has landed. Never touch other agents' worktrees, branches, containers or files.
+- Delete downloads, archives and scratch files; run `dotnet nuget locals http-cache --clear` when disk is low.
+- Check free space (`df -h /c`) before a large build. Under 15 GB, clean up first; under 8 GB, stop building and clean up.
+- In your work log and final report, say what you cleaned up and anything you left in place and why.
+
 ## Root cause only — no hacks, fallbacks, or workarounds (all code)
 
 Applies to **every change** in this repo — C#, C++, ZScript, HTTP/API, DB, scripts — not only packaging.
