@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'PinotOASIS' in requested:
+        if pinot_ids is None or len(pinot_ids) != 3:
+            raise ValueError('Pinot browser qualification requires three verified native segment rows.')
+        catalogues.append(('PinotOASIS', None, None, pinot_ids, 30000, {}))
+        environment['CQL_PINOT_LOCAL_CATALOGUE'] = ','.join(pinot_ids)
     if 'DruidOASIS' in requested:
         if druid_ids is None or len(druid_ids) != 3:
             raise ValueError('Druid browser qualification requires three verified native datasource rows.')
@@ -736,6 +741,82 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_pinot(docker, network, marker, created, directory):
+    name = marker + '_pinot'
+    image = 'docker.io/apachepinot/pinot@sha256:922d95a946546b377e9e7a8c208e138bdc91c904d2d6397a89a64a6593c03915'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'pinot',
+           '--memory', '5g', '--cpus', '2', image, 'QuickStart', '-type', 'EMPTY', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(port, path, body=None):
+        with closing(HTTPConnection(str(address), port, timeout=10)) as connection:
+            connection.request('GET' if body is None else 'POST', path,
+                               None if body is None else json.dumps(body), {'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                raw = response.read(262145)
+                if len(raw) > 262144 or response.status // 100 != 2:
+                    raise RuntimeError(f'Owned Pinot operation failed with HTTP {response.status}.')
+                return json.loads(raw) if body is not None else True
+
+    def wait_for(label, ready, seconds):
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                if ready():
+                    return
+            except (OSError, HTTPException, ValueError, RuntimeError):
+                if time.monotonic() >= deadline:
+                    raise
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f'Owned Pinot did not reach {label}.')
+            time.sleep(2)
+
+    wait_for('controller and broker readiness', lambda: request(9000, '/health') and request(8000, '/health'), 240)
+    table = 'oasis_sandbox'
+    request(9000, '/schemas', {
+        'schemaName': table,
+        'dimensionFieldSpecs': [{'name': field, 'dataType': 'STRING', 'maxLength': length}
+                                for field, length in [('k', 4096), ('v', 2097152), ('d', 1), ('s', 32)]],
+        'dateTimeFieldSpecs': [{'name': 'ts', 'dataType': 'LONG', 'format': '1:MILLISECONDS:EPOCH',
+                                'granularity': '1:MILLISECONDS'}],
+    })
+    request(9000, '/tables', {
+        'tableName': table, 'tableType': 'OFFLINE',
+        'segmentsConfig': {'schemaName': table, 'timeColumnName': 'ts', 'replication': '1'},
+        'tableIndexConfig': {'noDictionaryColumns': ['v']}, 'tenants': {}, 'metadata': {},
+    })
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    expected = []
+    for ordinal, identity in enumerate(ids, start=1):
+        key = 'oasis/holon/' + identity.replace('-', '')
+        doc = json.dumps({'id': identity, 'createdByAvatarId': actor, 'isPublic': True,
+                          'name': f'Owned Pinot record {ordinal}'})
+        expected.append([key, doc])
+        row = Path(directory) / f'pinot-row-{ordinal}.json'
+        row.write_text(json.dumps({'k': key, 'v': doc, 'd': '0', 's': uuid4().hex,
+                                   'ts': time.time_ns() // 1_000_000}), encoding='utf-8')
+        subprocess.run(['curl', '--noproxy', '*', '--fail', '--silent', '--show-error', '--max-time', '45',
+                        '--form', 'file=@' + str(row),
+                        f'http://{address}:9000/ingestFromFile?tableNameWithType={table}_OFFLINE'
+                        '&batchConfigMapStr=%7B%22inputFormat%22%3A%22json%22%7D'],
+                       check=True, capture_output=True, timeout=50)
+
+    def served_exact_rows():
+        reply = request(8000, '/query/sql', {'sql': f"SELECT k, v FROM {table} WHERE d = '0' LIMIT 4"})
+        return not reply.get('exceptions') and sorted(reply['resultTable']['rows']) == sorted(expected)
+
+    wait_for('three exact broker rows', served_exact_rows, 110)
+    return ids
 
 
 def seed_owned_druid(docker, network, marker, created, directory):
@@ -1727,13 +1808,14 @@ def main():
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
+            pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
