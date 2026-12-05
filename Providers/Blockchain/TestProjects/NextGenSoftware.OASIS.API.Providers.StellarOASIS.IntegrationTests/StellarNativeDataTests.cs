@@ -25,8 +25,23 @@ public class StellarNativeDataTests
             var account = StellarOASIS.AccountIdForPrivateKey(key);
             using var funded = await http.GetAsync("friendbot?addr=" + Uri.EscapeDataString(account), deadline.Token);
             funded.EnsureSuccessStatusCode();
-            using var response = JsonDocument.Parse(await funded.Content.ReadAsByteArrayAsync(deadline.Token));
-            return (response.RootElement.GetProperty("hash").GetString()!, response.RootElement.GetProperty("ledger").GetInt64());
+            for (var attempt = 0; attempt < 12; attempt++)
+            {
+                using var history = await http.GetAsync("accounts/" + account + "/transactions?limit=1", deadline.Token);
+                if (history.StatusCode != System.Net.HttpStatusCode.NotFound)
+                {
+                    history.EnsureSuccessStatusCode();
+                    using var response = JsonDocument.Parse(await history.Content.ReadAsByteArrayAsync(deadline.Token));
+                    var entries = response.RootElement.GetProperty("_embedded").GetProperty("records");
+                    if (entries.GetArrayLength() == 1)
+                    {
+                        var transaction = entries[0];
+                        return (transaction.GetProperty("hash").GetString()!, transaction.GetProperty("ledger").GetInt64());
+                    }
+                }
+                await Task.Delay(TimeSpan.FromSeconds(1), deadline.Token);
+            }
+            throw new InvalidOperationException("Horizon did not ingest the fixture account's funding transaction.");
         }
 
         var firstWritten = await Fund();
