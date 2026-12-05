@@ -207,7 +207,7 @@ jobs:
               "$OASIS_PROTOCOL_MONGO_ROOT/cql-keyset-complete.json" > "$REPORT_DIRECTORY/protocol-cleanup.json"
           fi
           report="$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent/native-mongo-$PROTOCOL-federation.json"
-          jq -e '.observedRows == 5 and .mongoRows == 2 and .protocolRows == 3 and .exactCleanupVerified' "$report"
+          jq -e '.observedRows == 5 and .mongoRows == 2 and .protocolRows == 3 and .privateCopiesVerified and .exactCleanupVerified' "$report"
           cp -- "$report" "$REPORT_DIRECTORY/protocol-mongo-native-summary.json"
       - name: Remove the runner-owned SOLID server and private fixture
         if: always() && matrix.provider == 'Solid'
