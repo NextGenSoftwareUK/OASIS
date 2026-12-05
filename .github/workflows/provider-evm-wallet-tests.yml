@@ -145,6 +145,8 @@ jobs:
           OASIS_CONNEXT_POSTGREST: http://127.0.0.1:3000
           OASIS_EVM_RPC: http://127.0.0.1:8545
           OASIS_EVM_FUNDED_ADDRESS: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
+          # anvil's published default dev account 0 key (public test key, funded only on the disposable node)
+          OASIS_EVM_FUNDED_KEY: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
         run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
 
   waku-publish:

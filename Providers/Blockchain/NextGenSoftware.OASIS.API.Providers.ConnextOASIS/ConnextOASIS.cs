@@ -1,4 +1,5 @@
 using System;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -194,8 +195,39 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius) { var r = new OASISResult<IEnumerable<IAvatar>>(); r.Result = new List<IAvatar>(); return r; }
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t) { var r = new OASISResult<IEnumerable<IHolon>>(); r.Result = new List<IHolon>(); return r; }
 
-        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) => SendTokenAsync(req).GetAwaiter().GetResult();
+        /// <summary>Signs and sends a transfer on the origin EVM chain behind the RPC endpoint: native coin when FromTokenAddress
+        /// is empty, otherwise an ERC-20 transfer. Waits for the receipt and fails when the transaction reverts.</summary>
+        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req)
+        {
+            var r = new OASISResult<ITransactionResponse>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(_rpcUrl)) { OASISErrorHandling.HandleError(ref r, "Pass an EVM rpcUrl to ConnextOASIS to send tokens."); return r; }
+                if (req == null || string.IsNullOrWhiteSpace(req.ToWalletAddress) || string.IsNullOrWhiteSpace(req.OwnerPrivateKey) || req.Amount <= 0)
+                { OASISErrorHandling.HandleError(ref r, "ToWalletAddress, OwnerPrivateKey and a positive Amount are required."); return r; }
+                var probe = new Nethereum.Web3.Web3(_rpcUrl);
+                var chainId = (await probe.Eth.ChainId.SendRequestAsync()).Value;
+                var account = new Nethereum.Web3.Accounts.Account(req.OwnerPrivateKey, chainId);
+                if (!string.IsNullOrWhiteSpace(req.FromWalletAddress) && !string.Equals(req.FromWalletAddress, account.Address, StringComparison.OrdinalIgnoreCase))
+                { OASISErrorHandling.HandleError(ref r, "FromWalletAddress does not match OwnerPrivateKey."); return r; }
+                var web3 = new Nethereum.Web3.Web3(account, _rpcUrl);
+                Nethereum.RPC.Eth.DTOs.TransactionReceipt receipt;
+                if (string.IsNullOrWhiteSpace(req.FromTokenAddress))
+                    receipt = await web3.Eth.GetEtherTransferService().TransferEtherAndWaitForReceiptAsync(req.ToWalletAddress, req.Amount);
+                else
+                {
+                    var token = web3.Eth.ERC20.GetContractService(req.FromTokenAddress);
+                    int decimals = await token.DecimalsQueryAsync();
+                    receipt = await token.TransferRequestAndWaitForReceiptAsync(req.ToWalletAddress, Nethereum.Util.UnitConversion.Convert.ToWei(req.Amount, decimals));
+                }
+                if (receipt.Status?.Value != 1) { OASISErrorHandling.HandleError(ref r, $"Transfer {receipt.TransactionHash} reverted."); return r; }
+                r.Result = new TransactionResponse { TransactionResult = receipt.TransactionHash };
+                r.Message = $"Transfer mined in block {receipt.BlockNumber.Value}.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error sending token: {ex.Message}", ex); }
+            return r;
+        }
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
