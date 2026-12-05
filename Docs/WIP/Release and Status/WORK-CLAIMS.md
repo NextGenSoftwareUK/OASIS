@@ -32,7 +32,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | IN PROGRESS |
 | Track 4 paired CouchDB, SQL Server and ClickHouse engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:03:34.432Z | Verified three paired integration runs with zero skips; staged |
 | Web4 Pinot native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:02:07.404Z | Verified on Web4 work branch 84cf6e2c9b (2 focused tests passed) |
-| PinotOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:59:03.288Z | IN PROGRESS |
+| PinotOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:59:03.288Z | Verified real Apache Pinot CI 47487060577 (1/1, zero skips) |
 | Web4 Sui native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:57:48.007Z | Verified on Web4 work branch 092378bae2 (2 focused tests passed) |
 | SuiOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:52:47.986Z | IN PROGRESS |
 | Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | Verified five provider receipts with zero skips; staged |
@@ -42,7 +42,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Web4 Urbit native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:44:08.795Z | Verified on Web4 work branch afe1ebc94e (2 focused tests passed) |
 | Reconcile Track 4 historical RavenDB, Azure Blob and Firebase engine evidence | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:42:10.833Z | IN PROGRESS |
 | Reconcile Track 4 historical Pinecone, Milvus, Zilliz, Weaviate, Meilisearch and Typesense engine evidence | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:41:17.010Z | IN PROGRESS |
-| UrbitOASIS caller-owned Eyre scry import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:37:30.107Z | IN PROGRESS |
+| UrbitOASIS caller-owned Eyre scry import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:37:30.107Z | Verified disposable Urbit fake ship CI 47485061541 (1/1, zero skips); staged |
 | WEB4 native connection and saved mapping forms for NEAR and Algolia | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:36:01.262Z | VERIFIED 2/2 focused form and saved-mapping checks on Web4Site 16b989d2ae. Hosted promotion pending. — Mira (GPT) |
 | AlgoliaOASIS caller-owned index browse import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:33:45.718Z | IN PROGRESS |
 | NEAROASIS finalized application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:28:35.815Z | Verified near-workspaces sandbox CI 47484333762 (1/1, zero skips); staged |
