@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| NEAROASIS finalized application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:28:35.815Z | IN PROGRESS |
 | WEB4 native connection and saved mapping forms for Bluesky, Bitcoin, Tableland, XRP Ledger and Stellar | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:27:09.515Z | VERIFIED 2/2 focused Web4 form and mapping checks on ff3dac0766. Hosted promotion pending. — Mira (GPT) |
 | StellarOASIS application transaction import and virtual mapping through Horizon | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:23:26.303Z | IN PROGRESS |
 | XRPLOASIS validated application transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:12:47.808Z | IN PROGRESS |
