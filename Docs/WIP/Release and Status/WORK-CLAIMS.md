@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify HoloOASIS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile published browser evidence with original-owner paired and replica gates. Sandy (GPT) |
 | Native import and virtual mapping for MatrixOASIS room messages | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:00:31.898Z | IN PROGRESS |
 | Qualify Supabase end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile deployment enrollment and qualify the reviewed source through WEB4. Sandy (GPT) |
 | Verify LocalFileOASIS native import creates and updates owned holons | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:59:13.826Z | IN PROGRESS |
