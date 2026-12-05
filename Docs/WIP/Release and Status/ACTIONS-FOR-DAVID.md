@@ -2109,6 +2109,8 @@ Rows not listed here need no account: they are local servers or chains still to 
 
 4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
 
+EOSIO and TON need the same isolated target and access to their respective original prepared owner sessions and receipts for private paired-browser verification. Their saved records must be preserved. [EOSIO evidence](../COSMIC%20ORM/EOSIO_PUBLIC_SOURCE_STATUS.md) · [TON evidence](../COSMIC%20ORM/TON_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
+
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
