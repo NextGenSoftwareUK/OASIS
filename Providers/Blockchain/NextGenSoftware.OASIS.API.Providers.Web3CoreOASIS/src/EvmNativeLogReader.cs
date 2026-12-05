@@ -37,7 +37,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         ReadLogsAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, token) =>
         {
             await VerifyChainAndRangeAsync(settings, client, token);
-            return [new NativeDataSource(settings.Contract, "finalized contract logs")];
+            return [new NativeDataSource(settings.Contract, settings.BlockHash == null ? "finalized contract logs" : "block-pinned contract logs")];
         }, cancellationToken);
 
     public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
@@ -49,7 +49,9 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             var after = Cursor(continuationToken);
 
             await VerifyChainAndRangeAsync(settings, client, token);
-            var filter = new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) };
+            var filter = settings.BlockHash == null
+                ? (object)new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) }
+                : new { address = settings.Contract, blockHash = settings.BlockHash };
             var result = await RpcAsync(client, "eth_getLogs", new object[] { filter }, token);
             if (result.GetArrayLength() > MaximumLogs)
                 throw new InvalidDataException("The range exceeds 5,000 logs. Narrow the block range.");
@@ -61,9 +63,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 token.ThrowIfCancellationRequested();
                 var block = ReadQuantity(log.GetProperty("blockNumber"));
                 var index = ReadQuantity(log.GetProperty("logIndex"));
+                var blockHash = ReadHash(log.GetProperty("blockHash"));
                 if (block < settings.From || block > settings.To || log.GetProperty("removed").GetBoolean() ||
                     !string.Equals(log.GetProperty("address").GetString(), settings.Contract, StringComparison.OrdinalIgnoreCase) ||
-                    !identities.Add((block, index)))
+                    (settings.BlockHash != null && blockHash != settings.BlockHash) || !identities.Add((block, index)))
                     throw new InvalidDataException("The node returned unexpected, removed or duplicate contract logs.");
                 if ((block, index).CompareTo(after) <= 0)
                     continue;
@@ -73,7 +76,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 {
                     ["address"] = settings.Contract,
                     ["transactionHash"] = transaction,
-                    ["blockHash"] = ReadHash(log.GetProperty("blockHash")),
+                    ["blockHash"] = blockHash,
                     ["blockNumber"] = block,
                     ["logIndex"] = index,
                     ["topicsJson"] = log.GetProperty("topics").GetRawText(),
@@ -114,11 +117,23 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
 
-    private static async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
+    private async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
     {
         if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token)) != settings.Chain)
             throw new NativeConnectionRefusedException("The RPC node returned a different EVM chain ID.");
-        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { "finalized", false }, token);
+        if (settings.BlockHash != null)
+        {
+            var pinned = await RpcAsync(client, "eth_getBlockByNumber", new object[] { Quantity(settings.To), false }, token);
+            if (pinned.ValueKind != JsonValueKind.Object || ReadQuantity(pinned.GetProperty("number")) != settings.To ||
+                ReadHash(pinned.GetProperty("hash")) != settings.BlockHash)
+                throw new NativeConnectionRefusedException("The RPC node does not have the supplied block hash at that height.");
+            return;
+        }
+        // Opera publishes only Lachesis-finalized blocks and exposes no "finalized" RPC tag.
+        var opera = NativeDataProviderType == ProviderType.FantomOASIS;
+        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token);
+        if (opera && (final.ValueKind != JsonValueKind.Object || !final.TryGetProperty("epoch", out var epoch) || ReadQuantity(epoch) < 1))
+            throw new NativeConnectionRefusedException("The endpoint did not return a Fantom Opera consensus block.");
         if (final.ValueKind != JsonValueKind.Object || ReadQuantity(final.GetProperty("number")) < settings.To)
             throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
     }
@@ -201,16 +216,24 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     private EvmSettings CaptureSettings(NativeConnection? connection)
     {
-        var settings = EvmSettings.Capture(connection);
+        var settings = EvmSettings.Capture(connection, NativeDataProviderType == ProviderType.ImmutableZkEVMOASIS);
         var matchesProvider = NativeDataProviderType switch
         {
             ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
             ProviderType.BaseOASIS => settings.Chain is 8453 or 84532,
             ProviderType.ScrollOASIS => settings.Chain == 534352,
-            ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
-            ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
             ProviderType.ArbitrumOASIS => settings.Chain is 42161 or 42170 or 421614,
             ProviderType.AvalancheOASIS => settings.Chain is 43114 or 43113,
+            ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
+            ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
+            ProviderType.ImmutableZkEVMOASIS => settings.Chain is 13371 or 13473,
+            ProviderType.FantomOASIS => settings.Chain == 250,
+            ProviderType.AbstractOASIS => settings.Chain is 2741 or 11124,
+            ProviderType.BerachainOASIS => settings.Chain is 80094 or 80069,
+            ProviderType.SeiOASIS => settings.Chain is 1329 or 1328,
+            ProviderType.ZkSyncOASIS => settings.Chain is 324 or 312,
+            ProviderType.BNBChainOASIS => settings.Chain is 56 or 97,
+            ProviderType.BasechainOASIS => settings.Chain is 8453 or 84532,
             ProviderType.LineaOASIS => settings.Chain is 59144 or 59141,
             ProviderType.PolygonOASIS => settings.Chain is 137 or 80002,
             _ => true
@@ -220,13 +243,16 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return settings;
     }
 
-    private sealed record EvmSettings(Uri Endpoint, long Chain, string Contract, long From, long To)
+    private sealed record EvmSettings(Uri Endpoint, long Chain, string Contract, long From, long To, string? BlockHash)
     {
-        internal static EvmSettings Capture(NativeConnection? connection)
+        internal static EvmSettings Capture(NativeConnection? connection, bool requireBlockHash)
         {
             if (connection == null)
                 throw new NativeConnectionRefusedException("Send the RPC endpoint, chain ID, contract and finalized block range.");
-            connection.RequireOnly("rpcUrl", "chainId", "contract", "fromBlock", "toBlock");
+            if (requireBlockHash)
+                connection.RequireOnly("rpcUrl", "chainId", "contract", "fromBlock", "toBlock", "blockHash");
+            else
+                connection.RequireOnly("rpcUrl", "chainId", "contract", "fromBlock", "toBlock");
             if (!Uri.TryCreate(connection.Require("rpcUrl"), UriKind.Absolute, out var endpoint) ||
                 (endpoint.Scheme != Uri.UriSchemeHttps &&
                  !(endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback && NativeConnectionGuard.AllowPrivate)) ||
@@ -241,7 +267,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 !long.TryParse(connection.Require("toBlock"), NumberStyles.None, CultureInfo.InvariantCulture, out var to) ||
                 to < from || to - from >= MaximumBlocks)
                 throw new NativeConnectionRefusedException("Supply a positive decimal chain ID and a finalized range of up to 128 blocks.");
-            return new EvmSettings(endpoint, chain, contract.ToLowerInvariant(), from, to);
+            var blockHash = requireBlockHash ? connection.Require("blockHash") : null;
+            if (requireBlockHash && (from != to || !ValidHex(blockHash, 64)))
+                throw new NativeConnectionRefusedException("Supply one block height and its 32-byte block hash.");
+            return new EvmSettings(endpoint, chain, contract.ToLowerInvariant(), from, to, blockHash?.ToLowerInvariant());
         }
     }
 
