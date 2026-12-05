@@ -3891,10 +3891,16 @@ async function main(){
        const publishOp=require('node:crypto').randomUUID();
        const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
        const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
-       httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true});
+       const errorMessage=String(saved?.message||saved?.Message||saved?.detailedMessage||rawPublication?.title||rawPublication?.message||'');
+       const diagnostic=/credential|password|secret|bearer|token|connectionstring/i.test(errorMessage)
+        ?'Sensitive detail withheld'
+        :errorMessage.replace(/(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+/gi,'[URI]')
+         .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'[ID]')
+         .replace(/\/home\/runner\/[^\s,;]+/gi,'[runner path]').replace(/[\r\n]+/g,' ').slice(0,220);
+       httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true,...(diagnostic?{routingMessage:diagnostic}:{})});
        if(publication.status()!==200)stage='Native Zome publish HTTP '+publication.status();
        else if(saved?.isError){
-        const message=String(saved.message||'');
+        const message=errorMessage;
         const failure=[
          [/not found|could not find|unable to load/i,'record resolution'],
          [/version/i,'version validation'],
