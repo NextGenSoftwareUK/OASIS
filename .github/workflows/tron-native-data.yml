@@ -1,0 +1,109 @@
+name: TRON native import and virtual mapping
+
+on:
+  push:
+    branches: [work/mira-track4, Development]
+    paths:
+      - '.github/workflows/tron-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/TronNativeDataTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify native imports and virtual mapping on a private Java-Tron network
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/tron-track4.XXXXXXXX")"
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 35 "$container" || true; fi
+              docker rm -fv "$container" >/dev/null
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/tron-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          image=tronbox/tre@sha256:cbf2973095933e3ae3237767082e29add2f9b647d7a4aebdfb7a953c6e5656ba
+          container="$(docker run -d --label owner=mira-gpt --memory=2g --cpus=2 -p 127.0.0.1:9090:9090 \
+            -e useDefaultPrivateKey=true -e accounts=2 -e NO_COLOR=1 "$image")"
+          export OASIS_TRACK4_TRON=http://127.0.0.1:9090
+          expected=0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f
+          tron() {
+            curl -fsS --max-time 8 -H 'Content-Type: application/json' --data-binary "$2" "$OASIS_TRACK4_TRON/$1"
+          }
+          for attempt in $(seq 1 90); do
+            if genesis="$(tron walletsolidity/getblockbynum '{"num":0}' | jq -er '.blockID')"; then
+              [[ "$genesis" == "$expected" ]]
+              break
+            fi
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          npm install --prefix "$fixture" --no-save --package-lock=false --no-audit --no-fund tronweb@6.0.4
+          node - "$fixture" <<'JS'
+          const { randomBytes } = require('node:crypto');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const directory = process.argv[2];
+          const { TronWeb } = require(path.join(directory, 'node_modules/tronweb'));
+          const tron = new TronWeb({ fullHost: 'http://127.0.0.1:9090', privateKey: '1'.padStart(64, '0') });
+          (async () => {
+            const ids = [];
+            for (const amount of [5000000, 7000000]) {
+              const recipient = TronWeb.address.fromPrivateKey(randomBytes(32).toString('hex'));
+              const response = await tron.trx.sendTransaction(recipient, amount);
+              const id = response.transaction?.txID;
+              if (!response.result || !/^[a-f0-9]{64}$/.test(id)) throw Error('Private-chain payment rejected.');
+              ids.push(id);
+            }
+            fs.writeFileSync(path.join(directory, 'hashes'), ids.join(' '));
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          JS
+          read -r OASIS_TRACK4_TRON_TX_ONE OASIS_TRACK4_TRON_TX_TWO < <(cat "$fixture/hashes"; printf '\n')
+          export OASIS_TRACK4_TRON_TX_ONE OASIS_TRACK4_TRON_TX_TWO
+          for id in "$OASIS_TRACK4_TRON_TX_ONE" "$OASIS_TRACK4_TRON_TX_TWO"; do
+            for attempt in $(seq 1 75); do
+              if tron walletsolidity/gettransactioninfobyid "{\"value\":\"$id\"}" | \
+                 jq -e --arg id "$id" '.id == $id and .blockNumber > 0' >/dev/null; then break; fi
+              [[ "$attempt" != 75 ]]; sleep 2
+            done
+          done
+          dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests" \
+            -p:TronDirectProviderOnly=true --artifacts-path "$fixture/build" --filter "FullyQualifiedName~TronNativeDataTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
