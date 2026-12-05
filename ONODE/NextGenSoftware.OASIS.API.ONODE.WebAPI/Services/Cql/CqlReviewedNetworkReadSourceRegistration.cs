@@ -31,6 +31,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
     public static void AddReviewedNetworkReadSources(this IServiceCollection services, IConfiguration configuration, bool sandboxEnabled = false)
     {
 
+        if (configuration["CQL_ARCADEDB_LOCAL_READER_PASSWORD"] is string arcadeSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(arcadeSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ArcadeDB reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.ArcadeDBOASIS.ForOwnedSandboxQueries(arcadeSecret)));
+        }
+
         if (configuration["CQL_PGVECTOR_LOCAL_READER_PASSWORD"] is string pgVectorSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(pgVectorSecret, @"\A[0-9a-f]{64}\z"))
