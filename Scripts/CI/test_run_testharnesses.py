@@ -110,6 +110,13 @@ class Applicability(unittest.TestCase):
         self.assertIn('AllProviders', excluded)
         self.assertNotIn('RedisOASIS', excluded)
 
+    def test_retired_providers_are_excluded(self):
+        matrix = ('| [FaunaOASIS](../Fauna.csproj) | Document | Yes | Retired | Retired 2026-11-29: hosted FaunaDB shut down (2025) |\n'
+                  '| [RedisOASIS](../Redis.csproj) | Storage | Yes | Passed | Retired keys are swept nightly |\n')
+        excluded = not_applicable(matrix)
+        self.assertIn('FaunaOASIS', excluded)
+        self.assertNotIn('RedisOASIS', excluded)
+
 
 if __name__ == '__main__':
     unittest.main()
