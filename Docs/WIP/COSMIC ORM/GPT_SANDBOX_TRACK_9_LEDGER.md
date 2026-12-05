@@ -301,3 +301,55 @@
 - 2026-12-05 UTC — The native Urbit receipt from [CI 47571609623](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571609623) proves real Contacts and Mongo federation before and after native restart, preserved source and canonical projection, and removal of the owned database, container, network and pier. The original-owner shipping browser and exact SQLite/Neo4j gates remain open. Sandy (GPT)
 
 - **125/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [WorldIDOASIS CI 47573257156](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573257156). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — The Sandbox rerun stopped before its provider gate because the shared replica read returned zero rows through the 15-second outbox window. The owned browser now allows 30 seconds for replica delivery, identifies the affected provider if the exact count never settles, and still verifies exact copy contents. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed and prepared Reclaim Protocol’s exact Base, Arbitrum and Polygon verifier GUIDs for isolated browser CI. Startup tests passed 10/10. OpenVINO’s exact teaching image built and its browser gate is running in CI 47574547901. The Story Core forward-port image is building in CI 47574551032. Sandy (GPT)
+
+- **126/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [HolonymOASIS CI 47573680908](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573680908). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared one Web4Site revision containing the verified MapLibre style and Holonym attestation snapshot fixes over the current main lineage. All 62 snapshot tests passed. The two providers are already counted and will be rechecked together on the exact combined site revision. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed Livepeer and wired its three reviewed Arbitrum orchestrators to the exact guarded API image. Only their stable GUIDs are granted in the owned fixture. Combined startup tests passed 10/10. Sandy (GPT)
+
+- 2026-12-05 UTC — Added an owned HTTPS bridge limited to the fake ship’s real login and the three pinned Contacts page paths. The live CI probe verifies the certificate, native anonymous denial, rejection of unlisted paths, and exact full/subset read bytes before and after restart. Credentials stay in process memory. Python syntax passed. The shipping browser gate remains open. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed and prepared separate Push Protocol and Discord public-catalogue browser gates. Their shared image uses the existing guarded transport switch, and each fixture grants only three exact record GUIDs. Startup tests passed 10/10. Livepeer CI 47574969853 and Urbit private HTTPS CI 47575204149 were dispatched. Sandy (GPT)
+
+- **127/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [TheSandboxOASIS CI 47574475134](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574475134). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Polygon ID reached browser preparation in CI 47574477839. The new website candidate preserves the reviewed PolygonIdSchemaJson field verbatim under the shipping reader’s 64 KiB bound. Existing snapshot tests passed 62/62. The Push Protocol and Discord shared image is in CI 47575556336. Sandy (GPT)
+
+- **128/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [ReclaimProtocolOASIS CI 47574636740](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574636740). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed The Graph Studio and prepared its guarded API candidate and owned browser fixture for the exact three reviewed deployment GUIDs. Startup tests passed 10/10. The image build is prepared behind the current shared queue. Sandy (GPT)
+
+- 2026-12-05 UTC — The combined current-lineage Web4Site revision passed both MapLibre and Holonym’s original-owner pairing, exact SQLite/Neo4j copies and privacy checks in [CI 47574797720](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574797720). Both providers were already counted. The Polygon ID extension remains an independent candidate. Sandy (GPT)
+
+- **129/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [LivepeerOASIS CI 47574969853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574969853). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared GUN’s browser gate against the exact shipped teaching image. The isolated provisioner starts the real native verifier, persists and reopens the Radisk graph, and grants the browser only the three verified public GUIDs. Combined startup tests passed 10/10. No GUN gate is counted until the browser receipt passes. Sandy (GPT)
+
+- 2026-12-05 UTC — The OrbitDB browser fixture uses the shipped Helia runtime, verified indexed native persistence after restart, and a bounded loopback reader for the exact provisioned manifest. The startup suite passed 10/10. GUN browser CI 47576152721 and the private Urbit HTTPS preflight are running. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed PouchDB and prepared its owned browser gate against the shipping native runtime. The production bootstrap parser accepted the exact three-record packet, digest and GUID grants. Combined startup tests passed 10/10. OrbitDB’s native browser gate is running in CI 47576287407. Sandy (GPT)
+
+- 2026-12-05 UTC — OpenVINO CI 47574547901 loaded all packaged model versions, then WebAPI rejected the canonical browser admission because its fixture had dropped the OpenVINO tariff. The repaired fixture preserves the explicit query-only tariff alongside the canonical replica tariffs. The full-profile fixture and startup tests passed 10/10. Sandy (GPT)
+
+- **130/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PolygonIDOASIS CI 47575620493](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47575620493). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared eight verified guarded reader files over the current Development tree and an exact joint browser gate for MapLibre, Holonym and Polygon ID on the site revision containing all three fixes. The candidate is ready for the next free image slot. Story browser CI 47576527328 and OpenVINO rerun CI 47576615066 are running. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared DynamoDB’s owned qualification path. The shipping query profile describes its actual active table through the AWS SDK and creates no tables. The runner seeds three write-once items in vendor DynamoDB Local, reads them back consistently, and grants their exact GUIDs. Combined startup tests passed 10/10. The new backend candidate awaits image CI. Sandy (GPT)
+
+- **131/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [GUNOASIS CI 47576152721](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576152721). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — The owned Urbit HTTPS preflight passed [CI 47575204149](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47575204149), with exact 3/2 reads before and after restart, trusted certificate validation, anonymous and unlisted path denial, and owned cleanup. The shipping browser qualification remains open. Sandy (GPT)
+
+- **132/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [OrbitDBOASIS CI 47576287407](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576287407). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- **133/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PouchDBOASIS CI 47576463381](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576463381). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Story Protocol’s current-Core forward port passed all four real gates in [CI 47576527328](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576527328). The verified parent candidate pins the Story tariff commit 68df9b0920436a44f88c4ca2673ff4b638ca02b4 over the unchanged shared Core base. Story was already counted. Sandy (GPT)
+
+- **134/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [IntelOpenVINOOASIS CI 47576615066](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576615066). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
