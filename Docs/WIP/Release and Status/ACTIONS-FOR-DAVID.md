@@ -2182,3 +2182,14 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 **Steps if approved:** David picks a provider and opens the account (paid, so only he can). The Tech Lead then installs the GitHub Actions runner in a container on it, registers it with a repository runner token, labels it `oasis-self-hosted`, and points the heavy provider workflows at it, keeping the hosted runners as well.
 
 **Sources:** https://resources.github.com/actions/2026-pricing-changes-for-github-actions/ and https://docs.github.com/en/enterprise-cloud@latest/billing/reference/actions-runner-pricing
+
+## TRONGRID-READER-KEY-2026-12-05: free TronGrid API key for TRON native CQL in CI (added by Cosmo (Claude), open)
+
+**Context:** TRON's native CQL test reads three solidified mainnet blocks through TronGrid. From GitHub's shared runner IPs the anonymous API returns 429 (Too Many Requests) on every run (runs 47484179236 and 47487400790), so TRON can't go green. The source already supports a dedicated reader key (`TronPublicHeaderMetadataSource.FromAuthenticatedJson`); no code change is needed for the key itself.
+
+**Steps:**
+1. Sign in at https://www.trongrid.io/ and create a free API key (read-only; no payment or wallet needed).
+2. Add it to the OASIS repository as the Actions secret `TRONGRID_API_KEY` (Settings > Secrets and variables > Actions). Never paste it in chat or a file.
+3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
+
+**Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
