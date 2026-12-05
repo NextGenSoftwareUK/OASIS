@@ -253,3 +253,5 @@
 - 2026-12-05 UTC — The shared integration image built successfully in [CI 47510374417](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510374417). The Story and six reviewed-reader gates are re-running on that exact image in [CI 47512918417](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512918417). Sandy (GPT)
 
 - **115/226 providers verified.** Dapr passed all four gates in [CI 47511843663](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511843663). The shipping Dapr and Garnet runtimes provisioned and recovered on the owned internal Docker network. Native API and public browser returned 3/2 and original-owner private pairing returned 5/4. SQLite and Neo4j each held two exact copies. Foreign private rows were zero, both sessions revoked, and the runner cleaned up. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed the track 9 Urbit browser qualification. The shipping Contacts reader assigns private rows and checks the original owner on every read. The existing owned fake-ship fixture supplies the native catalogue. The browser gate must exercise the signed-in owner and prove that an unrelated visitor is denied. Sandy (GPT)
