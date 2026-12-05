@@ -184,7 +184,8 @@ async function main(){
      const receipt=JSON.parse(receipts[0].slice('OWNED_EGGS_NATIVE_PROOF:'.length));assert.equal(receipt.mode,mode);return receipt;
     }
 
-  if(['provider-migration','onet','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account,popupGroup==='onet'?'/api/v1/onet/network/status':'/api/data/copy-holon/providers');
+  if(['onet','dashboard-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onet/network/status');
+  if(['provider-migration','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account);
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
    await owned.call('free subscription','POST','/api/subscription/checkout/session',{planId:'free',successUrl:origin+'/subscription?tab=mysubs',cancelUrl:origin+'/'},signed.jwtToken);
@@ -1985,7 +1986,7 @@ async function main(){
   if(['dashboard-network','dashboard-configuration','dashboard-map'].includes(popupGroup)){
    const dashboard=page.locator('#dashboard');
    const openShortcut=label=>dashboard.locator('button.dash-qa-btn').filter({has:page.getByText(label,{exact:true})}).click({timeout:10000});
-   const read=endpoint=>page.waitForResponse(response=>response.request().method()==='GET'&&new URL(response.url()).pathname===endpoint);
+   const read=endpoint=>page.waitForResponse(response=>response.request().method()==='GET'&&new URL(response.url()).pathname.toLowerCase()===endpoint);
    const result=async response=>{
     assert.equal(response.status(),200);
     const raw=await response.json();
