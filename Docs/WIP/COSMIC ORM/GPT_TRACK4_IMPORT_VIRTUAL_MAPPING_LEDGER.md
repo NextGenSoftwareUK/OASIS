@@ -142,6 +142,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified exact Temporal workflow history import and virtual projection on a disposable real server with a registered workflow worker and two application signals. [Temporal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487451644)
 
+- 2026-12-05 — Mira (GPT) claimed TRONOASIS in `669d4cb49b`. The reader verifies native transaction hashes and solidified receipts in the caller-selected network. The CI test seeds two signed transfers on an isolated Java-Tron network. [TRON confirmation semantics](https://developers.tron.network/docs/confirmation-semantics)
+
+- 2026-12-05 — Mira (GPT) verified TRON Web4 endpoint, genesis block and saved virtual connection controls in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/c8af0effcbfd0b06a078d538799b18dbd379cae2)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -350,7 +354,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SurrealDBOASIS | Yes | Declared | Mira (GPT) |
 | SynapseOASIS | Open | Open | Mira (GPT) |
 | TONOASIS | Open | Open | Mira (GPT) |
-| TRONOASIS | Open | Open | Mira (GPT) |
+| TRONOASIS | Work branch | Work branch | Mira (GPT) |
 | TablelandOASIS | Work branch | Work branch | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
 | TelosOASIS | Open | Open | Mira (GPT) |
