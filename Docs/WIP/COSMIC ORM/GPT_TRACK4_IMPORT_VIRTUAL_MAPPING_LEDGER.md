@@ -58,6 +58,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
 
+- 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
