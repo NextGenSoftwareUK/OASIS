@@ -2104,7 +2104,7 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
-5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API. The same app also unblocks PrivyServerWalletsOASIS: its new Guid/email methods have an integration test (PrivyServerWalletsOASIS.IntegrationTests, added 2026-12-05 by Atlas (Claude)) that creates and deletes a throwaway user with these two secrets.
 
 ## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
 
