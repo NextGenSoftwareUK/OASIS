@@ -51,3 +51,38 @@ The mappings below credit individual documented actions. Hosted and device credi
 | hyperdrive | Save storage policy · Dismiss popup | [46534474934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46534474934) |
 | hyperdrive | Refresh deliveries | [46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) |
 | hyperdrive | Refresh (My routing) | [47464206339](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47464206339) |
+| avatar | Open avatar · Load avatar profile · Save Changes · Dismiss popup | [45210041080](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45210041080) |
+| data | Open data · Create record · Edit record · Delete record | [45149458665](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45149458665) |
+| messaging | Send message · Open conversation | [45136761604](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45136761604) |
+| nft | Open nft · NFTs · Geo-NFTs · OLAND · input nft-group-by-collection · Dismiss popup | [45140498072](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45140498072) |
+| onet | Open onet · Read network status · Read statistics · Open topology · Start network · Stop network · Dismiss popup | [46133501110](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46133501110) |
+| onode | Open onode · Select registered node · ▶ Start selected node · ↺ Restart selected node · ■ Stop selected node | [46323847338](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46323847338) |
+| signup | Open signup · input Accept terms · Submit | [46181100074](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46181100074) |
+| Deep links | `/quests` · `/missions` · `/eggs` | [46546903677](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46546903677) |
+| clan | Open clan · Create Clan · Edit clan · Add member · Delete clan · Dismiss popup | [45165837353](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45165837353) |
+| messaging | Start Chat Session · Send chat message · Choose another chat · Resume chat | [45165837353](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45165837353) |
+| search-avatars | Open search-avatars · Search directory · Open message composer · Dismiss popup | [45165837353](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45165837353) |
+| activity-feed | Open activity-feed · input Search events… · select activity-feed-type-sel · Start live updates · Refresh · Dismiss popup | [46187144962](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46187144962) |
+| celestial-map | Open celestial-map · Choose celestial body · input Filter spaces or bodies… · ⊡ Reset View · Dismiss popup | [46187793831](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46187793831) |
+| competition | Open competition · Leaderboard · My Rank · Tournaments · Register for tournament · Read leaderboard · Refresh · Dismiss popup | [46177145208](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46177145208) |
+| map | Import GPX · Publish route · Rename saved route · Clear route · Open saved route · Load my saved routes | [45148541889](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45148541889) |
+| map | Open map · Show interactive map · Zoom In · Zoom Out · ↑ Up · ↓ Down · ← Left · → Right · Select · Zoom To · Highlight Pin | [46146049497](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46146049497) |
+| subscription | Open subscription · Usage · Open app-owner view · Read app usage · Read app billing · Dismiss popup | [46288412301](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46288412301) |
+| subscription | Save app settings | [46288962169](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46288962169) |
+| subscription | Orders | [46295585817](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46295585817) |
+| subscription | MCP Server · Copy | [46296139315](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46296139315) |
+| subscription | My Subscription · Read subscription | [46478322683](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46478322683) |
+| subscription | Plans · Read plans | [46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) |
+| subscription | Activate Free | [46502374413](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46502374413) |
+| subscription-admin | Open subscription-admin · App accounts · Rotate app key · Dismiss popup | [46587710364](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46587710364) |
+| oapp-map | Open oapp-map · Open in OAPP Launcher · Dismiss popup | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |
+| oapp-launcher | Open details · Reopen exact app permalink | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |
+| oapps | Open oapps · Browse apps · Open app details · Dismiss popup | [45114577286](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45114577286) |
+| games | Open games · Open game detail · Dismiss popup | [45114577286](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45114577286) |
+| social-graph | Open social-graph · Open message composer · Dismiss popup | [46118199642](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46118199642) |
+| Deep links | `/subscription` | [46420567725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420567725) |
+| Deep links | `/hyperdrive` | [46549150903](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46549150903) |
+| Deep links | `/oapp-launcher` | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |
+| files | My Files | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
+| wallet | Read wallet list | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
+| karma | Open karma · Akashic Records · Stats · Dismiss popup | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
