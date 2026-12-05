@@ -94,8 +94,8 @@ Reusable diagnostics in `C:/Source/Our-World`:
 
 Additional sanitized evidence in this repository:
 
-- `Docs/WIP/quest-performance-routing-summary.json`
-- `Docs/WIP/quest-save-http-timing.json`
-- `Docs/WIP/quest-save-server-log.json`
+- `Docs/WIP/Archive/2026-10-and-early-11/quest-performance-routing-summary.json`
+- `Docs/WIP/Archive/2026-10-and-early-11/quest-save-http-timing.json`
+- `Docs/WIP/Archive/2026-10-and-early-11/quest-save-server-log.json`
 
 Credentials were used only in process memory/environment and were not written to these reports. No new runtime, repository, database, index or infrastructure plan was installed or created. Diagnostic build outputs were cleaned after the runs; the project can rebuild using the existing package cache.

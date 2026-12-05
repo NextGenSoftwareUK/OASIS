@@ -5,6 +5,7 @@ Transient provider reports live here. Begin with the current status; do not load
 ## Start here
 
 - [CURRENT_STATUS.md — phase, next action and commands](CURRENT_STATUS.md)
+- OPORTAL work moved to [../OPORTAL](../OPORTAL/README.md) on 4 December 2026.
 - [PROVIDER_MATRIX.md — per-provider baseline inventory](PROVIDER_MATRIX.md)
 - [Current release gates and pending inputs](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md)
 - [Current environment inventory](ENVIRONMENT_INVENTORY.md)

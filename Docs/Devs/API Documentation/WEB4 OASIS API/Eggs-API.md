@@ -17,4 +17,4 @@ Read errors remain errors regardless of the legacy test-data setting. A successf
 
 Native application hosts can use `SaveEggQuestsAsync(avatarId, quests)` and `SaveEggQuestLeaderboardAsync(avatarId, entries)`. Both write JSON-list strings to the owner’s `Eggs` category, keys `quests` and `questLeaderboard`, preserving the discovered collection. A missing key is an empty list, not a failed lookup. Quest identities must belong to the owner; leaderboard entries must identify real avatar IDs. The three-argument constructor accepts an explicit `ProviderManager` for scoped native applications. Automatic quest/reward game integration remains separate from these storage and UI operations.
 
-For exact qualification scope and remaining work, see [the current acceptance report](../../../WIP/HyperDrive-Providers/OPORTAL_EGGS_2026-11-28.md).
+For exact qualification scope and remaining work, see [the current acceptance report](../../../WIP/OPORTAL/OPORTAL_EGGS_2026-11-28.md).
