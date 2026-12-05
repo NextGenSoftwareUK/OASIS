@@ -221,7 +221,10 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                 {
                     head.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await head.Content.ReadAsStringAsync());
-                    ulong sealedHeight = ulong.Parse(doc.RootElement[0].GetProperty("header").GetProperty("height").GetString()!, CultureInfo.InvariantCulture);
+                    if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0
+                        || !doc.RootElement[0].TryGetProperty("header", out var header) || !header.TryGetProperty("height", out var sealedProp))
+                        throw new FormatException($"Unexpected /v1/blocks?height=sealed response: {doc.RootElement.GetRawText()}");
+                    ulong sealedHeight = ulong.Parse(sealedProp.GetString()!, CultureInfo.InvariantCulture);
                     ulong lowest = sealedHeight > (ulong)TransactionScanBlocks ? sealedHeight - (ulong)TransactionScanBlocks + 1 : 0;
                     string contract = FlowTokenContract();
                     var byTx = new Dictionary<string, (ulong height, List<(decimal amount, string party)> withdrawn, List<(decimal amount, string party)> deposited)>();
@@ -235,11 +238,15 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                             using var page = JsonDocument.Parse(await events.Content.ReadAsStringAsync());
                             foreach (var block in page.RootElement.EnumerateArray())
                             {
-                                ulong height = ulong.Parse(block.GetProperty("block_height").GetString()!, CultureInfo.InvariantCulture);
+                                if (!block.TryGetProperty("block_height", out var heightProp) || !block.TryGetProperty("events", out _))
+                                    throw new FormatException($"Unexpected /v1/events block shape: {block.GetRawText()}");
+                                ulong height = ulong.Parse(heightProp.GetString()!, CultureInfo.InvariantCulture);
                                 foreach (var ev in block.GetProperty("events").EnumerateArray())
                                 {
-                                    string txId = ev.GetProperty("transaction_id").GetString()!;
-                                    var (amount, party) = DecodeFlowTokenEvent(ev.GetProperty("payload").GetString()!);
+                                    if (!ev.TryGetProperty("transaction_id", out var txProp) || !ev.TryGetProperty("payload", out var payloadProp))
+                                        throw new FormatException($"Unexpected /v1/events event shape: {ev.GetRawText()}");
+                                    string txId = txProp.GetString()!;
+                                    var (amount, party) = DecodeFlowTokenEvent(payloadProp.GetString()!);
                                     if (!byTx.TryGetValue(txId, out var entry)) byTx[txId] = entry = (height, new(), new());
                                     (kind == "TokensWithdrawn" ? entry.withdrawn : entry.deposited).Add((amount, party));
                                 }
@@ -286,7 +293,15 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
         /// <summary>Decodes a JSON-Cadence FlowToken event payload into (amount, from-or-to address).</summary>
         internal static (decimal amount, string party) DecodeFlowTokenEvent(string base64Payload)
         {
-            using var doc = JsonDocument.Parse(Convert.FromBase64String(base64Payload));
+            string json = Encoding.UTF8.GetString(Convert.FromBase64String(base64Payload));
+            try { return DecodeFlowTokenEventJson(json); }
+            catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException)
+            { throw new FormatException($"Unexpected FlowToken event payload (JSON-Cadence): {json}", ex); }
+        }
+
+        private static (decimal amount, string party) DecodeFlowTokenEventJson(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
             decimal amount = 0; string party = null;
             foreach (var field in doc.RootElement.GetProperty("value").GetProperty("fields").EnumerateArray())
             {

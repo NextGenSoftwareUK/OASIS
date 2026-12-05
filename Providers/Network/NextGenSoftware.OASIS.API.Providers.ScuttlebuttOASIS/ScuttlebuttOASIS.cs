@@ -56,20 +56,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS
                 new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Scuttlebutt storage service", "@"), encryptionKey, compress: true);
         }
 
-        OASISResult<IEnumerable<IAvatar>> IOASISNETProvider.GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "ScuttlebuttOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        OASISResult<IEnumerable<IHolon>> IOASISNETProvider.GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "ScuttlebuttOASIS: Geolocation is not supported.");
-            return result;
-        }
-
         #region IOASISSuperStar
 
         public bool NativeCodeGenesis(ICelestialBody celestialBody, string outputFolder, string nativeSource)
