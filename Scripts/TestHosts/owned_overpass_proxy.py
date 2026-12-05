@@ -69,6 +69,8 @@ class OwnedOverpassProxy:
         self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
         self.maximum_connections = 12 * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
+        # Bittensor admits at most one native RPC call per second and reuses its TLS connection.
+        self.maximum_tunnel_seconds = 180 if 'BittensorOASIS' in public_providers else 45
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
         self.lock = threading.Lock()
@@ -116,7 +118,7 @@ class OwnedOverpassProxy:
                     self.end_headers()
                     established = True
                     self.close_connection = True
-                    deadline = time.monotonic() + 45
+                    deadline = time.monotonic() + owner.maximum_tunnel_seconds
                     while time.monotonic() < deadline:
                         ready, _, _ = select.select([self.connection, upstream], [], [], 1)
                         for source in ready:
@@ -166,6 +168,7 @@ class OwnedOverpassProxy:
             destinations = {'allowedHost': hosts[0]} if len(hosts) == 1 else {'allowedHosts': hosts}
             return {**destinations,'connections':self.connections,'deniedConnections':self.denied,
                 'ciphertextBytes':self.bytes,'maximumConnections':self.maximum_connections,'maximumCiphertextBytes':self.maximum_bytes,
+                'maximumTunnelSeconds':self.maximum_tunnel_seconds,
                 'failures':len(self.failures),'boundedDeadlineCloses':self.deadline_closes,'proxyStopped':self.closed and not self.thread.is_alive(),
                 'activeTunnels':len(self.sockets)}
 
