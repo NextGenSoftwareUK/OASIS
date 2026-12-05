@@ -52,6 +52,7 @@ async function main(){
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
  let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
+ const fileDisplayName='owned-portal-display.txt';
  let fileId,fileUploads=0,fileDeletes=0;
  let routeId,routeCreates=0,routeUpdates=0;
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
@@ -476,7 +477,7 @@ async function main(){
     if(popupGroup==='files-write'){
      if(request.method()==='POST'&&url.pathname==='/api/files/upload-file'){
       assert.equal(++fileUploads,1,'One explicit owned upload');assert.equal(request.postDataJSON(),fileBytes.toString('base64'));
-      assert.equal(url.searchParams.get('fileName'),'owned-roundtrip.txt');assert.equal(url.searchParams.get('description'),'Owned file roundtrip');ownedOperation=true;
+      assert.equal(url.searchParams.get('fileName'),fileDisplayName);assert.equal(url.searchParams.get('description'),'Owned file roundtrip');ownedOperation=true;
      }else if(request.method()==='DELETE'&&fileId&&url.pathname==='/api/files/delete-file/'+fileId){
       assert.equal(++fileDeletes,1,'One explicit owned file delete');ownedOperation=true;
      }
@@ -3298,18 +3299,39 @@ async function main(){
     await page.waitForFunction(()=>document.getElementById('files-stat-count').textContent==='0');
     await page.locator('#files-modal-block [data-tab="upload"]').click();
     await page.locator('#files-upload-input').setInputFiles({name:'owned-roundtrip.txt',mimeType:'text/plain',buffer:fileBytes});
+    await page.locator('#files-upload-name').fill(fileDisplayName);
     await page.locator('#files-upload-desc').fill('Owned file roundtrip');
     stage='Files upload';const uploadResponse=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/files/upload-file');
     await page.locator('#files-upload-btn').click();const raw=await(await uploadResponse).json(),upload=typeof raw.isError==='boolean'?raw:raw.result;
     assert.equal(upload.isError,false,'Actual file upload');fileId=upload.result.id;assert.match(fileId,/^[0-9a-f-]{36}$/i);
     await page.locator('[data-file-download="'+fileId+'"]').waitFor({state:'visible'});
     assert.ok((await page.locator('#files-list').textContent()).includes('Owned file roundtrip'));
+    stage='Cancel deletion and refresh the persisted Files list';
+    const remove=page.locator('[data-file-delete="'+fileId+'"]');
+    page.once('dialog',dialog=>dialog.dismiss());
+    await remove.click();
+    assert.equal(fileDeletes,0);
+    const [listReply]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/files/get-all-files-stored-for-current-logged-in-avatar'&&r.request().method()==='GET'),
+     page.locator('#files-refresh-btn').click()
+    ]);
+    assert.equal(listReply.status(),200);
+    const listRaw=await listReply.json(), list=typeof listRaw.isError==='boolean'?listRaw:listRaw.result;
+    assert.equal(list.isError,false);
+    assert.equal(list.result.find(file=>file.id===fileId)?.fileName,fileDisplayName);
+    await page.locator('#files-list').getByText(fileDisplayName,{exact:true}).waitFor();
     stage='Files download';const downloadEvent=page.waitForEvent('download');await page.locator('[data-file-download="'+fileId+'"]').click();
     const download=await downloadEvent;
-    try{assert.equal(download.suggestedFilename(),'owned-roundtrip.txt');const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);assert.deepEqual(Buffer.concat(chunks),fileBytes);}finally{await download.delete();}
+    try{assert.equal(download.suggestedFilename(),fileDisplayName);const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);assert.deepEqual(Buffer.concat(chunks),fileBytes);}finally{await download.delete();}
     stage='Files delete';page.once('dialog',dialog=>dialog.accept());await page.locator('[data-file-delete="'+fileId+'"]').click();
     await page.waitForFunction(()=>document.getElementById('files-stat-count').textContent==='0'&&document.getElementById('files-list').textContent.includes('No files stored yet'));
     assert.equal(fileUploads,1);assert.equal(fileDeletes,1);
+    stage='Dismiss Files with Escape and reopen for the close button';
+    await page.keyboard.press('Escape');
+    await page.locator('#files-modal-block').waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    await page.locator('#dash-card-files').click();
+    await page.locator('#files-modal-block').waitFor({state:'visible'});
    });
    await checkPopup('MapRoute','#map-close-btn',async()=>{
     stage='Map routes open';await page.locator('#dashboard button.dash-panel-link').filter({hasText:'View Map'}).click();
