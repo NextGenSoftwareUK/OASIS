@@ -139,13 +139,13 @@ jobs:
         env:
           URBIT_CLOUD_CACHE_ROOT: ${{ github.workspace }}/OASIS/LocalState/COSMIC
         run: python3 -B Scripts/TestHosts/qualify_urbit_web4_native.py
-      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: inputs.scope == 'native-browser'
         with:
           ref: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
           path: sandbox-api-source
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: inputs.scope == 'native-browser'
         with:
           repository: NextGenSoftwareUK/Web4Site
