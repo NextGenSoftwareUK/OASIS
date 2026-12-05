@@ -39,6 +39,21 @@ Keep David's Windows host clean. Provider dependencies filled and slowed his pre
 - **One worktree per agent**, reused; bin/obj and test outputs deleted after each batch (see "Clean up after yourself").
 - If a test truly cannot run in CI or Docker, log why in your work log and keep its footprint temporary.
 
+## Every project has unit, integration and harness tests (David, 5 December 2026)
+
+Standard OASIS policy for every project, provider and component, Claude and GPT agents alike:
+
+- **Three test projects each:** `<Project>.UnitTests`, `<Project>.IntegrationTests` and `<Project>.TestHarness`, next to the
+  project (providers: in their category's `TestProjects` folder). Add every new test project to `The OASIS.sln`.
+- **Real tests only:** unit tests exercise real code paths; integration tests and harnesses run against real engines in CI or
+  Docker (see "Where provider work runs"), never mocks of shipping providers, and never tests that skip or pass silently when a
+  backend or setting is missing. Mark something not applicable only with an official doc citation.
+- **New code ships with its tests** in the same change. A new project without all three is incomplete.
+- **Coverage goes to 100%:** CI measures line and branch coverage with coverlet and publishes a per-project report; a change
+  that lowers coverage fails. Raise coverage when you touch code, Core and ONODE first.
+- **Progress:** `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md` holds the done/total for each kind and the per-project table;
+  keep it current when you add or remove a test project.
+
 ## Clean up after yourself — every agent (David, 4 December 2026)
 
 Disk space on David's PC is shared by every Claude session, GPT agent and subagent. Each agent cleans up its own mess as it goes, not only at the end:
