@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify direct Activity Feed Provider activity and Social Graph deep links | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:02:33.560Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify grouped Publish quests on STARNET opens the public CLI section | OPORTAL grouped Quests navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:52:50.131Z | DONE 515c44ab35. Passing browser CI 47579378949. |
 | Verify grouped World Competition with actual WEB5 ranked data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.536Z | DONE fac4120160. Passing browser CI 47579281134. |
 | Verify grouped World OASIS AI with actual WEB6 catalogue data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.311Z | DONE 8f1f043122. Passing browser CI 47579281050. |
