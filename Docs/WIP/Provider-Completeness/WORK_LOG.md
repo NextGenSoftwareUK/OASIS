@@ -77,3 +77,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ### 2026-12-05 Atlas (Claude): Moralis NFT writes green
 - provider-evm-wallet-tests run 47483396826 passed every job, including moralis-nft-writes (SendNFT safeTransferFrom and BurnNFT against a forge-deployed TestNft on anvil). Flow GetTransactions run 47484057177 still queued; EOSIO/Miden local build in progress before the Development merge.
+
+### 2026-12-05 Atlas (Claude): PolygonID GenerateKeyPair real (Baby Jubjub)
+- PolygonIDOASIS.GenerateKeyPair/Async now create iden3 Baby Jubjub keys (Polygon ID identity key type): native BLAKE-512 + pruning + Base8 scalar multiply, iden3 compressed public key. Was "Not supported". PolygonID now 77/77.
+- Tests: BabyJubJubKeyTests check BLAKE-512 (1-block, 2-block-padding and multi-block inputs) and two public keys against circomlibjs 0.1.7 / blake-hash 2.0.0 outputs, plus the provider round trip. PolygonID unit tests 25 passed, 1 explicit opt-in live test inconclusive.
+- Fixed in passing: `new PolygonIDOASIS()` threw UriFormatException (empty base URL); description and doc comment said Chainflip.
+- Open: PolygonID has no IntegrationTests or TestHarness project yet (policy: all three).
+- EOSIO and Miden build cleanly locally with the explicit GetTransactions errors.
