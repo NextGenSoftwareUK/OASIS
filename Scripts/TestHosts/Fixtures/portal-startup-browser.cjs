@@ -1670,8 +1670,11 @@ async function main(){
     stage='Expand Account sidebar for '+description;
     const accountLink=section.getByRole('link',{name:'Account',exact:true});
     if(!await nav.evaluate(el=>el.classList.contains('is-visible')))await trigger.click();
+    const submenu=section.locator('.sub-menu').first();
+    await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
+    if(!await accountLink.evaluate(el=>el.classList.contains('submenu-open')))await accountLink.click();
     const link=section.getByRole('link',{name:label,exact:true});
-    if(!await link.isVisible())await accountLink.click();
+    await link.waitFor({state:'visible'});
     await link.scrollIntoViewIfNeeded();
     await link.click({trial:true});
     const modal=page.locator(modalSelector);
