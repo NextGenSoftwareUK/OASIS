@@ -930,7 +930,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Admit the Story Protocol query tariff in Core and qualify the shipping API image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47507196209 verified all four gates. Work branch records 96/226. Sandy (GPT) |
 
-| Qualify NATS JetStream end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Seed and start owned TLS JetStream in CI, then verify native API, browser, original-owner private pairing and replicas. Sandy (GPT) |
+| Qualify NATS JetStream end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47510057872 verified all four gates. Work branch records 110/226. Sandy (GPT) |
 | Reconcile native /ai and /gifts direct-entry evidence with the route inventory | OPORTAL deep links | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 09:51 UTC | DONE isolated native direct routes. Pinned verifiers and accepted CI cover /ai and /gifts. Deep links 23/48. |
 
 | Qualify fixed native endpoints through the owned sandbox catalogue proxy | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Three CI gates on the pinned transport image verified six providers. Sandy (GPT) |
@@ -954,7 +954,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Connext end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47509095503 verified all four gates. Work branch records 108/226. Sandy (GPT) |
 | Verify the signed-in Account links in the shipping portal sidebar | OPORTAL sidebar navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:23 UTC | IN PROGRESS. Run: isolated WEB4 CI 47509283348, portal 0998c45 and verifier 127be2e08e. Default Account sidebar navigates to eleven destinations and reads real WEB4 responses. CI 47509631690 timed out on the first Avatar native read. CI 47510162825 uses verifier b52f631ef4 and waited for the shipping modal mount. Native read still timed out on My Avatar. CI 47510840064 uses verifier b601b46ea4 and separates drawer actionability from the popup/API step. |
 
-| Qualify Synapse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify exact public RFQ indexer records, original-owner browser snapshots and isolated replicas. Sandy (GPT) |
+| Qualify Synapse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47509461925 verified all four gates. Work branch records 110/226. Sandy (GPT) |
 | Reconcile accepted MFA code input and recovery-mode switch with Login inventory | OPORTAL Login | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:28 UTC | DONE isolated WEB4. Pinned verifiers for CI 46352422705 and 46419428676 used the exact code input and recovery-mode checkbox, then completed the native challenge. Login 16/17. |
 
 | Qualify ENS Offchain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public names and exact original-owner private paired browser and replicas. Sandy (GPT) |
