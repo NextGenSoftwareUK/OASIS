@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| SynapseOASIS caller-owned native RFQ transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:54:42.262Z | IN PROGRESS. Mira (GPT) |
 | LensV2OASIS native historical LensHub Polygon log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:52:33.327Z | IN PROGRESS. Mira (GPT) |
 | LensOASIS native finalized Lens V3 Global Feed log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:51:45.781Z | IN PROGRESS. Mira (GPT) |
 | ENSOASIS native finalized registry snapshot import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:49:21.154Z | IN PROGRESS. Mira (GPT) |
