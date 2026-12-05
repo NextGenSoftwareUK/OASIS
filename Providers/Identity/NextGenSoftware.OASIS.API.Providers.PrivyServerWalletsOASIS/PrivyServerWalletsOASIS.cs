@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
             resp.EnsureSuccessStatusCode();
         }
 
-        private static IAvatar MapUser(JObject json)
+        internal static IAvatar MapUser(JObject json)
         {
             var userId = json["id"]?.ToString() ?? "";
             var avatar = new Avatar { Username = userId };
