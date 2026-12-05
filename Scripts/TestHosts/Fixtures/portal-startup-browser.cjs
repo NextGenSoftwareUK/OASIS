@@ -1546,7 +1546,10 @@ async function main(){
      }
      if(label==='Subscription'){
       await modal.locator('#subscription-content [data-tab="mysubs"]').click();
-      await modal.locator('#sub-mysubs-list').getByText('No active subscriptions',{exact:false}).waitFor();
+      const stored=await account.call('stored sidebar subscription','GET','/api/subscription/subscriptions/me',undefined,ownedToken);
+      const active=stored.find(row=>row.planId==='free'&&row.status==='active');
+      assert.ok(active);
+      await modal.locator('#sub-mysubs-list').getByText(active.planName||'Subscription',{exact:true}).waitFor();
       assert.ok(reads.some(entry=>entry.path==='/api/subscription/subscriptions/me'&&entry.status===200));
      }
      if(label==='Settings'){
@@ -1799,7 +1802,10 @@ async function main(){
    await subscription.waitFor({state:'visible'});
    await subscription.locator('[data-tab="mysubs"]').click();
    assert.ok(reads.some(entry=>entry.path==='/api/subscription/subscriptions/me'&&entry.status===200));
-   await subscription.getByText('No active subscriptions', {exact:false}).first().waitFor({state:'visible'});
+   const stored=await account.call('stored dashboard subscription','GET','/api/subscription/subscriptions/me',undefined,ownedToken);
+   const active=stored.find(row=>row.planId==='free'&&row.status==='active');
+   assert.ok(active);
+   await subscription.locator('#sub-mysubs-list').getByText(active.planName||'Subscription',{exact:true}).waitFor();
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
