@@ -3240,8 +3240,8 @@ async function main(){
    await modal.locator('#missions-my-list').getByText(name,{exact:true}).waitFor();
    await modal.locator('#missions-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
-   stage='Dismiss the reopened owned mission list with Escape';
-   const reopened=await read('/api/missions/load-all-for-avatar',()=>page.locator('#dash-card-missions').click());
+   stage='Open the stored Mission from the legacy World submenu';
+   const reopened=await read('/api/missions/load-all-for-avatar',()=>openLegacyWorldLink('Missions'));
    assert.ok(reopened.some(row=>row.id===missionId));
    await modal.locator('#missions-my-list').getByText(name,{exact:true}).waitFor();
    await page.keyboard.press('Escape');
@@ -3792,6 +3792,17 @@ async function main(){
     await oapps.locator('#oapps-modal-close-btn').click();
     await oapps.waitFor({state:'hidden'});
     await page.waitForURL(url=>url.pathname==='/portal.html');
+    stage='Open the persisted OAPP from the legacy World submenu';
+    const [sidebarOapps]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/load-all-for-avatar'&&r.request().method()==='GET'),
+     openLegacyWorldLink('OApps')
+    ]);
+    assert.equal(sidebarOapps.status(),200);
+    await oapps.locator('#oapps-my-list').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
+    await oapps.locator('#oapps-modal-close-btn').click();
+    await oapps.waitFor({state:'hidden'});
+    await page.waitForURL(url=>url.pathname==='/portal.html');
+
 
    });
    if(['web5-records','web5-search','web5-search-directory'].includes(popupGroup)){
@@ -3916,8 +3927,8 @@ async function main(){
        await quests.locator('#quests-modal-close-btn').click();
        await quests.waitFor({state:'hidden'});
        await page.waitForURL(origin+'/portal.html');
-       stage='Dismiss the reopened owned Quests popup with Escape';
-       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>dashboardQuest.click()));
+       stage='Open the stored Quest from the legacy World submenu';
+       hasQuest(await readQuest('/api/quests/all-for-avatar',()=>openLegacyWorldLink('Quests')));
        await quests.locator('#quests-my-list').getByText(name,{exact:true}).waitFor();
        await page.keyboard.press('Escape');
        await quests.waitFor({state:'hidden'});
