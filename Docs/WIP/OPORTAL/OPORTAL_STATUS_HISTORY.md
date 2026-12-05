@@ -1,5 +1,53 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Clan and Avatar Search complete
+
+The Clan browser matched the saved record through Browse, Clan Detail and both Refresh controls, then dismissed with Escape. The Avatar Search browser returned the exact owned directory result and dismissed with Close and Escape. Clan is 17/17, Avatar Search is 7/7 and inventory is 1415/2294 (465 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_CLAN_AVATAR_SEARCH_COMPLETE_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet Networks and Transfer form
+
+The shipping browser created an unfunded wallet, read back its native default flag and exact public address, and verified the three Wallet tabs, three Transfer inputs, source selector and Escape. Wallet is 15/23 and inventory is 1409/2294 (459 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_TABS_AND_TRANSFER_FORM_2026-12-05.md).
+
+## 2026-12-05 — isolated Subscription Admin invoice controls
+
+The accepted Wizard browser entered Invoices, retried the interrupted read and showed the native WEB4 invoice table. Subscription Admin is 23/60 and inventory is 1401/2294 (451 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_ADMIN_INVOICE_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Dashboard, Clan and Live Chat controls
+
+The prior accepted browser run verified the Dashboard Messages and Search entries, three Clan create controls and three Live Chat controls through native WEB4 persistence. Dashboard is 16/32, Clan is 12/17, Messaging is 17/27 and inventory is 1398/2294 (448 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_CLAN_CHAT_DIRECTORY_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Map route form controls
+
+The accepted native route run selected Walks & Routes, supplied a GPX file, changed the saved title and pasted the owned route ID to read it back. Map is 33/65 and inventory is 1390/2294 (440 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MAP_ROUTE_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Map inputs and Dashboard map entry
+
+The accepted real renderer run used the Dashboard View Map control, set the search location and radius, refreshed, selected the owned map item and applied the zoom and pan inputs. Map is 29/65, Dashboard is 14/32 and inventory is 1386/2294 (436 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MAP_CONTROL_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Avatar Search query and submit
+
+The accepted native browser filled the directory query, clicked Search and rendered the exact owned WEB4 avatar. Avatar Search is 6/7 and inventory is 1377/2294 (427 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_AVATAR_SEARCH_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Subscription Admin form controls
+
+Previously accepted native WEB4 browser runs exercised the plan grant tab and inputs, app account fields, and one-time key display. The same grant and app account mutations were read back on owned data. Subscription Admin is 20/60 and inventory is 1375/2295 (425 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_ADMIN_FORM_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet default selection
+
+The accepted native Wallet run cleared the default checkbox and read back the same saved address with its default flag false. The duplicate Create wallet label now points to the single Create Solana Wallet button. Wallet is 7/23 and inventory is 1363/2295 (413 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_DEFAULT_2026-12-05.md).
+
+## 2026-12-05 — isolated grouped Missions navigation
+
+The accepted grouped sidebar opened World, expanded Missions and used My Missions to render the exact persisted WEB5 record. The grouped sidebar is 8/60 and inventory is 1362/2296 (412 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GROUPED_MISSIONS_MENU_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search Escape dismissal
+
+The accepted keyboard verifier pressed Escape after reading the owned WEB4 directory result and observed the modal close. Global Search is 12/15 and inventory is 1359/2296 (409 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_ESCAPE_2026-12-05.md).
+
+## 2026-12-05 — isolated WEB5 Global Search
+
+Holons and Quests displayed the exact owned WEB5 records. The OAPP action opened the specific published identity in the launcher. Global Search is 11/15 and inventory is 1358/2296 (408 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_WEB5_2026-12-05.md).
+
 ## 2026-12-05 — isolated Gifts complete
 
 The shipping browser loaded My Gifts directly, sent a holon reference, read it back from the recipient account, paged through older history and dismissed the popup with Escape. Gifts is 14/14 and inventory is 1355/2296 (405 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GIFTS_COMPLETE_2026-12-05.md).
