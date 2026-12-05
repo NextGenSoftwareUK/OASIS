@@ -2,6 +2,7 @@
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack
+from uuid import uuid4
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -90,6 +91,35 @@ def configure_sandbox_browser(environment, marker, neo_password):
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
+def configure_eosio_browser(environment):
+    """Enroll the reviewed read-only Vaulta account catalogue in the runner API."""
+    provider = 'EOSIOOASIS'
+    accounts = ['eosio', 'eosio.token', 'eosio.msig']
+    admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
+    admission['queryOnlyProviders'].append(provider)
+    admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
+    environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
+    source = {'schema': 1, 'apiUrl': 'https://vaulta.greymass.com/',
+              'chainId': 'aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906',
+              'accounts': accounts, 'sourceOwner': str(uuid4())}
+    examples = []
+    for count, suffix in ((3, 'records'), (2, 'subset')):
+        selection = {'orderBy': 'None', 'take': 25, 'includeMetadata': True,
+                     'filters': [{'metadataPath': ['EOSIOAccountName'], 'scalar': 'String',
+                                  'operator': 'In', 'value': accounts[:count]}]}
+        examples.extend([
+            {'id': 'public-' + suffix, 'label': f'EOSIO native accounts ({count})',
+             'request': dict(selection, provider=provider, maximumDurationMilliseconds=30000)},
+            {'id': 'mongo-public-' + suffix, 'label': f'EOSIO and private Mongo snapshots ({count})',
+             'operation': 'Federation',
+             'request': {'scope': 'Named', 'providers': ['MongoDBOASIS', provider], 'source': selection,
+                         'identityMode': 'PreserveCopies', 'maximumProviderAttempts': 2,
+                         'maximumDurationMilliseconds': 30000, 'take': 25}},
+        ])
+    environment['CQL_EOSIO_PUBLIC_SOURCE_JSON'] = json.dumps(source, separators=(',', ':'))
+    environment['CQL_HOSTED_QUERY_EXAMPLES__EOSIOOASIS'] = json.dumps(examples, separators=(',', ':'))
+
+
 def image_health_ready(state):
     test = state.get('Config', {}).get('Healthcheck', {}).get('Test', [])
     if not test or test[0] not in ('CMD', 'CMD-SHELL'):
@@ -122,6 +152,9 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    eosio_browser = os.environ.get('OASIS_SANDBOX_BROWSER_EOSIO') == 'true'
+    if eosio_browser:
+        assert sandbox_site, 'EOSIO requires the owned sandbox browser.'
     if sandbox_site:
         assert o.profile == 'cql-api' and not web5_app and not os.environ.get('OASIS_STARTUP_PORTAL_ROOT'), 'Select only the isolated CQL sandbox browser.'
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
@@ -206,11 +239,13 @@ def main():
                 if time.monotonic()>deadline:
                     raise RuntimeError('Owned Overpass readiness deadline.')
                 time.sleep(2)
-        elif popup_group == 'map-places':
+        elif popup_group == 'map-places' or eosio_browser:
             from owned_overpass_proxy import OwnedOverpassProxy
             selected_network=json.loads(docker('network','inspect',network).stdout)[0]
             assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
-            catalogue_proxy=processes.enter_context(OwnedOverpassProxy(selected_network['IPAM']['Config'][0]['Gateway']))
+            catalogue_proxy=processes.enter_context(OwnedOverpassProxy(
+                selected_network['IPAM']['Config'][0]['Gateway'],
+                catalogue='eosio' if eosio_browser else 'overpass'))
         docker('create','--name',mongo,'--label','oasis.startup.owner='+marker,'--network',network,
             '--network-alias','mongo','--memory','1g','mongo:8.0.15','--replSet','rs0','--bind_ip_all',timeout=180);created.append(('container',mongo));docker('start',mongo)
         deadline=time.monotonic()+60
@@ -240,6 +275,8 @@ def main():
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
+                if eosio_browser:
+                    configure_eosio_browser(fixture_env)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -418,11 +455,13 @@ console.log(JSON.stringify(b));
             browser = run_owned_browser(
                 ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
                 dict(os.environ, OASIS_STARTUP_API_URL=bridge.url),
+                timeout=225 if eosio_browser else 150,
             )
             if browser.returncode:
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
+            eosio_proof = proof.pop('eosio', None)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
             ids = [cohort[key] for key in ('ownerAvatarId', 'visitorAvatarId', 'recordId')]
             assert len(set(ids)) == 3 and all(
@@ -433,6 +472,16 @@ console.log(JSON.stringify(b));
             assert proof == {'originalOwnerRenderedPrivateRow': True, 'pairedPhysicalCopies': 3,
                              'replicaProviders': ['Neo4jOASIS', 'SQLLiteDBOASIS'],
                              'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
+            if eosio_browser:
+                copies = eosio_proof['copies']
+                assert len(copies) == 2 and len(set(copies + ids)) == 5
+                assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
+                           for value in copies)
+                assert eosio_proof == {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
+                                       'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                proof['eosio'] = eosio_proof
+            else:
+                assert eosio_proof is None
             site_source = subprocess.check_output(['git', '-C', sandbox_site, 'rev-parse', 'HEAD'], text=True).strip()
             assert re.fullmatch(r'[a-f0-9]{40}', site_source)
             (out / 'sandbox-browser.json').write_text(json.dumps({
@@ -683,7 +732,7 @@ print(JSON.stringify(facts));
         processes.close()
         if catalogue_proxy:
             proof=catalogue_proxy.proof()
-            assert 1<=proof['connections']<=2 and 0<proof['ciphertextBytes']<=proof['maximumCiphertextBytes']
+            assert 1<=proof['connections']<=proof['maximumConnections'] and 0<proof['ciphertextBytes']<=proof['maximumCiphertextBytes']
             assert proof['failures']==0 and proof['deniedConnections']==0 and proof['proxyStopped'] and proof['activeTunnels']==0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')

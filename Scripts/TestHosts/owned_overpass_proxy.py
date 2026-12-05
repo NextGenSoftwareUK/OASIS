@@ -1,7 +1,7 @@
-"""Owned CONNECT bridge for one bounded real Overpass catalogue check.
+"""Owned CONNECT bridge for a bounded real public catalogue check.
 
 Mongo/API containers remain on the existing internal network. This bridge never
-forwards plaintext HTTP or a non-Overpass destination and never inspects TLS data.
+forwards plaintext HTTP or a destination outside the selected catalogue.
 """
 import http.server
 import ipaddress
@@ -12,9 +12,15 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway):
+    def __init__(self, gateway, *, catalogue='overpass'):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
+        catalogues = {'overpass': ('overpass-api.de', 2), 'eosio': ('vaulta.greymass.com', 12)}
+        if catalogue not in catalogues:
+            raise ValueError('Choose a reviewed owned catalogue.')
+        self.hostname, self.maximum_connections = catalogues[catalogue]
+        self.maximum_bytes = 5 * 1024 * 1024
+        self.maximum_window = 90 if catalogue == 'overpass' else 180
         self.client = None
         self.lock = threading.Lock()
         self.connections = 0
@@ -34,8 +40,9 @@ class OwnedOverpassProxy:
             def do_CONNECT(self):
                 with owner.lock:
                     permitted = (owner.client is not None and self.client_address[0] == owner.client
-                        and self.path.lower() == 'overpass-api.de:443' and owner.connections < 2
-                        and (owner.first_connection is None or time.monotonic()-owner.first_connection < 90))
+                        and self.path.lower() == owner.hostname + ':443'
+                        and owner.connections < owner.maximum_connections
+                        and (owner.first_connection is None or time.monotonic()-owner.first_connection < owner.maximum_window))
                     if permitted:
                         owner.connections += 1
                         if owner.first_connection is None: owner.first_connection = time.monotonic()
@@ -46,9 +53,9 @@ class OwnedOverpassProxy:
                 upstream = None
                 established = False
                 try:
-                    addresses = socket.getaddrinfo('overpass-api.de', 443, socket.AF_INET, socket.SOCK_STREAM)
+                    addresses = socket.getaddrinfo(owner.hostname, 443, socket.AF_INET, socket.SOCK_STREAM)
                     if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global for row in addresses):
-                        raise ValueError('Overpass must resolve to public IPv4 addresses.')
+                        raise ValueError('The reviewed catalogue must resolve to public IPv4 addresses.')
                     upstream = socket.create_connection((addresses[0][4][0], 443), timeout=10)
                     upstream.settimeout(5)
                     self.connection.settimeout(5)
@@ -65,7 +72,7 @@ class OwnedOverpassProxy:
                             if not payload: return
                             with owner.lock:
                                 owner.bytes += len(payload)
-                                if owner.bytes > 5 * 1024 * 1024:
+                                if owner.bytes > owner.maximum_bytes:
                                     raise ValueError('Owned catalogue transfer limit exceeded.')
                             target = upstream if source is self.connection else self.connection
                             target.sendall(payload)
@@ -103,8 +110,8 @@ class OwnedOverpassProxy:
 
     def proof(self):
         with self.lock:
-            return {'allowedHost':'overpass-api.de:443','connections':self.connections,'deniedConnections':self.denied,
-                'ciphertextBytes':self.bytes,'maximumConnections':2,'maximumCiphertextBytes':5*1024*1024,
+            return {'allowedHost':self.hostname + ':443','connections':self.connections,'deniedConnections':self.denied,
+                'ciphertextBytes':self.bytes,'maximumConnections':self.maximum_connections,'maximumCiphertextBytes':self.maximum_bytes,
                 'failures':len(self.failures),'boundedDeadlineCloses':self.deadline_closes,'proxyStopped':self.closed and not self.thread.is_alive(),
                 'activeTunnels':len(self.sockets)}
 

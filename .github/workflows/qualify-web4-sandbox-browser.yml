@@ -6,6 +6,7 @@ on:
       - .github/workflows/qualify-web4-sandbox-browser.yml
       - Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs
       - Scripts/TestHosts/qualify_web4_combined_startup.py
+      - Scripts/TestHosts/owned_overpass_proxy.py
 permissions:
   contents: read
   packages: read
@@ -54,6 +55,7 @@ jobs:
         env:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
+          OASIS_SANDBOX_BROWSER_EOSIO: 'true'
         run: |
           set -euo pipefail
           docker system df
