@@ -450,7 +450,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ids = ('3ed13cad-022d-8c08-a771-4464f346769f',
                '47f43cf6-8466-8ff0-b992-1312d5f74177',
                '94ec766b-9965-8600-b3e5-5c943fabe462')
-        catalogues.append(('LayerZeroOASIS', None, None, ids, 45000, {}))
+        catalogues.append(('LayerZeroOASIS', None, None, ids, 30000, {}))
         environment['CQL_LAYERZERO_V1_ENDPOINT_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000005'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
