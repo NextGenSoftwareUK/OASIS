@@ -12,6 +12,11 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StellarOASIS/StellarPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XrplPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
+      - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
 
@@ -26,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -95,19 +100,53 @@ jobs:
               hashes = [get(root + f"block-height/{tip - n}") for n in (6, 7, 8)]
               config = dict(schema=1, rpcUrl=root, genesisHash="000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
                             blockHashes=hashes, sourceOwner=owner)
+          elif chain == "cardano":
+              root = "https://api.koios.rest/api/v1/"
+              blocks = get(root + "blocks?limit=12&select=hash")
+              config = dict(schema=1, restUrl=root, networkMagic="764824073", blockHashes=[b["hash"] for b in blocks[9:12]], sourceOwner=owner)
+          elif chain == "arweave":
+              root = "https://arweave.net/"
+              height = int(get(root + "info")["height"])
+              hashes = [get(root + f"block/height/{height - n}")["indep_hash"] for n in (10, 11, 12)]
+              config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "tron":
+              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+                            genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
+                            consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 11, 12)], sourceOwner=owner)
+          elif chain == "starknet":
+              root = "https://starknet-rpc.publicnode.com"
+              rpc = lambda method, params: get(root, dict(jsonrpc="2.0", id=1, method=method, params=params))["result"]
+              tip = rpc("starknet_blockNumber", [])
+              hashes = [rpc("starknet_getBlockWithTxHashes", [dict(block_number=tip - n)])["block_hash"] for n in (10, 11, 12)]
+              config = dict(schema=1, rpcUrl=root, genesisHash="0x47c3637b57c2b079b93c61539950c17e868a28f46cdef28f88521067f21e943",
+                            blockHashes=hashes, sourceOwner=owner)
+          elif chain == "bittensor":
+              root = "https://bittensor-finney.api.onfinality.io/public"
+              rpc = lambda method, params: get(root, dict(jsonrpc="2.0", id=1, method=method, params=params))["result"]
+              tip = int(rpc("chain_getHeader", [])["number"], 16)
+              hashes = [rpc("chain_getBlockHash", [tip - n]) for n in (10, 11, 12)]
+              config = dict(schema=1, rpcUrl=root, genesisHash="0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+                            blockHashes=hashes, sourceOwner=owner)
           else:
               raise SystemExit("unknown chain " + chain)
           open(path, "w").write(json.dumps(config))
           print(chain, "catalogue pinned:", json.dumps({k: v for k, v in config.items() if k != "sourceOwner"}))
           PY
+          b=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers
           case "$CHAIN" in
-            stellar) project=StellarOASIS.UnitTests; class=StellarPublicHeaderMetadataTests; export COSMIC_STELLAR_PUBLIC_SOURCE="$catalogue" ;;
-            xrpl) project=XRPLOASIS.UnitTests; class=XrplPublicHeaderMetadataTests; export COSMIC_XRPL_PUBLIC_SOURCE="$catalogue" ;;
-            bitcoin) project=BitcoinOASIS.UnitTests; class=BitcoinPublicHeaderMetadataTests; export COSMIC_BITCOIN_PUBLIC_SOURCE="$catalogue" ;;
+            stellar) project=$b.StellarOASIS.UnitTests; test=StellarPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            xrpl) project=$b.XRPLOASIS.UnitTests; test=XrplPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
+            arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
+            bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
           esac
-          dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.$project" -m:2 -nr:false -p:UseSharedCompilation=false \
-            --filter "FullyQualifiedName~$class.NativeCatalogueRunsSharedManagerDemoThreeAndTwo" \
-            --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
+          # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
+          export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
           python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])
