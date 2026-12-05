@@ -1,3 +1,6 @@
+using NextGenSoftware.OASIS.API.Providers.TONOASIS;
+using NextGenSoftware.OASIS.API.Providers.RadixOASIS;
+using NextGenSoftware.OASIS.API.Providers.AlgorandOASIS;
 using System;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -127,7 +130,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
             ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS,
-            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS
+            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
+            ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -176,6 +180,14 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ConvexOASIS => new ConvexNativeDataReader(),
             ProviderType.CosmosBlockChainOASIS => new CometBftNativeTransactionReader(ProviderType.CosmosBlockChainOASIS),
             ProviderType.CelestiaOASIS => new CometBftNativeTransactionReader(ProviderType.CelestiaOASIS),
+            ProviderType.AbstractOASIS => new EvmNativeLogReader(ProviderType.AbstractOASIS),
+            ProviderType.BerachainOASIS => new EvmNativeLogReader(ProviderType.BerachainOASIS),
+            ProviderType.SeiOASIS => new EvmNativeLogReader(ProviderType.SeiOASIS),
+            ProviderType.ZkSyncOASIS => new EvmNativeLogReader(ProviderType.ZkSyncOASIS),
+            ProviderType.ImmutableZkEVMOASIS => new EvmNativeLogReader(ProviderType.ImmutableZkEVMOASIS),
+            ProviderType.AlgorandOASIS => new AlgorandNativeTransactionReader(),
+            ProviderType.RadixOASIS => new RadixNativeTransactionReader(),
+            ProviderType.TONOASIS => new TonNativeTransactionReader(),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),

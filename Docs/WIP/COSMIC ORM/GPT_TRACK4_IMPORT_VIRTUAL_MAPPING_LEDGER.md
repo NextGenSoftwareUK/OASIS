@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 111/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 119/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 93/240 | 59 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 108/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub and Celestia to the audited baseline. |
+| Providers with scoped engine evidence recorded | 101/240 | 67 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 116/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix and Algorand to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -129,16 +129,18 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) reconciled 100 verified reader factories with 100 public registry entries. The initial publication exposed 91 entries because nine verified factories were absent from the supported-provider list. The BootLoader contract now checks both directions for every provider enum. The four registry tests passed. Removed 266 private build directories.
 
+- 2026-12-05 — Mira (GPT) verified Abstract, Berachain, Sei and ZKsync finalized event paging, Immutable zkEVM block-hash-pinned events, and TON, Radix and Algorand native transaction pagination and typed projection. [Four EVM networks](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494235051) · [Immutable](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494324805) · [TON](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495232923) · [Radix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495484620) · [Algorand](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496345717)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
 | AWSS3OASIS | Yes | Inherited | Mira (GPT) |
-| AbstractOASIS | Open | Open | Mira (GPT) |
+| AbstractOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ActivityPubOASIS | Yes | Declared | Mira (GPT) |
 | AkashOASIS | Open | Open | Mira (GPT) |
 | AlchemyOASIS | Open | Open | Mira (GPT) |
 | AlgoliaOASIS | Open | Open | Mira (GPT) |
-| AlgorandOASIS | Open | Open | Mira (GPT) |
+| AlgorandOASIS | Verified batch | Verified batch | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -154,7 +156,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BNBChainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BaseOASIS | Yes | Declared | Mira (GPT) |
 | BasechainOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BerachainOASIS | Open | Open | Mira (GPT) |
+| BerachainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
 | BigQueryOASIS | Yes | Declared | Mira (GPT) |
 | BitcoinOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -231,7 +233,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | HolonymOASIS | Open | Open | Mira (GPT) |
 | HyperlaneOASIS | Open | Open | Mira (GPT) |
 | IPFSOASIS | Yes | Declared | Mira (GPT) |
-| ImmutableZkEVMOASIS | Open | Open | Mira (GPT) |
+| ImmutableZkEVMOASIS | Verified batch | Verified batch | Mira (GPT) |
 | InfluxDBOASIS | Yes | Declared | Mira (GPT) |
 | InfuraOASIS | Open | Open | Mira (GPT) |
 | IntelOpenVINOOASIS | Excluded: inference runtime | Excluded: runtime version metadata only | Mira (GPT) |
@@ -302,7 +304,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | QdrantOASIS | Yes | Declared | Mira (GPT) |
 | QuestDBOASIS | Yes | Declared | Mira (GPT) |
 | QuickNodeOASIS | Open | Open | Mira (GPT) |
-| RadixOASIS | Open | Open | Mira (GPT) |
+| RadixOASIS | Verified batch | Verified batch | Mira (GPT) |
 | RavenDBOASIS | Yes | Declared | Mira (GPT) |
 | ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |
 | ReclaimProtocolOASIS | Open | Open | Mira (GPT) |
@@ -321,7 +323,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ScrollOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ScuttlebuttOASIS | Open | Open | Mira (GPT) |
 | ScyllaDBOASIS | Yes | Declared | Mira (GPT) |
-| SeiOASIS | Open | Open | Mira (GPT) |
+| SeiOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SelfProtocolOASIS | Open | Open | Mira (GPT) |
 | SignProtocolOASIS | Open | Open | Mira (GPT) |
 | SnowflakeOASIS | Open | Open | Mira (GPT) |
@@ -336,7 +338,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SupabaseOASIS | Yes | Declared | Mira (GPT) |
 | SurrealDBOASIS | Yes | Declared | Mira (GPT) |
 | SynapseOASIS | Open | Open | Mira (GPT) |
-| TONOASIS | Open | Open | Mira (GPT) |
+| TONOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TRONOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TablelandOASIS | Yes | Declared | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
@@ -367,7 +369,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZcashOASIS | Open | Open | Mira (GPT) |
 | ZeroDevOASIS | Open | Open | Mira (GPT) |
 | ZillizOASIS | Yes | Declared | Mira (GPT) |
-| ZkSyncOASIS | Open | Open | Mira (GPT) |
+| ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZkSyncSSOOASIS | Open | Open | Mira (GPT) |
 | deBridgeOASIS | Open | Open | Mira (GPT) |
 | zkPassOASIS | Open | Open | Mira (GPT) |
