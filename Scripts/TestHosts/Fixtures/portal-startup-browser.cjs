@@ -1304,7 +1304,7 @@ async function main(){
      const url=new URL(response.url());
      return url.pathname==='/api/avatar/search-directory'&&url.searchParams.get('query')===recipient.username;
     }),
-    input.fill(recipient.username)
+    (async()=>{await input.fill(recipient.username);await input.press('Enter');})()
    ]);
    assert.equal(reply.status(),200);
    const raw=await reply.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
@@ -1314,7 +1314,7 @@ async function main(){
    await search.getByText(stored.name||stored.username||stored.id,{exact:true}).waitFor();
    await search.locator('#global-search-modal-close-btn').click();
    await search.waitFor({state:'hidden'});
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSearch',passed:true,stage:'Header search rendered the exact owned WEB4 directory record',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSearch',passed:true,stage:'Header search Enter rendered the exact owned WEB4 directory record',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Search button opened Global Search, rendered the owned WEB4 avatar and closed.');
    return;
   }
