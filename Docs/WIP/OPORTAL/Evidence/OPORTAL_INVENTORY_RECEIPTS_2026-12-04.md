@@ -17,6 +17,8 @@ The mappings below credit individual documented actions. Hosted and device credi
 | subscription-admin | Grant plan | [46586267114](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46586267114) |
 | subscription-admin | Create app account · Read app accounts · Disable app account | [46586642047](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46586642047) |
 | ai | Open ai · Load model catalogue | [46558512490](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46558512490) |
+| ai | Holonic Braid · input ai-braid-task-type · textarea ai-braid-graph · input ai-braid-model · Save Graph · Load Graph · ✕ | [47475655117](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475655117) |
+| ai | Holonic Memory · Refresh Earth holon · textarea ai-memory-input · select ai-memory-type · Record Memory | [47475927662](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475927662) |
 | reset | Submit replacement password | [46123580498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46123580498) |
 | quests | Open quests · Load owned quests · Open quest detail · Back to results · Dismiss popup | [46493337871](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493337871) |
 | missions | Open missions · Load owned missions · Open mission detail · Back to results · Dismiss popup | [46497644307](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46497644307) |
