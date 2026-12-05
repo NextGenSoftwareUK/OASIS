@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouped Quests My All and Search links with native WEB5 data | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:36:20.914Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped OApps My All and Search links with native WEB5 data | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:36:20.685Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped All Missions and Search Missions against persisted WEB5 data | OPORTAL grouped Missions navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:35:00.831Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped Network HyperDrive Provider activity and Wizard ONODE links | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:33:00.734Z | IN PROGRESS. Native WEB4 CI pending. |
