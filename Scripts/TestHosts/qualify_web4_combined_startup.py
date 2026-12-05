@@ -5,7 +5,7 @@ from contextlib import ExitStack, closing
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'DruidOASIS' in requested:
+        if druid_ids is None or len(druid_ids) != 3:
+            raise ValueError('Druid browser qualification requires three verified native datasource rows.')
+        catalogues.append(('DruidOASIS', None, None, druid_ids, 30000, {}))
+        environment['CQL_DRUID_LOCAL_CATALOGUE'] = ','.join(druid_ids)
     if 'TursoOASIS' in requested:
         if turso_seed is None or len(turso_seed['ids']) != 3:
             raise ValueError('Turso browser qualification requires three verified native libSQL rows.')
@@ -731,6 +736,104 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_druid(docker, network, marker, created, directory):
+    name = marker + '_druid'
+    archive = Path(directory) / 'apache-druid.tar.gz'
+    subprocess.run(['curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https',
+                    '--max-time', '180', '-o', str(archive),
+                    'https://downloads.apache.org/druid/39.0.0/apache-druid-39.0.0-bin.tar.gz'],
+                   capture_output=True, check=True, timeout=185)
+    with archive.open('rb') as distribution:
+        digest = file_digest(distribution, 'sha512').hexdigest()
+    if digest != ('5daf253da1fa1a5a1d6ccb43d352a02dce33d2bf1e014f9f738b65e3419a9c4b29'
+                  '2c26c6983c107a51cd6e1c386d0f80e363b244ab2b3515d237fc9b25e64269'):
+        raise RuntimeError('The native Apache Druid distribution did not match its source digest.')
+
+    image = 'eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de'
+    launch = """
+set -euo pipefail
+mkdir /tmp/druid-owned
+tar -xzf /opt/owned-druid.tar.gz -C /tmp/druid-owned
+cd /tmp/druid-owned/apache-druid-39.0.0
+for setting in druid.coordinator.period=PT2S druid.manager.segments.pollDuration=PT2S druid.coordinator.startDelay=PT2S; do
+  echo "$setting" >> conf/druid/auto/coordinator-overlord/runtime.properties
+done
+exec bin/start-druid -m 6g
+"""
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'druid',
+           '--memory', '8g', '--cpus', '2',
+           '--mount', f'type=bind,src={archive},dst=/opt/owned-druid.tar.gz,readonly',
+           '--entrypoint', '/bin/bash', image, '-c', launch, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(path, payload=None):
+        with closing(HTTPConnection(str(address), 8888, timeout=12)) as connection:
+            connection.request('GET' if payload is None else 'POST', path,
+                               None if payload is None else json.dumps(payload), {'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                raw = response.read(524289)
+                if len(raw) > 524288 or response.status // 100 != 2:
+                    raise RuntimeError(f'Owned Druid operation failed with HTTP {response.status}.')
+                return json.loads(raw)
+
+    def wait_for(label, check, seconds):
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                if check():
+                    return
+            except (OSError, HTTPException, RuntimeError, ValueError):
+                if time.monotonic() >= end:
+                    raise
+            if time.monotonic() >= end:
+                raise RuntimeError(f'Owned Druid did not reach {label}.')
+            time.sleep(2)
+
+    sql_path = '/druid/v2/sql'
+    wait_for('broker and ingestion worker readiness',
+             lambda: request(sql_path, {'query': 'SELECT 1'}) and request('/druid/indexer/v1/workers'), 240)
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    rows = []
+    for ordinal, identity in enumerate(ids, start=1):
+        record = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True,
+                  'name': f'Owned Druid record {ordinal}'}
+        rows.append({'ts': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'k': 'oasis/holon/' + identity.replace('-', ''),
+                     'v': json.dumps(record), 'd': '0', 's': uuid4().hex})
+    task = request('/druid/indexer/v1/task', {'type': 'index_parallel', 'spec': {
+        'dataSchema': {'dataSource': 'oasis_sandbox', 'timestampSpec': {'column': 'ts', 'format': 'iso'},
+                       'dimensionsSpec': {'dimensions': ['k', 'v', 'd', 's']},
+                       'granularitySpec': {'segmentGranularity': 'day', 'queryGranularity': 'none', 'rollup': False}},
+        'ioConfig': {'type': 'index_parallel', 'inputSource': {'type': 'inline', 'data': '\n'.join(map(json.dumps, rows))},
+                     'inputFormat': {'type': 'json'}, 'appendToExisting': True},
+        'tuningConfig': {'type': 'index_parallel', 'maxNumConcurrentSubTasks': 1},
+    }})['task']
+    if not re.fullmatch(r'[A-Za-z0-9_:.+-]{1,256}', task):
+        raise RuntimeError('Unexpected owned Druid task identity.')
+    def loaded():
+        status = request(f'/druid/indexer/v1/task/{task}/status')['status']['status']
+        if status == 'FAILED':
+            raise ValueError('Owned Druid rejected native ingestion.')
+        return status == 'SUCCESS'
+    end = time.monotonic() + 200
+    while not loaded():
+        if time.monotonic() >= end:
+            raise RuntimeError('The owned Druid ingestion task did not finish.')
+        time.sleep(2)
+    expected = sorted((row['k'], row['v']) for row in rows)
+    wait_for('three exact broker rows',
+             lambda: sorted((row['k'], row['v']) for row in request(
+                 sql_path, {'query': 'SELECT k, v FROM "oasis_sandbox" WHERE d = \'0\''})) == expected, 110)
+    return ids
 
 
 def seed_owned_turso(docker, network, marker, created, directory):
@@ -1623,13 +1726,14 @@ def main():
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
+            druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
