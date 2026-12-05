@@ -79,3 +79,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - X07 cloud KMS key protector: waiting on David's KMS account (ACTIONS-FOR-DAVID "COSMIC X07").
 - Hosted Ask: dev has no AI allowance for sandbox avatars (same blocker as the WEB6 free route in ACTIONS-FOR-DAVID).
 - Confirm the two sandbox avatars are gone after the sandbox retention sweep.
+
+## 2026-12-05 (Cosmo (Claude))
+- Garnet native CQL is CI-verified: new `.github/workflows/garnet-native-cql.yml`, green on run 47477518875. It runs the official Garnet 2.2.5 image with password auth and Lua, writes the generation-2 admission receipts (admitted-seed.json, fixture-admission.json, active-process.json), seeds the encrypted source once, takes a native SAVE checkpoint, restarts Garnet with `--recover` and reruns GarnetCqlNativeTests against the recovered source (TRX 1/1 in both phases). Two fixes on the way: Garnet accepts RESP arrays only, so the readiness probe was rewritten; the container now runs as the runner uid so the test can hash checkpoint files.
+- Denominator corrected to the master provider list: `phase2_provider_matrix.py` now counts only `NextGenSoftware.OASIS.API.Providers.*.csproj` projects (240). Source counts: CQL 132/240, import 40/240.
+- Native CQL CI-verified: 61/240. Next: IPFS (Kubo plus Mongo root), NEAR, Polkadot, SOLID, Sui, then the gap queue.
