@@ -1,5 +1,17 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Login and Settings authenticator
+
+Login is 17/17 and Settings is 22/46. Native WEB4 confirmed a fresh sign-in challenge and the full authenticator setup, replacement and disable cycle. Inventory is 1436/2293 (486 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MFA_RESTART_AND_SETTINGS_2026-12-05.md).
+
+## 2026-12-05 — isolated Missions and Subscription Dashboard cards
+
+The Missions card opened the exact saved WEB5 record. The browser verified the three tabs, refresh, search input and submit. Subscription showed the exact owned Free plan from WEB4. Missions is 12/13, Dashboard is 18/32 and inventory is 1427/2293 (477 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MISSIONS_AND_SUBSCRIPTION_CARDS_2026-12-05.md).
+
+## 2026-12-05 — isolated Settings Security controls
+
+Accepted native browser runs verified the Security tab, sealing and retention inputs, and the read-only account deletion review. Settings is 14/46 and inventory is 1419/2294 (469 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_SECURITY_CONTROLS_2026-12-05.md).
+
 ## 2026-12-05 — isolated Clan and Avatar Search complete
 
 The Clan browser matched the saved record through Browse, Clan Detail and both Refresh controls, then dismissed with Escape. The Avatar Search browser returned the exact owned directory result and dismissed with Close and Escape. Clan is 17/17, Avatar Search is 7/7 and inventory is 1415/2294 (465 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_CLAN_AVATAR_SEARCH_COMPLETE_2026-12-05.md).
