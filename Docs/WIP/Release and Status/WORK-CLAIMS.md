@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| CloudflareOASIS Workers KV application namespace import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:27:37.222Z | IN PROGRESS |
 | Qualify Neo4j end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile graph browser acceptance, original owner and replica evidence. Sandy (GPT) |
 | MemcachedOASIS explicit application keys native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:22:23.681Z | IN PROGRESS |
 | Neo4jOASIS2 caller-owned graph import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:18:59.803Z | IN PROGRESS |
