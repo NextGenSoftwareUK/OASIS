@@ -973,15 +973,15 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify MapLibre end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the three reviewed demo styles, exact original-owner browser pairing and owned replicas. Sandy (GPT) |
 
-| Qualify Civic end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public gateway network observations, exact owner-paired browser and replicas. Sandy (GPT) |
+| Qualify Civic end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47571216939. Native API, browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
 | Qualify Decentraland end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify reviewed Genesis City parcels, original-owner private pairing and exact replicas. Sandy (GPT) |
 | Reconcile the Wallet default checkbox and its single Solana creation action | OPORTAL Wallet | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:48 UTC | DONE isolated. Native Wallet CI 46171578956 verified the default switch and native readback. The single create button retains the existing 46167179266 credit. Wallet 7/23. |
 
-| Qualify SubQuery end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the exact public Arbitrum dictionary heights, original-owner browser snapshots and isolated replicas. Sandy (GPT) |
+| Qualify SubQuery end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47571222613. Native API, browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 | Verify Wallet Networks and Transfer form with the persisted default Solana wallet | OPORTAL Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:49 UTC | DONE isolated WEB4 CI 47511368433, verifier fcfcee5b62 and portal 0998c45. Eight controls verified using the saved unfunded wallet, including Escape. Wallet 15/23. |
 
-| Qualify Self Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public Celo registry roots, original-owner browser pairing and isolated replicas. Sandy (GPT) |
+| Qualify Self Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47571225164. Native API, browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 | Reconcile accepted Subscription Admin grant and app account form inputs | OPORTAL Subscription Admin | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:50 UTC | DONE isolated. Pinned verifiers for 46586267114 and 46586642047 confirm twelve distinct controls, including the one-time key view and owned write readbacks. Subscription Admin 20/60. |
 
 | Qualify Holonym end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three already-reviewed public attestation records without logging their payloads, original-owner pairing and isolated replicas. Sandy (GPT) |
