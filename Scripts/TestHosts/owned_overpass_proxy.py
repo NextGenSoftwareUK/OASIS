@@ -60,6 +60,7 @@ class OwnedOverpassProxy:
             'MapLibreOASIS': ('demotiles.maplibre.org:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),
+            'SubqueryOASIS': ('dict-tyk.subquery.network:443',),
             'ProofOfHumanityOASIS': ('rpc.gnosischain.com:443', 'ethereum-rpc.publicnode.com:443'),
             'LayerZeroV2OASIS': ('scan.layerzero-api.com:443',),
             'StargateOASIS': ('scan.layerzero-api.com:443',),

@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'SubqueryOASIS' in requested:
+        # Stable SubqueryDictionaryBlockQuerySource.LogicalId values for the three reviewed transfer heights.
+        ids = ['a054932f-ff0a-801f-a0f2-d5844570bf05', 'cae02357-3d93-8c80-9930-823c8da22e57',
+               '3e42c490-796b-832c-bb4e-97a8cd47eb86']
+        catalogues.append(('SubqueryOASIS', None, None, ids, 30000, {}))
+        environment['CQL_SUBQUERY_DICTIONARY_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621ab'
     if 'DecentralandOASIS' in requested:
         # Stable DecentralandSceneQuerySource.LogicalId values for parcels 0,0; -53,71; and -100,-50.
         ids = ['63b26876-9d73-8a7a-ab55-d7ec56afa91b', '40287638-5346-8ae5-96dc-e03ad20a472d',
