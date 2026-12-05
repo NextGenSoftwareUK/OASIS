@@ -1,5 +1,11 @@
 name: Qualify owned WEB4 CQL sandbox browser
 on:
+  workflow_dispatch:
+    inputs:
+      nats_seed_run:
+        description: Successful owned JetStream native seed run ID
+        required: true
+        type: string
   push:
     branches: [work/sandy-track9]
     paths:
@@ -10,6 +16,7 @@ on:
 permissions:
   contents: read
   packages: read
+  actions: read
 jobs:
   owned-browser:
     runs-on: ubuntu-latest
@@ -18,12 +25,24 @@ jobs:
       matrix:
         providers: ['ChainLinkOASIS']
     concurrency:
-      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ matrix.providers }}
+      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
       cancel-in-progress: false
     env:
       API_SOURCE: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
       API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
     steps:
+      - name: Validate the owned JetStream seed reference
+        if: inputs.nats_seed_run != ''
+        env:
+          SEED_RUN: ${{ inputs.nats_seed_run }}
+        run: '[[ "$SEED_RUN" =~ ^[1-9][0-9]{1,19}$ ]]'
+      - uses: actions/download-artifact@v8
+        if: inputs.nats_seed_run != ''
+        with:
+          name: owned-nats-sandbox-seed
+          path: ${{ runner.temp }}/oasis-sandy-nats-seed
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.nats_seed_run }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -61,7 +80,8 @@ jobs:
         env:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
-          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ matrix.providers }}
+          OASIS_SANDBOX_NATS_SEED_DIRECTORY: ${{ runner.temp }}/oasis-sandy-nats-seed
+          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
         run: |
           set -euo pipefail
           test -n "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS"
@@ -83,3 +103,11 @@ jobs:
             sandbox-api-source/TestResults/Web4CombinedStartup/process.log
           if-no-files-found: error
           retention-days: 7
+      - name: Remove the owned JetStream seed
+        if: always() && inputs.nats_seed_run != ''
+        run: |
+          seed="$RUNNER_TEMP/oasis-sandy-nats-seed"
+          if [[ -d "$seed" && ! -L "$seed" ]]; then
+            rm -f -- "$seed/descriptor.json" "$seed/bootstrap.json"
+            rmdir -- "$seed"
+          fi
