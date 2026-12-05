@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| ElrondOASIS finalized native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:50:23.461Z | IN PROGRESS |
 | Track 4 public native registry and reader factory parity | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:48:19.734Z | IN PROGRESS |
 | AlgorandOASIS confirmed round transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:44:00.501Z | IN PROGRESS |
 | RadixOASIS committed ledger transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:41:22.538Z | IN PROGRESS |
