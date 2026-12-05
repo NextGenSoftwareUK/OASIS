@@ -12,4 +12,8 @@
     <PackageReference Include="NextGenSoftware.OASIS.API.Core" Version="2.0.0" Condition="!Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.UrbitOASIS.IntegrationTests" />
+  </ItemGroup>
 </Project>
