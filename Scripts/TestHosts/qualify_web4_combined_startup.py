@@ -55,6 +55,41 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
+def configure_sandbox_browser(environment, marker, neo_password):
+    """Configure only the runner-owned sandbox stores and the exercised API routes."""
+    sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
+    stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+    oasis = sandbox_dna['OASIS']
+    oasis['Sandbox']['Providers'] = ','.join(stores)
+    storage = oasis['StorageProviders']
+    storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
+    storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
+                             'Password': neo_password, 'ConnectionMode': 'External'}
+    hyperdrive = oasis['OASISHyperDriveConfig']
+    for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
+        hyperdrive[key] = stores
+    environment['OASIS_DNA_JSON'] = json.dumps(sandbox_dna, separators=(',', ':'))
+    sandbox_admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
+    sandbox_admission['ordinaryProviders'] = stores
+    query = sandbox_admission['routes'][0]['policy']
+    catalogue = query['pricingCatalogueVersion']
+    sandbox_admission['queryTariffs'] = [
+        {'provider': provider, 'costUsd': 0, 'catalogueVersion': catalogue} for provider in stores
+    ]
+    sandbox_admission['storageTariffs'] = [
+        {'provider': provider, 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
+        for provider in stores
+        for operation in ('SaveHolon', 'LoadHolon', 'ReadConditionalHolonWriteOutcome', 'ReadHolonWritePreparation')
+    ]
+    sandbox_admission['routes'] += [
+        {'method': 'POST', 'path': '/api/data/save-holon',
+         'policy': dict(query, meterCategory='api.request', maximumProviderAttempts=16)},
+        {'method': 'POST', 'path': '/api/data/query-cql/federation',
+         'policy': dict(query, maximumProviderAttempts=3)},
+    ]
+    environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
+
+
 def image_health_ready(state):
     test = state.get('Config', {}).get('Healthcheck', {}).get('Test', [])
     if not test or test[0] not in ('CMD', 'CMD-SHELL'):
@@ -204,37 +239,7 @@ def main():
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
-                sandbox_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
-                stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
-                oasis = sandbox_dna['OASIS']
-                oasis['Sandbox']['Providers'] = ','.join(stores)
-                storage = oasis['StorageProviders']
-                storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
-                storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
-                                         'Password': neo_password, 'ConnectionMode': 'External'}
-                hyperdrive = oasis['OASISHyperDriveConfig']
-                for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
-                    hyperdrive[key] = stores
-                fixture_env['OASIS_DNA_JSON'] = json.dumps(sandbox_dna, separators=(',', ':'))
-                sandbox_admission = json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
-                sandbox_admission['ordinaryProviders'] = stores
-                query = sandbox_admission['routes'][0]['policy']
-                catalogue = query['pricingCatalogueVersion']
-                sandbox_admission['queryTariffs'] = [
-                    {'provider': provider, 'costUsd': 0, 'catalogueVersion': catalogue} for provider in stores
-                ]
-                sandbox_admission['storageTariffs'] = [
-                    {'provider': provider, 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
-                    for provider in stores
-                    for operation in ('SaveHolon', 'LoadHolon', 'ReadConditionalHolonWriteOutcome', 'ReadHolonWritePreparation')
-                ]
-                sandbox_admission['routes'] += [
-                    {'method': 'POST', 'path': '/api/data/save-holon',
-                     'policy': dict(query, meterCategory='api.request', maximumProviderAttempts=16)},
-                    {'method': 'POST', 'path': '/api/data/query-cql/federation',
-                     'policy': dict(query, maximumProviderAttempts=3)},
-                ]
-                fixture_env['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
+                configure_sandbox_browser(fixture_env, marker, neo_password)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])

@@ -8,6 +8,34 @@ import unittest
 
 class StartupProbeTests(unittest.TestCase):
 
+    def test_sandbox_browser_configuration_admits_only_owned_stores(self):
+        import json
+        import runpy
+        root = Path(__file__).resolve().parents[2]
+        startup = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        marker = 'oasis_startup_1_1'
+        mongo_uri = 'mongodb://mongo:27017/?replicaSet=rs0'
+        env = startup['configuration'](root, mongo_uri, marker, 'cql-api')
+        startup['configure_sandbox_browser'](env, marker, 'owned-ci-password')
+        oasis = json.loads(env['OASIS_DNA_JSON'])['OASIS']
+        providers = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+        self.assertEqual(providers, oasis['Sandbox']['Providers'].split(','))
+        self.assertEqual(providers, oasis['OASISHyperDriveConfig']['EnabledProviders'])
+        self.assertEqual(providers, oasis['OASISHyperDriveConfig']['AutoReplicationProviders'])
+        storage = oasis['StorageProviders']
+        self.assertEqual(mongo_uri, storage['MongoDBOASIS']['ConnectionString'])
+        self.assertEqual('bolt://neo4j:7687', storage['Neo4jOASIS']['ConnectionString'])
+        self.assertEqual('Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False',
+                         storage['SQLLiteDBOASIS']['ConnectionString'])
+        admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
+        self.assertEqual(providers, admission['ordinaryProviders'])
+        self.assertEqual(providers, [row['provider'] for row in admission['queryTariffs']])
+        self.assertEqual({'/api/data/query-cql', '/api/data/query-cql/federation', '/api/data/save-holon'},
+                         {route['path'] for route in admission['routes']})
+        for key in ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING'):
+            self.assertEqual(mongo_uri, env[key])
+
+
     def test_actual_cql_api_package_requires_all_shipping_readers_and_mixed_grouping(self):
         import json
         tree = ast.parse(Path(__file__).with_name('qualify_web4_full_package.py').read_text(encoding='utf-8-sig'))
