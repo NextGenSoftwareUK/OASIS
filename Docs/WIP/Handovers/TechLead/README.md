@@ -66,3 +66,26 @@ Agents install small tools (Node, Python, CLIs) per user, with no administrator 
 
 ### Measuring Claude and GPT agents
 Commit counts mislead: the GPT agents make many small claim and evidence commits, while the Claude agents land bigger, verified batches. Judge every agent on verified done/total in the weekly reviews in `Docs/WIP/Team/TEAM_SCORECARD.md`. A dashboard page with charts is planned for the week of 7 December.
+
+## 5. Scheduled tasks (as of 5 December 2026)
+
+These live in the Claude app's **Scheduled** section, and each one's prompt is in `C:\Users\<user>\.claude\scheduled-tasks\<id>\SKILL.md`. All are saved in Auto mode. They run only while the app is open and the PC is awake.
+
+| Task id | Schedule | What it does |
+|---|---|---|
+| `medfusion-team-keeper` | Every 20 minutes | Restarts idle sessions that have work left: first the MedFusion audit sessions, then (now) Cosmo, Warp, Atlas and Tess. Holds at 95% weekly usage or 98% of the 5-hour window. The marker file `PHASE_B` in its folder makes the switch to the Tech Lead team permanent. |
+| `tech-lead-team-keeper-2` | Manual (paused) | The original Tech Lead team keeper from the handover. `medfusion-team-keeper` now does this job. |
+| `session-keeper-2` | Manual (paused) | The general session keeper from the handover. |
+| `oasis-weekly-downloads` | Daily at about 06:10 | **Daily:** snapshots the npm and NuGet download totals into `Docs/WIP/Stats/DOWNLOAD_STATS_HISTORY.csv` on the `stats` branch (kept off Development, so it doesn't trigger Railway builds). **Mondays:** rebuilds `Docs/WIP/Stats/DOWNLOAD_DASHBOARD.md` and the SVG charts in `Docs/WIP/Stats/charts/`, updates download counts everywhere (docs, the IP report, the sites), and merges the week into Development and master. |
+| `oasis-weekly-sync` | Manual (press Run now) | Token-heavy, so David chooses when to run it, for example once a week or after big API changes. Recounts providers, endpoints, models, SDKs, MCP tools and tests in the docs, `Docs/OASIS-IP-Repository-Report.md` and every site. Syncs REST, gRPC, GraphQL, the npm SDKs, MCP tools, Postman, the API docs, the docs and learn sites, the Developer Portal and the STAR CLI with the controllers, and fixes broken links. Logs to `Docs/WIP/Stats/WEEKLY_SYNC_LOG.md`. Never publishes packages or deploys; releases go on ACTIONS-FOR-DAVID. |
+
+### Download dashboard metrics
+- **Totals:** npm, NuGet and combined, with downloads per day, week, month and year, and the all-time total.
+- **% change:** week on week, month on month and year on year, for every total and every package.
+- **Per-package table:** all-time total, day/week/month/year figures, % changes, share of downloads, rank and rank movement, and latest version and release date.
+- **Extras:** fastest-growing and declining packages, downloads per version for the top packages, a 4-week rolling average, milestones crossed, new packages, and the npm/NuGet split.
+- **Charts:** totals over time, weekly bars with the rolling average, the top 10 packages, % change for each package, and share by registry.
+- **Why daily:** NuGet publishes only all-time totals, so accurate day and week figures need a snapshot every day. NuGet figures are marked as derived; npm gives exact daily series.
+
+### Planned
+- **Week of 7 December:** a team dashboard page with charts, fed by `Docs/WIP/Team/TEAM_SCORECARD.md` and the download history.
