@@ -156,6 +156,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'resource_rdx1nfxxxxxxxxxxsecpsgxxxxxxxxx004638826440xxxxxxxxxsecpsg',
         'resource_rdx1nfxxxxxxxxxxed25sgxxxxxxxxx002236757237xxxxxxxxxed25sg',
     ]
+    xrpl_ledgers = [
+        '3AA1A57F3E24012170CD2922194620B795D9CBA8698E79A4EEFA10A26A8F6592',
+        'EDDBA0BAB31F6EEC15E0C3913B2CB0207D11F7F8020DC77C76CFED364AF3520C',
+        '9F7C6331BE65A669963F42357757C6E0C47B7B2A52E67793E86AA87A877BC87A',
+    ]
+    aptos_accounts = [f'0x{value:064x}' for value in (1, 3, 4)]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -199,6 +205,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'gatewayUrl': 'https://mainnet.radixdlt.com/', 'networkId': 1,
           'consistency': 'PerQueryLedgerState', 'resources': radix_resources}),
         ('ActivityPubOASIS', None, 'MastodonStatusId', list(mastodon_ids), 30000, None),
+        ('XRPLOASIS', 'CQL_XRPL_PUBLIC_SOURCE_JSON', 'XRPLLedgerHash', xrpl_ledgers, 30000,
+         {'rpcUrl': 'https://s2.ripple.com:51234/', 'networkId': 0, 'ledgerHashes': xrpl_ledgers}),
+        ('AptosOASIS', 'CQL_APTOS_PUBLIC_SOURCE_JSON', 'AptosAccountAddress', aptos_accounts, 30000,
+         {'restUrl': 'https://api.mainnet.aptoslabs.com/v1/', 'chainId': 1,
+          'consistency': 'PerQueryLedgerVersion', 'accounts': aptos_accounts}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

@@ -16,23 +16,25 @@ class OwnedOverpassProxy:
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
         public_hosts = {
-            'EOSIOOASIS': ('vaulta.greymass.com',),
-            'TONOASIS': ('toncenter.com',),
-            'HashgraphOASIS': ('mainnet.mirrornode.hedera.com',),
-            'TelosOASIS': ('rpc.telos.net',),
-            'StellarOASIS': ('horizon.stellar.org',),
-            'AlgorandOASIS': ('mainnet-api.algonode.cloud', 'mainnet-idx.algonode.cloud'),
-            'BitcoinOASIS': ('blockstream.info',),
-            'ArweaveOASIS': ('arweave.net',),
-            'ZcashOASIS': ('api.zecblock.com',),
-            'RadixOASIS': ('mainnet.radixdlt.com',),
-            'ActivityPubOASIS': ('mastodon.social',),
+            'EOSIOOASIS': ('vaulta.greymass.com:443',),
+            'TONOASIS': ('toncenter.com:443',),
+            'HashgraphOASIS': ('mainnet.mirrornode.hedera.com:443',),
+            'TelosOASIS': ('rpc.telos.net:443',),
+            'StellarOASIS': ('horizon.stellar.org:443',),
+            'AlgorandOASIS': ('mainnet-api.algonode.cloud:443', 'mainnet-idx.algonode.cloud:443'),
+            'BitcoinOASIS': ('blockstream.info:443',),
+            'ArweaveOASIS': ('arweave.net:443',),
+            'ZcashOASIS': ('api.zecblock.com:443',),
+            'RadixOASIS': ('mainnet.radixdlt.com:443',),
+            'ActivityPubOASIS': ('mastodon.social:443',),
+            'XRPLOASIS': ('s2.ripple.com:51234',),
+            'AptosOASIS': ('api.mainnet.aptoslabs.com:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
         count = len(public_providers)
-        self.hostnames = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de',)
-        self.maximum_connections = 12 * len(self.hostnames) if count else 2
+        self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
+        self.maximum_connections = 12 * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
@@ -52,10 +54,10 @@ class OwnedOverpassProxy:
             def log_message(self, *args):
                 pass  # TLS/catalogue payloads and request headers are never evidence logs.
             def do_CONNECT(self):
-                target_host = self.path.lower().removesuffix(':443')
+                destination = self.path.lower()
                 with owner.lock:
                     permitted = (owner.client is not None and self.client_address[0] == owner.client
-                        and self.path.lower() == target_host + ':443' and target_host in owner.hostnames
+                        and destination in owner.destinations
                         and owner.connections < owner.maximum_connections
                         and (owner.first_connection is None or time.monotonic()-owner.first_connection < owner.maximum_window))
                     if permitted:
@@ -68,10 +70,12 @@ class OwnedOverpassProxy:
                 upstream = None
                 established = False
                 try:
-                    addresses = socket.getaddrinfo(target_host, 443, socket.AF_INET, socket.SOCK_STREAM)
+                    hostname, port_text = destination.rsplit(':', 1)
+                    port = int(port_text)
+                    addresses = socket.getaddrinfo(hostname, port, socket.AF_INET, socket.SOCK_STREAM)
                     if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global for row in addresses):
                         raise ValueError('The reviewed catalogue must resolve to public IPv4 addresses.')
-                    upstream = socket.create_connection((addresses[0][4][0], 443), timeout=10)
+                    upstream = socket.create_connection((addresses[0][4][0], port), timeout=10)
                     upstream.settimeout(5)
                     self.connection.settimeout(5)
                     with owner.lock: owner.sockets.update((self.connection, upstream))
@@ -125,7 +129,7 @@ class OwnedOverpassProxy:
 
     def proof(self):
         with self.lock:
-            hosts = [hostname + ':443' for hostname in self.hostnames]
+            hosts = list(self.destinations)
             destinations = {'allowedHost': hosts[0]} if len(hosts) == 1 else {'allowedHosts': hosts}
             return {**destinations,'connections':self.connections,'deniedConnections':self.denied,
                 'ciphertextBytes':self.bytes,'maximumConnections':self.maximum_connections,'maximumCiphertextBytes':self.maximum_bytes,

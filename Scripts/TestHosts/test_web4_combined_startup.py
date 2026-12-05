@@ -48,7 +48,7 @@ class StartupProbeTests(unittest.TestCase):
         import base64
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
                             'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
-                            'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS']
+                            'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -122,6 +122,17 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual({'BaseUrl': 'https://mastodon.social/', 'EnableCqlStatusKeySets': True}, activity_settings)
         self.assertEqual(status_ids, profiles[10]['keys'])
         self.assertEqual('MastodonStatusId', profiles[10]['metadataKey'])
+        xrpl = json.loads(env['CQL_XRPL_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://s2.ripple.com:51234/', xrpl['rpcUrl'])
+        self.assertEqual(0, xrpl['networkId'])
+        self.assertEqual(xrpl['ledgerHashes'], profiles[11]['keys'])
+        for ledger_hash in xrpl['ledgerHashes']:
+            self.assertRegex(ledger_hash, r'^[0-9A-F]{64}$')
+        aptos = json.loads(env['CQL_APTOS_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.mainnet.aptoslabs.com/v1/', aptos['restUrl'])
+        self.assertEqual(1, aptos['chainId'])
+        self.assertEqual('PerQueryLedgerVersion', aptos['consistency'])
+        self.assertEqual(aptos['accounts'], profiles[12]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
