@@ -14,6 +14,17 @@
     the old provider's avatar save does not acknowledge. Proposed as its own session (task_0f23b226).
   - Still open: the BigQuery emulator graph write failure (needs the inner cause), Convex (its container never started),
     SOLID, MinIO, Holo Unity and the queued runs.
+  - HoloOASIS.Desktop: a push now runs the storage check on the pushed commit and reports a `HoloOASISDesktop` row.
+  - TelegramOASIS: its holon store is MongoDB, but it never set its `ProviderType`, so HyperDrive could not route to it.
+    It also did not acknowledge saves or deletes. Both are fixed, and `telegram-native-storage.yml` proves the features on
+    a local MongoDB.
+  - Social providers kept out of the matrix, with reasons from the code:
+    - FarcasterOASIS: `SaveHolonAsync` refuses; writes need a registered Farcaster signer.
+    - LensOASIS: holon writes refused; they need an EVM wallet signature.
+    - StoryProtocolOASIS: holon saves refused; IP assets are registered on-chain through the Story SDK.
+    None of the three can receive a replicated holon, so replication and failover do not apply.
+  - Hosted-only (track 5 ACTIONS entry): DiscordOASIS (saves post to a Discord channel through the bot API) and PLANOASIS
+    (saves POST to the PLAN REST API; there is no local server).
 
 - 2026-12-05 - Track 5 (failover, replication, load balancing) resumed by Warp (Claude) on branch `work/hd-matrix-wiring`.
   Found: the 2 Dec pause commit had overwritten `HYPERDRIVE_FEATURE_MATRIX.md` with an empty table (0 of 0); it is being
