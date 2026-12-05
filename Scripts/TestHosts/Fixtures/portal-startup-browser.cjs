@@ -3114,8 +3114,20 @@ async function main(){
    assert.equal(feed.result.filter(r=>r.isPositive===true).length,2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
   }
   if(popupGroup==='eggs-navigation'){
-   stage='Prepare the owned native hatchable egg for navigation';
-   const egg=ownedEggNative('seed');
+   stage='Persist an owned hatchable egg through native discovery';
+   const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const crypto=require('node:crypto');
+   const location={name:'Owned navigation egg',locationId:crypto.randomUUID(),locationName:'Owned isolated trail',discoveryMethod:'Exploration'};
+   const discovery=await context.request.post(proxyOrigin+'/api/eggs/discover?'+new URLSearchParams(location),{
+    headers:{Authorization:'Bearer '+token,'Idempotency-Key':crypto.randomUUID(),'Content-Type':'application/json'},data:JSON.stringify('Dragon')
+   });
+   assert.equal(discovery.status(),200);
+   const saved=await discovery.json();
+   assert.equal(saved.isError,false);
+   assert.equal(saved.isSaved,true);
+   const egg=saved.result;
+   assert.equal(egg.avatarId,account.avatar.id);
+   assert.equal(egg.isHatchable,true);
    assert.match(egg.id,/^[0-9a-f-]{36}$/i);
    const modal=page.locator('#eggs-modal-block');
    for(const [entry,open] of [
