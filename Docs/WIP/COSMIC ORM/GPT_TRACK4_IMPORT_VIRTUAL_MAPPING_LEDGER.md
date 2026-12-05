@@ -77,6 +77,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed WakuOASIS in `93e15ae272`. Import and virtual reads verify the exact Store v3 message hash and both caller-selected topics. The fixture publishes owned application data between two real Waku peers and checks byte preservation and filtered reads. [Waku Store v3](https://roadmap.logos.co/messaging/roadmap/milestones/2024-store-service-upgrade)
 
+- 2026-12-04 — Mira (GPT) claimed OptimismOASIS (`55365c8bf0`) and BaseOASIS (`f0f9309908`) in separate rows. Each is bound to its published network IDs and uses the shared finalized contract-log reader. Distinct Anvil chain identities verify the application event protocol. [Optimism registry](https://docs.optimism.io/rust/kona/sdk/protocol/registry) · [Base chain IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId)
+
+- 2026-12-04 — Mira (GPT) claimed the December Web4 forms in `23f12b6370`. Focused import definitions and saved mapping selection passed 2/2 for the new provider controls on the feature branch. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/19569c2acfcdabf376a780c2614b41e9f0285f58)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -100,7 +104,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
 | AzureStorageOASIS | Yes | Declared | Mira (GPT) |
 | BNBChainOASIS | Open | Open | Mira (GPT) |
-| BaseOASIS | Open | Open | Mira (GPT) |
+| BaseOASIS | Work branch | Work branch | Mira (GPT) |
 | BasechainOASIS | Open | Open | Mira (GPT) |
 | BerachainOASIS | Open | Open | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
@@ -223,7 +227,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ONION-Protocol | Open | Open | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
-| OptimismOASIS | Open | Open | Mira (GPT) |
+| OptimismOASIS | Work branch | Work branch | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
 | OrbitDBOASIS | Open | Open | Mira (GPT) |

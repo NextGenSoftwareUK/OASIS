@@ -26,7 +26,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     public string DescribeNativeConnection(NativeConnection? connection)
     {
-        var settings = EvmSettings.Capture(connection);
+        var settings = CaptureSettings(connection);
         return "eip155:" + settings.Chain.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -134,12 +134,12 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return root.GetProperty("result").Clone();
     }
 
-    private static async Task<OASISResult<T>> ReadLogsAsync<T>(NativeConnection? connection,
+    private async Task<OASISResult<T>> ReadLogsAsync<T>(NativeConnection? connection,
         Func<EvmSettings, HttpClient, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
     {
         try
         {
-            var settings = EvmSettings.Capture(connection);
+            var settings = CaptureSettings(connection);
             using var client = new HttpClient(NativeConnectionGuard.CreateGuardedHttpHandler())
             {
                 BaseAddress = settings.Endpoint,
@@ -198,6 +198,20 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     private static bool ValidHex(string? value, int digits) => value is not null && value.Length == digits + 2 &&
         value.StartsWith("0x", StringComparison.Ordinal) && value.Skip(2).All(Uri.IsHexDigit);
+
+    private EvmSettings CaptureSettings(NativeConnection? connection)
+    {
+        var settings = EvmSettings.Capture(connection);
+        var matchesProvider = NativeDataProviderType switch
+        {
+            ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
+            ProviderType.BaseOASIS => settings.Chain is 8453 or 84532,
+            _ => true
+        };
+        if (!matchesProvider)
+            throw new NativeConnectionRefusedException("The supplied EVM chain ID is outside the selected provider's supported networks.");
+        return settings;
+    }
 
     private sealed record EvmSettings(Uri Endpoint, long Chain, string Contract, long From, long To)
     {
