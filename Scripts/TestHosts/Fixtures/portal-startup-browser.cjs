@@ -1528,8 +1528,12 @@ async function main(){
     if(!(await nav.evaluate(element=>element.classList.contains('is-visible'))))await trigger.click();
     if(!(await link.isVisible()))await section.getByRole('link',{name:'Account',exact:true}).click();
     const modal=page.locator(modalSelector);
+    await modal.waitFor({state:'attached'});
     if(endpoint){
-     const stored=await read(endpoint,()=>link.click());
+     const stored=await read(endpoint,async()=>{
+      await link.click();
+      await modal.waitFor({state:'visible'});
+     });
      if(label==='My Avatar')assert.equal(stored.profile.avatarId,account.avatar.id);
     }else{
      await link.click();
