@@ -1006,4 +1006,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify LayerZero v1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact public endpoint observations, original-owner private pairing and replicas. Sandy (GPT) |
 
-| Verify Karma Ledger Escape after reopening persisted WEB4 activity | OPORTAL WEB4 Karma Ledger | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:34 UTC | IN PROGRESS. Reopen the normal authenticated Karma Ledger with its exact stored record and verify keyboard dismissal. |
+| Verify Karma Ledger Escape after reopening persisted WEB4 activity | OPORTAL WEB4 Karma Ledger | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:34 UTC | IN PROGRESS. CI 47571935392 on verifier 50eb5860a3 and portal 2691e57 reopens the ledger, reads an exact stored record from WEB4 and verifies keyboard dismissal. |
