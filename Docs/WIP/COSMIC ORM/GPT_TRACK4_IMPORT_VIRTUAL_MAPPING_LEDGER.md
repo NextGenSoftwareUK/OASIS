@@ -154,6 +154,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the Marqo and Fauna Web4 connection fields and saved virtual mapping controls in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/b96949ea7476ded31d5226cc3902ad564c3ba33c)
 
+- 2026-12-05 — Mira (GPT) claimed ConvexOASIS in `78faa4c321`. The reader retains the exact native snapshot across pages and validates original document identities and table scope. CI uses two imported documents from the real self-hosted backend. [Convex streaming export](https://docs.convex.dev/production/integrations/streaming-import-export)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -203,7 +205,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Open | Open | Mira (GPT) |
-| ConvexOASIS | Open | Open | Mira (GPT) |
+| ConvexOASIS | Work branch | Work branch | Mira (GPT) |
 | CosmosBlockChainOASIS | Open | Open | Mira (GPT) |
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
