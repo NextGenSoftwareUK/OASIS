@@ -3566,7 +3566,8 @@ async function main(){
     const refused=await context.request.post(proxyOrigin+'/api/eggs/hatch/'+collectible.id,{headers:headers()});const denied=await refused.json();
     assert.equal(denied.isError,true);assert.equal(denied.errorCode,'EGG_NOT_HATCHABLE');assert.ok(denied.result==null);
     stage='Eggs real hatchable record';const hatchedId=ownedEggNative('seed').id;eggHatchId=hatchedId;assert.match(hatchedId,/^[0-9a-f-]{36}$/i);
-    await page.evaluate(()=>window.openEggsModal());
+    stage='Open Dashboard Eggs shortcut and verify the saved egg';
+    await page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('Eggs',{exact:true})}).click();
     const button=page.locator('[data-egg-id="'+hatchedId+'"]');await button.waitFor({state:'visible'});
     assert.equal(await page.locator('#eggs-my-grid .egg-card').count(),2);assert.equal(await page.locator('[data-egg-id="'+collectible.id+'"]').count(),0);
     stage='Eggs acknowledged UI hatch';const hatch=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/hatch/'+hatchedId&&r.request().method()==='POST');
@@ -3727,6 +3728,19 @@ async function main(){
     assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(recordOappIdentity));
     stage='Record search detail normal close';
     await page.locator('#oapp-launcher-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
+    stage='Open Dashboard OAPPs shortcut and read the owned catalogue';
+    const oapps=page.locator('#oapps-modal-block');
+    const owned=page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/load-all-for-avatar'&&r.request().method()==='GET');
+    await page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OAPPs',{exact:true})}).click();
+    const read=await owned,rawOwned=await read.json(),ownedBody=typeof rawOwned.isError==='boolean'?rawOwned:rawOwned.result;
+    assert.equal(read.status(),200);
+    assert.equal(ownedBody.isError,false);
+    assert.ok(ownedBody.result.some(app=>app.starnetdna?.id===recordOappIdentity));
+    await oapps.locator('#oapps-my-list').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
+    await oapps.locator('#oapps-modal-close-btn').click();
+    await oapps.waitFor({state:'hidden'});
+    await page.waitForURL(url=>url.pathname==='/portal.html');
+
    });
    if(['web5-records','web5-search','web5-search-directory'].includes(popupGroup)){
     const searchCases=[
