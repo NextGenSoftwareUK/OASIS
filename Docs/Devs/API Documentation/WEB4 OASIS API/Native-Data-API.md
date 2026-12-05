@@ -63,6 +63,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `AvalancheOASIS` | Finalized Ethereum-compatible contract-log fields for Avalanche C-Chain, chain ID `43114` or `43113`. |
 | `XataOASIS` | Xata Core PostgreSQL branch `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables` and `sslMode`. |
 | `MonadOASIS` | Finalized Ethereum-compatible contract-log fields for Monad mainnet or testnet, chain ID `143` or `10143`. |
+| `CosmosBlockChainOASIS` and `CelestiaOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
 | `RoninOASIS` | Finalized Ethereum-compatible contract-log fields for Ronin mainnet or Saigon, chain ID `2020` or `202601`. |
 | `BNBChainOASIS` | Finalized Ethereum-compatible contract-log fields for BNB Smart Chain, chain ID `56` or `97`. |
 | `BasechainOASIS` | Finalized Ethereum-compatible contract-log fields for Base, chain ID `8453` or `84532`. |
