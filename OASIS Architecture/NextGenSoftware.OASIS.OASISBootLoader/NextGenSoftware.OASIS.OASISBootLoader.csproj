@@ -173,4 +173,7 @@
   </ItemGroup>
 
 
+  <ItemGroup>
+    <ProjectReference Include="../../Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.csproj" />
+  </ItemGroup>
 </Project>

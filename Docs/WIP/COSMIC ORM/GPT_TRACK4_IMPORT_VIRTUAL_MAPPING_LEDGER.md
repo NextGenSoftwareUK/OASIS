@@ -31,6 +31,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) reviewed HoloOASIS.Edge under `f0d71bb2e3`. It implements the Edge domain replication target over Holochain. Application-data import and virtual mappings belong to provider adapters with a general source read interface. [HoloOASIS Edge package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge/README.md)
 - 2026-12-04 — Mira (GPT) verified JetStream branch CI [47473727332](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473727332) and removed 26 private build output directories after the final local compile. Heavy provider verification uses disposable GitHub Actions runners.
 
+- 2026-12-04 — Mira (GPT) claimed Cloudflare D1 in `8c2b5dcd6f`. The stateless cloud reader uses the existing REST transport. The focused real-engine CI suite uses Cloudflare’s official local Explorer endpoint in a disposable GitHub runner, verifies paging and virtual projection, and requires a cleanup receipt. The Windows project build passed and its outputs were removed. Hosted D1 acceptance is open.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -75,7 +77,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ChromaOASIS | Yes | Declared | Mira (GPT) |
 | CivicOASIS | Open | Open | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
-| CloudflareD1OASIS | Open | Open | Mira (GPT) |
+| CloudflareD1OASIS | Open | Work branch | Mira (GPT) |
 | CloudflareOASIS | Open | Open | Mira (GPT) |
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
