@@ -207,6 +207,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                             '0x6b175474e89094c44da98b954eedeac495271d0f',
                             '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']
     threefold_node_ids = ['1', '2', '3']
+    nostr_event_ids = [
+        '919bebed5ec73504f67cc516a58bf5ae6285d63323f086becd0c3ac6f5f80602',
+        '27a99026c487b5d756157901ca41b2d093d3a2d63a27112fe5a874c4c9f123e3',
+        '0708143a224525037e712987c963567fecd6027b6d496cb1c16dc47ff5b8ec13',
+    ]
+    chainflip_swap_ids = ['500000', '500001', '500002']
+    ritual_heights = [1, 2, 3]
     bittensor_blocks = [
         '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
         '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
@@ -313,6 +320,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'apiUrl': 'https://eth.blockscout.com/api/v2/', 'addresses': blockscout_addresses}),
         ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'ThreeFoldNodeId', threefold_node_ids, 30000,
          {'apiUrl': 'https://gridproxy.grid.tf/', 'nodeIds': threefold_node_ids}),
+        ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'NostrEventId', nostr_event_ids, 30000,
+         {'relayUrl': 'wss://relay.damus.io/', 'eventIds': nostr_event_ids}),
+        ('ChainflipOASIS', 'CQL_CHAINFLIP_PUBLIC_SOURCE_JSON', 'ChainflipSwapId', chainflip_swap_ids, 30000,
+         {'apiUrl': 'https://chainflip-swap.chainflip.io/', 'swapIds': chainflip_swap_ids}),
+        ('RitualOASIS', 'CQL_RITUAL_PUBLIC_SOURCE_JSON', 'RitualBlockHeight',
+         [str(height) for height in ritual_heights], 30000, {'heights': ritual_heights}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

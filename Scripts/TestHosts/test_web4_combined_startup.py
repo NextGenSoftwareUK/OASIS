@@ -54,7 +54,8 @@ class StartupProbeTests(unittest.TestCase):
                             'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS',
                             'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS',
                             'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS',
-                            'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS']
+                            'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS',
+                            'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -209,6 +210,9 @@ class StartupProbeTests(unittest.TestCase):
             ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'apiUrl',
              'https://eth.blockscout.com/api/v2/', 'addresses'),
             ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://gridproxy.grid.tf/', 'nodeIds'),
+            ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'relayUrl', 'wss://relay.damus.io/', 'eventIds'),
+            ('ChainflipOASIS', 'CQL_CHAINFLIP_PUBLIC_SOURCE_JSON', 'apiUrl',
+             'https://chainflip-swap.chainflip.io/', 'swapIds'),
         ):
             with self.subTest(provider=provider):
                 source = json.loads(env[config_key])
@@ -221,6 +225,9 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual([8, 8, 8], [feed['decimals'] for feed in chainlink['feeds']])
         self.assertEqual([feed['address'] for feed in chainlink['feeds']],
                          profile_by_provider['ChainLinkOASIS']['keys'])
+        ritual = json.loads(env['CQL_RITUAL_PUBLIC_SOURCE_JSON'])
+        self.assertEqual([1, 2, 3], ritual['heights'])
+        self.assertEqual(['1', '2', '3'], profile_by_provider['RitualOASIS']['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

@@ -49,6 +49,9 @@ class OwnedOverpassProxy:
             'ChainLinkOASIS': ('ethereum-rpc.publicnode.com:443',),
             'BlockscoutOASIS': ('eth.blockscout.com:443',),
             'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
+            'NostrOASIS': ('relay.damus.io:443',),
+            'ChainflipOASIS': ('chainflip-swap.chainflip.io:443',),
+            'RitualOASIS': ('rpc.ritualfoundation.org:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
