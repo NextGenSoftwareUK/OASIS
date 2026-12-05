@@ -150,3 +150,5 @@
 - 2026-12-05 UTC — Official 94/226 published on Development `8a4221658a` and master `4f4fbe5595`. The retained Nostr relay again returned all three exact event IDs in a bounded live subscription. The two other queried relays yielded none, so no alternate source was needed. Queued an independent browser qualification against the retained relay. Sandy (GPT)
 
 - 2026-12-05 UTC — The independent retained-relay [Nostr CI 47507748527](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507748527) is running. Verified remains 94/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Cloudinary public demo metadata confirmed for sample.jpg, dog.jpg and kitten.jpg. The fixture uses their exact stable public GUIDs. Isolated startup passed 10/10. [Cloudinary WEB4 image build 47507989364](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507989364) was dispatched at `ccfb0dc249`. Verified remains 94/226. Sandy (GPT)
