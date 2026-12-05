@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted Developer Portal product and SDK repositories
+
+Mike (GPT) verified 16/17 public repository controls in Edge. The STARNET GitHub link returned 404 and has an owner action. Overall inventory is 1304/2294 (370 isolated, 934 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_PUBLIC_REPOSITORY_LINKS_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal GitHub documentation
+
+Mike (GPT) verified 49/49 public documentation clicks, covering 47 distinct inventory controls. Developer Portal is 759/1066 and overall inventory is 1288/2294 (370 isolated, 918 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_GITHUB_DOCUMENTATION_2026-12-05.md).
+
+## 2026-12-05 — isolated standalone Avatar profile
+
+Mike (GPT) verified the standalone profile load, edit, cancel, save and return against WEB4, including fresh readback of three saved fields. Avatar is 8/11 and the inventory is 1241/2294 (370 isolated, 871 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_STANDALONE_AVATAR_2026-12-05.md).
+
+## 2026-12-05 — Data detail action inventory
+
+The shipping Data detail pane exposes separate JSON and original-file downloads, and an image preview for a stored image. The inventory now names the distinct file download and preview, and distinguishes Escape dismissal from the close button. Data is 38/42 and the inventory is 1233/2294. File and linked-record qualifications are pending.
+
+## 2026-12-05 — isolated WEB4 Data and WEB6 Orchestrator
+
+Mike (GPT) accepted three isolated browser receipts. Data reached 38/41 and AI reached 20/39. Inventory is 1233/2293 (362 isolated, 871 hosted). [Data evidence](Evidence/OPORTAL_ISOLATED_DATA_PROVIDER_OFFCHAIN_2026-12-05.md) · [Orchestrator evidence](Evidence/OPORTAL_ISOLATED_WEB6_ORCHESTRATOR_2026-12-05.md).
+
+## 2026-12-05 — hosted public documentation and API package links
+
+Mike (GPT) verified 8/8 browser clicks covering seven labeled controls. Inventory is 1216/2293 (345 isolated, 871 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_DOCS_PACKAGE_MCP_LINKS_2026-12-05.md).
+
 ## 2026-12-05 — hosted Developer Portal ecosystem destinations
 
 Mike (GPT) verified 37/40 labeled destination controls in Edge. The three failed destinations are under existing DNS owner actions. The inventory is 1209/2293 (345 isolated, 864 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_ECOSYSTEM_DESTINATIONS_2026-12-05.md).
