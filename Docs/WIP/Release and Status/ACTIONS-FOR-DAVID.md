@@ -2108,10 +2108,10 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 
 ## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-05.
+Status: closed 2026-12-05 - David (via Tech Lead): "PLAN is fine"; no rewrite, no retirement. Do not re-ask.
 
 Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does not resolve, api.plan.network does not answer; found by the TestHarness session, ledger entry "PLANOASIS: closed without a harness"). PLAN never had a REST API: its node (github.com/plan-systems/plan-pnode, last commit October 2019) speaks gRPC (RepoGrpc / VaultGrpc in plan-protobufs, last commit September 2022), and its core library repo plan-core has been deleted from GitHub (only old v0.0.x/v0.1.x copies survive on the Go module proxy). The project looks abandoned.
 
 Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
 
-What I need from you: say "retire PLAN" or "rewrite PLAN". Until then every PLANOASIS method counts as not done.
+Decision: keep PLANOASIS as it is.
