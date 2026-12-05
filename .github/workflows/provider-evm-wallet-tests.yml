@@ -192,7 +192,7 @@ jobs:
           anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
           for i in $(seq 1 30); do curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 && break; sleep 1; done
           cd Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests
-          addr="$(forge create contracts/TestNft.sol:TestNft --rpc-url http://127.0.0.1:8545 --private-key "$KEY" --broadcast --json | jq -r .deployedTo)"
+          addr="$(forge create --root "$PWD" contracts/TestNft.sol:TestNft --rpc-url http://127.0.0.1:8545 --private-key "$KEY" --broadcast --json | jq -r .deployedTo)"
           [[ "$addr" =~ ^0x[0-9a-fA-F]{40}$ ]]
           cast send "$addr" 'mint(address,uint256)' 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1 --rpc-url http://127.0.0.1:8545 --private-key "$KEY"
           echo "OASIS_TEST_NFT=$addr" >> "$GITHUB_ENV"
@@ -328,7 +328,7 @@ jobs:
           health='{"jsonrpc":"2.0","id":1,"method":"system_health","params":[]}'
           for i in $(seq 1 90); do curl -sf -H 'Content-Type: application/json' -d "$health" http://127.0.0.1:9944 && break; sleep 2; done
           curl -sf -H 'Content-Type: application/json' -d "$health" http://127.0.0.1:9944 || { docker logs tfchain | tail -60; exit 1; }
-      - name: Create a twin signed by //Ferdie
+      - name: Create or find the twin of //Alice (funded in the dev genesis)
         run: |
           cd Scripts/TestHosts/tfchain
           npm install --no-audit --no-fund

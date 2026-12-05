@@ -471,7 +471,7 @@
     }
   },
   "_verified_real": {
-    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs.",
+    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses.",
     "methods": {
       "ActivityPubOASIS": [
         "LoadAccountBatchAsync",
@@ -483,6 +483,10 @@
       ],
       "DaprOASIS": [
         "ListKeysAsync"
+      ],
+      "NATSJetStreamOASIS": [
+        "PutAsync",
+        "DeleteAsync"
       ]
     }
   }
