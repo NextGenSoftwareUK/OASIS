@@ -11,6 +11,8 @@ on:
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.UnitTests/**'
       - 'Providers/Shared/TestSupport/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests/**'
   workflow_dispatch:
 
 permissions:
@@ -74,3 +76,6 @@ jobs:
           export OASIS_UPSTASH_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.UnitTests.csproj"             --filter "FullyQualifiedName~ShippingProviderPassesTheSharedStorageSuite"             -p:IncludeNativeStorageConformance=true -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|UpstashOASIS|' "$RUNNER_TEMP/test.log"
+          # VercelKV speaks the same REST protocol; it runs after Upstash so the Upstash suite starts on an empty store.
+          dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~VercelKVHyperDriveFeatureTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/vercel.log"
+          grep -q 'HYPERDRIVE_MATRIX|VercelKVOASIS|' "$RUNNER_TEMP/vercel.log"
