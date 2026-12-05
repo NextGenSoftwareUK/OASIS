@@ -7,7 +7,7 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
   push:
-    branches: [Development]
+    branches: [Development, work/cosmic-cql-ton-public]
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.GarnetOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.IntegrationTests/GarnetCqlNativeTests.cs"
