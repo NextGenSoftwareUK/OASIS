@@ -196,7 +196,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     evm_balance_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
     bluesky_actors = ['did:plc:z72i7hdynmk6r22z27h6tvur', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz',
                       'did:plc:oky5czdrnfjpqslsw2a5iclo']
-    matrix_aliases = ['#matrix:matrix.org', '#synapse:matrix.org', '#element:matrix.org']
+    matrix_aliases = ['#matrix-docs:matrix.org', '#matrix-test:matrix.org', '#matrix-ops:matrix.org']
     ens_names = ['nick.eth', 'vitalik.eth', 'ur.integration-tests.eth']
     chainlink_feeds = [
         {'address': '0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419', 'name': 'ETH / USD', 'decimals': 8},

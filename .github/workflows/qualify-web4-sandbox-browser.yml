@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['BlockscoutOASIS']
+        providers: ['MatrixOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ matrix.providers }}
       cancel-in-progress: false
