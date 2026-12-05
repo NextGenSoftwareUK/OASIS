@@ -1030,3 +1030,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Reclaim Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public verifier observations and original-owner private browser pairing with exact replicas. Sandy (GPT) |
 
 | Combine verified MapLibre and Holonym snapshot fixes on current Web4Site | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Keep exact metadata handling and retest both providers on one current site revision. Sandy (GPT) |
+
+| Qualify Livepeer end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the three reviewed orchestrators on real Arbitrum, then qualify original-owner pairing and exact replicas. Sandy (GPT) |
