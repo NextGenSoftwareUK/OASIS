@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','eggs-navigation','provider-health','wallet-dashboard','web5-records','web5-search','web5-search-directory','web5-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','web4-direct-links','header-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','eggs-navigation','provider-health','wallet-dashboard','web5-records','web5-search','web5-search-directory','web5-missions','web5-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -185,7 +185,7 @@ async function main(){
     }
 
   if(['onet','dashboard-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onet/network/status');
-  if(popupGroup==='sidebar-network')await prepareOwnedWizard(account,'/api/v1/onode/active-nodes');
+  if(['sidebar-network','sidebar-grouped-network'].includes(popupGroup))await prepareOwnedWizard(account,'/api/v1/onode/active-nodes');
   if(['provider-migration','map-search','web5-competition'].includes(popupGroup))await prepareOwnedWizard(account);
   async function admitFree(owned){
    const signed=await owned.call('free account sign-in','POST','/api/avatar/authenticate',{username:owned.username,password:owned.password},undefined,true);
@@ -309,7 +309,7 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(['settings-preferences','settings-mfa','standalone-avatar','avatar-popup','avatar-portrait','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','web4-direct-links','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(['settings-preferences','settings-mfa','standalone-avatar','avatar-popup','avatar-portrait','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','web4-direct-links','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
   if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -347,7 +347,7 @@ async function main(){
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
-  if(popupGroup==='sidebar-grouped-account')await context.addInitScript(portalOrigin=>{
+  if(['sidebar-grouped-account','sidebar-grouped-network'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
@@ -881,7 +881,7 @@ async function main(){
     errors.push(type+' '+(asset?.[1]||asset?.[2]||'unknown')+' '+(line?.[1]||0));
    }
   });
-  if(['subscription-statement-links','mfa-restart','settings-mfa','web4-direct-links','web5-records','web5-search','web5-search-directory','remember-login','gifts','sidebar-web4','sidebar-grouped-account','sidebar-network','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription'].includes(popupGroup))page.setDefaultTimeout(12000);
+  if(['subscription-statement-links','mfa-restart','settings-mfa','web4-direct-links','web5-records','web5-search','web5-search-directory','remember-login','gifts','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -1712,10 +1712,10 @@ async function main(){
    await link.click({trial:true,timeout:10000});
    await link.click({timeout:10000});
   }
-  if(['sidebar-web4','sidebar-grouped-account','sidebar-network'].includes(popupGroup)){
-   const grouped=popupGroup==='sidebar-grouped-account';
+  if(['sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network'].includes(popupGroup)){
+   const grouped=['sidebar-grouped-account','sidebar-grouped-network'].includes(popupGroup);
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),!grouped);
-   const network=popupGroup==='sidebar-network';
+   const network=['sidebar-network','sidebar-grouped-network'].includes(popupGroup);
    const sectionLabel=network?'Network':'Account';
    const nav=page.locator('.js-side-nav');
    const trigger=page.locator('.js-nav-trigger:visible').first();
@@ -1812,7 +1812,7 @@ async function main(){
    }
    assert.deepEqual(errors,[]);
    if(network){
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarNetwork',passed:true,stage:'Legacy Network submenu opened three native destinations',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarNetwork',passed:true,stage:grouped?'Grouped Network submenu opened three native destinations':'Legacy Network submenu opened three native destinations',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: The legacy Network sidebar opened HyperDrive, Provider activity and ONODE using native WEB4.');
     return;
    }
@@ -4998,7 +4998,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'eggs-navigation':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'eggs-navigation':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
