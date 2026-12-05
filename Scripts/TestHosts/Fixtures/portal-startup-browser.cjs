@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-inventory','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -270,6 +270,11 @@ async function main(){
    if(popupGroup==='data-search'||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('MessagingRealtime')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
+  }
+  if(popupGroup==='notifications-list'){
+   ownedToken=await admitFree(account);
+   recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   recipientToken=await admitFree(recipient);
   }
   if(popupGroup==='gifts'){
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -1140,6 +1145,73 @@ async function main(){
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   return;
+  }
+  if(popupGroup==='notifications-list'){
+   const notificationsPath='/api/messaging/notifications';
+   const send=async number=>assert.equal(await recipient.call(
+    'owned notification fixture','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,
+    'Owned notification '+number+' for '+account.avatar.id,recipientToken),true);
+   const readOwned=async offset=>account.call(
+    'owned notification state','GET',notificationsPath+'?limit=50&offset='+offset,undefined,ownedToken);
+   stage='Persist native owned notifications and mark the newest as read';
+   for(let number=1;number<=51;number++)await send(number);
+   const storedFirst=await readOwned(0);
+   const storedOlder=await readOwned(50);
+   assert.equal(storedFirst.length,50);
+   assert.ok(storedOlder.length>0);
+   const markedId=storedFirst[0].id;
+   assert.equal(await account.call('fixture read state','POST','/api/messaging/mark-notifications-read',[markedId],ownedToken),true);
+   assert.equal((await readOwned(0)).find(row=>row.id===markedId).isRead,true);
+
+   const panel=page.locator('#notif-panel');
+   const rows=panel.locator('.notif-row');
+   const highlighted=panel.locator('.notif-row--read');
+   const proofFor=offset=>page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname===notificationsPath&&url.searchParams.get('limit')==='50'&&
+     url.searchParams.get('offset')===String(offset)&&response.request().method()==='GET';
+   });
+   const readResponse=async response=>{
+    assert.equal(response.status(),200);
+    const body=await response.json();
+    assert.equal(body.isError,false);
+    return body.result;
+   };
+
+   stage='Open the bell and compare the All and Unread views';
+   const [opened]=await Promise.all([proofFor(0),page.locator('#notif-bell-btn').click()]);
+   const visiblePage=await readResponse(opened);
+   assert.deepEqual(visiblePage.map(row=>row.id),storedFirst.map(row=>row.id));
+   await panel.locator('#notif-more-btn').waitFor({state:'visible'});
+   await panel.locator('#notif-tab-all').click();
+   assert.equal(await rows.count(),visiblePage.length);
+   assert.equal(await highlighted.count(),visiblePage.filter(row=>row.isRead).length);
+   await panel.locator('#notif-tab-unread').click();
+   assert.equal(await rows.count(),visiblePage.filter(row=>!row.isRead).length);
+   assert.equal(await highlighted.count(),0);
+
+   stage='Load the older persisted notifications';
+   const [loaded]=await Promise.all([proofFor(50),panel.locator('#notif-more-btn').click()]);
+   const olderPage=await readResponse(loaded);
+   assert.deepEqual(olderPage.map(row=>row.id),storedOlder.map(row=>row.id));
+   await panel.locator('[data-notification-id="'+olderPage.find(row=>!row.isRead).id+'"]').waitFor({state:'visible'});
+   assert.equal(await rows.count(),[...visiblePage,...olderPage].filter(row=>!row.isRead).length);
+
+   stage='Refresh from zero and display a new stored notification';
+   await send(52);
+   const next=await readOwned(0);
+   assert.ok(!visiblePage.some(row=>row.id===next[0].id));
+   const [refresh]=await Promise.all([proofFor(0),panel.locator('#notif-refresh-btn').click()]);
+   const refreshed=await readResponse(refresh);
+   assert.deepEqual(refreshed.map(row=>row.id),next.map(row=>row.id));
+   await panel.locator('[data-notification-id="'+next[0].id+'"]').waitFor({state:'visible'});
+   assert.equal(await rows.count(),refreshed.filter(row=>!row.isRead).length);
+   await panel.locator('#notif-panel-close-btn').click();
+   await panel.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NotificationsList',passed:true,stage:'Unread filter older page and persisted refresh',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual OPORTAL notification filters, pagination and refresh rendered real owned WEB4 records.');
    return;
   }
   if(popupGroup==='gifts'){
