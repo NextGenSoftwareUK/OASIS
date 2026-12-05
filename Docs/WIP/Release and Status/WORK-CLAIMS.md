@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify legacy Network Smart Bricks with the persisted native WEB5 Holon | OPORTAL legacy Network sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:16:46.742Z | IN PROGRESS. Native WEB5 CI pending. |
 | Reconcile the Quest location label with the shipping Quest controls | OPORTAL Quests inventory | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05T22:15:51.609Z | IN PROGRESS. Compare original and shipping markup and accepted native run 47572562540. |
 | Verify legacy World Missions against the persisted WEB5 Mission | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.556Z | IN PROGRESS. Native WEB5 CI 47575728133 uses verifier 584ae43985. |
 | Verify legacy World OApps and Quests against persisted WEB5 records | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:13:51.316Z | IN PROGRESS. Native WEB5 CI 47575727989 uses verifier 584ae43985. |
