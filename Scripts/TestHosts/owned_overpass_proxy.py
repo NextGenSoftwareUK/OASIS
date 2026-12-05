@@ -12,17 +12,22 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway, *, catalogue='overpass'):
+    def __init__(self, gateway, *, public_providers=()):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
-        catalogues = {
-            'overpass': (('overpass-api.de',), 2, 90),
-            'sandbox-public': (('vaulta.greymass.com', 'toncenter.com', 'mainnet.mirrornode.hedera.com',
-                                'rpc.telos.net'), 48, 360),
+        public_hosts = {
+            'EOSIOOASIS': 'vaulta.greymass.com',
+            'TONOASIS': 'toncenter.com',
+            'HashgraphOASIS': 'mainnet.mirrornode.hedera.com',
+            'TelosOASIS': 'rpc.telos.net',
+            'StellarOASIS': 'horizon.stellar.org',
         }
-        if catalogue not in catalogues:
-            raise ValueError('Choose a reviewed owned catalogue.')
-        self.hostnames, self.maximum_connections, self.maximum_window = catalogues[catalogue]
+        if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
+            raise ValueError('Choose distinct reviewed public catalogues.')
+        count = len(public_providers)
+        self.hostnames = tuple(public_hosts[p] for p in public_providers) if count else ('overpass-api.de',)
+        self.maximum_connections = 12 * count if count else 2
+        self.maximum_window = 120 * count if count else 90
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
         self.lock = threading.Lock()

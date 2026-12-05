@@ -43,10 +43,15 @@ class StartupProbeTests(unittest.TestCase):
             self.assertEqual(mongo_uri, env[key])
 
         import base64
-        profiles = startup['configure_public_browser'](env)
+        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS', 'StellarOASIS']
+        focused_env = env.copy()
+        focused = startup['configure_public_browser'](focused_env, source_providers[-2:])
+        self.assertEqual(source_providers[-2:], [profile['provider'] for profile in focused])
+        self.assertNotIn('CQL_EOSIO_PUBLIC_SOURCE_JSON', focused_env)
+        self.assertNotIn('CQL_TON_PUBLIC_SOURCE_JSON', focused_env)
+        profiles = startup['configure_public_browser'](env, source_providers)
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
-        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS']
         self.assertEqual(providers, admission['ordinaryProviders'])
         self.assertEqual(source_providers, admission['queryOnlyProviders'])
         self.assertEqual(source_providers, [profile['provider'] for profile in profiles])
@@ -69,6 +74,12 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual('0x28', telos['chainId'])
         self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], telos['addresses'])
         self.assertEqual(telos['addresses'], profiles[3]['keys'])
+        stellar = json.loads(env['CQL_STELLAR_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://horizon.stellar.org/', stellar['horizonUrl'])
+        self.assertEqual([65247993, 65247992, 65247991], [row['sequence'] for row in stellar['ledgers']])
+        self.assertEqual([str(row['sequence']) for row in stellar['ledgers']], profiles[4]['keys'])
+        for row in stellar['ledgers']:
+            self.assertRegex(row['hash'], r'^[0-9a-f]{64}$')
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

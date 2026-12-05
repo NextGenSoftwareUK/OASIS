@@ -92,17 +92,17 @@ def configure_sandbox_browser(environment, marker, neo_password):
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
-def configure_public_browser(environment):
-    """Enroll reviewed read-only Vaulta, TON, Hedera and Telos catalogues."""
-    dna = json.loads(environment['OASIS_DNA_JSON'])
-    # The native clients connect to the private gateway of this internal runner network.
-    # The runner-owned proxy still restricts TLS to the exact public catalogue hosts.
-    dna['OASIS']['NativeImport']['AllowPrivateAddresses'] = True
-    environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
+def configure_public_browser(environment, selected_providers):
+    """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
     hedera_accounts = ['0.0.2', '0.0.3', '0.0.98']
     telos_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    stellar_ledgers = [
+        {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
+        {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
+        {'sequence': 65247991, 'hash': 'd898b8941c4cb2d0c03d5cf5fac6fb18b52888102fdb3283c26b779a039054d9'},
+    ]
     blocks = [
         {'seqno': 102765318, 'fileHash': 'fm6uQx6+r+QPcjvxtYiKq2RYdJ14If7BcskBcBGpFAY=',
          'rootHash': 'Y9wDd3pZpST/McLYMsPERk6s7WO6+p19kJ36oNcBOc8='},
@@ -122,9 +122,23 @@ def configure_public_browser(environment):
           'consistency': 'LatestIndexed', 'accounts': hedera_accounts}),
         ('TelosOASIS', 'CQL_TELOS_PUBLIC_SOURCE_JSON', 'TelosAccountAddress', telos_addresses, 30000,
          {'rpcUrl': 'https://rpc.telos.net/', 'chainId': '0x28', 'addresses': telos_addresses}),
+        ('StellarOASIS', 'CQL_STELLAR_PUBLIC_SOURCE_JSON', 'StellarLedgerSequence',
+         [str(row['sequence']) for row in stellar_ledgers], 30000,
+         {'horizonUrl': 'https://horizon.stellar.org/', 'ledgers': stellar_ledgers,
+          'networkPassphrase': 'Public Global Stellar Network ; September 2015'}),
     ]
+    requested = set(selected_providers)
+    if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
+        raise ValueError('Select distinct supported browser catalogue providers.')
+    dna = json.loads(environment['OASIS_DNA_JSON'])
+    # The native clients connect to the private gateway of this internal runner network.
+    # The runner-owned proxy still restricts TLS to the selected public catalogue hosts.
+    dna['OASIS']['NativeImport']['AllowPrivateAddresses'] = True
+    environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
     browser_profiles = []
     for provider, config_key, metadata_key, keys, duration, source in catalogues:
+        if provider not in requested:
+            continue
         admission['queryOnlyProviders'].append(provider)
         admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
         examples = []
@@ -180,9 +194,10 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
-    public_browser = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_SOURCES') == 'true'
+    selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
+    public_providers = tuple(selection.split(',')) if selection else ()
     browser_profiles = []
-    if public_browser:
+    if public_providers:
         assert sandbox_site, 'Public sources require the owned sandbox browser.'
     if sandbox_site:
         assert o.profile == 'cql-api' and not web5_app and not os.environ.get('OASIS_STARTUP_PORTAL_ROOT'), 'Select only the isolated CQL sandbox browser.'
@@ -268,13 +283,13 @@ def main():
                 if time.monotonic()>deadline:
                     raise RuntimeError('Owned Overpass readiness deadline.')
                 time.sleep(2)
-        elif popup_group == 'map-places' or public_browser:
+        elif popup_group == 'map-places' or public_providers:
             from owned_overpass_proxy import OwnedOverpassProxy
             selected_network=json.loads(docker('network','inspect',network).stdout)[0]
             assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
             catalogue_proxy=processes.enter_context(OwnedOverpassProxy(
                 selected_network['IPAM']['Config'][0]['Gateway'],
-                catalogue='sandbox-public' if public_browser else 'overpass'))
+                public_providers=public_providers))
         docker('create','--name',mongo,'--label','oasis.startup.owner='+marker,'--network',network,
             '--network-alias','mongo','--memory','1g','mongo:8.0.15','--replSet','rs0','--bind_ip_all',timeout=180);created.append(('container',mongo));docker('start',mongo)
         deadline=time.monotonic()+60
@@ -304,8 +319,8 @@ def main():
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
-                if public_browser:
-                    browser_profiles = configure_public_browser(fixture_env)
+                if public_providers:
+                    browser_profiles = configure_public_browser(fixture_env, public_providers)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -485,7 +500,7 @@ console.log(JSON.stringify(b));
                 ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
                 dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                      OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles)),
-                timeout=420 if public_browser else 150,
+                timeout=150 + 70 * len(public_providers),
             )
             if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
