@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Verify legacy sidebar Beam in Sign up and OPORTAL HOME | OPORTAL legacy sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:26:00.227Z | IN PROGRESS. Isolated browser CI pending. |
+| Verify legacy sidebar Beam in Sign up and OPORTAL HOME | OPORTAL legacy sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:26:00.227Z | IN PROGRESS. Isolated browser CI 47576894607 uses verifier aa20e72b6c with a signed-out session after native revocation. |
 | Verify legacy World OASIS AI with the real WEB6 model catalogue | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:39.071Z | IN PROGRESS.  Native WEB6 CI 47576087177 uses 3bed05709e. CI 47576505122 reopens under a fresh authenticated document. CI 47576752937 uses verifier a48829a29d with corrected legacy submenu locators. |
 | Verify legacy World Competition with native WEB5 ranked data | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:38.842Z | IN PROGRESS.  Native WEB5 CI 47576086727 uses 3bed05709e. CI 47576752199 uses verifier a48829a29d with corrected legacy submenu locators. |
 | Verify legacy World Celestial Map with the persisted native WEB5 body | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:15.832Z | IN PROGRESS.  Native WEB5 CI 47576021223 uses 86947fbc4b. CI 47576752047 uses verifier a48829a29d with corrected legacy submenu locators. |
