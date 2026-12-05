@@ -229,3 +229,5 @@
 
 - 2026-12-05 UTC — [Nostr browser CI 47511178211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211) dispatched after the exact image built. [Proof of Humanity rerun 47511192700](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511192700) includes exact public GUID grants after its earlier browser selection failure. Sandy (GPT)
 - 2026-12-05 UTC — SubQuery returned the three pinned Arbitrum transfer heights and the expected reported genesis in live native diagnostics. Startup 10/10. Candidate `1b21698716` includes five reviewed fixed readers and its SubQuery gate is prepared. Sandy (GPT)
+
+- 2026-12-05 UTC — All three reviewed Self Protocol registry roots returned exact ABI words on the pinned Celo canonical block. The browser fixture uses exact stable public GUID grants. Startup 10/10, and the existing shared candidate covers this reader via its guarded EVM transport. Verified remains 110/226. Sandy (GPT)

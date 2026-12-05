@@ -59,7 +59,8 @@ class StartupProbeTests(unittest.TestCase):
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
                             'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS', 'ENSOffchainOASIS',
-                            'SubqueryOASIS', 'DecentralandOASIS', 'CivicOASIS', 'MapLibreOASIS', 'OracleObjectStorageOASIS',
+                            'SelfProtocolOASIS', 'SubqueryOASIS', 'DecentralandOASIS', 'CivicOASIS',
+                            'MapLibreOASIS', 'OracleObjectStorageOASIS',
                             'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
@@ -306,7 +307,7 @@ class StartupProbeTests(unittest.TestCase):
         oracle_profile = profile_by_provider['OracleObjectStorageOASIS']
         self.assertIsNone(oracle_profile['metadataKey'])
         grants = json.loads(env['CQL_PUBLIC_READ_CATALOGUES_JSON'])
-        for provider in ('SubqueryOASIS', 'DecentralandOASIS', 'CivicOASIS', 'MapLibreOASIS', 'CloudinaryOASIS',
+        for provider in ('SelfProtocolOASIS', 'SubqueryOASIS', 'DecentralandOASIS', 'CivicOASIS', 'MapLibreOASIS', 'CloudinaryOASIS',
                          'ProofOfHumanityOASIS', 'OracleObjectStorageOASIS'):
             self.assertEqual(profile_by_provider[provider]['keys'], grants[provider])
         for block in ton['blocks']:

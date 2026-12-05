@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'SelfProtocolOASIS' in requested:
+        # Stable SelfProtocolRegistryQuerySource.LogicalId values for public registry IDs 1, 3 and 4.
+        ids = ['25540603-bc98-8293-ab51-2d6de4756494', '3121071b-5d83-8792-9750-b2492064b054',
+               '3d5fea88-b71b-8713-899b-74ade0e7a7b3']
+        catalogues.append(('SelfProtocolOASIS', None, None, ids, 30000, {}))
+        environment['CQL_SELF_PROTOCOL_REGISTRY_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621ac'
     if 'SubqueryOASIS' in requested:
         # Stable SubqueryDictionaryBlockQuerySource.LogicalId values for the three reviewed transfer heights.
         ids = ['a054932f-ff0a-801f-a0f2-d5844570bf05', 'cae02357-3d93-8c80-9930-823c8da22e57',
