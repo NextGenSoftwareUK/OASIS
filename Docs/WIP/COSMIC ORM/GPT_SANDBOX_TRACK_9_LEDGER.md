@@ -193,3 +193,5 @@
 - 2026-12-05 UTC — [ENS Offchain browser CI 47509601432](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509601432) is running against the reviewed public names. Verified remains 104/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared integration candidate `8374c34910` on current Development for the verified Story tariff and six-reader transport changes. The dependency manifest, seven Dockerfiles and Core gitlink matched in validation. CI qualification of this exact integration revision is pending the existing image queue. Sandy (GPT)
+
+- 2026-12-05 UTC — Cloudinary commit-only image build 47507989364 passed. [Cloudinary real shipping-browser run 47509746722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509746722) was dispatched against that exact image. Verified remains 104/226. Sandy (GPT)
