@@ -3642,7 +3642,10 @@ async function main(){
     const tournament={id:competitionTournamentId,name:'Owned Egg Tournament',description:'Owned registration journey',competitionType:'EggCollection',status:'Registration',startDate:iso(3600000),endDate:iso(7200000),registrationStart:iso(-3600000),registrationEnd:iso(1800000),maxParticipants:2,participants:[]};
     const published=await context.request.put(proxy5Origin+'/api/competition/tournaments',{headers:headers(),data:tournament});const saved=await published.json();
     assert.equal(published.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);assert.equal(saved.result.id,competitionTournamentId);
-    stage='Competition populated selected filter';await page.evaluate(()=>window.openCompetitionModal());
+    stage='Open Competition from the Dashboard rank card';
+    await page.locator('#dashboard #dash-card-rank').click();
+    await page.locator('#competition-modal-block').waitFor({state:'visible'});
+    stage='Competition populated selected filter';
     await page.locator('#comp-type-sel').selectOption('EggCollection');
     await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1');
     await page.waitForFunction(()=>document.getElementById('comp-leaderboard-list').textContent.includes(' pts'));
