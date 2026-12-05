@@ -132,6 +132,16 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified PostgreSQL and TimescaleDB import and virtual mapping through their actual engines. Both jobs passed the paired integration test with zero skips, including TimescaleDB hypertable reads. [PostgreSQL and TimescaleDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371)
 
+- 2026-12-05 — Mira (GPT) published the verified 87-provider registry and 72 scoped engine receipts to [Development](https://github.com/NextGenSoftwareUK/OASIS/commit/b0eebaba20183459abc4ef50d16826bb9e48f127) and mirrored six documentation files to [master](https://github.com/NextGenSoftwareUK/OASIS/commit/fd56a4c0b14deaa6581fca2fdb9bdabfb5628e4c). All four focused registry and virtual contract tests passed with zero skips. The ledger matched the 240 master provider names exactly, and Railway manifest validation passed.
+
+- 2026-12-05 — Mira (GPT) verified owned Urbit Eyre scry import and virtual mapping on a disposable fake ship with two application records. One real integration test passed with zero skips. The Web4 form tests passed separately. [Urbit CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485061541) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/afe1ebc94e8fb1862183b6f4b494f2e375f1146f)
+
+- 2026-12-05 — Mira (GPT) verified Apache Pinot application-row import and virtual mapping. The CI fixture ingested two JSON segments into a native Pinot table, then checked their typed projection and stable keys with zero test skips. [Apache Pinot CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487060577) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/84cf6e2c9bbd66ed05bea67f1bbdd5509670b244)
+
+- 2026-12-05 — Mira (GPT) verified XRP Ledger exact transaction import and typed virtual projection on standalone rippled. The fixture now preserves canonical transaction field casing and reads the validated recipient history. [XRP Ledger CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487438720)
+
+- 2026-12-05 — Mira (GPT) verified exact Temporal workflow history import and virtual projection on a disposable real server with a registered workflow worker and two application signals. [Temporal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47487451644)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
