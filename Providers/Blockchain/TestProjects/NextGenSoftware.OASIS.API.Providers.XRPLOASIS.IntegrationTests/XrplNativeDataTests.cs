@@ -20,9 +20,10 @@ public class XrplNativeDataTests
         using var client = new HttpClient { BaseAddress = rpc };
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var destination = XRPLOASIS.AddressForPrivateKey(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+        var known = new HashSet<string>(StringComparer.Ordinal);
         async Task<string> Payment(string amount)
         {
-            var signed = await RpcAsync(client, "sign", new
+            var submitted = await RpcAsync(client, "submit", new
             {
                 secret = "snoPBrXtMeMyMHUVTgbuqAfg1SUTb",
                 tx_json = new
@@ -33,12 +34,27 @@ public class XrplNativeDataTests
                     Amount = amount
                 }
             }, deadline.Token);
-            var blob = signed.GetProperty("tx_blob").GetString()!;
-            var submitted = await RpcAsync(client, "submit", new { tx_blob = blob }, deadline.Token);
             Assert.AreEqual("tesSUCCESS", submitted.GetProperty("engine_result").GetString());
             await RpcAsync(client, "ledger_accept", new { }, deadline.Token);
-            var serialized = Convert.FromHexString("54584E00" + blob);
-            return Convert.ToHexString(SHA512.HashData(serialized).AsSpan(0, 32));
+            while (true)
+            {
+                var validated = await RpcAsync(client, "account_tx", new
+                {
+                    account = destination,
+                    ledger_index_min = -1,
+                    ledger_index_max = -1,
+                    api_version = 2
+                }, deadline.Token);
+                foreach (var entry in validated.GetProperty("transactions").EnumerateArray())
+                {
+                    if (entry.GetProperty("validated").ValueKind != JsonValueKind.True)
+                        continue;
+                    var hash = entry.GetProperty("hash").GetString()!;
+                    if (known.Add(hash))
+                        return hash;
+                }
+                await Task.Delay(200, deadline.Token);
+            }
         }
 
         var firstHash = await Payment("1000000000");
@@ -80,6 +96,9 @@ public class XrplNativeDataTests
         using var answer = await client.PostAsJsonAsync("", new { method, @params = new[] { parameters } }, token);
         answer.EnsureSuccessStatusCode();
         using var snapshot = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync(token));
-        return snapshot.RootElement.GetProperty("result").Clone();
+        var result = snapshot.RootElement.GetProperty("result");
+        if (result.TryGetProperty("error", out var error))
+            throw new InvalidOperationException(method + " failed on standalone rippled: " + error.GetString());
+        return result.Clone();
     }
 }
