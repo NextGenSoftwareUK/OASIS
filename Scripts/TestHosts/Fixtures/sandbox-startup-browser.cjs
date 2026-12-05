@@ -36,10 +36,12 @@ async function run(tls) {
       : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
 
+  const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
+  assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * publicProfiles.length,
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState))),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -264,6 +266,92 @@ async function run(tls) {
       }
       return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders };
     }
+    async function waitForUrbitOwner(owner) {
+      const state = await fs.realpath(urbitState);
+      const temp = await fs.realpath(process.env.RUNNER_TEMP);
+      assert.equal(path.dirname(state), temp);
+      const ownerFile = path.join(state, 'owner.tmp');
+      await fs.writeFile(ownerFile, JSON.stringify({ ownerId: owner.avatarId }), { flag: 'wx', mode: 0o600 });
+      await fs.rename(ownerFile, path.join(state, 'owner.json'));
+      const deadline = performance.now() + 120000;
+      do {
+        const text = await fs.readFile(path.join(state, 'ready.json'), 'utf8').catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return null;
+        });
+        if (text) {
+          const ready = JSON.parse(text);
+          assert.equal(ready.ownerId, owner.avatarId, 'Reconfigured Urbit must preserve the signed-in owner');
+          assert.ok(Array.isArray(ready.ids) && ready.ids.length === 3 && new Set(ready.ids).size === 3 &&
+            ready.ids.every(id => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)));
+          await owner.page.evaluate(() => window.cqlPlayground.syncAuth());
+          return ready.ids;
+        }
+        await delay(500);
+      } while (performance.now() < deadline);
+      throw new Error('Owned Urbit API did not acknowledge its private source configuration.');
+    }
+
+    async function privateUrbitRows({ page }, ids, paired = false) {
+      const provider = 'UrbitOASIS';
+      await page.locator('[data-tab="cql"]').click();
+      await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
+      await page.locator('#cql-provider').selectOption('MongoDBOASIS');
+      const source = { orderBy: 'None', take: 25, includeMetadata: true,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: ids }] };
+      if (paired) await page.locator('#cql-preset').selectOption('federation');
+      await page.locator('#cql-request').fill(JSON.stringify(paired
+        ? { scope: 'Named', providers: ['MongoDBOASIS', provider], source, identityMode: 'PreserveCopies',
+          take: 25, maximumProviderAttempts: 2 }
+        : { provider, ...source }));
+      return queryRows(page, paired ? '/api/data/query-cql/federation' : '/api/data/query-cql');
+    }
+
+    async function verifyPrivateUrbit(owner, visitor, nativeIds) {
+      const provider = 'UrbitOASIS';
+      const shape = rows => rows.map(row => ({
+        id: row.id, name: row.name, isPublic: row.isPublic, owner: row.createdByAvatarId,
+        metadata: Object.fromEntries(Object.entries(row.metadata ?? {}).filter(([key]) => /^(UrbitBookPageId|Contact(Nickname|Bio|Status)|Overlay(Nickname|Bio|Status))$/.test(key)))
+      })).sort((a, b) => a.id.localeCompare(b.id));
+      const full = shape(await privateUrbitRows(owner, nativeIds));
+      const subset = shape(await privateUrbitRows(owner, nativeIds.slice(0, 2)));
+      assert.deepEqual(full.map(row => row.id), [...nativeIds].sort());
+      assert.deepEqual(subset, full.filter(row => nativeIds.slice(0, 2).includes(row.id)));
+      assert.ok(full.every(row => row.owner === owner.avatarId && row.isPublic === false));
+      for (const row of full) {
+        assert.ok(/^0v[1-3]$/.test(row.metadata.UrbitBookPageId));
+        assert.match(row.metadata.OverlayNickname, /^COSMIC synthetic page [1-3]$/);
+      }
+      const copies = subset.map(row => ({ ...row, id: randomUUID() }));
+      for (const copy of copies) {
+        const saved = await owner.page.evaluate(async row => {
+          const result = await call('POST', 'data/save-holon', {
+            operationId: crypto.randomUUID(),
+            holon: { id: row.id, name: row.name, isPublic: false, metaData: row.metadata },
+            providerType: 'MongoDBOASIS', expectedRevisions: { [row.id]: null }, saveChildren: false,
+            autoReplicationMode: 'ON', waitForAutoReplicationResult: true
+          });
+          return { isSaved: result.isSaved, id: result.result?.id, owner: result.result?.createdByAvatarId };
+        }, copy);
+        assert.deepEqual(saved, { isSaved: true, id: copy.id, owner: owner.avatarId });
+      }
+      const ids = copies.map(row => row.id).sort();
+      const expectedCopies = copies.sort((a, b) => a.id.localeCompare(b.id));
+      for (const [keys, expectedNative] of [[nativeIds, full], [nativeIds.slice(0, 2), subset]]) {
+        const paired = await privateUrbitRows(owner, [...keys, ...ids], true);
+        assert.equal(paired.length, expectedNative.length + 2);
+        assert.deepEqual(shape(picked(paired, provider)), expectedNative);
+        assert.deepEqual(shape(picked(paired, 'MongoDBOASIS')), expectedCopies);
+      }
+      for (const replica of replicaProviders)
+        assert.deepEqual(shape(await readReplicas(owner, ids, 2, replica)), expectedCopies);
+      await assert.rejects(privateUrbitRows(visitor, nativeIds), error =>
+        error.cqlFailure?.status === 403 && error.cqlFailure.code === 'CQL_ACCESS_FORBIDDEN');
+      for (const store of allProviders) assert.deepEqual(await read(visitor, ids, store), []);
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
+        foreignNativeDenied: true, ownerSessionReused: true };
+    }
+
     async function finish({ context, page }) {
       try {
         const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
@@ -280,6 +368,8 @@ async function run(tls) {
     }
 
     const owner = await session();
+    let urbitIds;
+    let privateUrbit;
     const id = randomUUID();
     let visitorId;
     let version;
@@ -288,6 +378,7 @@ async function run(tls) {
     const failedPublicStages = {};
     const failedPublicQueries = {};
     try {
+      if (urbitState) urbitIds = await waitForUrbitOwner(owner);
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
           operationId: crypto.randomUUID(),
@@ -326,6 +417,7 @@ async function run(tls) {
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
+        if (urbitIds) privateUrbit = await verifyPrivateUrbit(owner, visitor, urbitIds);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
@@ -357,7 +449,7 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
+      publicSources, ...(privateUrbit ? { privateUrbit } : {}), failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));

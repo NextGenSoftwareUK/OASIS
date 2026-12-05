@@ -142,7 +142,7 @@ def qualify_contacts_https(context, code):
         return proof
 
 
-def probe(host, port, certificate):
+def probe(host, port, certificate, *, token_only=False):
     code = sys.stdin.read(129)
     if not re.fullmatch(r'[a-z-]{8,128}', code):
         raise ValueError('Expected the owned native fixture login code.')
@@ -171,6 +171,9 @@ def probe(host, port, certificate):
                and value.startswith('urbauth-~zod=')]
     if denied not in (401, 403) or missing != 404 or status != 200 or len(cookies) != 1:
         raise ValueError('Native HTTPS identity controls differ.')
+    if token_only:
+        print(cookies[0].split('=', 1)[1])
+        return
     for ids in (PAGE_IDS, ('0v1', '0v3')):
         for cid in ids:
             native = http.client.HTTPConnection('127.0.0.1', 80, timeout=5)
@@ -187,7 +190,7 @@ if __name__ == '__main__':
         raise SystemExit('Owned runner inputs are required.')
     if sys.argv[1] == 'serve':
         serve(*sys.argv[2:])
-    elif sys.argv[1] == 'probe':
-        probe(sys.argv[2], int(sys.argv[3]), sys.argv[4])
+    elif sys.argv[1] in ('probe', 'token'):
+        probe(sys.argv[2], int(sys.argv[3]), sys.argv[4], token_only=sys.argv[1] == 'token')
     else:
         raise SystemExit('Unknown owned HTTPS action.')

@@ -2,6 +2,7 @@
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack, closing
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPSConnection
 from base64 import b64encode
 from hashlib import sha256
@@ -739,6 +740,53 @@ def seed_owned_dynamodb(docker, network, marker, created):
     return ids
 
 
+def read_urbit_browser_source():
+    value = os.environ.get('OASIS_SANDBOX_URBIT_BROWSER_SOURCE')
+    if value is None:
+        return None
+    if len(value) > 4096:
+        raise ValueError('Bounded owned Urbit source description required.')
+    source = json.loads(value)
+    assert set(source) == {'host', 'port', 'token', 'certificate', 'network'}
+    marker = 'urbit-contacts-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
+    assert source['network'] == marker + '-http'
+    host = ipaddress.IPv4Address(source['host'])
+    assert host.is_private and not host.is_loopback and not host.is_unspecified
+    assert type(source['port']) is int and 1024 <= source['port'] <= 65535
+    assert isinstance(source['token'], str) and len(source['token']) <= 256
+    assert re.fullmatch(r'0v[0-9a-v]+(?:\.[0-9a-v]+)*', source['token'])
+    certificate = Path(source['certificate']).resolve(strict=True)
+    assert certificate.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True))
+    assert certificate.is_file() and certificate.stat().st_size <= 8192
+    source['certificate'] = certificate
+    return source
+
+
+def configure_urbit_owner(environment, owner, source):
+    cids = ['0v1', '0v2', '0v3']
+    connection = str(uuid4())
+    dna = json.loads(environment['OASIS_DNA_JSON'])
+    dna['OASIS']['NativeImport']['AllowPrivateAddresses'] = True
+    admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
+    admission['queryOnlyProviders'].append('UrbitOASIS')
+    admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider='UrbitOASIS'))
+    environment.update(OASIS_DNA_JSON=json.dumps(dna, separators=(',', ':')),
+                       PREPARED_STORAGE_ADMISSION_JSON=json.dumps(admission, separators=(',', ':')),
+                       CQL_URBIT_QUERY_ORIGIN=f"https://{source['host']}:{source['port']}/",
+                       CQL_URBIT_QUERY_SHIP='~zod', CQL_URBIT_QUERY_SESSION_TOKEN=source['token'],
+                       CQL_URBIT_QUERY_OWNER=owner, CQL_URBIT_QUERY_CONNECTION_ID=connection,
+                       CQL_URBIT_QUERY_PAGE_IDS=json.dumps(cids, separators=(',', ':')),
+                       SSL_CERT_FILE='/run/owned-urbit-ca.pem')
+    ids = []
+    for cid in cids:
+        identity = f'oasis-native-import\n{owner}\nUrbitOASIS\ncontacts/v1/book\n{cid}\n{connection}'
+        digest = bytearray(sha256(identity.encode('ascii')).digest()[:16])
+        digest[7] = (digest[7] & 0x0f) | 0x80
+        digest[8] = (digest[8] & 0x3f) | 0x80
+        ids.append(str(UUID(bytes_le=bytes(digest))))
+    return ids
+
+
 def image_health_ready(state):
     test = state.get('Config', {}).get('Healthcheck', {}).get('Test', [])
     if not test or test[0] not in ('CMD', 'CMD-SHELL'):
@@ -773,6 +821,8 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
+    urbit_source = read_urbit_browser_source()
+    assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
     external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS'))
     nats_seed = None
     dapr_plan = None
@@ -1152,22 +1202,25 @@ const b=await r.json();if(b.status!=='healthy'||b.service!=='OASIS API ONODE Web
 console.log(JSON.stringify(b));
 })().catch(e=>{console.error(e);process.exit(1)});
 """
-        deadline=time.monotonic()+180
-        while True:
-            state=json.loads(docker('inspect',api).stdout)[0]
-            if not state['State']['Running']: raise RuntimeError('Combined API process exited before readiness.')
-            r=docker('exec',api,'node','-e',probe,check=False,timeout=8)
-            if r.returncode==0: break
-            if r.returncode!=2:
-                (out/'failed-health-probe.json').write_text(json.dumps({'exitCode':r.returncode,'stdout':r.stdout[-2000:],'stderr':r.stderr[-2000:]}))
-                raise RuntimeError('API health failed outside connection-refusal/503 readiness contract; exit '+str(r.returncode)+': '+r.stderr[-1500:])
-            if time.monotonic()>deadline: raise RuntimeError('Combined API readiness deadline.')
-            time.sleep(2)
-        if o.profile in ('full', 'maplibre'):
-            while not image_health_ready(json.loads(docker('inspect',api).stdout)[0]):
-                if time.monotonic() > deadline:
-                    raise RuntimeError('Full image Docker health readiness deadline.')
+        def wait_for_api():
+            deadline=time.monotonic()+180
+            while True:
+                state=json.loads(docker('inspect',api).stdout)[0]
+                if not state['State']['Running']: raise RuntimeError('Combined API process exited before readiness.')
+                r=docker('exec',api,'node','-e',probe,check=False,timeout=8)
+                if r.returncode==0: break
+                if r.returncode!=2:
+                    (out/'failed-health-probe.json').write_text(json.dumps({'exitCode':r.returncode,'stdout':r.stdout[-2000:],'stderr':r.stderr[-2000:]}))
+                    raise RuntimeError('API health failed outside connection-refusal/503 readiness contract; exit '+str(r.returncode)+': '+r.stderr[-1500:])
+                if time.monotonic()>deadline: raise RuntimeError('Combined API readiness deadline.')
                 time.sleep(2)
+            if o.profile in ('full', 'maplibre'):
+                while not image_health_ready(json.loads(docker('inspect',api).stdout)[0]):
+                    if time.monotonic() > deadline:
+                        raise RuntimeError('Full image Docker health readiness deadline.')
+                    time.sleep(2)
+
+        wait_for_api()
         if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
@@ -1176,12 +1229,59 @@ console.log(JSON.stringify(b));
             assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
             private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
             bridge = processes.enter_context(OwnedApiBridge(private_ip))
-            browser = run_owned_browser(
-                ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
-                dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
-                     OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles)),
-                timeout=150 + 70 * len(public_providers),
-            )
+            browser_command = ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')]
+            browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
+                               OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
+            browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if urbit_source is None:
+                browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
+            else:
+                owned_network = urbit_source['network']
+                info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
+                assert info['Internal'] is True
+                assert info['Labels']['oasis.urbit.contacts.owner'] == owned_network.removesuffix('-http')
+                assert any(item['Name'] == owned_network.removesuffix('-http')
+                           and item['IPv4Address'].split('/', 1)[0] == urbit_source['host']
+                           for item in info['Containers'].values())
+                with tempfile.TemporaryDirectory(prefix='oasis-urbit-browser-', dir=os.environ['RUNNER_TEMP']) as state:
+                    state = Path(state)
+                    browser_env['OASIS_SANDBOX_URBIT_BROWSER_STATE'] = str(state)
+                    with ThreadPoolExecutor(max_workers=1) as executor:
+                        running = executor.submit(run_owned_browser, browser_command, browser_env, timeout=255)
+                        deadline = time.monotonic() + 45
+                        owner_file = state / 'owner.json'
+                        while not owner_file.is_file():
+                            if running.done() or time.monotonic() >= deadline:
+                                raise RuntimeError('The owned browser did not initialize the original Urbit owner.')
+                            time.sleep(.25)
+                        owner = json.loads(owner_file.read_text(encoding='ascii'))['ownerId']
+                        assert re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', owner)
+                        private_ids = configure_urbit_owner(fixture_env, owner, urbit_source)
+                        credentials = state / 'environment'
+                        credentials.touch(mode=0o600, exist_ok=False)
+                        credentials.write_text(''.join(k + '=' + v + '\n' for k, v in fixture_env.items()))
+                        docker('stop', '--time', '20', api, timeout=30)
+                        stopped = json.loads(docker('inspect', api).stdout)[0]
+                        assert stopped['State']['ExitCode'] == 0 and stopped['Config']['Labels']['oasis.startup.owner'] == marker
+                        docker('rm', '-v', api)
+                        created.remove(('container', api))
+                        cert_mount = 'type=bind,src=' + str(urbit_source['certificate']) + ',dst=/run/owned-urbit-ca.pem,readonly'
+                        docker('create', '--name', api, '--label', 'oasis.startup.owner=' + marker, '--network', network,
+                               '--memory', '3g', '--cpus', '2', '--env-file', str(credentials), '--mount', cert_mount, image)
+                        created.append(('container', api))
+                        docker('start', api)
+                        docker('network', 'connect', owned_network, api)
+                        restarted = json.loads(docker('inspect', api).stdout)[0]
+                        assert restarted['Config']['Labels']['oasis.startup.owner'] == marker
+                        assert set(restarted['NetworkSettings']['Networks']) == {network, owned_network}
+                        destination = ipaddress.IPv4Address(restarted['NetworkSettings']['Networks'][network]['IPAddress'])
+                        assert destination.is_private
+                        bridge.destination = (str(destination), 8080)
+                        wait_for_api()
+                        ready = state / 'ready.tmp'
+                        ready.write_text(json.dumps({'ownerId': owner, 'ids': private_ids}), encoding='ascii')
+                        ready.replace(state / 'ready.json')
+                        browser = running.result()
             if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
@@ -1190,6 +1290,7 @@ console.log(JSON.stringify(b));
             failed_public = proof.pop('failedPublicSources')
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
+            private_urbit = proof.pop('privateUrbit', None)
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
             assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
@@ -1222,6 +1323,16 @@ console.log(JSON.stringify(b));
                 assert provider_proof == {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
                                           'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
                 ids.extend(copies)
+            if urbit_source is not None:
+                assert private_urbit == {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
+                                         'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0,
+                                         'foreignNativeDenied': True, 'ownerSessionReused': True}
+                assert len(private_urbit['copies']) == 2 and len(set(private_urbit['copies'] + ids)) == len(ids) + 2
+                assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', key)
+                           for key in private_urbit['copies'])
+                proof['privateUrbit'] = private_urbit
+            else:
+                assert private_urbit is None
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
