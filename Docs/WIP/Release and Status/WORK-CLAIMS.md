@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| BlockStackOASIS native canonical Stacks transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:28:26.368Z | IN PROGRESS. Mira (GPT) |
 | TelosOASIS native irreversible Telos block import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:25:52.157Z | IN PROGRESS. Mira (GPT) |
 | EOSIOOASIS native irreversible Vaulta block import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:25:48.162Z | IN PROGRESS. Mira (GPT) |
 | FilecoinOASIS native executed Lotus message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:22:32.801Z | VERIFIED. Source 44eb75fe57, real-engine CI 47509241884. Staged for Development. Mira (GPT) |
