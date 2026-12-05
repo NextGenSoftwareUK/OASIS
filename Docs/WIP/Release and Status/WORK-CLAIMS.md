@@ -936,3 +936,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify LayerZero V2 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify pinned public Scan messages, original-owner private browser snapshots and isolated replicas. Sandy (GPT) |
 
 | Qualify Stargate end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify pinned public Scan messages, original-owner private browser snapshots and isolated replicas. Sandy (GPT) |
+
+| Qualify deBridge end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify exact fulfilled public order records and original-owner private browser and replica paths. Sandy (GPT) |
