@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void UnsupportedTypesGetNoReader()
         {
-            Assert.Null(NativeImportReaders.Create(ProviderType.BitcoinOASIS));
+            Assert.Null(NativeImportReaders.Create(ProviderType.GUNOASIS));
             Assert.Null(NativeImportReaders.Create(ProviderType.None));
         }
 
