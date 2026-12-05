@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 145/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 10/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
+| Cited exclusions | 11/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Maps APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 127/240 | 93 current-batch receipts and 34 earlier paired receipts. |
@@ -66,6 +66,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
 - 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
 - 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
+- 2026-12-05 — Mira (GPT) reviewed the NianticLightshipOASIS map adapter. Niantic Spatial shut down the Unity Maps SDK endpoints in October 2025, and this OASIS project reports every map operation unavailable. The project remains in the provider inventory. [Niantic Spatial sunset notice](https://www.nianticspatial.com/products/maps-sdk-notice) · [OASIS map adapter](https://github.com/NextGenSoftwareUK/OASIS/blob/b9d52cbcee302f8a79e3698fb2f1a94ef594b19f/Providers/Maps/NextGenSoftware.OASIS.API.Providers.NianticLightshipOASIS/NianticLightshipOASIS.cs)
 - 2026-12-05 — Mira (GPT) verified exact historical LayerZero Endpoint V1 GUID messages for Ethereum to BNB Chain and Polygon to Mantle, with the V2 regression passing. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510221573) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/65e4074478297179ed71f164df251b07c22f4df5)
 - 2026-12-05 — Mira (GPT) published 139/240 native import registrations, 142/240 audited virtual mappings, 124/240 real-engine receipts and 10/240 cited exclusions. All four focused registry tests passed with zero skips. Both Railway dependency manifests matched their gitlinks. [Development](https://github.com/NextGenSoftwareUK/OASIS/commit/b9d52cbcee302f8a79e3698fb2f1a94ef594b19f) · [master](https://github.com/NextGenSoftwareUK/OASIS/commit/1580989aec1331499fc9534722cedcd96ea6a59f)
 - 2026-12-05 — Mira (GPT) verified irreversible Telos mainnet blocks with exact native block IDs, typed producer and receipt counts. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509452502) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/dc4c78dbb38ac9020576b0459bba8e6c4ba7d26e)
@@ -296,7 +297,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
-| NianticLightshipOASIS | Open | Open | Mira (GPT) |
+| NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
