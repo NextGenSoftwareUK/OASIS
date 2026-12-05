@@ -2,9 +2,10 @@ name: Google Cloud native engine
 
 on:
   push:
-    branches: [work/engine-ci, Development]
+    branches: [work/engine-ci, Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/google-cloud-native-engine.yml'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.*/**'
   workflow_dispatch:
@@ -114,6 +115,10 @@ jobs:
           export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \
             OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
           run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests&FullyQualifiedName!~FirestoreCqlNativeTests&FullyQualifiedName!~FirestoreMongoCqlNativeTests&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~TransactionInspection"
+          # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line), on its own
+          # core-sync/core-async databases of the same emulator.
+          OASIS_HYPERDRIVE_STRICT=1 timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.IntegrationTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m             --filter "FullyQualifiedName~GoogleCoreStorageConformanceTests" --logger "console;verbosity=detailed"             --logger "trx;LogFileName=core-conformance.trx" --results-directory "$RUNNER_TEMP/trx" | tee "$RUNNER_TEMP/core-conformance.log" || status=1
+          grep -q 'HYPERDRIVE_MATRIX|GoogleCloudOASIS|' "$RUNNER_TEMP/core-conformance.log" || status=1
           # The outage test stops its own emulator, so it has one to itself.
           start_firestore 18180 demo-oasis-firestore-outage emulator-outage.log --single_project_mode --single_project_mode_error || exit 1
           FIRESTORE_EMULATOR_HOST=127.0.0.1:18180 run outage IntegrationTests "FullyQualifiedName~FirestoreSqliteOutageTests"
