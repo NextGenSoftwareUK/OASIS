@@ -320,4 +320,13 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 
 ## Track 4 — Mira (GPT)
 
-The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) covers 240/240 master-list providers. The caller-supplied native import registry contains 64/240 provider types with LocalFileOASIS. The table above is the historical source scan and uses different project selection and detection. Virtual query interface declarations appear in 47/240 project sources, up from 45/240 on the audited Development baseline. This scan covers direct declarations. Inherited adapters and provider-level acceptance evidence are under reconciliation. LocalFile and Litestream passed 3/3 focused tests with zero skips against real JSON and SQLite files.
+The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The source scan above records its own 248-project baseline.
+
+| Track 4 measure | Done/total |
+| --- | --- |
+| Caller-supplied native import registry | 77/240 |
+| Audited virtual query source coverage | 80/240 |
+| Providers with scoped engine evidence recorded | 41/240 |
+| Cited scope exclusions | 7/240 |
+
+The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
