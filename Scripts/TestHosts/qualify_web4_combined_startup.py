@@ -431,6 +431,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                '57d24a31-780a-8414-96ed-59565c270815']
         catalogues.append(('DecentralandOASIS', None, None, ids, 30000, {}))
         environment['CQL_DECENTRALAND_SCENE_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621aa'
+    if 'TheSandboxOASIS' in requested:
+        # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
+        ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',
+               '23ff131e-0e84-8014-bd95-8ac17f7fc96b',
+               '54f077a5-c291-8340-8a10-f0c4bb821ab4')
+        catalogues.append(('TheSandboxOASIS', None, None, ids, 30000, {}))
+        environment['CQL_SANDBOX_CONTRACT_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000002'
     if 'CivicOASIS' in requested:
         # Stable CivicNetworkQuerySource.LogicalId values for public network IDs 1, 4 and 10.
         ids = ['2cbb22a0-2ba4-8874-a8e8-4fac1ba0f164', 'c9cad23a-1549-880d-b10a-19f5c4d1a69f',

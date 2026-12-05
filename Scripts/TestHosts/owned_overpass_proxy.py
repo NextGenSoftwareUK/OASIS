@@ -59,6 +59,7 @@ class OwnedOverpassProxy:
             'OracleObjectStorageOASIS': ('objectstorage.us-phoenix-1.oraclecloud.com:443',),
             'MapLibreOASIS': ('demotiles.maplibre.org:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
+            'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),
             'SubqueryOASIS': ('dict-tyk.subquery.network:443',),
             'SelfProtocolOASIS': ('forno.celo.org:443',),

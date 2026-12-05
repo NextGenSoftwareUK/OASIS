@@ -246,3 +246,5 @@
 - 2026-12-05 UTC — Waku native archive rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512368880 uses the restored verifier and real WEB4 HTTP test. Sandy (GPT)
 
 - **113/226 providers verified.** ENS Offchain passed all four gates in [CI 47510696817](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510696817). The paced Web3.bio catalogue returned native API and public browser 3/2 and original-owner private pairing 5/4. SQLite and Neo4j each held two exact copies. The foreign visitor saw zero private rows, both sessions revoked, and owned runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed The Sandbox and prepared the owned browser fixture for the existing reviewed Land, SAND and Asset contract keys. The shared Polygon image can serve its exact GUID catalogue over the owned constrained proxy. Combined startup tests passed 10/10. Sandy (GPT)
