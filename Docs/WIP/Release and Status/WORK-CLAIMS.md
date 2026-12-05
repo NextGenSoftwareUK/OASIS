@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| PolkadotOASIS finalized extrinsic import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:40:18.576Z | IN PROGRESS. Mira (GPT) |
 | StarknetOASIS L1-settled native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:57:53.567Z | IN PROGRESS |
 | ElrondOASIS finalized native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:50:23.461Z | IN PROGRESS |
 | Track 4 public native registry and reader factory parity | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:48:19.734Z | DONE. Development 4c3221d4ce publishes 100/240 supported registry entries and exact reader-factory parity. Four tests passed, zero skipped. Documentation mirrored to master d3282a13da. Removed 266 private build directories. Mira (GPT) |
