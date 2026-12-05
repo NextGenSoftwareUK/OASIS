@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 94/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 97/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 76/240 | Forty-two current-batch receipts and thirty-four earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 91/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON and Fauna to the audited baseline. |
+| Providers with scoped engine evidence recorded | 79/240 | Forty-five current-batch receipts and thirty-four earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 94/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea and Polygon to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -107,6 +107,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified exact solidified TRON transfers on private Java-Tron and Fauna snapshot paging, typed virtual projection and cross-collection cursor rejection on the official self-hosted engine. Both paired tests passed with zero skips. [TRON CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488933640) · [Fauna CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489631879)
 
 - 2026-12-05 — Mira (GPT) reviewed ReadyPlayerMeOASIS under claim `28bd7535c6`. Its shipping adapter calls Ready Player Me’s hosted v2 avatar API. Netflix’s counsel records the closure of Ready Player Me services on January 31, 2026. The provider project remains in the inventory with a cited exclusion because the native API it targets has retired. [Official closure statement](https://www.cobalt.legal/news-cases/netflix-acquired-gaming-avatar-maker-ready-player-me/) · [OASIS provider source](https://github.com/NextGenSoftwareUK/OASIS/blob/b0eebaba20183459abc4ef50d16826bb9e48f127/Providers/Maps/NextGenSoftware.OASIS.API.Providers.ReadyPlayerMeOASIS/ReadyPlayerMeOASIS.cs)
+
+- 2026-12-05 — Mira (GPT) reviewed XataOASIS under claim `cde1f8ee96`. The shipping adapter uses the hosted Xata Lite REST API. Xata still documents the classic service as Xata Lite. Xata Core runs unmodified PostgreSQL and supports self-hosting. The master inventory retains the provider, with Core SQL import and virtual mapping under a separate claim. [Xata Lite announcement](https://xata.io/blog/xata-postgres-with-data-branching-and-pii-anonymization) · [Xata Core](https://xata.io/open-source/xata-core)
+- 2026-12-05 — Mira (GPT) verified three historical Scroll WETH events and two finalized-contract fixture tests covering Linea and Polygon PoS. The tests verified native event identity and typed virtual projections. [Scroll CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490925679) · [Linea and Polygon CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490925732)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -220,7 +223,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LayerZeroV2OASIS | Open | Open | Mira (GPT) |
 | LensOASIS | Open | Open | Mira (GPT) |
 | LensV2OASIS | Open | Open | Mira (GPT) |
-| LineaOASIS | Open | Open | Mira (GPT) |
+| LineaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | LitProtocolOASIS | Open | Open | Mira (GPT) |
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Open | Open | Mira (GPT) |
@@ -270,7 +273,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PolkadotOASIS | Open | Open | Mira (GPT) |
 | PolybaseOASIS | Open | Open | Mira (GPT) |
 | PolygonIDOASIS | Open | Open | Mira (GPT) |
-| PolygonOASIS | Open | Open | Mira (GPT) |
+| PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
 | PouchDBOASIS | Yes | Declared | Mira (GPT) |
 | PrivyOASIS | Open | Open | Mira (GPT) |
@@ -297,7 +300,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SQLLiteDBOASIS | Yes | Declared | Mira (GPT) |
 | SQLServerDBOASIS | Yes | Declared | Mira (GPT) |
 | SafeOASIS | Open | Open | Mira (GPT) |
-| ScrollOASIS | Open | Open | Mira (GPT) |
+| ScrollOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ScuttlebuttOASIS | Open | Open | Mira (GPT) |
 | ScyllaDBOASIS | Yes | Declared | Mira (GPT) |
 | SeiOASIS | Open | Open | Mira (GPT) |
