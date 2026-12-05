@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| SeiOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:54.844Z | IN PROGRESS |
 | BerachainOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:50.003Z | IN PROGRESS |
 | AbstractOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:44.616Z | IN PROGRESS |
 | PolybaseOASIS self-hosted native collection import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:19:53.493Z | IN PROGRESS. Official v0 node fixture pinned at 2ba30639f6. C# reader and CI pushed 7ae861f67f. Web4 form test passed at 4af261e4b4. Mira (GPT) |
