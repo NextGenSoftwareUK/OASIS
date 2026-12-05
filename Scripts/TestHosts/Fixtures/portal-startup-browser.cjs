@@ -322,6 +322,10 @@ async function main(){
   const updatedUsername='portal_profile_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
   const standaloneProfileChanges={title:'Dr',firstName:'Portal Updated',lastName:'Owned Avatar',
    username:updatedUsername,email:updatedUsername+'@startup.invalid',address:'1 Isolated Portal Way'};
+  const popupUsername=updatedUsername+'_popup';
+  const popupProfileChanges={title:'Mx',firstName:'Popup Updated',lastName:'Owned Popup',
+   username:popupUsername,email:popupUsername+'@startup.invalid',address:'2 Isolated Portal Way'};
+  let expectedProfileChanges=popupProfileChanges, profileWrites=0;
   if(['header-search','sidebar-web4'].includes(popupGroup))recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   let giftId, giftWrites=0;
   const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
@@ -403,7 +407,8 @@ async function main(){
     }
     if(popupGroup==='standalone-avatar'&&request.method()==='PATCH'&&url.pathname==='/api/avatar/profile'){
      const body=request.postDataJSON();
-     assert.deepEqual(body.changes,standaloneProfileChanges);
+     assert.ok(++profileWrites<=2);
+     assert.deepEqual(body.changes,expectedProfileChanges);
      assert.ok(body.avatarRevision?.versionId&&body.detailRevision?.versionId&&body.providerType);
      return route.continue({url:proxyOrigin+url.pathname});
     }
@@ -1771,6 +1776,42 @@ async function main(){
     assert.equal(body.result.profile.avatarId,account.avatar.id);
     return body.result.profile;
    };
+   const popup=page.locator('#avatar-modal-block');
+   const hero=page.locator('#dashboard .dash-hero-avatar');
+   const field=key=>popup.locator('[data-av-field='+key+']');
+   const openPopup=async()=>{
+    const response=profileResponse('GET');
+    await hero.click();
+    const profile=await read(response);
+    await page.waitForFunction(()=>document.getElementById('av-username')?.disabled===false);
+    return profile;
+   };
+   stage='Open and discard changes in the native Avatar popup';
+   await popup.waitFor({state:'attached'});
+   const original=await openPopup();
+   for(const key of Object.keys(popupProfileChanges))await field(key).fill(key==='email'?'discarded@startup.invalid':'Discarded');
+   await popup.locator('#avatar-modal-discard-btn').click();
+   for(const key of Object.keys(popupProfileChanges))assert.equal(await field(key).inputValue(),original[key]||'');
+   assert.equal(profileWrites,0);
+   stage='Save all Avatar popup fields and reread the native document';
+   for(const [key,value] of Object.entries(popupProfileChanges))await field(key).fill(value);
+   const popupWrite=profileResponse('PATCH');
+   await popup.locator('#avatar-modal-save-btn').click();
+   const popupSaved=await read(popupWrite);
+   for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupSaved[key],value);
+   await popup.locator('#avatar-modal-discard-btn').waitFor({state:'hidden'});
+   await popup.locator('#avatar-modal-close-btn').click();
+   await popup.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   const popupReadback=await openPopup();
+   for(const [key,value] of Object.entries(popupProfileChanges))assert.equal(popupReadback[key],value);
+   assert.notEqual(popupReadback.avatarRevision.versionId,original.avatarRevision.versionId);
+   assert.notEqual(popupReadback.detailRevision.versionId,original.detailRevision.versionId);
+   await page.keyboard.press('Escape');
+   await popup.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   assert.equal(profileWrites,1);
+   expectedProfileChanges=standaloneProfileChanges;
    const edit=page.locator('#avatar-toggle-edit');
    const input=field=>page.locator('#avatar-'+field);
    const verifyLoaded=async()=>{
@@ -1818,9 +1859,11 @@ async function main(){
    assert.notEqual(after.avatarRevision.versionId,before.avatarRevision.versionId);
    assert.notEqual(after.detailRevision.versionId,before.detailRevision.versionId);
    await verifyLoaded();
+   assert.equal(profileWrites,2);
+   assert.deepEqual(errors,[]);
    await page.getByRole('link',{name:'Back to portal'}).click();
    await page.waitForURL(url=>url.pathname==='/');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Owned profile loaded edited cancelled saved and independently reloaded',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Popup and standalone profiles verified with native save and reload',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone Avatar loads owned WEB4 profile, cancels edits, confirms profile update, reloads persisted values and returns to portal.');
    return;
   }
