@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MarqoOASIS;
 
 public partial class MarqoOASIS
 {
-    public static ICosmicQueryStorageProvider ForOwnedSandboxQueries(string catalogue)
+    public static MarqoOASIS ForOwnedSandboxQueries(string catalogue)
     {
         var ids = catalogue.Split(',').Select(value => Guid.ParseExact(value, "D")).ToArray();
         if (ids.Length != 3 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Length)
@@ -39,7 +39,7 @@ public partial class MarqoOASIS
         public ProviderType QueryProviderType => Core.Enums.ProviderType.MarqoOASIS;
         public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
 
-        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken = default)
         {
             IsProviderActivated = false;
             var result = await _query.VerifyProbeAsync(_probe, cancellationToken);
