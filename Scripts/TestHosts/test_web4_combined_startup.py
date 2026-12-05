@@ -67,6 +67,14 @@ class StartupProbeTests(unittest.TestCase):
         self.assertNotIn('CQL_EOSIO_PUBLIC_SOURCE_JSON', focused_env)
         self.assertNotIn('CQL_TON_PUBLIC_SOURCE_JSON', focused_env)
         self.assertNotIn('CQL_ALGORAND_PUBLIC_SOURCE_JSON', focused_env)
+        dapr_env = env.copy()
+        dapr_plan = {'schema': 1, 'prefix': '12345678-1234-1234-1234-123456789ab',
+                     'readerPassword': 'a' * 64, 'sidecarToken': 'b' * 64}
+        dapr_profile, = startup['configure_public_browser'](dapr_env, ['DaprOASIS'], dapr_plan=dapr_plan)
+        self.assertEqual([dapr_plan['prefix'] + tail for tail in 'e12'], dapr_profile['keys'])
+        self.assertEqual({'DaprOASIS': dapr_profile['keys']}, json.loads(dapr_env['CQL_PUBLIC_READ_CATALOGUES_JSON']))
+        self.assertEqual('http://127.0.0.1:54862/', dapr_env['CQL_DAPR_QUERY_GRPC_ENDPOINT'])
+        self.assertEqual(dapr_profile['keys'][0], dapr_env['CQL_DAPR_QUERY_PROBE_ID'])
         status_ids = ['101', '102', '103']
         profiles = startup['configure_public_browser'](env, source_providers, mastodon_ids=status_ids)
         profile_by_provider = {profile['provider']: profile for profile in profiles}

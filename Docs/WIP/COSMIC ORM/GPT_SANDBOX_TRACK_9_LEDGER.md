@@ -197,3 +197,5 @@
 - 2026-12-05 UTC — Cloudinary commit-only image build 47507989364 passed. [Cloudinary real shipping-browser run 47509746722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509746722) was dispatched against that exact image. Verified remains 104/226. Sandy (GPT)
 
 - **107/226 providers verified.** LayerZero V2 and Stargate passed [real CI 47508766585](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585). deBridge passed [real CI 47508897492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+- 2026-12-05 UTC — Dapr browser qualification now provisions native Dapr and Garnet using the shipping image's one-shot provisioner, verifies three live IDs and a tombstone, and mounts the owned volume for fresh WebAPI startup. It uses the exact loopback reader and public grant catalogue. Startup 10/10. Real CI pending. Sandy (GPT)

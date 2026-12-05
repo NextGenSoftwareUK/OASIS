@@ -128,7 +128,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -405,6 +405,18 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'DaprOASIS' in requested:
+        if dapr_plan is None:
+            raise ValueError('Dapr requires its fresh native provisioning plan.')
+        dapr_ids = [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')]
+        catalogues.append(('DaprOASIS', None, None, dapr_ids, 30000, {}))
+        grants = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
+        grants['DaprOASIS'] = dapr_ids
+        environment.update(OASIS_SANDBOX_DAPR='true', CQL_DAPR_QUERY_STORE='cosmic-teaching',
+                           CQL_DAPR_QUERY_GRPC_ENDPOINT='http://127.0.0.1:54862/',
+                           CQL_DAPR_QUERY_PROBE_ID=dapr_ids[0],
+                           CQL_DAPR_QUERY_SIDECAR_TOKEN=dapr_plan['sidecarToken'],
+                           CQL_PUBLIC_READ_CATALOGUES_JSON=json.dumps(grants, separators=(',', ':')))
     if 'ProofOfHumanityOASIS' in requested:
         owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a6'
         addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
@@ -516,8 +528,12 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider != 'NATSJetStreamOASIS')
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS'))
     nats_seed = None
+    dapr_plan = None
+    if 'DaprOASIS' in public_providers:
+        dapr_plan = {'schema': 1, 'prefix': str(uuid4())[:-1],
+                     'readerPassword': secrets.token_hex(32), 'sidecarToken': secrets.token_hex(32)}
     if 'NATSJetStreamOASIS' in public_providers:
         seed_dir = Path(os.environ['OASIS_SANDBOX_NATS_SEED_DIRECTORY']).resolve(strict=True)
         if not seed_dir.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
@@ -649,7 +665,8 @@ def main():
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
-                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids, nats_seed=nats_seed)
+                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -786,11 +803,29 @@ def main():
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             data_mount = []
-            if nats_seed is not None:
-                nats_volume = marker + '_nats'
-                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, nats_volume)
-                created.append(('volume', nats_volume))
-                data_mount = ['--mount', 'type=volume,src=' + nats_volume + ',dst=/data/COSMIC']
+            if nats_seed is not None or dapr_plan is not None:
+                volume = marker + '_native_catalogue'
+                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
+                created.append(('volume', volume))
+                data_mount = ['--mount', 'type=volume,src=' + volume + ',dst=/data/COSMIC']
+            if dapr_plan is not None:
+                provisioner = marker + '_dapr_provision'
+                planfile = Path(tmp) / 'dapr-plan-environment'
+                planfile.write_text('OASIS_DAPR_CI_PLAN=' + json.dumps(dapr_plan, separators=(',', ':')) + '\n')
+                planfile.chmod(0o600)
+                script = (
+                    "const {provision}=require('/app/provision-sandbox-dapr.cjs');"
+                    "provision(JSON.parse(process.env.OASIS_DAPR_CI_PLAN))"
+                    ".then(result=>console.log(JSON.stringify({ids:result.ids,records:result.records,recoveryVerified:result.recoveryVerified})))"
+                    ".catch(error=>{console.error(error.message);process.exitCode=1});"
+                )
+                docker('create', '--name', provisioner, '--label', 'oasis.startup.owner=' + marker,
+                       '--network', 'none', '--env-file', str(planfile), *data_mount,
+                       '--entrypoint', 'node', image, '-e', script)
+                created.append(('container', provisioner))
+                result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
+                assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
+                                  'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
                 '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
