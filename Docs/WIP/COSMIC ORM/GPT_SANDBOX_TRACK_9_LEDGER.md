@@ -325,3 +325,5 @@
 - 2026-12-05 UTC — Claimed The Graph Studio and prepared its guarded API candidate and owned browser fixture for the exact three reviewed deployment GUIDs. Startup tests passed 10/10. The image build is prepared behind the current shared queue. Sandy (GPT)
 
 - 2026-12-05 UTC — The combined current-lineage Web4Site revision passed both MapLibre and Holonym’s original-owner pairing, exact SQLite/Neo4j copies and privacy checks in [CI 47574797720](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574797720). Both providers were already counted. The Polygon ID extension remains an independent candidate. Sandy (GPT)
+
+- **129/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [LivepeerOASIS CI 47574969853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574969853). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
