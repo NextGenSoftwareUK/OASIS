@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['LayerZeroV2OASIS,StargateOASIS']
+        providers: ['deBridgeOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.direct_candidate == 'headers' && 'MidenOASIS,EspressoSystemsOASIS,AxelarOASIS' || inputs.direct_candidate == 'operators' && 'EigenLayerOASIS,FhenixOASIS' || inputs.direct_candidate == 'ritual' && 'RitualOASIS' || inputs.direct_candidate == 'cloudinary' && 'CloudinaryOASIS' || inputs.direct_candidate == 'nostr' && 'NostrOASIS' || inputs.direct_candidate == 'proof-of-humanity' && 'ProofOfHumanityOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
       cancel-in-progress: false

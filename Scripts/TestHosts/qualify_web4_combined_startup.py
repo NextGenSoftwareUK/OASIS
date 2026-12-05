@@ -220,7 +220,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                             '0xdbed88d83176316fc46797b43adee927dc2ff2f5',
                             '0xdfcb21ac9b99de986d99f4ce5fce2a6542efe3a1']
     fhenix_chain_ids = ['1', '11155111', '84532']
+    debridge_order_ids = [
+        '0xd6b1d87ca8b986ec97162410a9704a50ae41293b6a0e5ac705ed9abdc73e79e5',
+        '0x80860315f7918bac54a7d0b9ed5e8424b08750bc57326195f29e35d537195caa',
+        '0x358c82eed67290bfb13fb08f80d117fb48bcd0b0d09c107c98200bd9a8b31471',
+    ]
     stargate_message_ids = [
+
         '0xb1ba27d39f439904712169c56f68427b6b7349558c7306774c3fbe3895a83a76',
         '0x898442432d832b8d7fb9bb660cdc6a003f8a469875a112ed870ff754d7222fa9',
         '0x04a2ae37b3ee03e332c39085761396098ec8a1f0c96925d2d0ed1eae88ac5e40',
@@ -369,6 +375,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          stargate_message_ids, 30000, {'messageIds': stargate_message_ids}),
         ('StargateOASIS', 'CQL_STARGATE_PUBLIC_SOURCE_JSON', 'StargateMessageId',
          stargate_message_ids, 30000, {'messageIds': stargate_message_ids}),
+        ('deBridgeOASIS', 'CQL_DEBRIDGE_PUBLIC_SOURCE_JSON', 'DeBridgeOrderId',
+         debridge_order_ids, 30000, {'messageIds': debridge_order_ids}),
     ]
     requested = set(selected_providers)
     if 'ProofOfHumanityOASIS' in requested:

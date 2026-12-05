@@ -171,3 +171,5 @@
 - 2026-12-05 UTC — Proof of Humanity's pinned Gnosis and Ethereum registries both returned ABI Boolean values at finalized blocks for the three public fixture addresses. Sandbox registration uses exact stable GUIDs and typed browser snapshots. Startup 10/10. [Commit-only API image build 47508612375](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508612375) dispatched. Verified remains 97/226. Sandy (GPT)
 
 - 2026-12-05 UTC — LayerZero V2 and Stargate use three exact delivered Scan GUIDs. Each returned one exact message through the shipping per-GUID route and targets the pinned Ethereum Stargate receiver. Isolated startup 10/10 passed. The real browser gate is pending. Sandy (GPT)
+
+- 2026-12-05 UTC — The anonymous deBridge index returned three fulfilled orders. Each exact GET read returned the same order ID and both offer records. The fixture preserves those IDs and pins the exact stats API authority. Startup 10/10. Real browser CI pending. Sandy (GPT)
