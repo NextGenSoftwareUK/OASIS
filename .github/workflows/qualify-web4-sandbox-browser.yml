@@ -96,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web4Site
-          ref: ${{ inputs.direct_candidate == 'exact-site' && '93ac44139faf137c1faddd0dbec0a91370f6bb67' || inputs.direct_candidate == 'maplibre' && '3621099909d792c834b7219df5576e38c8fdc721' || inputs.direct_candidate == 'holonym' && '7df09b956c3f7242a32a5a082acfdbd4082d7991' || '2136ce006e3c9a759990fe20670121e00059a2c9' }}
+          ref: ${{ inputs.direct_candidate == 'polygon-id' && '9c39b7222e3953b4bc0c464d316eec53e4587a7e' || inputs.direct_candidate == 'exact-site' && '93ac44139faf137c1faddd0dbec0a91370f6bb67' || inputs.direct_candidate == 'maplibre' && '3621099909d792c834b7219df5576e38c8fdc721' || inputs.direct_candidate == 'holonym' && '7df09b956c3f7242a32a5a082acfdbd4082d7991' || '2136ce006e3c9a759990fe20670121e00059a2c9' }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: sandbox-site-source
           persist-credentials: false

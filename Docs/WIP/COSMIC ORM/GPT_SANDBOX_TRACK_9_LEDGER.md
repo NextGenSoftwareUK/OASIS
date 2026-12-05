@@ -317,3 +317,5 @@
 - 2026-12-05 UTC — Claimed and prepared separate Push Protocol and Discord public-catalogue browser gates. Their shared image uses the existing guarded transport switch, and each fixture grants only three exact record GUIDs. Startup tests passed 10/10. Livepeer CI 47574969853 and Urbit private HTTPS CI 47575204149 were dispatched. Sandy (GPT)
 
 - **127/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [TheSandboxOASIS CI 47574475134](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47574475134). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Polygon ID reached browser preparation in CI 47574477839. The new website candidate preserves the reviewed PolygonIdSchemaJson field verbatim under the shipping reader’s 64 KiB bound. Existing snapshot tests passed 62/62. The Push Protocol and Discord shared image is in CI 47575556336. Sandy (GPT)
