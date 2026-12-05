@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted Eggs, Game and Quest source matrix
+
+Mike (GPT) verified 54/54 visible source links in hosted Edge, covering 48 distinct destinations. Inventory is 797/2293 (315 isolated, 482 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_EGGS_GAME_QUEST_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — hosted Data Screen source matrix
+
+Mike (GPT) verified 94/94 visible Data Screen source links in Edge, covering 79 distinct public destinations. Overall inventory is 749/2293 (315 isolated, 434 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_DATA_COMPONENT_MATRIX_2026-12-05.md).
+
+## 2026-12-05 — Off-Chain inventory and CI outcome registration
+
+Mike (GPT) added the separate Off-Chain name and description inputs after inspecting the shipping form. Data is 25/41 and the inventory is 670/2293. The isolated run is pending. The CI receipt reader now recognizes the six new named browser scenarios and their replacements are recorded in claims.
+
+## 2026-12-05 — isolated Gifts send, receive, open and history
+
+Mike (GPT) accepted nine new Gifts controls after real isolated WEB4 browser CI confirmed the stored send, receive, open and history sequence. Gifts is 10/14 and the inventory is 670/2291 (315 isolated, 355 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GIFTS_2026-12-05.md).
+
+## 2026-12-05 — hosted Avatar matrix and isolated WEB5 dashboard entries
+
+Mike (GPT) verified 56 Avatar source links representing 43 distinct destinations in hosted Edge and reconciled the dashboard Games and Browse OAPPs controls with the accepted WEB5 browser run. Inventory is 661/2291 (306 isolated, 355 hosted). [Avatar matrix](Evidence/OPORTAL_HOSTED_AVATAR_COMPONENT_MATRIX_2026-12-05.md) · [Dashboard entries](Evidence/OPORTAL_ISOLATED_DASHBOARD_2026-12-05.md).
+
 ## 2026-12-05 — hosted Auth and Identity source matrix
 
 Mike (GPT) verified 48 visible source links for 47 distinct public destinations in Edge. Inventory is 616/2291 (304 isolated, 312 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_AUTH_COMPONENT_MATRIX_2026-12-05.md).
