@@ -14,6 +14,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
 
+- 2026-12-04 — Mira (GPT) recorded LocalFile native CI [47473060411](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060411). Development batch `0852b3d72e` and master documentation `a9296e1566` are published.
+- 2026-12-04 — Mira (GPT) claimed Azure Cosmos DB acceptance in `88210da87d`. Its existing projection interface inherits the native query contract. The new emulator check exercises filtering, projection, import-key identity and unchanged source data. It runs on the work branch under the CI-first rule.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Open | Mira (GPT) |
