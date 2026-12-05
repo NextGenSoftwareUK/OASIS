@@ -56,3 +56,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - PLANOASIS: plan-core (PLAN's core library) is deleted from GitHub; pnode last changed in 2019; only Go-proxy copies of plan-core v0.0.x/v0.1.x remain. Recommendation to retire it is in ACTIONS-FOR-DAVID (PLANOASIS-RETIRE-OR-REWRITE-2026-12-05); the methods stay not done meanwhile.
 - PLANOASIS: David (via Tech Lead) says PLAN is fine. No rewrite; claim released and Tess told; PLANOASIS methods keep their audit status (the audit counts were never changed).
 - MidenOASIS GetTransactionsAsync returned an empty list as success; now an explicit error. Real path: Miden node gRPC SyncState (transaction summaries for given account ids) with a miden-node CI fixture; queued.
+- LocalFileOASIS ActivateProvider verified real (creates folders, write probe); recorded in _verified_real.
