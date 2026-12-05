@@ -6,7 +6,7 @@ User reports normal performance until approximately the last one to three days. 
 
 Git baseline before 7 October: `dc653aa29c503c45ce002b661521ed12501f10d1`. Audited deployed parent: `c4646ccbfd141b79d41aa31fdf19f48f96f9fa30`. The Mongo provider directory has 96 commits in the 6–20 October history window and 39 changed files between that baseline and the audited deployment. This is substantial provider work, not solely changes to Cosmos DB.
 
-Raw history: `Docs/WIP/mongo-history-2026-10-06-to-20.txt`.
+Raw history: `Docs/WIP/Archive/2026-10-and-early-11/mongo-history-2026-10-06-to-20.txt`.
 
 ## Last 72 hours: actual changes
 

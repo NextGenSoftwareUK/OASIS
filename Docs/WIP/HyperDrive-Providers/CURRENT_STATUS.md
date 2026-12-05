@@ -166,51 +166,51 @@ Subscription Admin Analytics returned fresh WEB4 data after an interrupted refre
 
 ## 2026-11-30 - Avatar Search and Karma Ledger renewal
 
-Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
+Isolated browser tests passed for the Avatar Search directory-to-conversation handoff (46526425396) and Karma Ledger second-page read (46525905498) with real token renewal. [Evidence](../OPORTAL/OPORTAL_DIRECTORY_AND_KARMA_RENEWAL_2026-11-30.md). Hosted verification remains open.
 
 ## 2026-12-01 - OPORTAL roadmap and startup request order
 
-The [OPORTAL roadmap](OPORTAL_ROADMAP.md) consolidates the release-facing work. Isolated browser run 46556967910 verified that the Eggs deep-link fragment was requested first, the leaderboard opened through real WEB4 and startup omitted the WEB6 SDK.
+The [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md) consolidates the release-facing work. Isolated browser run 46556967910 verified that the Eggs deep-link fragment was requested first, the leaderboard opened through real WEB4 and startup omitted the WEB6 SDK.
 
 ## 2026-12-01 - Sign-in while the side menu loads
 
-Isolated run 46554995863 completed real WEB4 sign-in before the held side-menu response was released. The menu and dashboard displayed afterwards. [Evidence](OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md). Hosted timing remains open.
+Isolated run 46554995863 completed real WEB4 sign-in before the held side-menu response was released. The menu and dashboard displayed afterwards. [Evidence](../OPORTAL/OPORTAL_SIGNIN_MENU_ORDER_2026-12-01.md). Hosted timing remains open.
 
 ## 2026-12-01 - Subscription plan readiness
 
-Isolated work verified that the plan tile waits for real WEB4 authentication and shows the current plan from one authorized read (46553972569). [Evidence](OPORTAL_PLAN_READINESS_2026-12-01.md). Hosted verification remains open.
+Isolated work verified that the plan tile waits for real WEB4 authentication and shows the current plan from one authorized read (46553972569). [Evidence](../OPORTAL/OPORTAL_PLAN_READINESS_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - HyperDrive Overview renewal
 
-Isolated run 46552469515 verified real WEB4 status and metrics responses across renewal, one read each. [Evidence](OPORTAL_HYPERDRIVE_OVERVIEW_RENEWAL_2026-12-01.md). Hosted verification remains open.
+Isolated run 46552469515 verified real WEB4 status and metrics responses across renewal, one read each. [Evidence](../OPORTAL/OPORTAL_HYPERDRIVE_OVERVIEW_RENEWAL_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - HyperDrive tab links
 
-Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. Run 46550124538 verified one exact owned Sync deliveries response through token renewal. [Evidence](OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+Isolated run 46549150903 verified My routing and Data storage bookmarks, URL updates and the real WEB4 Overview read. Run 46550124538 verified one exact owned Sync deliveries response through token renewal. [Evidence](../OPORTAL/OPORTAL_HYPERDRIVE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - OAPP Launcher and dependency map links
 
-Isolated browser run 46547434904 verified the exact app both through a direct Launcher permalink and from its dependency map link, with WEB5 readback. Run 46548443353 verified one WEB5 detail response across real token renewal. [Evidence](OPORTAL_LAUNCHER_PERMALINK_2026-12-01.md). Hosted verification remains open.
+Isolated browser run 46547434904 verified the exact app both through a direct Launcher permalink and from its dependency map link, with WEB5 readback. Run 46548443353 verified one WEB5 detail response across real token renewal. [Evidence](../OPORTAL/OPORTAL_LAUNCHER_PERMALINK_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - Quests, Missions and Eggs tab links
 
-Isolated browser run 46546903677 opened the expected non-default tabs through real WEB4 and WEB5. The Eggs tab also survived reload and browser Back and Forward. [Evidence](OPORTAL_CATALOGUE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
+Isolated browser run 46546903677 opened the expected non-default tabs through real WEB4 and WEB5. The Eggs tab also survived reload and browser Back and Forward. [Evidence](../OPORTAL/OPORTAL_CATALOGUE_TAB_LINKS_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - My Missions grouped menu
 
-The grouped navigation opened the exact owned WEB5 mission through My Missions and closed normally in the isolated browser run (46544835530). [Evidence](OPORTAL_MY_MISSIONS_MENU_2026-12-01.md). Hosted verification remains open.
+The grouped navigation opened the exact owned WEB5 mission through My Missions and closed normally in the isolated browser run (46544835530). [Evidence](../OPORTAL/OPORTAL_MY_MISSIONS_MENU_2026-12-01.md). Hosted verification remains open.
 
 ## 2026-12-01 - Gifts and subscription renewal
 
-Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
+Gifts send passed isolated real WEB4 browser verification across token renewal (46541043145). One native WEB4 usage response populated the subscription summary after renewal (46543102065), and one opt-out survived renewal with persisted disabled state (46542853292). [Evidence](../OPORTAL/OPORTAL_GIFTS_AND_USAGE_RENEWAL_2026-12-01.md).
 
 ## 2026-11-30 - Files, app storage, Global Search and avatar portraits
 
-Isolated browser runs verified exact binary Files upload/download/delete across renewal (46536536006), app storage override and reset with independent WEB4 readback (46536358464), native WEB4/WEB5 Global Search during renewal (46537740380), and one shared Home/My Avatar portrait read (46537371315). [Files and storage evidence](OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). [Search and portrait evidence](OPORTAL_SEARCH_AND_PORTRAIT_2026-11-30.md). Hosted verification remains open.
+Isolated browser runs verified exact binary Files upload/download/delete across renewal (46536536006), app storage override and reset with independent WEB4 readback (46536358464), native WEB4/WEB5 Global Search during renewal (46537740380), and one shared Home/My Avatar portrait read (46537371315). [Files and storage evidence](../OPORTAL/OPORTAL_FILES_AND_APP_STORAGE_2026-11-30.md). [Search and portrait evidence](../OPORTAL/OPORTAL_SEARCH_AND_PORTRAIT_2026-11-30.md). Hosted verification remains open.
 
 ## 2026-11-30 - Provider Migration renewal
 
-Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
+Isolated browser run 46534011123 verified one MongoDB-to-SQLite copy across token renewal, exact destination graph readback and normal close. [Evidence](../OPORTAL/OPORTAL_PROVIDER_MIGRATION_RENEWAL_2026-11-30.md). Hosted copy remains open.
 
 ## 2026-11-30 - HyperDrive Storage renewal
 
@@ -218,15 +218,15 @@ Isolated browser run 46534474934 verified one avatar Virtual storage policy, tab
 
 ## 2026-11-30 - HyperDrive settings renewal
 
-Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
+Isolated browser run 46529929822 verified one avatar-level preference saved, read back and displayed after token renewal. [Evidence](../OPORTAL/OPORTAL_HYPERDRIVE_PREFERENCES_RENEWAL_2026-11-30.md). Hosted and global routing acceptance remain open.
 
 ## 2026-11-30 - Checkout recovery renewal
 
-Isolated browser run 46530811894 retained the original pending checkout and displayed the provider-unavailable response after renewal, with one reconciliation and no replacement payment. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted paid verification remains open.
+Isolated browser run 46530811894 retained the original pending checkout and displayed the provider-unavailable response after renewal, with one reconciliation and no replacement payment. [Evidence](../OPORTAL/OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted paid verification remains open.
 
 ## 2026-11-30 - Manage billing renewal
 
-Isolated browser run 46527314849 showed the real WEB4 503 notice after token renewal with one POST and no redirect. [Evidence](OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted Stripe remains open.
+Isolated browser run 46527314849 showed the real WEB4 503 notice after token renewal with one POST and no redirect. [Evidence](../OPORTAL/OPORTAL_BILLING_RENEWAL_2026-11-30.md). Hosted Stripe remains open.
 
 ## 2026-11-30 - Subscription retry fixes
 
@@ -234,7 +234,7 @@ OPORTAL dev 0bc73ec8 reloads an administrator tab when revisited after a failed 
 
 ## 2026-11-30 - OAPP Map
 
-Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Hosted acceptance remains open.
+Isolated browser run 46513782124 rendered the exact owned OAPP and its saved WEB5 child with their edge, then closed the map. [Evidence](../OPORTAL/OPORTAL_OAPP_MAP_2026-11-30.md). Keyboard activation passed in isolated run 46515813149. Hosted acceptance remains open.
 
 ## 2026-11-30 - Native data import for Upstash and Tigris
 
@@ -243,7 +243,7 @@ S3 reader (run 46510812705, MinIO). Neither service itself has been exercised. N
 
 ## 2026-11-30 - Social Graph session renewal
 
-Isolated browser run 46511692106 proved one owned contact rendered from the renewed WEB4 read and normal popup closure. Related layout measurements are in [the Social Graph evidence](OPORTAL_SOCIAL_GRAPH_2026-11-30.md).
+Isolated browser run 46511692106 proved one owned contact rendered from the renewed WEB4 read and normal popup closure. Related layout measurements are in [the Social Graph evidence](../OPORTAL/OPORTAL_SOCIAL_GRAPH_2026-11-30.md).
 
 ## 2026-11-30 - Manage billing and Plans pricing error
 
@@ -269,7 +269,7 @@ where private addresses are allowed. No DNA change.
 
 ## 2026-11-30 - OPORTAL checkout renewal and populated Quests
 
-Isolated shipping API browser checks passed for checkout renewal (46493634020) and owned Quest creation, exact detail, Back and Close (46493337871). Free activation persisted and showed confirmation after session renewal; dismissal remains open. See [the browser evidence](OPORTAL_FREE_ACTIVATION_2026-11-30.md).
+Isolated shipping API browser checks passed for checkout renewal (46493634020) and owned Quest creation, exact detail, Back and Close (46493337871). Free activation persisted and showed confirmation after session renewal; dismissal remains open. See [the browser evidence](../OPORTAL/OPORTAL_FREE_ACTIVATION_2026-11-30.md).
 
 ## 2026-11-30 - Native data import for AWS S3, AWSOASIS, Milvus and Zilliz Cloud
 

@@ -18,4 +18,4 @@ Trusted direct Core callers must supply a nonempty actingAvatarId on clan create
 
 Verification: native46156859773uses two real isolated avatars and a real clan to prove ordinary self-leave, owner preservation, persisted ModifiedByAvatarId equal to the actual member and popup close. Actual MCP project compiler46156654176passes against paired source. Owner-removal46153889539proof is retained. These are representative scopes, not all-transport/native-provider/hosted acceptance. Historical records and protected deliveries535/543 are never rewritten or replayed by this fix.
 
-See [current status](../../../WIP/HyperDrive-Providers/CURRENT_STATUS.md) and [clan evidence](../../../WIP/HyperDrive-Providers/OPORTAL_CLAN_MEMBERSHIP_2026-11-28.md).
+See [current status](../../../WIP/HyperDrive-Providers/CURRENT_STATUS.md) and [clan evidence](../../../WIP/OPORTAL/OPORTAL_CLAN_MEMBERSHIP_2026-11-28.md).

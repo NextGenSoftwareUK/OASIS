@@ -1,6 +1,6 @@
 # OPORTAL roadmap
 
-Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](CURRENT_STATUS.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
+Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](../HyperDrive-Providers/CURRENT_STATUS.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
 
 ## Agent handoff
 
@@ -44,4 +44,4 @@ Updated 2026-12-01. Product changes land in OPORTAL dev. This checklist summariz
 
 ## 4. Provider and HyperDrive release
 
-- [ ] Close remaining native provider and capability acceptance in the agreed order, then verify automatic failover, replication and load balancing across the eligible real providers. [Release gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md).
+- [ ] Close remaining native provider and capability acceptance in the agreed order, then verify automatic failover, replication and load balancing across the eligible real providers. [Release gates](../HyperDrive-Providers/HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md).
