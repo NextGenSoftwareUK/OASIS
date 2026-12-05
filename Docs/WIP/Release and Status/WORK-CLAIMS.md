@@ -971,3 +971,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Civic end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public gateway network observations, exact owner-paired browser and replicas. Sandy (GPT) |
 
 | Qualify Decentraland end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify reviewed Genesis City parcels, original-owner private pairing and exact replicas. Sandy (GPT) |
+| Reconcile the Wallet default checkbox and its single Solana creation action | OPORTAL Wallet | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 10:48 UTC | IN PROGRESS. Run: accepted native Wallet CI 46171578956 and 46167179266. Check the distinct persisted default choice and consolidate duplicate names for the same create button. |
