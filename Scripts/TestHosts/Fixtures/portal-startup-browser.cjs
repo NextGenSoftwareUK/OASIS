@@ -286,6 +286,7 @@ async function main(){
   const giftMessage='Owned portal gift '+require('node:crypto').randomUUID();
   if(popupGroup==='header-search')recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
   let giftId, giftWrites=0;
+  const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
   let ownedLogoutToken, ownedLogoutPosts=0;
   if(popupGroup==='social-activity'){
    assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
@@ -372,7 +373,7 @@ async function main(){
      if(giftWrites===1){
       assert.deepEqual(Object.fromEntries(url.searchParams),{giftType:'Custom',message:giftMessage});
       assert.equal(url.searchParams.size,2);
-      assert.deepEqual(request.postDataJSON(),{});
+      assert.deepEqual(request.postDataJSON(),{holonId:giftHolonId});
      }else{
       assert.ok(giftId);
       assert.equal(url.search,'');
@@ -1686,11 +1687,38 @@ async function main(){
     await popup.waitFor({state:'visible'});
    };
 
+   stage='Create the referenced holon and seed owned gift history';
+   const operationId=require('node:crypto').randomUUID();
+   const holonResponse=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+    headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+    data:{holon:{id:giftHolonId,name:'Owned gift reference',parentHolonId:account.avatar.id},
+     saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[giftHolonId]:null}}
+   });
+   const holonReply=await holonResponse.json();
+   assert.equal(holonResponse.status(),200);
+   assert.equal(holonReply.result.isSaved,true);
+   assert.equal(holonReply.result.result.id,giftHolonId);
+   const senderHistory=offset=>account.call('owned sent history','GET','/api/gifts/history?limit=50&offset='+offset,undefined,ownedToken);
+   const seeded=new Set();
+   for(let index=0;index<50;index++){
+    const response=await context.request.post(proxyOrigin+'/api/gifts/send-gift/'+recipient.avatar.id,{
+     headers:{Authorization:'Bearer '+ownedToken},params:{giftType:'Custom',message:'Owned history gift '+index},data:{}
+    });
+    assert.equal(response.status(),200);
+    const body=await response.json();
+    assert.equal(body.isError,false);
+    assert.equal(body.result.fromAvatarId,account.avatar.id);
+    assert.equal(body.result.toAvatarId,recipient.avatar.id);
+    seeded.add(body.result.id);
+   }
+   assert.equal(seeded.size,50);
+
    stage='Open Gifts and send one owned gift';
    await openGifts();
    await popup.locator('[data-tab="send"]').click();
    await popup.locator('#gifts-to-id').fill(recipient.avatar.id);
    await popup.locator('#gifts-message').fill(giftMessage);
+   await popup.locator('#gifts-item-id').fill(giftHolonId);
    const [sent]=await Promise.all([
     waitGift('POST','/api/gifts/send-gift/'+recipient.avatar.id),popup.locator('#gifts-send-btn').click()
    ]);
@@ -1710,7 +1738,29 @@ async function main(){
    assert.equal(initial.length,1);
    assert.equal(initial[0].message,giftMessage);
    assert.equal(initial[0].isReceived,false);
-   await popup.locator('#gifts-close-btn').click();
+   assert.equal(initial[0].metadata.holonId,giftHolonId);
+
+   stage='Page through the stored sent history';
+   const [firstPage]=await Promise.all([waitGift('GET','/api/gifts/history'),popup.locator('[data-tab="history"]').click()]);
+   const firstHistory=(await firstPage.json()).result;
+   assert.equal(firstPage.status(),200);
+   assert.equal(firstHistory.length,50);
+   assert.deepEqual(firstHistory.map(row=>row.id),(await senderHistory(0)).map(row=>row.id));
+   const more=popup.locator('#gifts-history-more');
+   await more.waitFor({state:'visible'});
+   const [secondPage]=await Promise.all([waitGift('GET','/api/gifts/history'),more.click()]);
+   assert.equal(secondPage.status(),200);
+   assert.equal(new URL(secondPage.url()).searchParams.get('offset'),'50');
+   const older=(await secondPage.json()).result;
+   assert.equal(older.length,1);
+   assert.deepEqual(older.map(row=>row.id),(await senderHistory(50)).map(row=>row.id));
+   await popup.locator('#gifts-history-list .modal-item-row').filter({hasText:older[0].giftId}).waitFor({state:'visible'});
+   await more.waitFor({state:'hidden'});
+
+   stage='Return to My Gifts and dismiss with Escape';
+   await popup.getByRole('button',{name:'My Gifts',exact:true}).click();
+   await popup.locator('#gifts-tab-inbox').waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
    await popup.waitFor({state:'hidden'});
 
    stage='Sign in as the isolated gift recipient';
@@ -1740,6 +1790,7 @@ async function main(){
    assert.equal(openBody.isError,false);assert.equal(openBody.result,true);
    const row=popup.locator('#gifts-inbox-list .modal-item-row').filter({hasText:giftMessage});
    await row.getByText('Opened',{exact:true}).waitFor({state:'visible'});
+   await row.getByText('Holon: '+giftHolonId,{exact:true}).waitFor({state:'visible'});
    const [refreshed]=await Promise.all([waitGift('GET','/api/gifts/my-gifts'),popup.locator('#gifts-refresh-btn').click()]);
    assert.equal(refreshed.status(),200);
    assert.equal((await refreshed.json()).result.find(giftRow=>giftRow.id===giftId).isOpened,true);
@@ -1769,7 +1820,7 @@ async function main(){
    await page.waitForURL(origin+'/portal.html');
    assert.equal(giftWrites,3);
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Gifts',passed:true,stage:'Send receive open and history persisted',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Gifts',passed:true,stage:'Direct My Gifts, persisted holon reference, older native history and Escape dismissal',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: owned sender and recipient persisted one gift and read the received and opened states through isolated WEB4.');
    return;
   }

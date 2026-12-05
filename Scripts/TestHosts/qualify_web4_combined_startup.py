@@ -182,14 +182,14 @@ def main():
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'ai-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
+                if popup_group in ('gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'ai-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                     write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(write_policy)}
-                        for method,path in ((('POST','/api/data/save-holon'),('POST','/api/map/search'),('POST','/graphql'),('POST','/oasis.web4.MapService/SearchMapLocations')) if popup_group == 'map-search' else ((('POST','/api/data/save-holon'),) if popup_group in ('map-renderer','data-export','ai-orchestrator') else ((('POST','/api/geoHotSpots'),('POST','/api/quests')) if popup_group == 'map-geo' else ((('POST','/api/places/observe'),) if popup_group == 'map-places' else
+                        for method,path in ((('POST','/api/data/save-holon'),('POST','/api/map/search'),('POST','/graphql'),('POST','/oasis.web4.MapService/SearchMapLocations')) if popup_group == 'map-search' else ((('POST','/api/data/save-holon'),) if popup_group in ('gifts','map-renderer','data-export','ai-orchestrator') else ((('POST','/api/geoHotSpots'),('POST','/api/quests')) if popup_group == 'map-geo' else ((('POST','/api/places/observe'),) if popup_group == 'map-places' else
                             ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
                             ((('POST','/api/files/upload-file'),) if popup_group == 'files-write' else
                              (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))))))]
