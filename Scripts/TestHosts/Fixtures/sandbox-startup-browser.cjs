@@ -2,7 +2,8 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const http = require('node:http');
+const https = require('node:https');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { once } = require('node:events');
 const { Readable } = require('node:stream');
@@ -12,7 +13,7 @@ const { randomUUID } = require('node:crypto');
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
 const forwardedHeaders = ['accept', 'authorization', 'content-type', 'cookie', 'idempotency-key', 'origin'];
 
-async function run() {
+async function run(tls) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   const api = new URL(process.env.OASIS_STARTUP_API_URL);
   assert.equal(api.protocol, 'http:');
@@ -26,7 +27,7 @@ async function run() {
   assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
 
   let origin;
-  const server = http.createServer(async (request, response) => {
+  const server = https.createServer(tls, async (request, response) => {
     try {
       const url = new URL(request.url, origin);
       assert.equal(url.origin, origin);
@@ -35,6 +36,7 @@ async function run() {
         for (const name of forwardedHeaders) {
           if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
         }
+        headers.set('x-forwarded-proto', 'https');
         const method = request.method;
         const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
         if (method !== 'GET' && method !== 'HEAD') {
@@ -74,13 +76,13 @@ async function run() {
 
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  origin = 'http://127.0.0.1:' + server.address().port;
+  origin = 'https://127.0.0.1:' + server.address().port;
   const title = 'Owned CQL ' + randomUUID();
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome', headless: true });
     async function session() {
-      const context = await browser.newContext({ serviceWorkers: 'block' });
+      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true });
       await context.route('**/*', route => {
         if (new URL(route.request().url()).origin === origin) return route.continue();
         return route.abort();
@@ -95,7 +97,7 @@ async function run() {
       const { isError, result } = await reply.json();
       assert.equal(isError, false, 'Owned demo session reported an error');
       assert.match(result.id, /^[0-9a-f-]{36}$/i);
-      assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
+      assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken' && cookie.secure && cookie.httpOnly));
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
       return { context, page, avatarId: result.id };
     }
@@ -205,7 +207,23 @@ async function run() {
   }
 }
 
-run().catch(error => {
+async function qualify() {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const temp = await fs.realpath(process.env.RUNNER_TEMP);
+  const directory = await fs.mkdtemp(path.join(temp, 'oasis-sandbox-tls-'));
+  try {
+    const key = path.join(directory, 'loopback.key');
+    const cert = path.join(directory, 'loopback.crt');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+      '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
+      '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    await run({ key: await fs.readFile(key), cert: await fs.readFile(cert) });
+  } finally {
+    await fs.rm(directory, { recursive: true });
+  }
+}
+
+qualify().catch(error => {
   process.stderr.write((error.stack || String(error)) + '\n');
   process.exitCode = 1;
 });
