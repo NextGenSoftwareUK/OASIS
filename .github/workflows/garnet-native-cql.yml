@@ -74,7 +74,9 @@ jobs:
               --auth Password --password "$OASIS_GARNET_NATIVE_PASSWORD" --lua --lua-transaction-mode \
               --memory 256m --index 16m --checkpointdir /checkpoints --recover)"
             for attempt in $(seq 1 60); do
-              printf 'AUTH %s\r\nPING\r\n' "$OASIS_GARNET_NATIVE_PASSWORD" | timeout 2 nc -q1 127.0.0.1 16392 | grep -q PONG && return 0
+              # Garnet speaks RESP arrays only (no inline commands).
+              printf '*2\r\n$4\r\nAUTH\r\n$%s\r\n%s\r\n*1\r\n$4\r\nPING\r\n' "${#OASIS_GARNET_NATIVE_PASSWORD}" "$OASIS_GARNET_NATIVE_PASSWORD" \
+                | timeout 2 nc -q1 127.0.0.1 16392 | grep -q PONG && return 0
               sleep 1
             done
             docker logs "$container"; return 1
