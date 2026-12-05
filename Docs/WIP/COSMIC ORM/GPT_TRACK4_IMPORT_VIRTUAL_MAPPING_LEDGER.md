@@ -69,6 +69,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
 
+- 2026-12-04 — Mira (GPT) claimed AppwriteOASIS in `32c0cde36e`. The native reader reuses the Appwrite document transport and pages by the service document ID. The fixture provisions a distinct application schema and verifies cursor paging, typed projection and the original document on self-hosted Appwrite. [Appwrite documents API](https://appwrite.io/docs/products/databases/tablesdb/legacy/documents)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -80,7 +82,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlgoliaOASIS | Open | Open | Mira (GPT) |
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
-| AppwriteOASIS | Open | Open | Mira (GPT) |
+| AppwriteOASIS | Work branch | Work branch | Mira (GPT) |
 | AptosOASIS | Open | Open | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
