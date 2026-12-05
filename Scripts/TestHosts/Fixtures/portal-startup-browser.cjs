@@ -357,7 +357,8 @@ async function main(){
    ['Overview','https://oasisomniverse.one/'],
    ['Documentation','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md'],
    ['Architecture','https://oasisomniverse.one/#web5'],
-   ['Flightmap','https://oasisomniverse.one/#flightmap']
+   ['Flightmap','https://oasisomniverse.one/#flightmap'],
+   ...(popupGroup==='sidebar-grouped-platform'?[['Publish quests on STARNET','https://starnet.oasisomniverse.one/#cli',['World','Quests']]]:[])
   ];
 
   let settingsMfaWrites=0;
@@ -1738,14 +1739,14 @@ async function main(){
   const openLegacySidebarLink=(section,label)=>openSidebarLink([section],label);
   if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)){
    const grouped=popupGroup==='sidebar-grouped-platform';
-   for(const [label,link] of platformDocuments){
+   for(const [label,link,sections=['OASIS Platform']] of platformDocuments){
     stage='Open public '+label+' from OASIS Platform';
     const target=new URL(link);
     if(target.hostname==='oasisomniverse.one')target.hostname='www.oasisomniverse.one';
     const [opened,reply]=await Promise.all([
      context.waitForEvent('page'),
      context.waitForEvent('response',response=>response.request().isNavigationRequest()&&new URL(response.url()).pathname===target.pathname&&new URL(response.url()).origin===target.origin),
-     openSidebarLink(['OASIS Platform'],label,grouped)
+     openSidebarLink(sections,label,grouped)
     ]);
     assert.equal(reply.status(),200);
     await opened.waitForLoadState('domcontentloaded');
@@ -1755,7 +1756,7 @@ async function main(){
     if(target.hash)await opened.locator(target.hash).waitFor({state:'attached'});
     await opened.close();
    }
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarPlatform',passed:true,stage:grouped?'Grouped platform submenu opened four public documents and sections':'Legacy platform submenu opened four public documents and sections',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SidebarPlatform',passed:true,stage:grouped?'Grouped platform documents and STARNET CLI guide opened':'Legacy platform submenu opened four public documents and sections',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Platform opened four exact public destinations with no opener.');
    return;
   }
