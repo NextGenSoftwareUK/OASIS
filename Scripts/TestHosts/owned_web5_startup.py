@@ -165,7 +165,7 @@ def run_owned_browser(command, environment, timeout=150):
         partial_stderr = timeout_error.stderr or ''
         if isinstance(partial_stderr, bytes):
             partial_stderr = partial_stderr.decode('utf-8', errors='replace')
-        phases = re.findall(r'^PORTAL_STARTUP_BROWSER_PHASE:([a-z-]{1,64})$', partial_stderr, re.MULTILINE)
+        phases = re.findall(r'^PORTAL_STARTUP_BROWSER_PHASE:([a-z0-9-]{1,64})$', partial_stderr, re.MULTILINE)
         if phases:
             print('Owned portal browser phases before deadline: ' + ', '.join(phases[-12:]), flush=True)
         try:

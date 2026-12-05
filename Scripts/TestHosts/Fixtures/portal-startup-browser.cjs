@@ -1022,6 +1022,7 @@ async function main(){
    assert.equal(await page.evaluate(()=>window.user.id),account.avatar.id);
    assert.equal(mfaConfirmations,1);
    assert.deepEqual(errors,[]);
+   reportBrowserPhase('mfa-complete');
    console.log('PORTAL_STARTUP_BROWSER_PROOF: restarting sign-in cleared the first challenge and the fresh native MFA challenge authenticated the owned avatar.');
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MfaRestart',passed:true,stage:'Sign-in restarted and fresh native MFA challenge authenticated the same owned avatar',closePassed:true}]));
    return;
@@ -4135,12 +4136,21 @@ async function main(){
   assert.deepEqual(errors,[]);
   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual page Beam In, native dashboard counts/plan, explicit missing-Stripe Plans error, subscription list/orders and authenticated deep-link reload and explicit native session renewal passed through shipping WEB4 Startup. WEB5/WEB6 requests blocked; cross-service functionality, available paid catalogue and hosted Stripe excluded.');
   console.log('Other-service requests blocked before dispatch: '+otherServices.length);
+ }catch(error){
+  if(['mfa-restart','web4-direct-links','gifts'].includes(popupGroup)){
+   const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
+   if(match)reportBrowserPhase('browser-failure-line-'+match[1]);
+  }
+  throw error;
  }finally{
-  if(['mfa-restart','web4-direct-links','gifts'].includes(popupGroup))reportBrowserPhase('browser-close');
-  if(context)await context.close();if(browser)await browser.close();
-  await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
-  if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
-  if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
+  const traceCleanup=['mfa-restart','web4-direct-links','gifts'].includes(popupGroup);
+  if(traceCleanup)reportBrowserPhase('browser-close');
+  if(browser)await browser.close();
+  if(traceCleanup)reportBrowserPhase('listeners-close');
+  await Promise.all([server,proxy,proxy5,proxy6].filter(Boolean).map(listener=>new Promise(resolve=>{
+   listener.close(resolve);
+   listener.closeAllConnections();
+  })));
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
