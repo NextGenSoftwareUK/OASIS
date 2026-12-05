@@ -48,5 +48,23 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests
             Assert.False(result.IsError, result.Message);
             Assert.Equal(BridgeTransactionStatus.NotFound, result.Result);
         }
+    
+        [Fact]
+        public async Task CreateAndRestoreAccountsFollowBip44()
+        {
+            var provider = new ChainLinkOASIS();
+            // Foundry/anvil's published test mnemonic: account 0 is 0xf39F...2266.
+            var restored = await provider.RestoreAccountAsync("test test test test test test test test test test test junk");
+            Assert.False(restored.IsError, restored.Message);
+            Assert.Equal("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", restored.Result.PublicKey);
+            Assert.EndsWith("ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80", restored.Result.PrivateKey);
+
+            var created = await provider.CreateAccountAsync();
+            Assert.False(created.IsError, created.Message);
+            Assert.Equal(12, created.Result.SeedPhrase.Split(' ').Length);
+            var again = await provider.RestoreAccountAsync(created.Result.SeedPhrase);
+            Assert.Equal(created.Result.PublicKey, again.Result.PublicKey);
+            Assert.True((await provider.RestoreAccountAsync("")).IsError);
+        }
     }
 }

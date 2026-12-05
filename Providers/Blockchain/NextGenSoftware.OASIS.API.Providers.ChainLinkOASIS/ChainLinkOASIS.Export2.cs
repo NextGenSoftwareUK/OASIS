@@ -232,8 +232,33 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return result;
         }
         public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
-        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default) => Task.FromResult(new OASISResult<(string, string, string)> { IsError = true, Message = "CreateAccountAsync not supported by ChainLink provider" });
-        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default) => Task.FromResult(new OASISResult<(string, string)> { IsError = true, Message = "RestoreAccountAsync not supported by ChainLink provider" });
+        /// <summary>New BIP-39 (12 words) EVM account on the standard path m/44'/60'/0'/0/0; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string, string)>();
+            try
+            {
+                string words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+                var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey, words);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error creating account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+
+        /// <summary>Restores the EVM account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string)>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(seedPhrase)) { OASISErrorHandling.HandleError(ref r, "seedPhrase is required."); return Task.FromResult(r); }
+                var account = new Nethereum.HdWallet.Wallet(seedPhrase.Trim(), null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
         public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "WithdrawAsync not supported by ChainLink provider" });
         public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "DepositAsync not supported by ChainLink provider" });
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
