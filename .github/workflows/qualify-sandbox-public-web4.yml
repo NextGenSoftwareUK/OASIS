@@ -19,16 +19,22 @@ jobs:
       matrix:
         include:
           - provider: Hedera
+            test_kind: public-accounts
             report: HederaPublicSourceCandidateCurrent
           - provider: Eosio
+            test_kind: public-accounts
             report: EosioPublicSourceCurrent
           - provider: Ton
+            test_kind: public-accounts
             report: TonPublicSourceCandidateCurrent
           - provider: Solid
+            test_kind: protocol
             report: SolidWeb4Current
           - provider: Ipfs
+            test_kind: protocol
             report: IpfsWeb4Current
           - provider: ActivityPub
+            test_kind: protocol
             report: ActivityPubWeb4Current
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -76,6 +82,7 @@ jobs:
           done
           exit 1
       - name: Verify public accounts and private MongoDB copies through loopback WEB4 HTTP
+        if: matrix.test_kind == 'public-accounts'
         working-directory: OASIS
         shell: bash
         env:
@@ -130,7 +137,7 @@ jobs:
           PY
           jq -e '.databaseAbsent == true' "$fixture/fixture.cleaned.json"
       - name: Verify an isolated protocol source and MongoDB through WEB4 HTTP
-        if: matrix.provider == 'Solid' || matrix.provider == 'Ipfs' || matrix.provider == 'ActivityPub'
+        if: matrix.test_kind == 'protocol'
         working-directory: OASIS
         shell: bash
         env:
