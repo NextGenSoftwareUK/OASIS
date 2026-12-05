@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouped Network HyperDrive Provider activity and Wizard ONODE links | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:33:00.734Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify the eleven signed-in Account links in grouped portal navigation | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:30:09.319Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify signed-in direct Files Clans and Settings routes | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:27:28.700Z | IN PROGRESS.  Native WEB4 CI 47577034637 uses portal 2691e57 and verifier 08a951b9d3. |
 | Verify legacy sidebar Beam in Sign up and OPORTAL HOME | OPORTAL legacy sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:26:00.227Z | IN PROGRESS. Isolated browser CI 47576894607 uses verifier aa20e72b6c with a signed-out session after native revocation. |
