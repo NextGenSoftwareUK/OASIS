@@ -1,3 +1,7 @@
+using NextGenSoftware.OASIS.API.Providers.CardanoOASIS;
+using NextGenSoftware.OASIS.API.Providers.PolkadotOASIS;
+using NextGenSoftware.OASIS.API.Providers.ElrondOASIS;
+using NextGenSoftware.OASIS.API.Providers.StarknetOASIS;
 using NextGenSoftware.OASIS.API.Providers.TONOASIS;
 using NextGenSoftware.OASIS.API.Providers.RadixOASIS;
 using NextGenSoftware.OASIS.API.Providers.AlgorandOASIS;
@@ -131,7 +135,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
             ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS,
             ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
-            ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS
+            ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS,
+            ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS
         };
 
         /// <summary>A reader for the type, or null when that provider cannot import native data.</summary>
@@ -188,6 +193,14 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.AlgorandOASIS => new AlgorandNativeTransactionReader(),
             ProviderType.RadixOASIS => new RadixNativeTransactionReader(),
             ProviderType.TONOASIS => new TonNativeTransactionReader(),
+            ProviderType.PolkadotOASIS => new SubstrateNativeExtrinsicReader(ProviderType.PolkadotOASIS),
+            ProviderType.BittensorOASIS => new SubstrateNativeExtrinsicReader(ProviderType.BittensorOASIS),
+            ProviderType.StoryProtocolOASIS => new EvmNativeLogReader(ProviderType.StoryProtocolOASIS),
+            ProviderType.RootstockOASIS => new EvmNativeLogReader(ProviderType.RootstockOASIS),
+            ProviderType.CardanoOASIS => new CardanoNativeTransactionReader(),
+            ProviderType.StarknetOASIS => new StarknetNativeReceiptReader(),
+            ProviderType.ElrondOASIS => new MultiversXNativeTransactionReader(),
+            ProviderType.ZcashOASIS => new BitcoinNativeDataReader(ProviderType.ZcashOASIS),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),

@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 119/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 127/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 10/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 101/240 | 67 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 116/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix and Algorand to the audited baseline. |
+| Providers with scoped engine evidence recorded | 109/240 | 75 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 124/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX and Zcash to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -135,6 +135,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) audited HoloOASIS.Desktop and HoloOASIS.Unity. Both constructors delegate storage to canonical HoloOASIS. Desktop is an obsolete compatibility wrapper, and Unity supplies platform hosting and conductor bindings. The runtime’s app cells own the data, so the two wrapper projects remain in the inventory as cited exclusions from independent native readers. The canonical HoloOASIS row stays open. [Holochain application architecture](https://developer.holochain.org/concepts/2_application_architecture/) · [Desktop wrapper](https://github.com/NextGenSoftwareUK/OASIS/blob/4b1a1b561b7259209a957c7b21234403a1c23fa3/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop/HoloOASIS.cs) · [Unity wrapper](https://github.com/NextGenSoftwareUK/OASIS/blob/4b1a1b561b7259209a957c7b21234403a1c23fa3/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/HoloOASIS.cs)
 
+- 2026-12-05 — Mira (GPT) verified L1-settled Starknet receipts, finalized Polkadot and Bittensor SCALE extrinsics, confirmed Cardano Koios transactions, finalized Story and checkpointed Rootstock logs, notarized MultiversX transactions, and mined Zcash confirmations. [Starknet](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505343774) · [Polkadot and Bittensor](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505664740) · [Cardano](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505829559) · [Story and Rootstock](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506059481) · [MultiversX](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506099267) · [Zcash](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506419134)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -164,11 +166,11 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BiconomyOASIS | Open | Open | Mira (GPT) |
 | BigQueryOASIS | Yes | Declared | Mira (GPT) |
 | BitcoinOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BittensorOASIS | Open | Open | Mira (GPT) |
+| BittensorOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
 | BlockscoutOASIS | Open | Open | Mira (GPT) |
 | BlueSkyOASIS | Yes | Declared | Mira (GPT) |
-| CardanoOASIS | Open | Open | Mira (GPT) |
+| CardanoOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CargoOASIS | Open | Open | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -207,7 +209,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | EdgeSQLiteOASIS | Excluded: internal Edge sync journal | Excluded: internal Edge sync journal | Mira (GPT) |
 | EigenLayerOASIS | Open | Open | Mira (GPT) |
 | ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
-| ElrondOASIS | Open | Open | Mira (GPT) |
+| ElrondOASIS | Verified batch | Verified batch | Mira (GPT) |
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
 | EthereumOASIS | Yes | Declared | Mira (GPT) |
 | FantomOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -294,7 +296,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PinotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PlanetScaleOASIS | Yes | Declared | Mira (GPT) |
 | PocketBaseOASIS | Yes | Declared | Mira (GPT) |
-| PolkadotOASIS | Open | Open | Mira (GPT) |
+| PolkadotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PolybaseOASIS | Open | Open | Mira (GPT) |
 | PolygonIDOASIS | Open | Open | Mira (GPT) |
 | PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -317,7 +319,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ReservoirOASIS | Open | Open | Mira (GPT) |
 | RitualOASIS | Open | Open | Mira (GPT) |
 | RoninOASIS | Verified batch | Verified batch | Mira (GPT) |
-| RootstockOASIS | Open | Open | Mira (GPT) |
+| RootstockOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SEEDSOASIS | Open | Open | Mira (GPT) |
 | SOLANAOASIS | Yes | Declared | Mira (GPT) |
 | SOLIDOASIS | Yes | Declared | Mira (GPT) |
@@ -333,9 +335,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SnowflakeOASIS | Open | Open | Mira (GPT) |
 | SolrOASIS | Yes | Declared | Mira (GPT) |
 | StargateOASIS | Open | Open | Mira (GPT) |
-| StarknetOASIS | Open | Open | Mira (GPT) |
+| StarknetOASIS | Verified batch | Verified batch | Mira (GPT) |
 | StellarOASIS | Verified batch | Verified batch | Mira (GPT) |
-| StoryProtocolOASIS | Open | Open | Mira (GPT) |
+| StoryProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SubqueryOASIS | Open | Open | Mira (GPT) |
 | SuiOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SuiZkLoginOASIS | Open | Open | Mira (GPT) |
@@ -370,7 +372,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
 | XataOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZapperOASIS | Open | Open | Mira (GPT) |
-| ZcashOASIS | Open | Open | Mira (GPT) |
+| ZcashOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZeroDevOASIS | Open | Open | Mira (GPT) |
 | ZillizOASIS | Yes | Declared | Mira (GPT) |
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
