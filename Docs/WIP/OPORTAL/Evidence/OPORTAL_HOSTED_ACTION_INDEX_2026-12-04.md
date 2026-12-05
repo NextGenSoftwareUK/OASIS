@@ -20,3 +20,15 @@ excludes guest-gate-only results and keeps isolated API receipts separate.
 
 The action table has 2,429 checks across its rows. At this checkpoint 233
 have distinct isolated browser action mappings, and 74 have hosted evidence.
+
+## Public landing page
+
+[32 hosted navigation checks](OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md).
+
+[52 hosted ecosystem and documentation links](OPORTAL_HOSTED_ECOSYSTEM_LINKS_2026-12-04.md) cover public destination navigation from the landing page.
+
+[13 hosted Swagger and social links](OPORTAL_HOSTED_SWAGGER_SOCIAL_2026-12-04.md) record public navigation and schema rendering.
+
+[Four hosted Terms and signup navigation checks](OPORTAL_HOSTED_TERMS_AND_LANDING_NPM_2026-12-04.md).
+
+[14 standalone guest navigation controls](OPORTAL_STANDALONE_GUEST_NAV_2026-12-04.md) cover activation and recovery.
