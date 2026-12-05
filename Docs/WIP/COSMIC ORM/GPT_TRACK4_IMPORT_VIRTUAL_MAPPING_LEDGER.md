@@ -92,6 +92,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed AlgoliaOASIS in `8c34c9e614`. The adapter reads owned index records with Algolia native cursors. The real hosted workflow requires the dedicated fixture logged in ACTIONS-FOR-DAVID. [Algolia browse API](https://www.algolia.com/doc/rest-api/search/browse)
 
+- 2026-12-05 — Mira (GPT) verified NEAR and Algolia Web4 connection fields and saved mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/16b989d2aef0619d91157719eeb905fee304673c)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
