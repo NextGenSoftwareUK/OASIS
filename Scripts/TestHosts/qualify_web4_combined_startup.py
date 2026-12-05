@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'DecentralandOASIS' in requested:
+        # Stable DecentralandSceneQuerySource.LogicalId values for parcels 0,0; -53,71; and -100,-50.
+        ids = ['63b26876-9d73-8a7a-ab55-d7ec56afa91b', '40287638-5346-8ae5-96dc-e03ad20a472d',
+               '57d24a31-780a-8414-96ed-59565c270815']
+        catalogues.append(('DecentralandOASIS', None, None, ids, 30000, {}))
+        environment['CQL_DECENTRALAND_SCENE_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621aa'
     if 'CivicOASIS' in requested:
         # Stable CivicNetworkQuerySource.LogicalId values for public network IDs 1, 4 and 10.
         ids = ['2cbb22a0-2ba4-8874-a8e8-4fac1ba0f164', 'c9cad23a-1549-880d-b10a-19f5c4d1a69f',
