@@ -281,3 +281,5 @@
 - 2026-12-05 UTC — MapLibre CI 47571213341 rejected snapshot preparation before writes. The existing browser copy limit was 1,024 characters, while the reviewed native style JSON is larger. The owned Web4Site candidate permits up to 256 KiB only for the reviewed MapLibreStyleJson field and preserves the value verbatim. All 62 existing snapshot tests passed. Real browser qualification is pending. Sandy (GPT)
 
 - 2026-12-05 UTC — MapLibre’s bounded site snapshot change is under real browser CI 47573137424. Claimed World ID and wired the public registry, verifier and issuer-registry GUIDs to the shared guarded image. Startup tests passed 10/10. Sandy (GPT)
+
+- 2026-12-05 UTC — Nostr retry logging and real loopback handshake follow-up passed [CI 47572426759](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572426759), 8/8 with zero skips. The cases cover a second-attempt upgrade after 503, three refused attempts under persistent 503, and immediate typed failure for six other HTTP statuses. The patch is queued for the next Development batch. Sandy (GPT)
