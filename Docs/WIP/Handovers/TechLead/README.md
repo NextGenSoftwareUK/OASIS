@@ -37,6 +37,7 @@ Each dev has a name, with its track in brackets in the session title, for exampl
 - Keep work logs, MASTER_ROADMAP rows and every API surface in sync.
 - Real implementations and real tests only: no stubs, no mocks, no tests that skip silently. Mark something N/A only with an official doc citation.
 - Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Never touch other agents' things. Disk is shared and watched.
+- Provider work runs CI first, Docker only (AGENTS.md, "Where provider work runs"): heavy end-to-end tests go to GitHub Actions on real engines; never install databases, chain nodes or provider SDK toolchains on Windows; any local engine runs in Docker and is removed after the test.
 - Never use PowerShell. No Claude attribution in commits.
 - When your context is full, write a handover note to `Docs/WIP/Handovers/` and hand off to a fresh session.
 
