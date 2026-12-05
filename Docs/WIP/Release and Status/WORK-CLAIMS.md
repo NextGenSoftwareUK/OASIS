@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Track 4 paired PostgreSQL and TimescaleDB engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:12:00.477Z | IN PROGRESS |
+| Track 4 paired PostgreSQL and TimescaleDB engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:12:00.477Z | Verified both real engines in CI 46410216371 with zero skips; staged |
 | Web4 Temporal native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:10:38.992Z | Verified on Web4 work branch 19f2b1bcb1 (2 focused tests passed) |
 | TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | IN PROGRESS |
 | Track 4 paired CouchDB, SQL Server and ClickHouse engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:03:34.432Z | Verified three paired integration runs with zero skips; staged |
@@ -37,7 +37,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | Verified five provider receipts with zero skips; staged |
 | Track 4 paired ArangoDB and Turso CI evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:49:52.709Z | Verified paired engine tests (2/2 each, no skips); receipts 46583292526, 46583840591 |
 | Web4 Aptos native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:48:58.295Z | Verified on Web4 work branch 07a7ac1d04 (2 focused tests passed) |
-| AptosOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:45:36.753Z | IN PROGRESS |
+| AptosOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:45:36.753Z | Verified Aptos local testnet CI 47485726490 (1/1, zero skips); staged |
 | Web4 Urbit native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:44:08.795Z | Verified on Web4 work branch afe1ebc94e (2 focused tests passed) |
 | Reconcile Track 4 historical RavenDB, Azure Blob and Firebase engine evidence | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:42:10.833Z | IN PROGRESS |
 | Reconcile Track 4 historical Pinecone, Milvus, Zilliz, Weaviate, Meilisearch and Typesense engine evidence | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:41:17.010Z | IN PROGRESS |
