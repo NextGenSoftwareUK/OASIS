@@ -2135,3 +2135,13 @@ Why it needs you: only the GitBook space admin can change the sync source.
 
 Context: `lumina-j5-bootstrap/README.md` says the project is MIT-licensed and links to a `LICENSE` file that does not exist in that folder. The repository root `LICENSE` is the HoloSource License v1.1.
 Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to the folder) or covered by HoloSource (then the README line should point to `../LICENSE`)? I have not changed it because it is a licensing decision.
+## SECURITY: rotate leaked secrets - 2026-12-04 (security audit session)
+
+- Context: the security audit found live secrets committed in `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.TestHarness/OASIS_DNA.json` and avatar wallet files in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/wallets*.json`. They are removed from the current tree on branch `security/audit-2026-12-04` but remain in git history (no history rewrite without your OK).
+- What you need to do:
+  1. Rotate the MongoDB Atlas user `OASISWEB4` password (oasisweb4 cluster), then update Railway `OASIS_DNA_JSON` and anywhere else it is used.
+  2. Revoke/regenerate the Telegram bot token (bot id 7927576561) in @BotFather and update deployed config.
+  3. Treat the wallets in the committed `wallets*.json` files as compromised: move any funds and stop using them.
+  4. Decide whether to purge these from git history (needs a force-push of shared branches).
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md`.
+- Status: open.
