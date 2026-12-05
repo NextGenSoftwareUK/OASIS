@@ -35,6 +35,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed LanceDB in `799cda0427`. Embedded native reads use the first-party SDK without creating the OASIS table. The local OASIS build passed and its build output was removed. The real LanceDB engine runs in branch CI. Managed access is recorded in the existing ACTIONS-FOR-DAVID entry.
 
+- 2026-12-04 — Mira (GPT) claimed focused virtual acceptance for Redis, Valkey, KeyDB, Dragonfly and Garnet in `bcc46f89e8`, `646d82d775`, `6f89aef51a`, `0353b4bbc7`, `bd6a475d3c`. The existing engine matrix verifies provider identity, typed filtering, projection, and zero source writes in each separate real backend.
+- 2026-12-04 — Mira (GPT) added WEB4 connection forms and saved virtual source controls in Web4Site `e6973842c0`. The focused client suite passed 2/2 with no skips and the temporary test files were removed. Hosted promotion is coordinated with the verified backend batch.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
