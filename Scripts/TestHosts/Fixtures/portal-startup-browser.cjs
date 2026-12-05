@@ -3493,7 +3493,22 @@ async function main(){
       const raw=await created.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
       httpFacts.push({path:endpoint,status:created.status(),isError:body?.isError===true});
       assert.equal(created.status(),200);assert.equal(body.isError,false);assert.ok(body.result?.id);
-      const storedId=body.result.id;
+      let storedId=body.result.id;
+      if(caseName==='SearchZomes'){
+       stage='Publish the owned Zome for catalogue search';
+       const dna=body.result.starnetdna;
+       assert.ok(dna?.id,'Native Zome creation returned the stable catalogue identity');
+       const folder=path.join(owned,'record-zome-source');
+       await fs.mkdir(folder);
+       await fs.writeFile(path.join(folder,'ZomeDNA.json'),JSON.stringify(dna));
+       const publishOp=require('node:crypto').randomUUID();
+       const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:folder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
+       const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
+       httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true});
+       assert.equal(publication.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);
+       assert.equal(saved.result?.starnetdna?.id,dna.id);
+       assert.ok(saved.result?.id);storedId=saved.result.id;
+      }
 
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
       const modal=page.locator('#global-search-modal-block');
