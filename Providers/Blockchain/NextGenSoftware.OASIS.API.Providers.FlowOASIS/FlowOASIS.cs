@@ -198,6 +198,14 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
         /// <summary>How many recent sealed blocks GetTransactions scans (the Access API caps one /events query at 250 heights).</summary>
         public int TransactionScanBlocks { get; set; } = 2000;
 
+        /// <summary>FungibleToken standard contract address (Cadence 1.0 Withdrawn/Deposited events) for this network.</summary>
+        private string FungibleTokenContract()
+        {
+            var host = new Uri(_accessNodeRestUrl).Host;
+            if (Uri.CheckHostName(host) != UriHostNameType.Dns || host == "localhost" || host.StartsWith("127.")) return "ee82856bf20e2aa6";
+            return _accessNodeRestUrl.Contains("testnet", StringComparison.OrdinalIgnoreCase) ? "9a0766d93b6608b7" : "f233dcee88fe0abe";
+        }
+
         private string FlowTokenContract()
         {
             var host = new Uri(_accessNodeRestUrl).Host;
@@ -207,7 +215,8 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
 
         /// <summary>
         /// FLOW transfers that touch the wallet in the last <see cref="TransactionScanBlocks"/> sealed blocks, newest first.
-        /// The Access API has no per-account transaction list, so this reads FlowToken TokensWithdrawn/TokensDeposited
+        /// The Access API has no per-account transaction list, so this reads the Cadence 1.0 FungibleToken Withdrawn/Deposited
+        /// events for the FlowToken vault type
         /// events through GET /v1/events in 250-block windows and pairs them per transaction.
         /// </summary>
         public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request)
@@ -226,14 +235,14 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                         throw new FormatException($"Unexpected /v1/blocks?height=sealed response: {doc.RootElement.GetRawText()}");
                     ulong sealedHeight = ulong.Parse(sealedProp.GetString()!, CultureInfo.InvariantCulture);
                     ulong lowest = sealedHeight > (ulong)TransactionScanBlocks ? sealedHeight - (ulong)TransactionScanBlocks + 1 : 0;
-                    string contract = FlowTokenContract();
+                    string flowVault = $"A.{FlowTokenContract()}.FlowToken.Vault", ft = FungibleTokenContract();
                     var byTx = new Dictionary<string, (ulong height, List<(decimal amount, string party)> withdrawn, List<(decimal amount, string party)> deposited)>();
                     for (ulong end = sealedHeight; ; )
                     {
                         ulong start = end >= lowest + 249 ? end - 249 : lowest;
-                        foreach (var kind in new[] { "TokensWithdrawn", "TokensDeposited" })
+                        foreach (var kind in new[] { "Withdrawn", "Deposited" })
                         {
-                            using var events = await RestClient.GetAsync($"{_accessNodeRestUrl}/v1/events?type=A.{contract}.FlowToken.{kind}&start_height={start}&end_height={end}");
+                            using var events = await RestClient.GetAsync($"{_accessNodeRestUrl}/v1/events?type=A.{ft}.FungibleToken.{kind}&start_height={start}&end_height={end}");
                             events.EnsureSuccessStatusCode();
                             using var page = JsonDocument.Parse(await events.Content.ReadAsStringAsync());
                             foreach (var block in page.RootElement.EnumerateArray())
@@ -248,9 +257,10 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                                     if (!ev.TryGetProperty("transaction_id", out var txProp) || !ev.TryGetProperty("payload", out var payloadProp))
                                         throw new FormatException($"Unexpected /v1/events event shape: {ev.GetRawText()}");
                                     string txId = txProp.GetString()!;
-                                    var (amount, party) = DecodeFlowTokenEvent(payloadProp.GetString()!);
+                                    var (amount, party, vaultType) = DecodeFlowTokenEvent(payloadProp.GetString()!);
+                                    if (vaultType != flowVault) continue;
                                     if (!byTx.TryGetValue(txId, out var entry)) byTx[txId] = entry = (height, new(), new());
-                                    (kind == "TokensWithdrawn" ? entry.withdrawn : entry.deposited).Add((amount, party));
+                                    (kind == "Withdrawn" ? entry.withdrawn : entry.deposited).Add((amount, party));
                                 }
                             }
                         }
@@ -293,7 +303,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
         private static string Normalise(string address) => address.Trim().ToLowerInvariant().Replace("0x", "").PadLeft(16, '0');
 
         /// <summary>Decodes a JSON-Cadence FlowToken event payload into (amount, from-or-to address).</summary>
-        internal static (decimal amount, string party) DecodeFlowTokenEvent(string base64Payload)
+        internal static (decimal amount, string party, string vaultType) DecodeFlowTokenEvent(string base64Payload)
         {
             string json = Encoding.UTF8.GetString(Convert.FromBase64String(base64Payload));
             try { return DecodeFlowTokenEventJson(json); }
@@ -301,15 +311,16 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
             { throw new FormatException($"Unexpected FlowToken event payload (JSON-Cadence): {json}", ex); }
         }
 
-        private static (decimal amount, string party) DecodeFlowTokenEventJson(string json)
+        private static (decimal amount, string party, string vaultType) DecodeFlowTokenEventJson(string json)
         {
             using var doc = JsonDocument.Parse(json);
-            decimal amount = 0; string party = null;
+            decimal amount = 0; string party = null, vaultType = null;
             foreach (var field in doc.RootElement.GetProperty("value").GetProperty("fields").EnumerateArray())
             {
                 var value = field.GetProperty("value");
                 switch (field.GetProperty("name").GetString())
                 {
+                    case "type": vaultType = value.GetProperty("value").GetString(); break;
                     case "amount": amount = decimal.Parse(value.GetProperty("value").GetString()!, CultureInfo.InvariantCulture); break;
                     case "from":
                     case "to":
@@ -318,7 +329,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                         break;
                 }
             }
-            return (amount, party);
+            return (amount, party, vaultType);
         }
 
         public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => GetTransactionsAsync(request).Result;
