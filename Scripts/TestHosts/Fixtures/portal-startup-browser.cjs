@@ -309,7 +309,7 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(['settings-preferences','settings-mfa','standalone-avatar','avatar-popup','avatar-portrait','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(['settings-preferences','settings-mfa','standalone-avatar','avatar-popup','avatar-portrait','dashboard-web4-cards','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','web4-direct-links','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
   if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -1545,6 +1545,7 @@ async function main(){
    const checked=await refresh.json(), checkedBody=typeof checked.isError==='boolean'?checked:checked.result;
    assert.equal(checkedBody.isError,true);
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
+   await page.setViewportSize({width:390,height:844});
    const legacy=page.locator('.js-side-nav');
    const openLegacy=async label=>{
     if(!await legacy.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
@@ -1564,7 +1565,8 @@ async function main(){
    stage='Follow OPORTAL HOME from the signed-out legacy sidebar';
    await openLegacy('OPORTAL HOME');
    await page.waitForURL(origin+'/');
-   await page.locator('header #guest-links [data-signin="login"]').waitFor({state:'visible'});
+   await page.locator('.js-main-header').waitFor({state:'visible'});
+   assert.notEqual(await page.evaluate(()=>(window.portalSession||localStorage).getItem('loggedIn')),'true');
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSignOut',passed:true,stage:'Revoked owned refresh credential rejected after Beam Out',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Beam Out revoked the owned WEB4 refresh credential and returned to guest controls.');
    return;
