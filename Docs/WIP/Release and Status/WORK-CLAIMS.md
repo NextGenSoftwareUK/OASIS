@@ -868,20 +868,20 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Bluesky end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 
-| Qualify Matrix end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify Matrix end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47506642846 verified all four gates. Work branch records 94/226. Sandy (GPT) |
 
 | Qualify ENS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 
 | Qualify Chainlink end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
-| Qualify Blockscout end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify Blockscout end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47506545706 verified all four gates. Work branch records 94/226. Sandy (GPT) |
 
 | Qualify ThreeFold end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 | Verify Developer Portal public presentation document links | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 07:57 UTC | DONE hosted Edge 3/3 exact signed-out presentation viewers returned HTTP 200 and expected titles. |
 
 | Qualify Nostr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
-| Qualify Chainflip end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify Chainflip end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47506348208 verified all four gates. Work branch records 94/226. Sandy (GPT) |
 
 | Qualify Ritual end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 | Verify Global Search Enter submission and avatar filter in the shipping portal | OPORTAL Global Search | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:38 UTC | DONE isolated WEB4 CI 47505266819. Enter and exact owned Avatar result passed, with all five cleanup checks. |
