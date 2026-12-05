@@ -68,10 +68,11 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests
         [TestMethod, TestCategory("Live")]
         public async Task Live_configured_pimlico_rpc_activates()
         {
-            var url = Environment.GetEnvironmentVariable("PIMLICO_RPC_URL");
-            if (string.IsNullOrWhiteSpace(url))
-                Assert.Fail("PIMLICO_RPC_URL must be set to a real Pimlico bundler URL: this Live test must not be skipped.");
-            var result = await new PimlicoOASIS(url).ActivateProviderAsync();
+            var key = Environment.GetEnvironmentVariable("PIMLICO_API_KEY");
+            if (string.IsNullOrWhiteSpace(key))
+                Assert.Fail("PIMLICO_API_KEY must be set to a real Pimlico API key: this Live test must not be skipped.");
+            // Hosted Pimlico, Ethereum Sepolia: activation checks the bundler answers eth_chainId with 11155111.
+            var result = await new PimlicoOASIS("https://api.pimlico.io", key, 11155111).ActivateProviderAsync();
             Assert.IsFalse(result.IsError, result.Message);
             Assert.IsTrue(result.Result);
         }
@@ -84,6 +85,21 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests
         var holons = p.GetHolonsNearMe(0, 0, 1000);
         Assert.IsTrue(avatars.IsError); Assert.AreEqual("PIMLICOOASIS_NO_RECORD_STORE", avatars.ErrorCode);
         Assert.IsTrue(holons.IsError); Assert.AreEqual("PIMLICOOASIS_NO_RECORD_STORE", holons.ErrorCode);
+    }
+
+    [TestMethod]
+    public async Task HostedApi_WithoutAnApiKey_IsAClearErrorBeforeAnyRequest()
+    {
+        var p = new PimlicoOASIS();
+        var activated = await p.ActivateProviderAsync();
+        Assert.IsTrue(activated.IsError);
+        StringAssert.Contains(activated.Message, "requires an API key");
+    }
+
+    [TestMethod]
+    public void NonPositiveChainId_IsRejected()
+    {
+        Assert.ThrowsException<System.ArgumentOutOfRangeException>(() => new PimlicoOASIS("http://127.0.0.1:1", null, 0));
     }
 }
 }

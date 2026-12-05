@@ -36,6 +36,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         private readonly HttpClient _http;
         private readonly string _rpcUrl;
+        private readonly string _apiKey;
+        private readonly long _chainId;
         private bool _isActivated;
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
@@ -48,9 +50,15 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
         private static string Ser(object obj) => JsonSerializer.Serialize(obj, _jsonOpts);
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
-        public PimlicoOASIS(string rpcUrl = "https://api.pimlico.io")
+        /// <param name="rpcUrl">Pimlico API origin, or a local ERC-4337 bundler (for example Pimlico's open-source Alto).</param>
+        /// <param name="apiKey">Pimlico API key; required by the hosted api.pimlico.io, sent as the documented apikey query parameter.</param>
+        /// <param name="chainId">EVM chain the bundler serves; activation checks the endpoint reports this chain.</param>
+        public PimlicoOASIS(string rpcUrl = "https://api.pimlico.io", string apiKey = null, long chainId = 1)
         {
+            if (chainId <= 0) throw new ArgumentOutOfRangeException(nameof(chainId), "Chain id must be positive.");
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://api.pimlico.io";
+            _apiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey;
+            _chainId = chainId;
             _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "PimlicoOASIS";
@@ -67,11 +75,28 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
             try
             {
                 if (_isActivated) { result.Result = true; result.Message = "PimlicoOASIS already activated"; return result; }
-                var resp = await _http.GetAsync("");
+                if (_apiKey == null && _http.BaseAddress.Host.Equals("api.pimlico.io", StringComparison.OrdinalIgnoreCase))
+                {
+                    OASISErrorHandling.HandleError(ref result, "PimlicoOASIS: the hosted Pimlico API requires an API key (pass apiKey).");
+                    return result;
+                }
+                // Real JSON-RPC health check: the bundler must answer eth_chainId with the configured chain.
+                var path = $"v2/{_chainId}/rpc" + (_apiKey == null ? "" : "?apikey=" + Uri.EscapeDataString(_apiKey));
+                var resp = await _http.PostAsync(path, Json(new { jsonrpc = "2.0", id = 1, method = "eth_chainId", @params = Array.Empty<object>() }));
                 if (!resp.IsSuccessStatusCode)
                 {
                     OASISErrorHandling.HandleError(ref result, $"PimlicoOASIS RPC health check failed ({resp.StatusCode})");
                     return result;
+                }
+                using (var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync()))
+                {
+                    var hex = doc.RootElement.TryGetProperty("result", out var chain) && chain.ValueKind == JsonValueKind.String ? chain.GetString() : null;
+                    if (hex == null || !hex.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                        || !long.TryParse(hex.Substring(2), System.Globalization.NumberStyles.HexNumber, null, out var reported) || reported != _chainId)
+                    {
+                        OASISErrorHandling.HandleError(ref result, $"PimlicoOASIS: the endpoint did not report chain {_chainId} for eth_chainId.");
+                        return result;
+                    }
                 }
                 _isActivated = true;
                 result.Result = true;
