@@ -411,3 +411,5 @@
 - 2026-12-05 UTC — Scuttlebutt’s fixture uses the shipped secret-stack and ssb-db2 engine, production encrypted writer and separate exact-read bearer on an owned private network. The native feed must restart with the same signing identity before the browser runs. The candidate pins its explicit Core tariff. The startup tests passed 10/10. Image and exact real-engine browser CI remain pending. Sandy (GPT)
 
 - 2026-12-05 UTC — Added one bounded retry for exact image transfers that reset, end prematurely, or time out in TLS. The original digest and source/tag identity checks still gate browser startup. This repairs the same GHCR transport failure that prevented the first Graph Studio rerun from reaching provider tests. Sandy (GPT)
+
+- **139/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [TheGraphOASIS CI 47584320938](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47584320938). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
