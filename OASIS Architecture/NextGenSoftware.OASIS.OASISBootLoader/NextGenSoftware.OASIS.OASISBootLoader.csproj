@@ -58,6 +58,8 @@
 	    <None Include="..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\"/>
     <ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.EclipseOASIS/NextGenSoftware.OASIS.API.Providers.EclipseOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/NextGenSoftware.OASIS.API.Providers.GUNOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.WormholeOASIS/NextGenSoftware.OASIS.API.Providers.WormholeOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.EASOASIS/NextGenSoftware.OASIS.API.Providers.EASOASIS.csproj" />

@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 135/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 137/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 10/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 117/240 | 83 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 132/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase and Ethereum Attestation Service, Blockscout, Wormhole to the audited baseline. |
+| Providers with scoped engine evidence recorded | 119/240 | 85 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 134/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase and Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -66,6 +66,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
 - 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
 - 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
+- 2026-12-05 — Mira (GPT) verified exact mainnet Farcaster casts and typed metadata against a public Snapchain-compatible node. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508153358) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/218db4aa7b5bf6582ad7bec6cf5a6286fd5d68e9)
+- 2026-12-05 — Mira (GPT) verified native GUN graph nodes with link and scalar projections on the pinned disposable relay. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508153264) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/31a8470583f10fc89cf2e06583535c18c0032aa4)
 - 2026-12-05 — Mira (GPT) verified original Wormhole mainnet signed VAA bytes and binary envelope fields from the official archive. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508555665) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/6bf1bcdcc7b05c7ceb2e6ce2b76ed0949c6f43b5)
 - 2026-12-05 — Mira (GPT) verified exact indexed Ethereum transactions with typed gas and lossless wei amounts on Blockscout. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508386476) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/6bf1bcdcc7b05c7ceb2e6ce2b76ed0949c6f43b5)
 - 2026-12-05 — Mira (GPT) verified caller-selected Ethereum attestations from the official EASScan index with typed metadata. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507869394) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/31a8470583f10fc89cf2e06583535c18c0032aa4)
@@ -221,7 +223,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
 | EthereumOASIS | Yes | Declared | Mira (GPT) |
 | FantomOASIS | Verified batch | Verified batch | Mira (GPT) |
-| FarcasterOASIS | Open | Open | Mira (GPT) |
+| FarcasterOASIS | Verified batch | Verified batch | Mira (GPT) |
 | FastlyOASIS | Open | Open | Mira (GPT) |
 | FaunaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | FhenixOASIS | Open | Open | Mira (GPT) |
@@ -230,7 +232,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FlowOASIS | Verified batch | Verified batch | Mira (GPT) |
 | FlyIOOASIS | Yes | Inherited | Mira (GPT) |
 | GOMapOASIS | Excluded: map rendering and public routing/search | Excluded: map rendering and public routing/search | Mira (GPT) |
-| GUNOASIS | Open | Open | Mira (GPT) |
+| GUNOASIS | Verified batch | Verified batch | Mira (GPT) |
 | GaladrielOASIS | Open | Open | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
 | GelatoNetworkOASIS | Open | Open | Mira (GPT) |
