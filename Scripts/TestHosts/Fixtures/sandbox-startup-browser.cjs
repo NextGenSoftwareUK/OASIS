@@ -90,9 +90,13 @@ async function run() {
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
       await page.locator('#demo-btn').click();
-      assert.equal((await issued).status(), 200, 'Owned demo session was not issued');
+      const reply = await issued;
+      assert.equal(reply.status(), 200, 'Owned demo session was not issued');
+      const { isError, result } = await reply.json();
+      assert.equal(isError, false, 'Owned demo session reported an error');
+      assert.match(result.id, /^[0-9a-f-]{36}$/i);
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
-      return { context, page };
+      return { context, page, avatarId: result.id };
     }
     async function read({ page }, id) {
       await page.locator('[data-tab="cql"]').click();
@@ -121,7 +125,9 @@ async function run() {
         const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
           && response.request().method() === 'POST');
         await page.locator('#signout-btn').click();
-        assert.equal((await revoked).status(), 200, 'Owned session revocation failed');
+        const reply = await revoked;
+        assert.equal(reply.status(), 200, 'Owned session revocation failed');
+        assert.equal((await reply.json()).isError, false, 'Owned revocation reported an error');
       } finally {
         await context.close();
       }
@@ -129,19 +135,23 @@ async function run() {
 
     const owner = await session();
     try {
-      const id = await owner.page.evaluate(async name => {
-        const saved = await call('POST', 'data/save-holon', {
+      const id = randomUUID();
+      const saved = await owner.page.evaluate(async ({ id, name }) => {
+        const response = await call('POST', 'data/save-holon', {
           operationId: crypto.randomUUID(),
-          holon: { name, description: 'Owned browser qualification', isPublic: false },
+          holon: { id, name, description: 'Owned browser qualification', isPublic: false },
+          providerType: 'MongoDBOASIS', expectedRevisions: { [id]: null },
           saveChildren: false, autoReplicationMode: 'OFF'
         });
-        return saved.result?.id;
-      }, title);
-      assert.match(id, /^[0-9a-f-]{36}$/i);
+        const holon = response.result;
+        return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic };
+      }, { id, name: title });
+      assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false });
       assert.deepEqual((await read(owner, id)).map(row => row.id), [id]);
       await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
       const visitor = await session();
       try {
+        assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
       } finally {
