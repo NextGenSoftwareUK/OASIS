@@ -61,7 +61,7 @@ jobs:
           }
           trap cleanup EXIT
           container="$(docker run -d --label owner=mira-gpt -p 127.0.0.1:3210:3210 \
-            ghcr.io/get-convex/convex-backend@sha256:f8b3ca70007293eaa2956a83311ecacf42acb29223c2313312a670fa85277726)"
+            ghcr.io/convex/convex-backend@sha256:2b4141b902e6557e4f238f0dd40d2cd5ab77f5094995d4d0339570a186549bf4)"
           export OASIS_TRACK4_CONVEX=http://127.0.0.1:3210
           for attempt in $(seq 1 90); do
             if curl -fsS --max-time 5 "$OASIS_TRACK4_CONVEX/version" >/dev/null; then break; fi

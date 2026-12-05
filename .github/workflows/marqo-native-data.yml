@@ -61,7 +61,7 @@ jobs:
             docker.io/marqoai/marqo@sha256:4f27a71cb8f1a0447c123735ff848cf117ffb53291b109f94fdfba5b3c2b8c2d)"
           export OASIS_TRACK4_MARQO=http://127.0.0.1:18882/
           for attempt in $(seq 1 150); do
-            if curl -fsS --max-time 5 "$OASIS_TRACK4_MARQO/indexes" >/dev/null; then break; fi
+            if curl -fsS --max-time 5 "${OASIS_TRACK4_MARQO}indexes" >/dev/null; then break; fi
             [[ "$attempt" != 150 ]]; sleep 2
           done
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MarqoOASIS.IntegrationTests" \
