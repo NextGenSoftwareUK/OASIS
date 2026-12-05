@@ -485,6 +485,7 @@ jobs:
           - { chain: bluesky, harness: BlueSkyOASIS, dir: Social }
           - { chain: signprotocol, harness: SignProtocolOASIS, dir: Network }
           - { chain: fastly, harness: FastlyOASIS, dir: Storage }
+          - { chain: flow, harness: FlowOASIS }
           - { chain: ceramic, harness: CeramicOASIS }
           - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
           - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
@@ -542,7 +543,7 @@ jobs:
           package-manager-cache: false
       # The Sign Protocol fixture and the Fastly Compute service build are pinned to Node 22, as in their native storage suite.
       - uses: actions/setup-node@v5
-        if: matrix.chain == 'signprotocol' || matrix.chain == 'fastly'
+        if: matrix.chain == 'signprotocol' || matrix.chain == 'fastly' || matrix.chain == 'flow'
         with:
           node-version: '22'
           package-manager-cache: false
