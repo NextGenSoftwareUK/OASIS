@@ -7,9 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on Development | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Direct virtual query declarations on the working branch | 47/240 | Project-local provider declarations of `INativeDataQueryProvider`. Inherited adapters and evidence excluded from this count. |
+| Virtual query contract in Development source | 64/240 | 51 project-local declarations of the query contract or its projection subinterface and 13 inherited adapters. |
+| Virtual query contract on the work branch | 66/240 | JetStream and Tigris added. Their engine CI is pending. |
+| Cited exclusions | 2/240 | Internal Edge sync journal and provider template. |
 | Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
-| Caller-supplied native import registration on the working branch | 64/240 | LocalFileOASIS registered and tested at the provider boundary |
+| Caller-supplied native import registration on Development | 64/240 | Includes LocalFileOASIS and its passing CI. |
+| Caller-supplied native import registration on the work branch | 65/240 | Adds JetStream pending engine CI. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -23,12 +26,14 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed Tigris virtual mapping in `1896c526ca`. Tigris delegates virtual reads to its existing S3 reader. The real S3 protocol fixture verifies the same key and projected field across Tigris, MinIO and AWS S3 adapters. Hosted Tigris acceptance is separate.
 - 2026-12-04 — Mira (GPT) reviewed EdgeSQLiteOASIS under `173e3850da`. The project owns Edge Runtime synchronization state and journals. Its internal journal has no application-data import or virtual query obligation. The provider inventory retains its row. [EdgeSQLite package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/README.md)
 
+- 2026-12-04 — Mira (GPT) reviewed ProviderNameOASIS under `43bcf56ede`. It supplies a source template for provider authors and has no backing application-data service. [Official repository template documentation](https://github.com/NextGenSoftwareUK/OASIS/blob/0852b3d72efa18aa950cbdf7cb3cdc48474236c9/Providers/Template/NextGenSoftware.OASIS.API.Providers.ProviderNameOASIS/ProviderNameOASIS.cs#L18-L20)
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
-| AWSOASIS | Yes | Open | Mira (GPT) |
-| AWSS3OASIS | Yes | Open | Mira (GPT) |
+| AWSOASIS | Yes | Inherited | Mira (GPT) |
+| AWSS3OASIS | Yes | Inherited | Mira (GPT) |
 | AbstractOASIS | Open | Open | Mira (GPT) |
-| ActivityPubOASIS | Yes | Yes | Mira (GPT) |
+| ActivityPubOASIS | Yes | Declared | Mira (GPT) |
 | AkashOASIS | Open | Open | Mira (GPT) |
 | AlchemyOASIS | Open | Open | Mira (GPT) |
 | AlgoliaOASIS | Open | Open | Mira (GPT) |
@@ -36,21 +41,21 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AnkrOASIS | Open | Open | Mira (GPT) |
 | AppwriteOASIS | Open | Open | Mira (GPT) |
 | AptosOASIS | Open | Open | Mira (GPT) |
-| ArangoDBOASIS | Yes | Yes | Mira (GPT) |
+| ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
-| ArcadeDBOASIS | Yes | Yes | Mira (GPT) |
-| ArweaveOASIS | Yes | Yes | Mira (GPT) |
+| ArcadeDBOASIS | Yes | Declared | Mira (GPT) |
+| ArweaveOASIS | Yes | Declared | Mira (GPT) |
 | AvalancheOASIS | Open | Open | Mira (GPT) |
 | AxelarOASIS | Open | Open | Mira (GPT) |
 | AztecOASIS | Open | Open | Mira (GPT) |
-| AzureCosmosDBOASIS | Yes | Open | Mira (GPT) |
-| AzureStorageOASIS | Yes | Yes | Mira (GPT) |
+| AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
+| AzureStorageOASIS | Yes | Declared | Mira (GPT) |
 | BNBChainOASIS | Open | Open | Mira (GPT) |
 | BaseOASIS | Open | Open | Mira (GPT) |
 | BasechainOASIS | Open | Open | Mira (GPT) |
 | BerachainOASIS | Open | Open | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
-| BigQueryOASIS | Yes | Yes | Mira (GPT) |
+| BigQueryOASIS | Yes | Declared | Mira (GPT) |
 | BitcoinOASIS | Open | Open | Mira (GPT) |
 | BittensorOASIS | Open | Open | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
@@ -58,35 +63,35 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BlueSkyOASIS | Open | Open | Mira (GPT) |
 | CardanoOASIS | Open | Open | Mira (GPT) |
 | CargoOASIS | Open | Open | Mira (GPT) |
-| CassandraOASIS | Yes | Yes | Mira (GPT) |
+| CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Open | Open | Mira (GPT) |
 | CeramicOASIS | Open | Open | Mira (GPT) |
 | ChainLinkOASIS | Open | Open | Mira (GPT) |
 | ChainflipOASIS | Open | Open | Mira (GPT) |
 | ChainlinkFunctionsOASIS | Open | Open | Mira (GPT) |
-| ChromaOASIS | Yes | Yes | Mira (GPT) |
+| ChromaOASIS | Yes | Declared | Mira (GPT) |
 | CivicOASIS | Open | Open | Mira (GPT) |
-| ClickHouseOASIS | Yes | Yes | Mira (GPT) |
+| ClickHouseOASIS | Yes | Declared | Mira (GPT) |
 | CloudflareD1OASIS | Open | Open | Mira (GPT) |
 | CloudflareOASIS | Open | Open | Mira (GPT) |
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
-| CockroachDBOASIS | Yes | Open | Mira (GPT) |
+| CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Open | Open | Mira (GPT) |
 | ConvexOASIS | Open | Open | Mira (GPT) |
 | CosmosBlockChainOASIS | Open | Open | Mira (GPT) |
-| CouchDBOASIS | Yes | Yes | Mira (GPT) |
-| CouchbaseOASIS | Yes | Yes | Mira (GPT) |
+| CouchDBOASIS | Yes | Declared | Mira (GPT) |
+| CouchbaseOASIS | Yes | Declared | Mira (GPT) |
 | CovalentOASIS | Open | Open | Mira (GPT) |
 | DaprOASIS | Open | Open | Mira (GPT) |
 | DatabricksOASIS | Open | Open | Mira (GPT) |
 | DecentralandOASIS | Open | Open | Mira (GPT) |
 | DenoDeployOASIS | Open | Open | Mira (GPT) |
 | DiscordOASIS | Open | Open | Mira (GPT) |
-| DragonflyOASIS | Yes | Open | Mira (GPT) |
+| DragonflyOASIS | Yes | Inherited | Mira (GPT) |
 | DruidOASIS | Open | Open | Mira (GPT) |
-| DuckDBOASIS | Yes | Open | Mira (GPT) |
+| DuckDBOASIS | Yes | Declared | Mira (GPT) |
 | DuneAnalyticsOASIS | Open | Open | Mira (GPT) |
-| DynamoDBOASIS | Yes | Yes | Mira (GPT) |
+| DynamoDBOASIS | Yes | Declared | Mira (GPT) |
 | EASOASIS | Open | Open | Mira (GPT) |
 | ENSOASIS | Open | Open | Mira (GPT) |
 | ENSOffchainOASIS | Open | Open | Mira (GPT) |
@@ -94,7 +99,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | EclipseOASIS | Open | Open | Mira (GPT) |
 | EdgeSQLiteOASIS | Excluded: internal Edge sync journal | Excluded: internal Edge sync journal | Mira (GPT) |
 | EigenLayerOASIS | Open | Open | Mira (GPT) |
-| ElasticsearchOASIS | Yes | Yes | Mira (GPT) |
+| ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
 | ElrondOASIS | Open | Open | Mira (GPT) |
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
 | EthereumOASIS | Open | Open | Mira (GPT) |
@@ -104,17 +109,17 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FaunaOASIS | Open | Open | Mira (GPT) |
 | FhenixOASIS | Open | Open | Mira (GPT) |
 | FilecoinOASIS | Open | Open | Mira (GPT) |
-| FirebaseOASIS | Yes | Yes | Mira (GPT) |
+| FirebaseOASIS | Yes | Declared | Mira (GPT) |
 | FlowOASIS | Open | Open | Mira (GPT) |
-| FlyIOOASIS | Yes | Open | Mira (GPT) |
+| FlyIOOASIS | Yes | Inherited | Mira (GPT) |
 | GOMapOASIS | Open | Open | Mira (GPT) |
 | GUNOASIS | Open | Open | Mira (GPT) |
 | GaladrielOASIS | Open | Open | Mira (GPT) |
-| GarnetOASIS | Yes | Open | Mira (GPT) |
+| GarnetOASIS | Yes | Inherited | Mira (GPT) |
 | GelatoNetworkOASIS | Open | Open | Mira (GPT) |
 | GitcoinPassportOASIS | Open | Open | Mira (GPT) |
 | GoldskyOASIS | Open | Open | Mira (GPT) |
-| GoogleCloudOASIS | Yes | Yes | Mira (GPT) |
+| GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
 | GoogleMapsOASIS | Open | Open | Mira (GPT) |
 | HEREMapsOASIS | Open | Open | Mira (GPT) |
 | HashgraphOASIS | Open | Open | Mira (GPT) |
@@ -124,12 +129,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | HoloOASIS.Unity | Open | Open | Mira (GPT) |
 | HolonymOASIS | Open | Open | Mira (GPT) |
 | HyperlaneOASIS | Open | Open | Mira (GPT) |
-| IPFSOASIS | Yes | Yes | Mira (GPT) |
+| IPFSOASIS | Yes | Declared | Mira (GPT) |
 | ImmutableZkEVMOASIS | Open | Open | Mira (GPT) |
-| InfluxDBOASIS | Yes | Yes | Mira (GPT) |
+| InfluxDBOASIS | Yes | Declared | Mira (GPT) |
 | InfuraOASIS | Open | Open | Mira (GPT) |
 | IntelOpenVINOOASIS | Open | Open | Mira (GPT) |
-| KeyDBOASIS | Yes | Open | Mira (GPT) |
+| KeyDBOASIS | Yes | Inherited | Mira (GPT) |
 | LanceDBOASIS | Open | Open | Mira (GPT) |
 | LayerZeroOASIS | Open | Open | Mira (GPT) |
 | LayerZeroV2OASIS | Open | Open | Mira (GPT) |
@@ -137,89 +142,89 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LensV2OASIS | Open | Open | Mira (GPT) |
 | LineaOASIS | Open | Open | Mira (GPT) |
 | LitProtocolOASIS | Open | Open | Mira (GPT) |
-| LitestreamOASIS | Yes | Yes | Mira (GPT) |
+| LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Open | Open | Mira (GPT) |
-| LocalFileOASIS | Open | Yes | Mira (GPT) |
+| LocalFileOASIS | Open | Declared | Mira (GPT) |
 | LoomOASIS | Open | Open | Mira (GPT) |
 | MapLibreOASIS | Open | Open | Mira (GPT) |
 | MapboxOASIS | Open | Open | Mira (GPT) |
 | MarqoOASIS | Open | Open | Mira (GPT) |
 | MatrixOASIS | Open | Open | Mira (GPT) |
-| MeilisearchOASIS | Yes | Yes | Mira (GPT) |
+| MeilisearchOASIS | Yes | Declared | Mira (GPT) |
 | MemcachedOASIS | Open | Open | Mira (GPT) |
 | MidenOASIS | Open | Open | Mira (GPT) |
-| MilvusOASIS | Yes | Yes | Mira (GPT) |
-| MinIOOASIS | Yes | Open | Mira (GPT) |
+| MilvusOASIS | Yes | Declared | Mira (GPT) |
+| MinIOOASIS | Yes | Inherited | Mira (GPT) |
 | MonadOASIS | Open | Open | Mira (GPT) |
-| MongoDBOASIS | Yes | Yes | Mira (GPT) |
+| MongoDBOASIS | Yes | Declared | Mira (GPT) |
 | MoralisOASIS | Open | Open | Mira (GPT) |
 | MoralisStreamsOASIS | Open | Open | Mira (GPT) |
 | MotherDuckOASIS | Open | Open | Mira (GPT) |
-| NATSJetStreamOASIS | Open | Open | Mira (GPT) |
+| NATSJetStreamOASIS | Open | Work branch | Mira (GPT) |
 | NEAROASIS | Open | Open | Mira (GPT) |
 | NansenOASIS | Open | Open | Mira (GPT) |
-| Neo4jOASIS | Yes | Yes | Mira (GPT) |
-| Neo4jOASIS.Aura | Open | Open | Mira (GPT) |
+| Neo4jOASIS | Yes | Declared | Mira (GPT) |
+| Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
 | Neo4jOASIS2 | Open | Open | Mira (GPT) |
-| NeonOASIS | Yes | Open | Mira (GPT) |
+| NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
-| NileOASIS | Yes | Open | Mira (GPT) |
+| NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Open | Open | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
-| OpenSearchOASIS | Yes | Yes | Mira (GPT) |
+| OpenSearchOASIS | Yes | Declared | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Open | Open | Mira (GPT) |
 | OptimismOASIS | Open | Open | Mira (GPT) |
-| OracleDBOASIS | Yes | Yes | Mira (GPT) |
+| OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
 | OrbitDBOASIS | Open | Open | Mira (GPT) |
 | OrionProtocolOASIS | Open | Open | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
-| PgVectorOASIS | Yes | Open | Mira (GPT) |
+| PgVectorOASIS | Yes | Declared | Mira (GPT) |
 | PimlicoOASIS | Open | Open | Mira (GPT) |
 | PinataOASIS | Open | Open | Mira (GPT) |
-| PineconeOASIS | Yes | Yes | Mira (GPT) |
+| PineconeOASIS | Yes | Declared | Mira (GPT) |
 | PinotOASIS | Open | Open | Mira (GPT) |
-| PlanetScaleOASIS | Yes | Yes | Mira (GPT) |
-| PocketBaseOASIS | Yes | Yes | Mira (GPT) |
+| PlanetScaleOASIS | Yes | Declared | Mira (GPT) |
+| PocketBaseOASIS | Yes | Declared | Mira (GPT) |
 | PolkadotOASIS | Open | Open | Mira (GPT) |
 | PolybaseOASIS | Open | Open | Mira (GPT) |
 | PolygonIDOASIS | Open | Open | Mira (GPT) |
 | PolygonOASIS | Open | Open | Mira (GPT) |
-| PostgreSQLOASIS | Yes | Open | Mira (GPT) |
-| PouchDBOASIS | Yes | Yes | Mira (GPT) |
+| PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
+| PouchDBOASIS | Yes | Declared | Mira (GPT) |
 | PrivyOASIS | Open | Open | Mira (GPT) |
 | PrivyServerWalletsOASIS | Open | Open | Mira (GPT) |
 | ProofOfHumanityOASIS | Open | Open | Mira (GPT) |
-| ProviderNameOASIS | Open | Open | Mira (GPT) |
+| ProviderNameOASIS | Excluded: provider template | Excluded: provider template | Mira (GPT) |
 | PushProtocolOASIS | Open | Open | Mira (GPT) |
-| QdrantOASIS | Yes | Yes | Mira (GPT) |
-| QuestDBOASIS | Yes | Yes | Mira (GPT) |
+| QdrantOASIS | Yes | Declared | Mira (GPT) |
+| QuestDBOASIS | Yes | Declared | Mira (GPT) |
 | QuickNodeOASIS | Open | Open | Mira (GPT) |
 | RadixOASIS | Open | Open | Mira (GPT) |
-| RavenDBOASIS | Yes | Yes | Mira (GPT) |
+| RavenDBOASIS | Yes | Declared | Mira (GPT) |
 | ReadyPlayerMeOASIS | Open | Open | Mira (GPT) |
 | ReclaimProtocolOASIS | Open | Open | Mira (GPT) |
-| RedisOASIS | Yes | Yes | Mira (GPT) |
+| RedisOASIS | Yes | Declared | Mira (GPT) |
 | RedshiftOASIS | Open | Open | Mira (GPT) |
 | ReservoirOASIS | Open | Open | Mira (GPT) |
 | RitualOASIS | Open | Open | Mira (GPT) |
 | RoninOASIS | Open | Open | Mira (GPT) |
 | RootstockOASIS | Open | Open | Mira (GPT) |
 | SEEDSOASIS | Open | Open | Mira (GPT) |
-| SOLANAOASIS | Yes | Yes | Mira (GPT) |
-| SOLIDOASIS | Yes | Yes | Mira (GPT) |
-| SQLLiteDBOASIS | Yes | Yes | Mira (GPT) |
-| SQLServerDBOASIS | Yes | Yes | Mira (GPT) |
+| SOLANAOASIS | Yes | Declared | Mira (GPT) |
+| SOLIDOASIS | Yes | Declared | Mira (GPT) |
+| SQLLiteDBOASIS | Yes | Declared | Mira (GPT) |
+| SQLServerDBOASIS | Yes | Declared | Mira (GPT) |
 | SafeOASIS | Open | Open | Mira (GPT) |
 | ScrollOASIS | Open | Open | Mira (GPT) |
 | ScuttlebuttOASIS | Open | Open | Mira (GPT) |
-| ScyllaDBOASIS | Yes | Yes | Mira (GPT) |
+| ScyllaDBOASIS | Yes | Declared | Mira (GPT) |
 | SeiOASIS | Open | Open | Mira (GPT) |
 | SelfProtocolOASIS | Open | Open | Mira (GPT) |
 | SignProtocolOASIS | Open | Open | Mira (GPT) |
 | SnowflakeOASIS | Open | Open | Mira (GPT) |
-| SolrOASIS | Yes | Yes | Mira (GPT) |
+| SolrOASIS | Yes | Declared | Mira (GPT) |
 | StargateOASIS | Open | Open | Mira (GPT) |
 | StarknetOASIS | Open | Open | Mira (GPT) |
 | StellarOASIS | Open | Open | Mira (GPT) |
@@ -227,8 +232,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SubqueryOASIS | Open | Open | Mira (GPT) |
 | SuiOASIS | Open | Open | Mira (GPT) |
 | SuiZkLoginOASIS | Open | Open | Mira (GPT) |
-| SupabaseOASIS | Yes | Yes | Mira (GPT) |
-| SurrealDBOASIS | Yes | Yes | Mira (GPT) |
+| SupabaseOASIS | Yes | Declared | Mira (GPT) |
+| SurrealDBOASIS | Yes | Declared | Mira (GPT) |
 | SynapseOASIS | Open | Open | Mira (GPT) |
 | TONOASIS | Open | Open | Mira (GPT) |
 | TRONOASIS | Open | Open | Mira (GPT) |
@@ -240,17 +245,17 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TheGraphOASIS | Open | Open | Mira (GPT) |
 | TheSandboxOASIS | Open | Open | Mira (GPT) |
 | ThreeFoldOASIS | Open | Open | Mira (GPT) |
-| TigrisOASIS | Yes | Open | Mira (GPT) |
-| TimescaleDBOASIS | Yes | Open | Mira (GPT) |
-| TursoOASIS | Yes | Yes | Mira (GPT) |
-| TypesenseOASIS | Yes | Yes | Mira (GPT) |
-| UpstashOASIS | Yes | Yes | Mira (GPT) |
+| TigrisOASIS | Yes | Work branch | Mira (GPT) |
+| TimescaleDBOASIS | Yes | Inherited | Mira (GPT) |
+| TursoOASIS | Yes | Declared | Mira (GPT) |
+| TypesenseOASIS | Yes | Declared | Mira (GPT) |
+| UpstashOASIS | Yes | Declared | Mira (GPT) |
 | UrbitOASIS | Open | Open | Mira (GPT) |
-| ValKeyOASIS | Yes | Open | Mira (GPT) |
-| VercelKVOASIS | Yes | Yes | Mira (GPT) |
+| ValKeyOASIS | Yes | Inherited | Mira (GPT) |
+| VercelKVOASIS | Yes | Declared | Mira (GPT) |
 | WRLD3DOASIS | Open | Open | Mira (GPT) |
 | WakuOASIS | Open | Open | Mira (GPT) |
-| WeaviateOASIS | Yes | Yes | Mira (GPT) |
+| WeaviateOASIS | Yes | Declared | Mira (GPT) |
 | Web3CoreOASIS | Open | Open | Mira (GPT) |
 | WorldIDOASIS | Open | Open | Mira (GPT) |
 | WormholeOASIS | Open | Open | Mira (GPT) |
@@ -260,7 +265,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZapperOASIS | Open | Open | Mira (GPT) |
 | ZcashOASIS | Open | Open | Mira (GPT) |
 | ZeroDevOASIS | Open | Open | Mira (GPT) |
-| ZillizOASIS | Yes | Yes | Mira (GPT) |
+| ZillizOASIS | Yes | Declared | Mira (GPT) |
 | ZkSyncOASIS | Open | Open | Mira (GPT) |
 | ZkSyncSSOOASIS | Open | Open | Mira (GPT) |
 | deBridgeOASIS | Open | Open | Mira (GPT) |

@@ -101,7 +101,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | AWS S3 (`AWSS3OASIS`) | The same settings as S3-compatible; `endpoint` is the regional https origin, for example `https://s3.eu-west-2.amazonaws.com`, with that `region` |
-| Tigris (`TigrisOASIS`) | The same settings as S3-compatible; `endpoint` `https://fly.storage.tigris.dev`, `region` `auto`. Tested against MinIO only, not Tigris |
+| Tigris (`TigrisOASIS`) | The same settings as S3-compatible; `endpoint` `https://fly.storage.tigris.dev`, `region` `auto`. Virtual mappings delegate to the shared S3 scan. The protocol fixture uses MinIO. |
 | AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
