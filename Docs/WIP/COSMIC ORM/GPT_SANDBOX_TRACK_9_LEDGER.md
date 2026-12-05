@@ -152,3 +152,6 @@
 - 2026-12-05 UTC — The independent retained-relay [Nostr CI 47507748527](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507748527) is running. Verified remains 94/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Cloudinary public demo metadata confirmed for sample.jpg, dog.jpg and kitten.jpg. The fixture uses their exact stable public GUIDs. Isolated startup passed 10/10. [Cloudinary WEB4 image build 47507989364](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507989364) was dispatched at `ccfb0dc249`. Verified remains 94/226. Sandy (GPT)
+
+- **95/226 providers verified.** Eclipse passed all four gates in [real shipping-browser CI 47507627413](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507627413). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — Independent Bittensor CI 47507623706 reaches preparation and its native query fails again. Independent Nostr CI 47507748527 receives HTTP 503 instead of a WebSocket upgrade during native query. Both remain outside the verified count. Sandy (GPT)
