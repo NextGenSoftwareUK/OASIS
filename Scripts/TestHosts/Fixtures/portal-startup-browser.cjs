@@ -3885,7 +3885,7 @@ async function main(){
    await checkPopup('ActivityPopulated','#activity-feed-modal-close-btn',async()=>{
     stage='Open direct Activity Feed with the persisted signed records';
     await visitSignedInRoute('/activity-feed');
-    await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
+    await page.waitForFunction(()=>document.getElementById('activity-feed-status')?.textContent==='3 recent events');
     assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),3);
     assert.ok((await page.locator('#activity-feed-list').textContent()).includes('Owned negative activity'));
     const values=await page.locator('#activity-feed-list .afeed-karma').allTextContents();assert.equal(values.filter(v=>v.startsWith('+')).length,2);assert.equal(values.filter(v=>v.startsWith('-')).length,1);
@@ -3900,7 +3900,7 @@ async function main(){
    await checkPopup('ProviderActivityPopulated','#chain-explorer-modal-close-btn',async()=>{
     stage='Open direct Provider activity with the persisted records';
     await visitSignedInRoute('/chain-explorer');
-    await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');
+    await page.waitForFunction(()=>document.getElementById('chain-explorer-status')?.textContent==='3 recent records');
     assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('MongoDBOASIS'));
     stage='Provider activity selected source and type';await page.locator('#chain-explorer-provider-select').selectOption('MongoDBOASIS');
     await page.locator('#chain-explorer-filter').fill('Pickup Litter');assert.equal(await page.locator('#chain-explorer-tbody tr').count(),1);assert.ok(!(await page.locator('#chain-explorer-tbody').textContent()).includes('No matching'));
@@ -4604,7 +4604,7 @@ async function main(){
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Open direct Social Graph with the persisted contact';
     await visitSignedInRoute('/social-graph');
-    await page.waitForFunction(()=>document.getElementById('social-graph-status').textContent.includes('1 messaging contacts'));
+    await page.waitForFunction(()=>document.getElementById('social-graph-status')?.textContent.includes('1 messaging contacts'));
     const contact=page.locator('#social-graph-svg [data-contact-id="'+recipient.avatar.id.toLowerCase()+'"]');
     await contact.waitFor({state:'visible'});
     assert.equal(await page.locator('#social-graph-svg circle').count(),2);
