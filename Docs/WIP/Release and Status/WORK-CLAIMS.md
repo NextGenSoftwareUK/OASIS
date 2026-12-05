@@ -974,7 +974,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Oracle Object Storage end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47572554524. Native API, browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 | Verify remaining Missions tabs refresh and native search in the portal | OPORTAL Missions and grouped navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:39 UTC | DONE 3f1d5c2ccb. Native WEB4/WEB5 CI 47571680099 passed the final Escape action. Missions 13/13. |
 
-| Qualify MapLibre end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the three reviewed demo styles, exact original-owner browser pairing and owned replicas. Sandy (GPT) |
+| Qualify MapLibre end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47573137424. Native API and browser, original-owner private pairing and exact style copies in SQLite and Neo4j passed. Sandy (GPT) |
 
 | Qualify Civic end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47571216939. Native API, browser, original-owner private pairing and exact SQLite and Neo4j copies passed. Sandy (GPT) |
 
