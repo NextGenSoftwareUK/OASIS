@@ -395,8 +395,8 @@ star profile-dependencies oapp "My Game"
 
 ### **Documentation**
 - **[STAR CLI Documentation](./STAR_CLI_DOCUMENTATION.md)** - Complete CLI reference
-- **[Dependency Management Guide](./DEPENDENCY_MANAGEMENT_GUIDE.md)** - Advanced dependency management
-- **[STARNET Web UI Guide](./STARNET_WEB_UI_OVERVIEW.md)** - Web UI integration
+- **Dependency Management Guide** - Advanced dependency management
+- **[STARNET Web UI Guide](../STARNET_WEB_UI_OVERVIEW.md)** - Web UI integration
 
 ### **Community Support**
 - **Discord**: [Join our Discord](https://discord.gg/oasis)

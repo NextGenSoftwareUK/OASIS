@@ -160,7 +160,7 @@ const gameComponents = {
 ### **Explore Features**
 - **[Asset Management](./STARNET_ASSET_MANAGEMENT_GUIDE.md)** - Asset library
 - **[Version Control](./STARNET_VERSION_CONTROL_GUIDE.md)** - Versioning system
-- **[Analytics Guide](./ANALYTICS_GUIDE.md)** - Advanced analytics
+- **Analytics Guide** - Advanced analytics
 
 ### **Join Community**
 - **Discord**: Connect with other developers

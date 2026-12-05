@@ -68,7 +68,7 @@ policy, grant refunds, settle statements, expire leases or award rewards.
    Saved configuration is distinct from the environment loaded by an existing
    process. The controls take effect in the new host instance.
 4. Confirm the deployment is successful and inspect its running instance.
-   [Read-HostedUsageSettlementPause.ps1](../../Scripts/TestHosts/Read-HostedUsageSettlementPause.ps1)
+   Read-HostedUsageSettlementPause.ps1
    reads selected process fields, verifies the exact API executable/DLL,
    identifies its mapped Core assembly and checks the new control literal.
    It makes no application or database request and does not print full SSH,

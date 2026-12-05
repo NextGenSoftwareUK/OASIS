@@ -351,7 +351,7 @@ await star.starODK.deploy(build.id, ['Web', 'Mobile', 'VR']);
 - **STAR API Complete Endpoints**: [Complete Endpoints Reference](./STAR_API_Complete_Endpoints_Reference.md)
 - **STAR Metadata System**: [Metadata System Documentation](./STAR_Metadata_System_Documentation.md)
 - **Architecture Overview**: [OASIS Architecture](../OASIS_ARCHITECTURE_OVERVIEW.md)
-- **Getting Started**: [Quick Start Guide](../README.md)
+- **Getting Started**: Quick Start Guide
 
 ## 🆘 **Support & Community**
 
