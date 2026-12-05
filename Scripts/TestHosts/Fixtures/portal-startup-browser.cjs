@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','settings-preferences','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -271,6 +271,7 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
+  if(popupGroup==='settings-preferences')ownedToken=await admitFree(account);
   if(popupGroup==='notifications-list'){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -1145,6 +1146,79 @@ async function main(){
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   return;
+  }
+  if(popupGroup==='settings-preferences'){
+   const dashboard=page.locator('#dashboard');
+   const settings=page.locator('#settings-modal-block');
+   const prefs=settings.locator('#settings-tab-preferences');
+   const openPrefs=async()=>{
+    if(!(await settings.isVisible()))await dashboard.getByRole('button',{name:/Settings/}).click();
+    await settings.locator('[data-tab="preferences"]').click();
+    await prefs.waitFor({state:'visible'});
+   };
+   const toggle=id=>prefs.locator('label:has(#'+id+') .settings-toggle-track').click();
+   const change=async id=>{
+    const next=!(await prefs.locator('#'+id).isChecked());
+    await toggle(id);
+    assert.equal(await prefs.locator('#'+id).isChecked(),next);
+    return next;
+   };
+   const responseFor=path=>page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()===path&&response.request().method()==='GET');
+   const verified=async response=>{
+    assert.equal(response.status(),200);
+    const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+    assert.equal(body.isError,false);
+   };
+
+   stage='Apply the new layout and menu display choices';
+   await openPrefs();
+   const layout=await change('settings-ux-new');
+   const layoutValue=layout?'new':'classic';
+   assert.equal(await page.evaluate(()=>document.documentElement.getAttribute('data-ux')),layoutValue);
+   const chevrons=await change('settings-nav-chevrons');
+   const titleCase=await change('settings-nav-lowercase');
+   const nav=page.locator('.side-nav');
+   assert.equal(await nav.evaluate(el=>el.classList.contains('no-chevrons')),!chevrons);
+   assert.equal(await nav.evaluate(el=>el.classList.contains('submenu-lowercase')),titleCase);
+
+   stage='Switch menu styles and read back retained Preferences';
+   const oldMenu=!(await prefs.locator('#settings-nav-old-menu').isChecked());
+   const navPath='/assets/components/side-nav-'+(oldMenu?'old':'new')+'.html';
+   const [fragment]=await Promise.all([responseFor(navPath),toggle('settings-nav-old-menu')]);
+   assert.equal(fragment.status(),200);
+   await openPrefs();
+   const retained=await page.evaluate(()=>[
+    localStorage.getItem('nav_old_menu'),localStorage.getItem('oportal-ux'),
+    localStorage.getItem('nav_chevrons'),localStorage.getItem('nav_lowercase')
+   ]);
+   assert.deepEqual(retained,[String(oldMenu),layoutValue,String(chevrons),String(titleCase)]);
+   assert.equal(await prefs.locator('#settings-nav-old-menu').isChecked(),oldMenu);
+   assert.equal(await prefs.locator('#settings-ux-new').isChecked(),layout);
+   assert.equal(await prefs.locator('#settings-nav-chevrons').isChecked(),chevrons);
+   assert.equal(await prefs.locator('#settings-nav-lowercase').isChecked(),titleCase);
+
+   stage='Open Provider Routing and read native WEB4 settings';
+   const [routing]=await Promise.all([
+    responseFor('/api/settings/hyperdrive-settings'),prefs.getByRole('button',{name:'Manage Provider Routing'}).click()
+   ]);
+   await verified(routing);
+   await page.locator('#hd-settings-form').waitFor({state:'visible'});
+   await page.locator('#hd-close-btn').click();
+   await page.waitForURL(origin+'/portal.html');
+
+   stage='Open Manage Notifications and read real WEB4 subscription usage';
+   await openPrefs();
+   const [usage]=await Promise.all([
+    responseFor('/api/subscription/usage'),prefs.getByRole('button',{name:'Manage Notifications'}).click()
+   ]);
+   await verified(usage);
+   await settings.locator('#sub-tab-usage').waitFor({state:'visible'});
+   await settings.locator('#settings-modal-close-btn').click();
+   await page.waitForURL(origin+'/portal.html');
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsPreferences',passed:true,stage:'Preferences persistence and real routing and notifications links',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: signed-in Preferences retained four browser choices and opened both real WEB4 destinations.');
    return;
   }
   if(popupGroup==='dashboard-web4'){
