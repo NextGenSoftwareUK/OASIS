@@ -742,6 +742,7 @@ async function seed() {
             const records = ids.map((id, index) => ({
                 key: 'oasis/holon/' + id.replaceAll('-', ''),
                 value: JSON.stringify({
+                    '$type': 'NextGenSoftware.OASIS.API.Core.Holons.Holon, NextGenSoftware.OASIS.API.Core',
                     id, createdByAvatarId: owner, isPublic: true, name: 'Owned LanceDB record ' + (index + 1)
                 }),
             }));
