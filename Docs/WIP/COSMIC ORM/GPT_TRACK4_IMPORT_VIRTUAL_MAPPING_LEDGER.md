@@ -94,6 +94,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified NEAR and Algolia Web4 connection fields and saved mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/16b989d2aef0619d91157719eeb905fee304673c)
 
+- 2026-12-05 — Mira (GPT) claimed UrbitOASIS in `be0333e9a3`. The reader authenticates to an explicit Eyre scry and maps the original JSON rows by a chosen unique key. The engine test uses an owned fake ship and exact desk records. [Eyre API](https://docs.urbit.org/urbit-os/kernel/eyre/external-api-ref#scry)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -316,7 +318,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TursoOASIS | Yes | Declared | Mira (GPT) |
 | TypesenseOASIS | Yes | Declared | Mira (GPT) |
 | UpstashOASIS | Yes | Declared | Mira (GPT) |
-| UrbitOASIS | Open | Open | Mira (GPT) |
+| UrbitOASIS | Work branch | Work branch | Mira (GPT) |
 | ValKeyOASIS | Yes | Inherited | Mira (GPT) |
 | VercelKVOASIS | Yes | Declared | Mira (GPT) |
 | WRLD3DOASIS | Open | Open | Mira (GPT) |

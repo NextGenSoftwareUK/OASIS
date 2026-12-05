@@ -46,6 +46,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
 | `NEAROASIS` | HTTPS `rpcUrl`, `chainId`, `signerId`, and up to 16 comma-separated finalized `transactionHashes`. |
 | `AlgoliaOASIS` | `applicationId`, `indexName`, and a read-only index-scoped `apiKey` with Browse permission. |
+| `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |
 | `TablelandOASIS` | HTTPS validator `endpoint`, `chainId`, `tableName`, and `keyColumn`. |
 | `OptimismOASIS` | Ethereum contract-log fields. Chain ID `10` or `11155420`. |
 | `BaseOASIS` | Ethereum contract-log fields. Chain ID `8453` or `84532`. |
