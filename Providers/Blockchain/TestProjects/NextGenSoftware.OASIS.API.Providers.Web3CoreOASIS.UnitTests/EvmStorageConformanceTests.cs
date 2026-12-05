@@ -13,6 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 public class EvmStorageConformanceTests
 {
     [DataTestMethod]
+    [DataRow("Web3CoreOASIS",false)] [DataRow("Web3CoreOASIS",true)]
     [DataRow("EthereumOASIS",false)] [DataRow("EthereumOASIS",true)]
     [DataRow("ArbitrumOASIS",false)] [DataRow("ArbitrumOASIS",true)]
     [DataRow("PolygonOASIS",false)] [DataRow("PolygonOASIS",true)]
@@ -57,6 +58,12 @@ public class EvmStorageConformanceTests
             _=Read("OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY");
             provider=name switch
             {
+                // Web3CoreOASIS itself: the shared EVM provider registered under its own provider type (as its test harness builds it).
+                "Web3CoreOASIS"=>new NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.Web3CoreOASISBaseProvider(endpoint.AbsoluteUri,key,contract,chain)
+                {
+                    ProviderName="Web3CoreOASIS",
+                    ProviderType=new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Web3CoreOASIS)
+                },
                 // Web3Core L2 providers: same canonical storage contract, bound to the retained local chain identity.
                 "OptimismOASIS"=>new NextGenSoftware.OASIS.API.Providers.OptimismOASIS.OptimismOASIS(endpoint.AbsoluteUri,key,contract,chain),
                 "BaseOASIS"=>new NextGenSoftware.OASIS.API.Providers.BaseOASIS.BaseOASIS(endpoint.AbsoluteUri,key,chain,contract),

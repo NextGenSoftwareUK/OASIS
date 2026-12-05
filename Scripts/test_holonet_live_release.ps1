@@ -175,7 +175,10 @@ try {
         }
     }
     # Embedded lair uses the verified conductor binary; no additional installation.
-    'hosted-disposable-fixture' | & $hc sandbox --piped create --in-process-lair --root $fixture --directories conductor
+    # Offline network: the default sandbox uses Holochain's public dev bootstrap and an iroh canary relay, so
+    # get_links waited on internet peers and timed out. The memory transport and a closed loopback bootstrap keep
+    # the single test conductor off the internet.
+    'hosted-disposable-fixture' | & $hc sandbox --piped create --in-process-lair --root $fixture --directories conductor network --bootstrap http://127.0.0.1:9/ mem
     if ($LASTEXITCODE -ne 0) { throw 'Unable to create the hosted conductor sandbox.' }
     . $startConductor
     $env:HOLONET_LIVE_ADMIN_URI = 'ws://127.0.0.1:65464'
@@ -255,7 +258,7 @@ try {
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_COORDINATOR_WASM) {
             $env:OASIS_HOLO_EDGE_RESTART_RECEIPT = Join-Path $fixture 'edge-restart.json'
         }
-        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
+        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'console;verbosity=detailed' --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
         if ($LASTEXITCODE -ne 0) { throw "Native Holo Desktop check failed: $test." }
         Assert-CompleteTestReport (Join-Path $ResultsDirectory 'holo-desktop-native.trx') $minimum
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_RESTART_RECEIPT) {

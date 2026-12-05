@@ -2,8 +2,9 @@ name: Antelope native storage
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/antelope-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests/**'

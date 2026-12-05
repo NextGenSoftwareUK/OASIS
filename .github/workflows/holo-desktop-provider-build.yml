@@ -1,10 +1,15 @@
+# hyperdrive-matrix: a push runs the storage check on the pushed commit, which prints HoloOASIS.Desktop HYPERDRIVE_MATRIX lines
 name: Holo Desktop native verification
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - '.github/workflows/holo-desktop-provider-build.yml'
+      - 'Scripts/test_holonet_live_release.ps1'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.TestHarness/Program.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HoloOASIS.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/Repositories/GenericRepository.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/Helpers/DataHelper.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HoloOASIS.AvatarDetail.cs'
@@ -51,7 +56,7 @@ jobs:
         working-directory: OASIS
     steps:
       - name: Resolve the Development baseline
-        if: '!inputs.exact_source'
+        if: ${{ !(inputs.exact_source || github.event_name == 'push') }}
         id: baseline
         shell: pwsh
         working-directory: ${{ github.workspace }}
@@ -76,19 +81,19 @@ jobs:
           "fork=$fork" >> $env:GITHUB_OUTPUT
           Write-Output "Qualifying provider revision $env:GITHUB_SHA against Development $revision"
       - uses: actions/checkout@v7
-        if: '!inputs.exact_source'
+        if: ${{ !(inputs.exact_source || github.event_name == 'push') }}
         with:
           path: provider-source
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.exact_source && github.sha || steps.baseline.outputs.development }}
+          ref: ${{ (inputs.exact_source || github.event_name == 'push') && github.sha || steps.baseline.outputs.development }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
       - name: Apply the scoped HoloOASIS changes
-        if: '!inputs.exact_source'
+        if: ${{ !(inputs.exact_source || github.event_name == 'push') }}
         env:
           HOLO_VERIFICATION: ${{ inputs.verification }}
           PROVIDER_FORK: ${{ steps.baseline.outputs.fork }}
@@ -166,8 +171,8 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Run canonical HoloOASIS against the pinned conductor
         env:
-          HOLO_VERIFICATION: ${{ inputs.verification || 'bootloader' }}
-          HOLO_EXACT_SOURCE: ${{ inputs.exact_source || false }}
+          HOLO_VERIFICATION: ${{ inputs.verification || (github.event_name == 'push' && 'storage') || 'bootloader' }}
+          HOLO_EXACT_SOURCE: ${{ inputs.exact_source || github.event_name == 'push' }}
         shell: pwsh
         run: |
           $artifact = Join-Path $env:RUNNER_TEMP 'oasis-holo-native-results'

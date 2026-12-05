@@ -46,7 +46,9 @@ public sealed class CloudflareD1NativeCoreStorageConformanceTests
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);
         Assert.AreEqual(26,report.Passed.Count);Assert.IsTrue(report.FixtureCleanupComplete);Assert.IsTrue(identityVerified);
         await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="CloudflareD1OASIS",providerKeyRoundTrip=identityVerified,transport="official-local-explorer-raw",hostedApiAccepted=false}));
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native",
+            // Default deletes are soft; purge the tombstone so the independent D1 observation sees empty tables.
+            async id => { var purged=await provider.DeleteHolonAsync(id,softDelete:false); if(purged.IsError)Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 

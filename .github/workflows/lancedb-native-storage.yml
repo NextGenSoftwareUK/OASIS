@@ -1,5 +1,13 @@
 name: LanceDB first-party SDK native storage
 on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/lancedb-native-storage.yml'
+      - 'Scripts/TestHosts/run_lancedb_native.py'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -27,14 +35,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      EXPECTED_SOURCE: ${{ inputs.source }}
+      EXPECTED_SOURCE: ${{ inputs.source || github.sha }}
       LANCEDB_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
       LANCEDB_DERIVED_ONLY: ${{ inputs.derived_only }}
     steps:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.source }}
+          ref: ${{ inputs.source || github.sha }}
           path: OASIS
           submodules: recursive
           persist-credentials: false

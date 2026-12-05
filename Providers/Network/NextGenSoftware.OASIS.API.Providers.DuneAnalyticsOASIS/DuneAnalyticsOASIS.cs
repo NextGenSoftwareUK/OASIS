@@ -206,7 +206,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS
             try
             {
                 foreach (var h in holons)
-                    await SaveHolonAsync(h);
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"Dune ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
                 r.Result = true;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Dune ImportAsync failed: {ex.Message}", ex); }

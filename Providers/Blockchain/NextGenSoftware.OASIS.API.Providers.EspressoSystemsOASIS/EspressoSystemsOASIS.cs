@@ -43,6 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             try
             {
                 var status = await GetAsync("status");
+                IsProviderActivated = true;
                 r.Result = true;
                 r.Message = $"EspressoSystemsOASIS activated — block height {status["block_height"] ?? status["blockHeight"]}.";
             }
@@ -133,12 +134,8 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
                 var holons = new List<IHolon>();
                 for (long i = Math.Max(0, latestHeight - 9); i <= latestHeight; i++)
                 {
-                    try
-                    {
-                        var block = await GetAsync($"block/{i}");
-                        holons.Add(MapToHolon(block, i.ToString()));
-                    }
-                    catch { /* skip unavailable blocks */ }
+                    var block = await GetAsync($"block/{i}");
+                    holons.Add(MapToHolon(block, i.ToString()));
                 }
                 r.Result = holons;
             }
@@ -176,7 +173,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0)
-        { foreach (var kv in m) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; } return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        {
+            var r = new OASISResult<IEnumerable<IHolon>>();
+            var errors = new List<string>();
+            foreach (var kv in m ?? new Dictionary<string, string>()) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; errors.Add(p.Message); }
+            OASISErrorHandling.HandleError(ref r, errors.Count == 0 ? "At least one metadata key/value pair is required." : string.Join(" ", errors));
+            return r;
+        }
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0)
         {
@@ -187,7 +190,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
                 string query = sp?.FilterByMetaData?.ContainsKey("query") == true ? sp.FilterByMetaData["query"] : "";
                 if (!string.IsNullOrEmpty(query))
                 {
-                    try { var holon = await LoadHolonAsync(query); if (!holon.IsError) results.SearchResultHolons = new List<IHolon> { holon.Result }; } catch { }
+                    var holon = await LoadHolonAsync(query);
+                    if (holon.IsError) { OASISErrorHandling.HandleError(ref r, holon.Message); return r; }
+                    results.SearchResultHolons = new List<IHolon> { holon.Result };
                 }
                 r.Result = results;
             }
