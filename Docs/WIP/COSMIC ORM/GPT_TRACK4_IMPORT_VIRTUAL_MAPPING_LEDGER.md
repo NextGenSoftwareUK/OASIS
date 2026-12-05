@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 94/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
+| Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 76/240 | Forty-two current-batch receipts and thirty-four earlier paired receipts. |
@@ -105,6 +105,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified that the hosted Fauna service ended on May 30, 2025. The original server is available as open source, and the repository already has a passing local Fauna 6.6.0 storage fixture. Track 4 remains open for self-hosted collection reads and virtual mapping. [Fauna announcement](https://fauna-livid.vercel.app/blog/the-future-of-fauna) · [Official self-hosted source](https://github.com/fauna/faunadb) · [Existing local engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46195023225)
 
 - 2026-12-05 — Mira (GPT) verified exact solidified TRON transfers on private Java-Tron and Fauna snapshot paging, typed virtual projection and cross-collection cursor rejection on the official self-hosted engine. Both paired tests passed with zero skips. [TRON CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488933640) · [Fauna CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489631879)
+
+- 2026-12-05 — Mira (GPT) reviewed ReadyPlayerMeOASIS under claim `28bd7535c6`. Its shipping adapter calls Ready Player Me’s hosted v2 avatar API. Netflix’s counsel records the closure of Ready Player Me services on January 31, 2026. The provider project remains in the inventory with a cited exclusion because the native API it targets has retired. [Official closure statement](https://www.cobalt.legal/news-cases/netflix-acquired-gaming-avatar-maker-ready-player-me/) · [OASIS provider source](https://github.com/NextGenSoftwareUK/OASIS/blob/b0eebaba20183459abc4ef50d16826bb9e48f127/Providers/Maps/NextGenSoftware.OASIS.API.Providers.ReadyPlayerMeOASIS/ReadyPlayerMeOASIS.cs)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -281,7 +283,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | QuickNodeOASIS | Open | Open | Mira (GPT) |
 | RadixOASIS | Open | Open | Mira (GPT) |
 | RavenDBOASIS | Yes | Declared | Mira (GPT) |
-| ReadyPlayerMeOASIS | Open | Open | Mira (GPT) |
+| ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |
 | ReclaimProtocolOASIS | Open | Open | Mira (GPT) |
 | RedisOASIS | Yes | Declared | Mira (GPT) |
 | RedshiftOASIS | Open | Open | Mira (GPT) |
