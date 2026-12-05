@@ -948,7 +948,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Cloudinary end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47511491550. API, browser, original-owner private pairing and exact SQLite and Neo4j replicas passed. Sandy (GPT) |
 
-| Qualify Proof of Humanity end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify both public mainnet registries, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
+| Qualify Proof of Humanity end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47511192700. API, browser, original-owner private pairing and exact SQLite and Neo4j replicas passed. Sandy (GPT) |
 | Verify Login modal Escape dismissal through the hosted portal | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:17 UTC | IN PROGRESS. DONE isolated WEB4 CI 47508728173, portal 0998c45 and verifier b158119f14. Escape dismissed signed-out /beamin without submitting credentials. Runner cleanup passed. Login 14/17. |
 
 | Qualify LayerZero V2 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47508766585 verified all four gates. Work branch records 107/226. Sandy (GPT) |
