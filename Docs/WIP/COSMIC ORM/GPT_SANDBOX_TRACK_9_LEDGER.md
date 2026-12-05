@@ -185,3 +185,5 @@
 - 2026-12-05 UTC — [NATS diagnostic browser run 47509276932](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509276932) uses the exact owned seed and adds typed HTTP status and CQL error codes to receipts. [Connext real browser run 47509095503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503) is running. Nostr build 47508423522 was cancelled before qualification. The candidate source remains at `d0ceaca26f`. Verified remains 104/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Three Synapse RFQ transaction IDs were confirmed by exact anonymous lookup with nonzero source and destination chain IDs. The browser fixture preserves the indexed IDs and typed chain metadata. Isolated startup 10/10. Real CI pending. Sandy (GPT)
+
+- 2026-12-05 UTC — [Synapse browser CI 47509461925](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925) is running. The Proof of Humanity build is in progress and the [replacement Nostr image build 47509475524](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509475524) is the pending build for the exact reconnect candidate. Verified remains 104/226. Sandy (GPT)
