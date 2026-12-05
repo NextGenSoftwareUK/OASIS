@@ -733,8 +733,14 @@ def main():
                 del generated,wallet_dna
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
+            data_mount = []
+            if nats_seed is not None:
+                nats_volume = marker + '_nats'
+                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, nats_volume)
+                created.append(('volume', nats_volume))
+                data_mount = ['--mount', 'type=volume,src=' + nats_volume + ',dst=/data/COSMIC']
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
@@ -1095,14 +1101,15 @@ print(JSON.stringify(facts));
             (out/'process.log').write_text('\n'.join(safe)[-32768:])
         for kind,name in reversed(created):
             state=json.loads(docker(kind,'inspect',name).stdout)[0]
-            labels=state['Labels'] if kind=='network' else state['Config']['Labels'];assert labels['oasis.startup.owner']==marker
+            labels=state['Config']['Labels'] if kind=='container' else state['Labels'];assert labels['oasis.startup.owner']==marker
             if kind=='container':
                 if state['State']['Running']: docker('stop','--time','20',name,timeout=30)
                 volumes=[mount['Name'] for mount in state.get('Mounts',[]) if mount['Type']=='volume']
                 docker('rm','--volumes',name)
                 for volume in volumes:
-                    assert absent('volume',volume), 'Owned anonymous database volume remains.'
-            else: docker('network','rm',name)
+                    if ('volume', volume) not in created:
+                        assert absent('volume',volume), 'Owned anonymous database volume remains.'
+            else: docker(kind,'rm',name)
             assert absent(kind,name)
         (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
         if shutdown_error:
