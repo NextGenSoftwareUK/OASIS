@@ -191,3 +191,60 @@
 - 2026-12-05 UTC — All three reviewed ENS Offchain names resolved anonymously through the shipping Web3.bio route with matching identities and ENS metadata. Startup 10/10 passed and the real-browser qualification was pushed. Sandy (GPT)
 
 - 2026-12-05 UTC — [ENS Offchain browser CI 47509601432](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509601432) is running against the reviewed public names. Verified remains 104/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared integration candidate `8374c34910` on current Development for the verified Story tariff and six-reader transport changes. The dependency manifest, seven Dockerfiles and Core gitlink matched in validation. CI qualification of this exact integration revision is pending the existing image queue. Sandy (GPT)
+
+- 2026-12-05 UTC — Cloudinary commit-only image build 47507989364 passed. [Cloudinary real shipping-browser run 47509746722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509746722) was dispatched against that exact image. Verified remains 104/226. Sandy (GPT)
+
+- **107/226 providers verified.** LayerZero V2 and Stargate passed [real CI 47508766585](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585). deBridge passed [real CI 47508897492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+- 2026-12-05 UTC — Dapr browser qualification now provisions native Dapr and Garnet using the shipping image's one-shot provisioner, verifies three live IDs and a tombstone, and mounts the owned volume for fresh WebAPI startup. It uses the exact loopback reader and public grant catalogue. Startup 10/10. Real CI pending. Sandy (GPT)
+
+- 2026-12-05 UTC — NATS browser log confirms provider or preset selection timed out before a query. The owned source now enrolls the exact three seed GUIDs in the shipping public-read catalogue used by discovery and request admission. Startup 10/10. Requalification pending. Sandy (GPT)
+
+- 2026-12-05 UTC — The [real Dapr and Garnet sandbox run 47509991433](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509991433) and [NATS public-grant rerun 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872) are running. The LayerZero V2, Stargate and deBridge provider claims are closed. Sandy (GPT)
+
+- **108/226 providers verified.** Connext passed all four gates in [real shipping-browser CI 47509095503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — NATS diagnostic run 47509276932 reproduced the native selection failure without an HTTP query error. The separate rerun with the public GUID admission fix, 47510057872, remains the acceptance gate. Sandy (GPT)
+
+- 2026-12-05 UTC — Development `3178e9c314` and master `b729a18049` published the 104/226 roadmap snapshot. The work branch has verified 108/226. The publication helper used an earlier prepared snapshot; future batches will compare the staged roadmap files with the requested count before committing. The next Development push remains subject to the 30-minute window. Sandy (GPT)
+
+- **109/226 providers verified.** Synapse passed all four gates in [real shipping-browser CI 47509461925](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — Proof of Humanity candidate build 47508612375 passed and [real sandbox browser CI 47510346097](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510346097) was dispatched against that exact revision. Nostr replacement image is in progress. Sandy (GPT)
+
+- 2026-12-05 UTC — [Development-based shipping integration image build 47510374417](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510374417) queued behind the in-progress Nostr build. It pins `8374c34910`. The browser gate is prepared to retest Story Protocol and the six fixed readers together against that exact image. Sandy (GPT)
+
+- 2026-12-05 UTC — Three documented Oracle workshop objects returned exact public HEAD metadata. The fixture preserves stable GUIDs and never retrieves object bodies. Candidate image source `28ddee8a7e` is published on the owned branch and awaits the existing image queue. The fixture now applies exact public grants for all enrolled GUID catalogues. Isolated startup passed 10/10. Sandy (GPT)
+- 2026-12-05 UTC — ENS Offchain browser CI 47509601432 failed in pairing with HTTP 503 / CQL_QUERY_FAILED after native selection and snapshot preparation. Verified remains 109/226. Sandy (GPT)
+
+- 2026-12-05 UTC — ENS Offchain's failed paired read did not hit the runner tunnel, byte or destination limits. A new isolated CI run spaces the full anonymous catalogue reads under the documented Web3.bio rate-limited tier. The existing four gates remain in the run. Sandy (GPT)
+- 2026-12-05 UTC — Cloudinary's first browser run stopped during selection, before a typed query response. [Rerun 47510649308](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510649308) uses the explicit public GUID grants already verified in startup tests. Sandy (GPT)
+
+- 2026-12-05 UTC — MapLibre world, bright and terrain styles all returned style version 8 with the expected layer/source objects. The startup fixture grants just their exact stable GUIDs. Startup 10/10. Candidate `46240d7b87` combines the MapLibre and Oracle reader transport changes for one build, with separate browser gates. Verified remains 109/226. Sandy (GPT)
+
+- **110/226 providers verified.** NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned TLS daemon used the native seed bundle and the exact three public GUID grants. Sandy (GPT)
+- 2026-12-05 UTC — Civic's three reviewed network names matched its finalized Polygon gateway reads. Its startup fixture passed 10/10 and uses the exact stable GUID grants. Candidate `fae987f737` shares one image build with MapLibre and Oracle, with each browser qualification dispatched independently. Dapr CI 47509991433 stopped before the API container started and confirmed owned resource cleanup. Sandy (GPT)
+
+- 2026-12-05 UTC — All three reviewed Decentraland parcels returned exactly one matching live Catalyst scene within the shipping 256 KiB reader bound. Startup 10/10. Shared candidate `8124e42a26` includes Decentraland, Civic, MapLibre and Oracle readers. The four real browser gates are prepared independently for one image build. Verified remains 110/226. Sandy (GPT)
+
+- 2026-12-05 UTC — [Nostr browser CI 47511178211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211) dispatched after the exact image built. [Proof of Humanity rerun 47511192700](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511192700) includes exact public GUID grants after its earlier browser selection failure. Sandy (GPT)
+- 2026-12-05 UTC — SubQuery returned the three pinned Arbitrum transfer heights and the expected reported genesis in live native diagnostics. Startup 10/10. Candidate `1b21698716` includes five reviewed fixed readers and its SubQuery gate is prepared. Sandy (GPT)
+
+- 2026-12-05 UTC — All three reviewed Self Protocol registry roots returned exact ABI words on the pinned Celo canonical block. The browser fixture uses exact stable public GUID grants. Startup 10/10, and the existing shared candidate covers this reader via its guarded EVM transport. Verified remains 110/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Three reviewed Holonym native attestations returned exact public identities and the expected Optimism schema. Payloads were excluded from diagnostic logs. Startup 10/10. The independent browser gate is prepared on the shared reviewed image `276b8c07aa`. Verified remains 110/226. Sandy (GPT)
+- 2026-12-05 UTC — Cloudinary rerun 47510649308 halted on the common SQLite replica query before the Cloudinary browser receipt. [Independent rerun 47511491550](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511491550) was dispatched against the exact image and grants. Sandy (GPT)
+
+- 2026-12-05 UTC — Dapr CI 47509991433 provisioner aborted before WebAPI startup. The rerun uses the already-owned internal Docker network for isolated address discovery and emits only small phase and error-category diagnostics. Startup 10/10. Real browser qualification pending. Sandy (GPT)
+
+- **111/226 providers verified.** Nostr passed all four gates in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211. Native API and public browser read 3/2 and original-owner private pairing read 5/4. SQLite and Neo4j each held two exact replica copies. The foreign visitor saw zero private rows, both sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — Waku native archive requalification dispatched in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512056057. The rerun uses Bash, checks exact TRX totals and hashes the sealed artifact. The reviewed metadata image is queued in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512053834. Dapr browser rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511843663 is queued. Sandy (GPT)
+
+- 2026-12-05 UTC — Restored the reviewed native Waku verifier and real WEB4/Mongo HTTP test from Development verbatim. The browser fixture requires the sealed archive, checks its digest and three exact native hashes, and derives the public GUID grants. Combined startup tests passed 10/10. Real Waku checks remain pending. Sandy (GPT)
+
+- **112/226 providers verified.** Cloudinary passed all four gates in https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511491550. Native API and public browser read 3/2, original-owner private pairing read 5/4, and SQLite and Neo4j each held two exact copies. The foreign visitor saw zero private rows, both sessions revoked, and resource cleanup passed. Sandy (GPT)
+- 2026-12-05 UTC — Waku native archive rerun https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512368880 uses the restored verifier and real WEB4 HTTP test. Sandy (GPT)
+
+- **113/226 providers verified.** ENS Offchain passed all four gates in [CI 47510696817](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510696817). The paced Web3.bio catalogue returned native API and public browser 3/2 and original-owner private pairing 5/4. SQLite and Neo4j each held two exact copies. The foreign visitor saw zero private rows, both sessions revoked, and owned runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed The Sandbox and prepared the owned browser fixture for the existing reviewed Land, SAND and Asset contract keys. The shared Polygon image can serve its exact GUID catalogue over the owned constrained proxy. Combined startup tests passed 10/10. Sandy (GPT)
