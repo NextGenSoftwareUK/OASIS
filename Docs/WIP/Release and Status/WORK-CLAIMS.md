@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| LoomOASIS native metadata access and owner dependency audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:45:59.714Z | IN PROGRESS. Mira (GPT) |
 | NianticLightshipOASIS official retired Maps SDK scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:44:55.486Z | DONE. Vendor notice confirms October 2025 endpoint shutdown. Exclusion recorded in the Track 4 inventory. Mira (GPT) |
 | AxelarOASIS native committed CometBFT transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:43:10.729Z | IN PROGRESS. Mira (GPT) |
 | deBridgeOASIS caller-owned exact native DLN order import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:41:24.510Z | IN PROGRESS. Mira (GPT) |
