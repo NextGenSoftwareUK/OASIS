@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify IPFS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile hosted acceptance and exercise isolated Kubo through WEB4. Sandy (GPT) |
 | Virtual holon mapping for LitestreamOASIS restored SQLite files | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:21:01.483Z | IN PROGRESS |
 | Native import and virtual mapping for LocalFileOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T03:16:57.246Z | IN PROGRESS |
 | Resume a Social Graph contacts page after session renewal | OPORTAL Social Graph | local: gpt-hyperdrive | work/gpt-oportal-social-graph-renewal | 2026-11-30 UTC | ACTIVE. Portal 04b514b489da passed focused regression and exact Preview readback. Browser 46509120749 verifies the owned contact against real WEB4. Layout 5c0ef071b4e0 preserves positions and has an isolated timing receipt. |
