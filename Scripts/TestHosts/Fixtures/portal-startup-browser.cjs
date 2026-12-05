@@ -1737,6 +1737,25 @@ async function main(){
    await link.click({timeout:10000});
   }
   const openLegacySidebarLink=(section,label)=>openSidebarLink([section],label);
+  async function visitSignedInRoute(route){
+   const authenticated=await page.evaluate(async()=>{
+    await window.jwtReadyPromise;
+    return (window.portalSession||localStorage).getItem('loggedIn')==='true';
+   });
+   assert.equal(authenticated,true);
+   let navigation;
+   try{navigation=await page.goto(origin+route,{waitUntil:'commit'});}
+   catch(error){
+    const details=String(error.message||'');
+    const reason=details.match(/net::(ERR_[A-Z_]+)/)?.[1]||
+     (/interrupted/i.test(details)?'navigation interrupted':'navigation failed');
+    stage='Direct '+route.slice(1).replaceAll('-',' ')+' '+reason;
+    throw error;
+   }
+   assert.equal(navigation.status(),200);
+   await page.waitForURL(origin+route,{waitUntil:'domcontentloaded'});
+  }
+
   if(['sidebar-legacy-platform','sidebar-grouped-platform'].includes(popupGroup)){
    const grouped=popupGroup==='sidebar-grouped-platform';
    for(const [label,link,sections=['OASIS Platform']] of platformDocuments){
@@ -3843,7 +3862,7 @@ async function main(){
    });
    await checkPopup('ActivityPopulated','#activity-feed-modal-close-btn',async()=>{
     stage='Open direct Activity Feed with the persisted signed records';
-    assert.equal((await page.goto(origin+'/activity-feed',{waitUntil:'domcontentloaded'})).status(),200);
+    await visitSignedInRoute('/activity-feed');
     await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
     assert.equal(await page.locator('#activity-feed-list .afeed-row').count(),3);
     assert.ok((await page.locator('#activity-feed-list').textContent()).includes('Owned negative activity'));
@@ -3858,7 +3877,7 @@ async function main(){
    });
    await checkPopup('ProviderActivityPopulated','#chain-explorer-modal-close-btn',async()=>{
     stage='Open direct Provider activity with the persisted records';
-    assert.equal((await page.goto(origin+'/chain-explorer',{waitUntil:'domcontentloaded'})).status(),200);
+    await visitSignedInRoute('/chain-explorer');
     await page.waitForFunction(()=>document.getElementById('chain-explorer-status').textContent==='3 recent records');
     assert.equal(await page.locator('#chain-explorer-tbody tr').count(),3);assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('MongoDBOASIS'));
     stage='Provider activity selected source and type';await page.locator('#chain-explorer-provider-select').selectOption('MongoDBOASIS');
@@ -4491,7 +4510,7 @@ async function main(){
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Open direct Social Graph with the persisted contact';
-    assert.equal((await page.goto(origin+'/social-graph',{waitUntil:'domcontentloaded'})).status(),200);
+    await visitSignedInRoute('/social-graph');
     await page.waitForFunction(()=>document.getElementById('social-graph-status').textContent.includes('1 messaging contacts'));
     const contact=page.locator('#social-graph-svg [data-contact-id="'+recipient.avatar.id.toLowerCase()+'"]');
     await contact.waitFor({state:'visible'});
