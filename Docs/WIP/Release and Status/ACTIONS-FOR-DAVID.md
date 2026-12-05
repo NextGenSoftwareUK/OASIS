@@ -2115,3 +2115,13 @@ Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does 
 Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
 
 Decision: keep PLANOASIS as it is.
+
+## READYPLAYERME-CLOSED-2026-12-05 - Ready Player Me shut down; retire or re-point ReadyPlayerMeOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Netflix bought Ready Player Me in December 2025 (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/). Its public avatar creator and developer APIs went offline on 31 January 2026 (https://learn.framevr.io/blog/rpm-closure). ReadyPlayerMeOASIS calls that API, so it cannot work and its 7 remaining stub methods cannot be implemented against a live backend.
+
+Recommendation: retire ReadyPlayerMeOASIS from the provider catalogue, or re-point it to another avatar service (for example Avatar SDK) if you want a 3D-avatar provider.
+
+What I need from you: "retire RPM", "re-point RPM to <service>", or "keep RPM as is".
