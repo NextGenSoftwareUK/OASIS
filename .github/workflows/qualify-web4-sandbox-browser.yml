@@ -118,10 +118,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Resolve the commit-only candidate image digest
-        if: contains(fromJSON('["seeds","polygon-id"]'), inputs.direct_candidate) || inputs.story_candidate || inputs.direct_candidate == 'cloudinary' || inputs.direct_candidate == 'nostr' || inputs.direct_candidate == 'proof-of-humanity' || contains(fromJSON('["integration","integration-fhenix"]'), inputs.direct_candidate) || contains(fromJSON('["oracle-objects","maplibre","civic","decentraland","subquery","self-protocol","holonym","the-sandbox","layerzero-v1","world-id"]'), inputs.direct_candidate) || contains(fromJSON('["headers","operators","ritual"]'), inputs.direct_candidate)
+        if: inputs.direct_candidate == 'openvino' || contains(fromJSON('["seeds","polygon-id"]'), inputs.direct_candidate) || inputs.story_candidate || inputs.direct_candidate == 'cloudinary' || inputs.direct_candidate == 'nostr' || inputs.direct_candidate == 'proof-of-humanity' || contains(fromJSON('["integration","integration-fhenix"]'), inputs.direct_candidate) || contains(fromJSON('["oracle-objects","maplibre","civic","decentraland","subquery","self-protocol","holonym","the-sandbox","layerzero-v1","world-id"]'), inputs.direct_candidate) || contains(fromJSON('["headers","operators","ritual"]'), inputs.direct_candidate)
         run: |
           set -euo pipefail
           image="ghcr.io/nextgensoftwareuk/oasis-web4:$API_SOURCE"
+          if [[ "$STARTUP_PROFILE" == full ]]; then image="$image-teaching"; fi
           digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           printf 'API_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
