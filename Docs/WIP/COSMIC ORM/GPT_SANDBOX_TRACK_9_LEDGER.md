@@ -347,3 +347,5 @@
 - 2026-12-05 UTC — The owned Urbit HTTPS preflight passed [CI 47575204149](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47575204149), with exact 3/2 reads before and after restart, trusted certificate validation, anonymous and unlisted path denial, and owned cleanup. The shipping browser qualification remains open. Sandy (GPT)
 
 - **132/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [OrbitDBOASIS CI 47576287407](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576287407). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- **133/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PouchDBOASIS CI 47576463381](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576463381). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
