@@ -1524,6 +1524,12 @@ async function main(){
     reportBrowserPhase('direct'+entry.route.replace('/','-')+'-view');
     const modal=page.locator('#'+entry.modal+'-modal-block');
     await modal.waitFor({state:'visible'});
+    if(entry.modal==='avatar'){
+     await page.waitForFunction(()=>document.getElementById('av-username')?.disabled===false);
+     const saved=await page.evaluate(()=>({active:JSON.parse(window.portalSession.getItem('avatar')),remembered:localStorage.getItem('avatar')}));
+     assert.equal(saved.active.id,account.avatar.id);
+     assert.equal(saved.remembered,null);
+    }
     if(entry.selector)await modal.locator(entry.selector).waitFor({state:'visible'});
     assert.equal(new URL(page.url()).pathname,entry.route);
     await modal.locator('#'+entry.modal+'-modal-close-btn').click();
