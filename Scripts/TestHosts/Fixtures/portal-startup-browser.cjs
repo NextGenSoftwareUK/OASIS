@@ -52,6 +52,7 @@ async function main(){
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
  const recordName='Owned Smart Brick '+process.env.GITHUB_RUN_ID,recordOappName='Owned Search OAPP '+process.env.GITHUB_RUN_ID;
+ const recordSortName='Zulu owned Smart Brick '+process.env.GITHUB_RUN_ID;
  let walletSummaryHeld=false,walletSummaryRequests=0,heldWalletOperation,walletSummaryReadyResolve,releaseWalletSummary;
  const walletSummaryReady=new Promise(resolve=>{walletSummaryReadyResolve=resolve;});
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
@@ -3498,6 +3499,15 @@ async function main(){
    stage='Record browser actual typed create';
    const made=await context.request.post(proxy5Origin+'/api/holons',{headers:operationHeaders(),data:{id:require('node:crypto').randomUUID(),name:recordName,description:'Actual populated Smart Brick browser'}});
    const brick=await made.json();assert.equal(made.status(),200);assert.equal(brick.isError,false);recordStoredId=brick.result.id;recordIdentity=brick.result.starnetdna.id;
+   if(popupGroup==='web5-records'){
+    stage='Persist a second native Holon for catalogue sorting';
+    const sorted=await context.request.post(proxy5Origin+'/api/holons',{headers:operationHeaders(),data:{id:require('node:crypto').randomUUID(),name:recordSortName,description:'Owned Holon Browser sorting fixture'}});
+    assert.equal(sorted.status(),200);
+    const saved=await sorted.json();
+    assert.equal(saved.isError,false);
+    assert.notEqual(saved.result.id,recordStoredId);
+   }
+
    const marker='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
    const hex=require('node:crypto').createHash('sha256').update(marker+'_records_oapp').digest('hex').slice(0,32);
    recordOappIdentity=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
@@ -4037,6 +4047,45 @@ async function main(){
     const detail=await page.locator('#hbrow-detail-fields').textContent();assert.ok(detail.includes(recordStoredId));assert.ok(detail.includes(recordIdentity));
     stage='Record browser local name filter';
     await page.locator('#hbrow-search').fill(recordName);assert.equal(await page.locator('#hbrow-list .hbrow-row').count(),1);
+    if(!groupedRecords){
+     stage='Return from the exact Holon detail to the catalogue';
+     await row.click();
+     await page.locator('#hbrow-detail-col').waitFor({state:'hidden'});
+     await page.locator('#hbrow-search').fill('');
+     stage='Filter the real catalogue by created provider and Holon type';
+     for(const field of ['hbrow-type-sel','hbrow-provider-sel']){
+      const control=page.locator('#'+field);
+      const value=await control.locator('option:not([value=""])').first().getAttribute('value');
+      assert.ok(value);
+      await control.selectOption(value);
+      assert.equal(await control.inputValue(),value);
+      await row.waitFor({state:'visible'});
+     }
+     stage='Sort the two persisted Holons by name in both directions';
+     const order=page.locator('#hbrow-sort-sel'),list=page.locator('#hbrow-list .hbrow-row');
+     await order.selectOption('name-asc');
+     const asc=await list.allTextContents();
+     const first=asc.findIndex(value=>value.includes(recordName)),second=asc.findIndex(value=>value.includes(recordSortName));
+     assert.ok(first>=0&&second>first);
+     await order.selectOption('name-desc');
+     const desc=await list.allTextContents();
+     const left=desc.findIndex(value=>value.includes(recordSortName)),right=desc.findIndex(value=>value.includes(recordName));
+     assert.ok(left>=0&&right>left);
+     stage='Refresh the stored native Holons and dismiss with Escape';
+     const [fresh]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/holons'&&r.request().method()==='GET'),
+      page.locator('#hbrow-refresh-btn').click()
+     ]);
+     assert.equal(fresh.status(),200);
+     const data=await fresh.json();
+     assert.equal(data.isError,false);
+     assert.ok(data.result.some(item=>item.id===recordStoredId));
+     await row.waitFor({state:'visible'});
+     await page.keyboard.press('Escape');
+     await page.locator('#holon-browser-modal-block').waitFor({state:'hidden'});
+     await page.waitForURL(origin+'/portal.html');
+    }
+
    });
    await checkPopup('RecordSearch','#global-search-modal-close-btn',async()=>{
     stage='Record global Holon search';
