@@ -106,9 +106,14 @@ internal static class NativeProtocolMongoAcceptance
             // This database was absent before the journaled writes. Verify its entire
             // physical record set and collection ownership before exact fixture teardown.
             var native=client.GetDatabase(database);
-            using(var collections=await native.ListCollectionNamesAsync())Assert.Equal(new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","Holon"},(await collections.ToListAsync()).Order());
-            foreach(var empty in new[]{"Avatar","AvatarDetail","CosmicHolonOutbox"})
+            using(var collections=await native.ListCollectionNamesAsync())
+                Assert.Equal(new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","CosmicMigrationFence","CosmicMigrationRecordGate","Holon"},
+                    (await collections.ToListAsync()).Order());
+            foreach(var empty in new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","CosmicMigrationFence"})
                 Assert.Equal(0,await native.GetCollection<BsonDocument>(empty).CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
+            var gateRows=await native.GetCollection<BsonDocument>("CosmicMigrationRecordGate")
+                .Find(FilterDefinition<BsonDocument>.Empty).Limit(2).ToListAsync();
+            Assert.Equal("cosmic-migration-record-gate-schema-v1",Assert.Single(gateRows)["_id"].AsString);
             Assert.Equal(3,await native.GetCollection<BsonDocument>("Holon").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
             Assert.False((await mongo.DeActivateProviderAsync()).IsError);active=false;
             await client.DropDatabaseAsync(database);
