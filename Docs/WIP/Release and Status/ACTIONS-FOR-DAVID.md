@@ -926,6 +926,8 @@ and hosted federation and replication verification.
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled.
 Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-laptop preflight found none of the five reviewed source and reader settings in the process, user, or machine environment. No values were printed and no request was made.
 
+4 December 2026 (Cancun), track 9 pending. The isolated native engine CI passed on Development. None of the four WEB4 registration settings were present by name in the task process. The existing dedicated teaching project and restricted reader action remains open. [Native engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46967755037). Sandy (GPT)
+
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled. The offline hosted verifier also passed its exact-catalogue grant check. Native hosted qualification still awaits the reviewed project and restricted reader access.
 - Owner step: identify an existing dedicated Supabase teaching project. Provide its HTTPS origin and public gateway key, and arrange a separate restricted authenticated reader JWT in protected settings. Review the token's expiry and row policies for the dedicated teaching principal.
 - The catalogue requires three public live roots, one deleted row and one absent ID under the declared actor. Use a live record as the probe. No new paid service or account is requested.
@@ -2108,6 +2110,8 @@ Rows not listed here need no account: they are local servers or chains still to 
 - Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
 
 4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
+
+EOSIO, TON, SOLID, and IPFS need the same isolated target and access to their respective original prepared owner sessions and receipts for private paired-browser verification. Their saved records must be preserved. [EOSIO evidence](../COSMIC%20ORM/EOSIO_PUBLIC_SOURCE_STATUS.md) · [TON evidence](../COSMIC%20ORM/TON_PUBLIC_SOURCE_STATUS.md) · [SOLID and IPFS evidence](../COSMIC%20ORM/PROVIDER_CQL_AND_SANDBOX_STATUS.md). Sandy (GPT)
 
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
