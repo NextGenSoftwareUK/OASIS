@@ -123,6 +123,12 @@ async function run(tls) {
     }
     const replicaProviders = ['Neo4jOASIS', 'SQLLiteDBOASIS'];
     const allProviders = ['MongoDBOASIS', ...replicaProviders];
+    function cqlFailure(endpoint, status, code) {
+      const safeCode = typeof code === 'string' && /^[A-Z0-9_]{3,80}$/.test(code) ? code : null;
+      const error = new Error('Owned CQL ' + endpoint + ' returned HTTP ' + status + (safeCode ? ' ' + safeCode : ''));
+      error.cqlFailure = { status, code: safeCode };
+      return error;
+    }
     async function queryRows(page, endpoint) {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 45000 });
@@ -130,9 +136,7 @@ async function run(tls) {
       const reply = await query;
       if (reply.status() !== 200) {
         const body = await reply.json().catch(() => null);
-        const code = body?.result?.errorCode ?? body?.errorCode;
-        const label = typeof code === 'string' && /^[A-Z0-9_]{3,80}$/.test(code) ? ' ' + code : '';
-        throw new Error('Owned CQL ' + endpoint + ' returned HTTP ' + reply.status() + label);
+        throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
       }
       const operation = await reply.headerValue('x-oasis-operation-id');
       assert.match(operation ?? '', /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
@@ -143,7 +147,7 @@ async function run(tls) {
       });
       const response = JSON.parse(await page.locator('#cql-response').textContent());
       const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
-      assert.equal(result.isError, false, 'Owned CQL response reported an error');
+      if (result.isError !== false) throw cqlFailure(endpoint, reply.status(), result.errorCode);
       assert.ok(Array.isArray(result.result?.rows), 'Owned CQL response did not contain rows');
       const rows = result.result.rows;
       const renderedIds = await page.locator('#cql-results tbody tr td:nth-child(5)').allTextContents();
@@ -269,6 +273,7 @@ async function run(tls) {
     const publicSources = {};
     const publicFailures = [];
     const failedPublicStages = {};
+    const failedPublicQueries = {};
     try {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -324,6 +329,7 @@ async function run(tls) {
           } catch (error) {
             publicFailures.push(profile.provider);
             failedPublicStages[profile.provider] = stage;
+            if (error.cqlFailure) failedPublicQueries[profile.provider] = error.cqlFailure;
             process.stderr.write(profile.provider + ': ' + String(error.stack || error).slice(0, 650) + '\n');
           }
         }
@@ -338,7 +344,7 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, failedPublicSources: publicFailures, failedPublicStages,
+      publicSources, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));

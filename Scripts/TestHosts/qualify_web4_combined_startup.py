@@ -834,6 +834,7 @@ console.log(JSON.stringify(b));
             public_proof = proof.pop('publicSources')
             failed_public = proof.pop('failedPublicSources')
             failed_stages = proof.pop('failedPublicStages')
+            failed_queries = proof.pop('failedPublicQueries')
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
             ids = [cohort[key] for key in ('ownerAvatarId', 'visitorAvatarId', 'recordId')]
             assert len(set(ids)) == 3 and all(
@@ -849,6 +850,11 @@ console.log(JSON.stringify(b));
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             assert all(stage in ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
                        for stage in failed_stages.values())
+            assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
+            for failure in failed_queries.values():
+                assert set(failure) == {'status', 'code'} and type(failure['status']) is int
+                assert 100 <= failure['status'] <= 599
+                assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             for provider_proof in public_proof.values():
@@ -862,6 +868,7 @@ console.log(JSON.stringify(b));
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
+            proof['failedPublicQueries'] = failed_queries
             site_source = subprocess.check_output(['git', '-C', sandbox_site, 'rev-parse', 'HEAD'], text=True).strip()
             assert re.fullmatch(r'[a-f0-9]{40}', site_source)
             (out / 'sandbox-browser.json').write_text(json.dumps({
