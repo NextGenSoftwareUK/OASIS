@@ -486,6 +486,7 @@ jobs:
           - { chain: signprotocol, harness: SignProtocolOASIS, dir: Network }
           - { chain: fastly, harness: FastlyOASIS, dir: Storage }
           - { chain: flow, harness: FlowOASIS }
+          - { chain: onion, harness: ONION-Protocol, dir: Other }
           - { chain: ceramic, harness: CeramicOASIS }
           - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
           - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
