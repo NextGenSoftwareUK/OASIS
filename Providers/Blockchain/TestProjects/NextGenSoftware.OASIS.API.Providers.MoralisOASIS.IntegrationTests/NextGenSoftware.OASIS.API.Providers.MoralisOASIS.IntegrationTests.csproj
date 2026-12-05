@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.ConnextOASIS\NextGenSoftware.OASIS.API.Providers.ConnextOASIS.csproj" />
+    <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.MoralisOASIS\NextGenSoftware.OASIS.API.Providers.MoralisOASIS.csproj" />
   </ItemGroup>
 
   <ItemGroup><None Remove="contracts/**" /></ItemGroup>
