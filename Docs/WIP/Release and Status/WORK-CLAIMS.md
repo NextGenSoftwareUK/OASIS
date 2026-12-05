@@ -913,3 +913,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Reconcile native /ai and /gifts direct-entry evidence with the route inventory | OPORTAL deep links | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 09:51 UTC | DONE isolated native direct routes. Pinned verifiers and accepted CI cover /ai and /gifts. Deep links 23/48. |
 
 | Qualify fixed native endpoints through the owned sandbox catalogue proxy | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the fixed direct-connect readers on isolated CI and preserve the default public-address policy. Sandy (GPT) |
+| Verify signed-in direct Avatar, Wallet, NFT, Karma and Messages routes | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:52 UTC | IN PROGRESS. Run: exact address-bar routes and normal native WEB4 reads in isolated browser. |
