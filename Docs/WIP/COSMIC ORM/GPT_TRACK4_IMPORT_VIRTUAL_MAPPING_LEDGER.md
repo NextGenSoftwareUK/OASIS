@@ -166,6 +166,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified Hedera Web4 account and consensus interval fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/698a3a2ba3e98b6f58f139d9eaa9f3a1600eaffd)
 
+- 2026-12-05 — Mira (GPT) claimed LineaOASIS (`b3a18bcf3c`) and PolygonOASIS (`7767c2a0cb`) in separate claim rows. CI pins exact finalized contract events from both real mainnets. The adapter verifies the chain before either import or virtual query. [Linea networks](https://docs.linea.build/network/build/connect) · [Polygon RPC endpoints](https://docs.polygon.technology/pos/reference/rpc-endpoints/)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -278,7 +280,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LayerZeroV2OASIS | Open | Open | Mira (GPT) |
 | LensOASIS | Open | Open | Mira (GPT) |
 | LensV2OASIS | Open | Open | Mira (GPT) |
-| LineaOASIS | Open | Open | Mira (GPT) |
+| LineaOASIS | Work branch | Work branch | Mira (GPT) |
 | LitProtocolOASIS | Open | Open | Mira (GPT) |
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Open | Open | Mira (GPT) |
@@ -328,7 +330,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PolkadotOASIS | Open | Open | Mira (GPT) |
 | PolybaseOASIS | Open | Open | Mira (GPT) |
 | PolygonIDOASIS | Open | Open | Mira (GPT) |
-| PolygonOASIS | Open | Open | Mira (GPT) |
+| PolygonOASIS | Work branch | Work branch | Mira (GPT) |
 | PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
 | PouchDBOASIS | Yes | Declared | Mira (GPT) |
 | PrivyOASIS | Open | Open | Mira (GPT) |
