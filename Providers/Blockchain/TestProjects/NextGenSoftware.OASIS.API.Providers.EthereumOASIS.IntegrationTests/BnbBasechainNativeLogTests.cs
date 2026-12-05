@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests;
 public class BnbBasechainNativeLogTests
 {
     [DataTestMethod]
-    [DataRow("BNBChainOASIS", "https://rpc-bnb.blockmachine.io/", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", 56L, 137526593L,
+    [DataRow("BNBChainOASIS", "https://bsc-rpc.publicnode.com/", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", 56L, 137526593L,
         "0x35bc5da7be6d6089e243d87eea576ecc8b6ac9690866c1d1af378fa731cd5429", "0x9d8d1497f88c88d8d8dc209258798a3576478c37b20537f02f8092cb7497d742:36",
         "0x9d8d1497f88c88d8d8dc209258798a3576478c37b20537f02f8092cb7497d742:39", 39L, 18)]
     [DataRow("BasechainOASIS", "https://base-rpc.publicnode.com/", "0x4200000000000000000000000000000000000006", 8453L, 66309960L,
