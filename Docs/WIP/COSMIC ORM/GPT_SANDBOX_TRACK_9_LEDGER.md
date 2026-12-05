@@ -89,3 +89,5 @@
 - 2026-12-05 UTC — Prepared Chainlink, Blockscout and ThreeFold with the existing reviewed feed, address, and node catalogues. Isolated startup suite passed 10/10. Real-engine browser qualification is pending. Sandy (GPT)
 
 - 2026-12-05 UTC — Bluesky, Matrix and ENS are queued in [real sandbox CI 47496535959](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496535959) at `549bca7b38`. The verified total remains 75/226. Sandy (GPT)
+
+- 2026-12-05 UTC — Chainlink, Blockscout and ThreeFold are queued in [real sandbox CI 47496651865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496651865) at `98cfcb1517`. Verified total remains 75/226. Sandy (GPT)
