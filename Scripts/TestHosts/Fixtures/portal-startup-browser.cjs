@@ -58,6 +58,7 @@ async function main(){
  let savedHolonId,holonSaves=0,holonDeletes=0,pointReads=0;
  let dataSearchRequests=0;const dataSearchRecords=[];let dataSearchForeignId;
  let dataExportRecordId,dataParentId,dataChildId;
+ const dataChildImage="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=";
  const dataName='Owned portal record '+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT;
  if(api5){assert.equal(api5.hostname,'127.0.0.1');assert.equal(api5.protocol,'http:');}
  function readOwnedVerificationToken(username,avatarId){
@@ -2272,7 +2273,8 @@ async function main(){
     const operationId=randomUUID();
     const response=await context.request.post(proxyOrigin+'/api/data/save-holon',{
      headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
-     data:{holon:{id,name,parentHolonId,holonType:'Holon'},providerType:'MongoDBOASIS',saveChildren:false,recursive:false,
+     data:{holon:{id,name,parentHolonId,holonType:'Holon',...(id===dataChildId?{metaData:{oasisFileType:'file',fileName:'owned-child.png',contentType:'image/png',data:dataChildImage}}:{})},
+      providerType:'MongoDBOASIS',saveChildren:false,recursive:false,
       operationId,expectedRevisions:{[id]:null}}
     });
     assert.equal(response.status(),200);
@@ -3207,6 +3209,17 @@ async function main(){
     assert.equal(stored.isError,false);assert.equal(stored.result.id,dataChildId);
     assert.equal(stored.result.parentHolonId,dataParentId);
     assert.equal(stored.result.createdByAvatarId,account.avatar.id);
+    assert.equal(stored.result.metaData.data,dataChildImage);
+
+    stage='Preview and download the stored file bytes';
+    const image=detail.getByRole('img',{name:'owned-child.png'});
+    await image.waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelector('#data-detail-panel img[alt="owned-child.png"]')?.naturalWidth===1);
+    const [download]=await Promise.all([page.waitForEvent('download'),detail.getByRole('button',{name:/Download owned-child\.png/}).click()]);
+    assert.equal(download.suggestedFilename(),'owned-child.png');
+    const stream=await download.createReadStream();
+    const chunks=[];for await(const chunk of stream)chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString('base64'),dataChildImage);
     assert.equal(dataReads,2);
     await detail.locator('#data-detail-back-btn').click();
     await detail.waitFor({state:'hidden'});
