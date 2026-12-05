@@ -48,6 +48,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `EthereumOASIS` | `rpcUrl`, `chainId`, `contract`, `fromBlock`, `toBlock` (decimal values for chain ID and block numbers). |
 | `BitcoinOASIS` | HTTPS indexed Bitcoin Core `rpcUrl`, `network`, up to 16 comma-separated confirmed `txids`, and optional RPC `username` and `password`. |
 | `ZcashOASIS` | Indexed Zcash node `rpcUrl`, `network`, comma-separated `txids` and optional Basic RPC credentials. Public transparent amounts use `transparentOutputZatoshis`. |
+| `FlowOASIS` | Flow Access API `endpoint`, `chainId`, `eventType` and sealed `fromBlock` / `toBlock` range. Typed Cadence fields use `cadence.`. |
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
