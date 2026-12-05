@@ -56,6 +56,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `StarknetOASIS` | Starknet `rpcUrl`, hexadecimal `chainId`, and up to 16 `transactionHashes`. Reads L1-settled receipts with typed block and event counts, plus exact atomic fee strings. [Starknet RPC specification](https://github.com/starkware-libs/starknet-specs/blob/master/api/starknet_api_openrpc.json) |
 | `CardanoOASIS` | Koios `endpoint`, decimal `networkMagic`, up to 16 `transactionHashes` and optional `apiToken`. Requires 15 confirmations and preserves exact lovelace amounts, inputs, outputs and metadata. [Koios API](https://www.koios.rest/api.html) |
 | `PolkadotOASIS` and `BittensorOASIS` | HTTPS Substrate `rpcUrl`, `genesisHash`, and up to 32 finalized blocks via `fromBlock` and `toBlock`. Preserves native SCALE bytes and projects block, extrinsic index, format and encoded size. [Polkadot chain RPC](https://polkadot.js.org/docs/substrate/rpc/) · [Bittensor chain RPC](https://guides.learnbittensor.org/subtensor-api/rpc) |
+| `ChainflipOASIS` | Supply the Berghain State Chain `rpcUrl` and `genesisHash` plus `fromBlock` / `toBlock` within 32 finalized blocks. Imports original SCALE extrinsics with typed block identity, index and encoded size. [Chainflip State Chain](https://docs.chainflip.io/protocol/protocol-overview) |
 
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |

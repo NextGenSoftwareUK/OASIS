@@ -1,4 +1,4 @@
-name: Polkadot and Bittensor finalized native extrinsic import and virtual mapping
+name: Polkadot, Bittensor and Chainflip finalized native extrinsic import and virtual mapping
 on:
   workflow_dispatch:
   push:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify finalized Polkadot and Bittensor extrinsics and typed projections on mainnet
+      - name: Verify finalized Polkadot, Bittensor and Chainflip extrinsics and typed projections on mainnet
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/substrate-track4.XXXXXXXX")"
           cleanup() {
@@ -62,4 +62,4 @@ jobs:
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~SubstrateNativeExtrinsicTests" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=substrate.trx"
-          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/substrate.trx"
+          grep -q 'total="3"[^>]*passed="3"' "$fixture/results/substrate.trx"

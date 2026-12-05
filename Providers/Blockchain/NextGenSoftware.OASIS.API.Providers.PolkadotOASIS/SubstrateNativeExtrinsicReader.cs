@@ -190,8 +190,11 @@ public sealed class SubstrateNativeExtrinsicReader(ProviderType provider) : INat
             throw new NativeConnectionRefusedException("Provide an HTTPS Substrate JSON-RPC endpoint.");
 
         var genesis = connection.Require("genesisHash").ToLowerInvariant();
-        if (NativeDataProviderType is not (ProviderType.PolkadotOASIS or ProviderType.BittensorOASIS) || !ValidHash(genesis))
-            throw new NativeConnectionRefusedException("Specify a Polkadot or Bittensor connection with a 32-byte genesis hash.");
+        if (NativeDataProviderType is not (ProviderType.PolkadotOASIS or ProviderType.BittensorOASIS or ProviderType.ChainflipOASIS) || !ValidHash(genesis))
+            throw new NativeConnectionRefusedException("Specify a supported Substrate connection with a 32-byte genesis hash.");
+        if (NativeDataProviderType == ProviderType.ChainflipOASIS &&
+            !string.Equals(genesis, "0x8b8c140b0af9db70686583e3f6bf2a59052bfe9584b97d20c45068281e976eb9", StringComparison.OrdinalIgnoreCase))
+            throw new NativeConnectionRefusedException("Select the Chainflip Berghain mainnet genesis hash.");
         if (!long.TryParse(connection.Require("fromBlock"), NumberStyles.None, CultureInfo.InvariantCulture, out var from) ||
             !long.TryParse(connection.Require("toBlock"), NumberStyles.None, CultureInfo.InvariantCulture, out var to) ||
             from < 1 || to < from || to > uint.MaxValue || to - from >= 32)
