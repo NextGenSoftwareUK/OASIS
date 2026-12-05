@@ -362,6 +362,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          fhenix_chain_ids, 30000, {'chainIds': fhenix_chain_ids}),
     ]
     requested = set(selected_providers)
+    if 'CloudinaryOASIS' in requested:
+        owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a5'
+        assets = ['sample.jpg', 'dog.jpg', 'kitten.jpg']
+        # Stable CloudinaryPublicImageQuerySource.LogicalId values for this exact fixture owner and catalogue.
+        ids = ['6c914858-5ac8-81df-9967-4cd364e860f6', 'b1893078-675c-8c5f-825d-821f28ed949b',
+               'ae32f6ce-4f2e-80fc-a96f-0e7b275050da']
+        catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
+        environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
+            {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
     if 'NATSJetStreamOASIS' in requested:
         if nats_seed is None:
             raise ValueError('The real JetStream browser requires its owned native seed.')

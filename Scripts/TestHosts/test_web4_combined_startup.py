@@ -58,7 +58,7 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS']
+                            'EigenLayerOASIS', 'FhenixOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -257,6 +257,12 @@ class StartupProbeTests(unittest.TestCase):
         fhenix = json.loads(env['CQL_FHENIX_PUBLIC_SOURCE_JSON'])
         self.assertEqual(['1', '11155111', '84532'], fhenix['chainIds'])
         self.assertEqual(fhenix['chainIds'], profile_by_provider['FhenixOASIS']['keys'])
+        cloudinary = json.loads(env['CQL_CLOUDINARY_QUERY_SOURCE_JSON'])
+        self.assertEqual(['sample.jpg', 'dog.jpg', 'kitten.jpg'], cloudinary['assets'])
+        self.assertEqual(cloudinary['assets'][0], cloudinary['probe'])
+        cloudinary_profile = profile_by_provider['CloudinaryOASIS']
+        self.assertIsNone(cloudinary_profile['metadataKey'])
+        self.assertEqual(3, len(set(cloudinary_profile['keys'])))
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
@@ -268,7 +274,13 @@ class StartupProbeTests(unittest.TestCase):
             for native, paired, count in ((examples[0], examples[1], 3), (examples[2], examples[3], 2)):
                 self.assertEqual(provider, native['request']['provider'])
                 self.assertEqual(['MongoDBOASIS', provider], paired['request']['providers'])
-                self.assertEqual([profile['metadataKey']], native['request']['filters'][0]['metadataPath'])
+                selector = native['request']['filters'][0]
+                if profile['metadataKey'] is None:
+                    self.assertEqual(('Id', 'Guid'), (selector['field'], selector['scalar']))
+                    self.assertNotIn('metadataPath', selector)
+                else:
+                    self.assertEqual([profile['metadataKey']], selector['metadataPath'])
+                    self.assertEqual('String', selector['scalar'])
                 self.assertEqual(profile['keys'][:count], native['request']['filters'][0]['value'])
                 self.assertEqual(native['request']['filters'], paired['request']['source']['filters'])
 

@@ -55,6 +55,7 @@ class OwnedOverpassProxy:
             'HyperlaneOASIS': ('explorer4.hasura.app:443',),
             'QuestDBOASIS': ('demo.questdb.io:443',),
             'WormholeOASIS': ('api.wormholescan.io:443',),
+            'CloudinaryOASIS': ('res.cloudinary.com:443',),
             'MidenOASIS': ('rpc.testnet.miden.io:443',),
             'EspressoSystemsOASIS': ('query.main.net.espresso.network:443',),
             'AxelarOASIS': ('rest.axelar.posthuman.digital:443',),
