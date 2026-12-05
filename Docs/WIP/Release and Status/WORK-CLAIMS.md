@@ -907,3 +907,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify OPORTAL MFA Start sign-in again using the real WEB4 challenge | OPORTAL login | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:47 UTC | IN PROGRESS. Run: isolated WEB4 CI 47506151540, portal 068b5d6 and verifier 7e5bdb2cd1. Restart invalidates the displayed step and a fresh native challenge signs in the owned avatar. |
 
 | Admit the Story Protocol query tariff in Core and qualify the shipping API image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. The WebAPI source exists. Add Story to the Core read tariff allowlist and verify the image end to end. Sandy (GPT) |
+
+| Qualify NATS JetStream end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Seed and start owned TLS JetStream in CI, then verify native API, browser, original-owner private pairing and replicas. Sandy (GPT) |
