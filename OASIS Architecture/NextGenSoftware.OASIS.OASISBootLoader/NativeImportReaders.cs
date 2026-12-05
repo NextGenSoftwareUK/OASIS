@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Providers.SuiOASIS;
+using NextGenSoftware.OASIS.API.Providers.HashgraphOASIS;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS;
@@ -155,6 +157,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.FaunaOASIS => new FaunaNativeDataReader(),
             ProviderType.WakuOASIS => new WakuNativeDataReader(),
             ProviderType.DruidOASIS => new DruidNativeDataReader(),
+            ProviderType.HashgraphOASIS => new HederaNativeDataReader(),
+            ProviderType.SuiOASIS => new SuiNativeDataReader(),
             ProviderType.ScrollOASIS => new EvmNativeLogReader(ProviderType.ScrollOASIS),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
