@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Web4 Sui native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:57:48.007Z | IN PROGRESS |
+| Web4 Sui native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:57:48.007Z | Verified on Web4 work branch 092378bae2 (2 focused tests passed) |
 | SuiOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:52:47.986Z | IN PROGRESS |
 | Track 4 paired SurrealDB, Couchbase, DynamoDB, Oracle and PlanetScale engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:51:09.008Z | Verified five provider receipts with zero skips; staged |
 | Track 4 paired ArangoDB and Turso CI evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:49:52.709Z | Verified paired engine tests (2/2 each, no skips); receipts 46583292526, 46583840591 |
