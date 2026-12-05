@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouped sidebar Beam in Sign up and OPORTAL HOME | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:46:36.043Z | IN PROGRESS. Native browser CI pending. |
 | Verify the grouped OASIS Platform submenu and public destinations | OPORTAL grouped sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:44:21.710Z | IN PROGRESS. Browser CI pending. |
 | Verify grouped Egg Quests and Egg Leaderboard using native WEB4 records | OPORTAL grouped Eggs navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:42:04.928Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify grouped My Eggs and All Eggs with the persisted native WEB4 egg | OPORTAL grouped Eggs navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:40:30.412Z | IN PROGRESS. Native WEB4 CI pending. |
