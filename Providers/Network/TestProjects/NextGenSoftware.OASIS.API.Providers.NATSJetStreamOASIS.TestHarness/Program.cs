@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("NATSJetStreamOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new NATSJetStreamOASIS.NATSJetStreamOASIS(Required("NATSJETSTREAMOASIS_URL"), Required("NATSJETSTREAMOASIS_BUCKET")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.NATSJetStreamOASIS(Required("NATSJETSTREAMOASIS_URL"), Required("NATSJETSTREAMOASIS_BUCKET")));
     }
 }

@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("VercelKVOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new VercelKVOASIS.VercelKVOASIS(Required("VERCELKVOASIS_RESTAPIURL"), Required("VERCELKVOASIS_RESTAPITOKEN")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.VercelKVOASIS(Required("VERCELKVOASIS_RESTAPIURL"), Required("VERCELKVOASIS_RESTAPITOKEN")));
     }
 }

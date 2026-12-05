@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("FlyIOOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new FlyIOOASIS.FlyIOOASIS(Required("FLYIOOASIS_CONNECTIONSTRING")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.FlyIOOASIS(Required("FLYIOOASIS_CONNECTIONSTRING")));
     }
 }

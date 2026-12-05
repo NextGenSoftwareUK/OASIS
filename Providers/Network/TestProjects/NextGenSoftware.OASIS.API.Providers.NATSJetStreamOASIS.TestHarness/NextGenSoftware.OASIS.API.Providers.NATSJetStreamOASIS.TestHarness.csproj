@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..$3\NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS\NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.csproj" />
+    <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS\NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

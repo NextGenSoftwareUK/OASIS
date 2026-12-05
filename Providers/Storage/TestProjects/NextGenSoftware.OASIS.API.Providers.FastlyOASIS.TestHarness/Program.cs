@@ -15,6 +15,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("FastlyOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new FastlyOASIS.FastlyOASIS(new Uri(Required("FASTLYOASIS_SERVICEURL")), Required("FASTLYOASIS_SERVICETOKEN")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.FastlyOASIS.FastlyOASIS(new Uri(Required("FASTLYOASIS_SERVICEURL")), Required("FASTLYOASIS_SERVICETOKEN")));
     }
 }

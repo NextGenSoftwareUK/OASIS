@@ -11,7 +11,7 @@ public static class Program
     public static async Task<int> Main()
     {
         Console.WriteLine("ImmutableZkEVMOASIS Test Harness");
-        if (await LocalChainRoundTrip.RunAsync("ImmutableZkEVMOASIS", (rpc, key, contract, chain) => new ImmutableZkEVMOASIS.ImmutableZkEVMOASIS(rpc, key, contract, chain)))
+        if (await LocalChainRoundTrip.RunAsync("ImmutableZkEVMOASIS", (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.ImmutableZkEVMOASIS(rpc, key, contract, chain)))
             return 0;
         Console.Error.WriteLine("FAIL  configure: set OASIS_LOCAL_EVM_RPC and the other OASIS_LOCAL_EVM_* settings for a local chain.");
         return 1;

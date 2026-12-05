@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("DenoDeployOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new DenoDeployOASIS.DenoDeployOASIS(new Uri(Required("DENODEPLOYOASIS_CONNECTURL")), Required("DENODEPLOYOASIS_ACCESSTOKEN")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.DenoDeployOASIS(new Uri(Required("DENODEPLOYOASIS_CONNECTURL")), Required("DENODEPLOYOASIS_ACCESSTOKEN")));
     }
 }

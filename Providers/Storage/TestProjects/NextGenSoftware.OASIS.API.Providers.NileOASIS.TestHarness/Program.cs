@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("NileOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new NileOASIS.NileOASIS(Required("NILEOASIS_CONNECTIONSTRING")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.NileOASIS.NileOASIS(Required("NILEOASIS_CONNECTIONSTRING")));
     }
 }

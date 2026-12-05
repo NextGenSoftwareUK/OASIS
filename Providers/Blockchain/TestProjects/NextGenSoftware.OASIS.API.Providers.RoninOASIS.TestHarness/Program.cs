@@ -11,7 +11,7 @@ public static class Program
     public static async Task<int> Main()
     {
         Console.WriteLine("RoninOASIS Test Harness");
-        if (await LocalChainRoundTrip.RunAsync("RoninOASIS", (rpc, key, contract, chain) => new RoninOASIS.RoninOASIS(rpc, key, contract, chain)))
+        if (await LocalChainRoundTrip.RunAsync("RoninOASIS", (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.RoninOASIS.RoninOASIS(rpc, key, contract, chain)))
             return 0;
         Console.Error.WriteLine("FAIL  configure: set OASIS_LOCAL_EVM_RPC and the other OASIS_LOCAL_EVM_* settings for a local chain.");
         return 1;

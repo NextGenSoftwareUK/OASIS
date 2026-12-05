@@ -17,7 +17,7 @@ public static class Program
     {
         Console.WriteLine("FlowOASIS Test Harness");
         var account = Required("OASIS_FLOW_SERVICE_ADDRESS");
-        await LocalChainRoundTrip.RoundTripAsync(new FlowOASIS.FlowOASIS(Required("OASIS_FLOW_ACCESS_NODE"), account, account,
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.FlowOASIS.FlowOASIS(Required("OASIS_FLOW_ACCESS_NODE"), account, account,
             Required("OASIS_FLOW_SERVICE_KEY"), RandomNumberGenerator.GetBytes(32)));
     }
 }

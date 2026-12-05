@@ -14,7 +14,7 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("TigrisOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new TigrisOASIS.TigrisOASIS(Required("TIGRISOASIS_ACCESSKEY"), Required("TIGRISOASIS_SECRETKEY"),
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.TigrisOASIS.TigrisOASIS(Required("TIGRISOASIS_ACCESSKEY"), Required("TIGRISOASIS_SECRETKEY"),
             Required("TIGRISOASIS_BUCKET"), Required("TIGRISOASIS_ENDPOINT")));
     }
 }

@@ -14,6 +14,6 @@ public static class Program
     public static async Task Main()
     {
         Console.WriteLine("DaprOASIS Test Harness");
-        await LocalChainRoundTrip.RoundTripAsync(new DaprOASIS.DaprOASIS(Required("DAPROASIS_STORENAME"), Required("DAPROASIS_GRPCENDPOINT")));
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.DaprOASIS.DaprOASIS(Required("DAPROASIS_STORENAME"), Required("DAPROASIS_GRPCENDPOINT")));
     }
 }
