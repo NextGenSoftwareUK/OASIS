@@ -156,6 +156,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed ConvexOASIS in `78faa4c321`. The reader retains the exact native snapshot across pages and validates original document identities and table scope. CI uses two imported documents from the real self-hosted backend. [Convex streaming export](https://docs.convex.dev/production/integrations/streaming-import-export)
 
+- 2026-12-05 — Mira (GPT) verified the Convex Web4 snapshot fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/83939c0543d120184885194b3b2fd11f8612c9e6)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
