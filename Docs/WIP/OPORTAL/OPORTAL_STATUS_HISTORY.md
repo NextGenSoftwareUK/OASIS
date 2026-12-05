@@ -1,5 +1,62 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-04 — isolated Files, Wallet and Karma
+
+**302/2429** verified. The route assertion repair at `7082b70646` passed with shipping portal `6efba6b` and immutable WEB4 `85d41ba7`. Owned isolated reads produced the Files and Wallet empty states and Karma records and stats. All three popups closed to `/portal.html`. Artifact 15912464349 confirms isolated networking, graceful API exit and all five cleanup results. The release checklist remains **19/24**. [Isolated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096).
+
+
+## 2026-12-04 — Karma and ONODE inventory corrections
+
+**296/2429** verified. The source comparison removed unsupported Karma and ONODE entries, deduplicated the selected-node controls, and added the actual per-service commands and provider-routing actions. Existing ONODE proof still applies to the selected-node buttons. The newly listed commands remain open. Release checklist **19/24**.
+
+
+## 2026-12-04 — guest auth controls and isolated verifier
+
+**296/2430** verified. The hosted suite passed 209 checks with 82 skips, including the signed-in cases gated on missing credentials. Seven previously uncredited guest form and shared history actions are mapped to their exact passing cases. Release checklist **19/24**. [Hosted CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47472714076).
+
+The isolated Files, Wallet and Karma verifier needed its close assertions updated to the current portal home URL. The candidate is `7082b70646` on `work/oportal`. Qualification is running against the shipping portal and immutable WEB4 using the existing CI fixture. [Isolated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096).
+
+
+## 2026-12-04 — public menu navigation
+
+**289/2430** verified, including ten menu entries across the two layouts. Edge passed all 20 desktop and phone-viewport combinations. Each entry opened its expected route and popup, and Escape returned home. Browser layout and navigation are separate from API and physical-device verification. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_PUBLIC_MENUS_2026-12-04.md).
+
+
+## 2026-12-04 — audit of breadth receipt coverage
+
+**279/2430** verified. Added three isolated protected deep-link actions for Subscription Orders, HyperDrive routing and OAPP Launcher. Audited the existing row totals, unique isolated action mappings and 52 hosted credit assignments. The release checklist remains **19/24**. [Hosted source index](Evidence/OPORTAL_HOSTED_ACTION_INDEX_2026-12-04.md).
+
+
+## 2026-12-04 — subscription, directory and catalogue receipts
+
+**276/2430** verified, including **34** more isolated actions reconciled from successful browser runs. The evidence covers Free plan activation, app-owner views and settings, the MCP clipboard, app key rotation, Social Graph and several WEB5 catalogue actions. Paid Stripe and hosted sign-in remain open. The release checklist remains **19/24**. [Action receipts](Evidence/OPORTAL_INVENTORY_RECEIPTS_2026-12-04.md).
+
+
+## 2026-12-04 — component resource delivery
+
+**242/2430** verified. Portal dev `6efba6b` restores content-derived cache keys after the component-link changes at `a6c041f`. The regression detected the stale fragment key before the fix. Hosted byte comparison passed for the loader and fragment, and Edge opened all six newly introduced destinations with HTTP 200. Roadmap **19/24**. [Receipt](Evidence/OPORTAL_COMPONENT_RESOURCE_DELIVERY_2026-12-04.md).
+
+
+## 2026-12-04 — public source links
+
+**236/2430** verified. Portal dev `c9664ea` corrected four Developer Portal GitHub links. All four opened in fresh Edge tabs and returned HTTP 200. Sixteen SDK paths in the private STAR ODK submodule remain in the existing owner action. The release checklist remains **19/24**. [Browser receipt](Evidence/OPORTAL_PUBLIC_SOURCE_LINKS_2026-12-04.md).
+
+
+## 2026-12-04 — portal actions and persisted readbacks
+
+**232/2430** verified. Reconciled **50** more isolated actions from the Clan, Chat, Directory, Activity Feed, Celestial Map, Competition and Map browser runs. The inventory now explicitly includes tournament registration, chat send and resume, clan membership addition and saved-route rename. The release checklist remains **19/24**. [Action receipts](Evidence/OPORTAL_INVENTORY_RECEIPTS_2026-12-04.md).
+
+
+## 2026-12-04 — hosted diagrams and training links
+
+**182/2427** verified, including **12/12** Developer Portal resource links. Edge rendered ten image destinations and followed two training links to their published PDFs. The release checklist remains **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_RESOURCES_2026-12-04.md).
+
+
+## 2026-12-04 — browser receipt reconciliation
+
+**170/2427** checks verified, with **34** additional isolated actions mapped to existing browser runs and the release roadmap still **19/24**. The mappings cover Avatar profile, Data writes, Messaging, NFT catalogue, ONET, ONODE, signup and signed-in Quests/Missions/Eggs deep links. Hosted and device evidence remains separate. [Action receipts](Evidence/OPORTAL_INVENTORY_RECEIPTS_2026-12-04.md).
+
+
 ## 2026-12-04 — HyperDrive refresh and Avatar routing
 
 **136/2427** inventory checks are verified: 106 isolated and 30 hosted browser actions. Roadmap **19/24**. HyperDrive My routing Refresh passed against owned isolated WEB4: one additional settings GET returned HTTP 200, the settings form remained visible, and no overview GET was sent. Normal close and all five cleanup checks passed. [Isolated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47464206339).
