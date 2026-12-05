@@ -10,6 +10,7 @@ on:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
       - ".github/workflows/public-service-native-cql.yml"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/EnsPublicResolutionReaderTests.cs"
 
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
           - { name: celestia, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS.UnitTests, optin: COSMIC_CELESTIA_NATIVE, value: original-header-qualification, test: CelestiaPublicNativeQualificationTests.OriginalAnonymousMainnetExtendedHeadersUseGuardedTransportWithoutWrites }
           - { name: eclipse, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ECLIPSE_NATIVE, value: original-account-qualification, test: EclipsePublicNativeQualificationTests.QualifyOriginalMetadataOnlyAccountCatalogueOnce }
           - { name: chainflip, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: COSMIC_CHAINFLIP_NATIVE, value: original-sdk-qualification, test: ChainflipNativeSdkQualificationTests.OriginalShippingSdkReadsExplicitHistoricalSwapsWithoutCredentialsOrDispatch }
+          - { name: ens, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ENS_NATIVE, value: original-three-name-qualification, test: EnsPublicResolutionReaderTests.QualifyOriginalThreeNamesOnce }
     name: native-cql (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -82,6 +84,7 @@ jobs:
           set -euo pipefail
           export "$OPTIN=$VALUE"
           # GoMap writes its evidence to the one directory its test accepts under the workspace.
+          export COSMIC_ENS_WORKSPACE="$PWD"
           export COSMIC_GOMAP_NATIVE_CQL_EVIDENCE_DIRECTORY="$GITHUB_WORKSPACE/OASIS/TestResults/GOMapRouteQueryCurrent/native"
           dotnet test "Providers/$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$TEST" \
             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=native.trx"
