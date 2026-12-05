@@ -4656,8 +4656,9 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.equal(await page.locator('#social-graph-svg circle').count(),2);
     assert.equal(await page.locator('#social-graph-more-btn').isVisible(),false);
     stage='Social graph composer handoff';await contact.focus();await contact.press('Enter');
-    await page.locator('#messaging-tab-send').waitFor({state:'visible'});
-    assert.equal(await page.locator('#msg-to-avatar').inputValue(),recipient.avatar.id.toLowerCase());
+    const messaging=page.locator('#messaging-modal-block');
+    await messaging.waitFor({state:'visible'});
+    await messaging.locator('#msg-thread-messages').getByText(messageText,{exact:true}).waitFor({state:'visible'});
     assert.equal(sentMessage,0,'Contact navigation must never send a message');
     await page.goBack();
     await page.locator('#social-graph-modal-block.is-selected').waitFor({state:'visible'});
