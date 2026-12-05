@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Providers.MarqoOASIS;
+using NextGenSoftware.OASIS.API.Providers.ConvexOASIS;
 using NextGenSoftware.OASIS.API.Providers.SuiOASIS;
 using NextGenSoftware.OASIS.API.Providers.HashgraphOASIS;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -164,6 +166,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.RoninOASIS => new EvmNativeLogReader(ProviderType.RoninOASIS),
             ProviderType.ArbitrumOASIS => new EvmNativeLogReader(ProviderType.ArbitrumOASIS),
             ProviderType.AvalancheOASIS => new EvmNativeLogReader(ProviderType.AvalancheOASIS),
+            ProviderType.FantomOASIS => new EvmNativeLogReader(ProviderType.FantomOASIS),
+            ProviderType.BNBChainOASIS => new EvmNativeLogReader(ProviderType.BNBChainOASIS),
+            ProviderType.BasechainOASIS => new EvmNativeLogReader(ProviderType.BasechainOASIS),
+            ProviderType.MarqoOASIS => new MarqoNativeDataReader(),
+            ProviderType.ConvexOASIS => new ConvexNativeDataReader(),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),
