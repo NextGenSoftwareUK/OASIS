@@ -405,6 +405,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'HolonymOASIS' in requested:
+        # Stable HolonymAttestationQuerySource.LogicalId values for the three reviewed public attestations.
+        ids = ['273e1902-e327-87f7-8b20-d9df9ab70322', 'ab332d6f-860f-889b-b9da-5cb77786495e',
+               'e0cade44-cae9-8a49-a564-8dc9220158c4']
+        catalogues.append(('HolonymOASIS', None, None, ids, 30000, {}))
+        environment['CQL_HOLONYM_ATTESTATION_QUERY_SOURCE_OWNER'] = '76bc3a66-0d97-4ad3-96d6-55e69d9621ad'
     if 'SelfProtocolOASIS' in requested:
         # Stable SelfProtocolRegistryQuerySource.LogicalId values for public registry IDs 1, 3 and 4.
         ids = ['25540603-bc98-8293-ab51-2d6de4756494', '3121071b-5d83-8792-9750-b2492064b054',

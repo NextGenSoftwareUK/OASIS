@@ -62,6 +62,7 @@ class OwnedOverpassProxy:
             'DecentralandOASIS': ('peer.decentraland.org:443',),
             'SubqueryOASIS': ('dict-tyk.subquery.network:443',),
             'SelfProtocolOASIS': ('forno.celo.org:443',),
+            'HolonymOASIS': ('mainnet-rpc.sign.global:443',),
             'ProofOfHumanityOASIS': ('rpc.gnosischain.com:443', 'ethereum-rpc.publicnode.com:443'),
             'LayerZeroV2OASIS': ('scan.layerzero-api.com:443',),
             'StargateOASIS': ('scan.layerzero-api.com:443',),
