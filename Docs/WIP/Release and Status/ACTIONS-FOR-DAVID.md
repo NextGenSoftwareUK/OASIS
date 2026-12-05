@@ -2125,3 +2125,13 @@ Context: Netflix bought Ready Player Me in December 2025 (https://techcrunch.com
 Recommendation: retire ReadyPlayerMeOASIS from the provider catalogue, or re-point it to another avatar service (for example Avatar SDK) if you want a 3D-avatar provider.
 
 What I need from you: "retire RPM", "re-point RPM to <service>", or "keep RPM as is".
+
+## RESERVOIR-CLOSED-2026-12-05 - Reservoir NFT API shut down; retire or re-point ReservoirOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Reservoir announced in April 2025 and carried out on 15 October 2025 the shutdown of its NFT API (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/). ReservoirOASIS calls that API, so none of its methods can work.
+
+Recommendation: retire ReservoirOASIS, or re-point it to a live NFT market data API (for example OpenSea or Alchemy NFT API).
+
+What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or "keep Reservoir as is".
