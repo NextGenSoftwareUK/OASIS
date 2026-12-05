@@ -113,13 +113,16 @@ def mastodon_public_status_ids():
     identity = account['id']
     if not re.fullmatch(r'[0-9]{1,128}', identity) or account['acct'].casefold() != 'mastodon':
         raise RuntimeError('Unexpected Mastodon catalogue account.')
-    statuses = read('/api/v1/accounts/' + identity + '/statuses?limit=3&exclude_replies=true&exclude_reblogs=true')
-    if not isinstance(statuses, list) or len(statuses) != 3 or not all(
-        row['visibility'] == 'public' and row['account']['id'] == identity and row['reblog'] is None
-        for row in statuses
-    ):
-        raise RuntimeError('Mastodon did not return three original public statuses for the reviewed account.')
-    ids = [row['id'] for row in statuses]
+    statuses = read('/api/v1/accounts/' + identity + '/statuses?limit=15&exclude_replies=true&exclude_reblogs=true')
+    if not isinstance(statuses, list) or len(statuses) > 15:
+        raise RuntimeError('Mastodon did not return a bounded catalogue window.')
+    eligible = [
+        row for row in statuses
+        if row['visibility'] == 'public' and row['account']['id'] == identity and row['reblog'] is None
+        and len(row['content'].encode('utf-16-le')) <= 2048
+        and type(row['replies_count']) is int and row['replies_count'] >= 0
+    ]
+    ids = [row['id'] for row in eligible[:3]]
     if len(set(ids)) != 3 or not all(re.fullmatch(r'[0-9]{1,128}', value) for value in ids):
         raise RuntimeError('Mastodon did not return three distinct status identities.')
     return ids

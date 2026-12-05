@@ -153,7 +153,7 @@ async function run(tls) {
       await page.locator('[data-tab="cql"]').click();
       await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
       await page.locator('#cql-provider').selectOption(provider);
-      const source = { orderBy: 'Id', take: 2,
+      const source = { orderBy: 'Id', take: 2, includeMetadata: true,
         filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: Array.isArray(id) ? id : [id] }] };
       const endpoint = paired ? '/api/data/query-cql/federation' : '/api/data/query-cql';
       if (paired) await page.locator('#cql-preset').selectOption('federation');
@@ -188,35 +188,43 @@ async function run(tls) {
     function picked(rows, provider) {
       return rows.map(item => item.selected).filter(item => item.provider === provider).map(item => item.row);
     }
+    async function prepareSnapshots(page, expected) {
+      await page.locator('#cql-prepare').click();
+      await page.waitForFunction(message => {
+        const note = document.querySelector('#cql-note');
+        return note.textContent.startsWith(message) || note.classList.contains('err');
+      }, expected, { timeout: 60000 });
+      const note = await page.locator('#cql-note').textContent();
+      if (!note.startsWith(expected)) {
+        const detail = note.replace(/[A-Za-z0-9_-]{24,}(?:\.[A-Za-z0-9_-]{12,})*/g, '[redacted]');
+        throw new Error('Browser snapshot preparation failed: ' + detail.slice(0, 220));
+      }
+    }
     async function preparePublicCopies(owner, profile) {
       const { page } = owner;
       assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
-      await page.locator('#cql-prepare').click();
-      await page.waitForFunction(
-        () => document.querySelector('#cql-note').textContent.startsWith('2 saved · 0 already prepared.'),
-        null, { timeout: 60000 }
-      );
+      await prepareSnapshots(page, '2 saved · 0 already prepared.');
       const all = await publicRows(owner, profile, 'records', true);
       const subset = await publicRows(owner, profile, 'subset', true);
       assert.equal(all.length, 5);
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
-      const copyFacts = rows => rows.map(row => ({ id: row.id, name: row.name,
-        description: row.description, version: row.version })).sort((a, b) => a.id.localeCompare(b.id));
+      const copyFacts = rows => rows.map(row => ({
+        id: row.id, name: row.name, description: row.description, version: row.version,
+        ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+      })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
       assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
       assert.ok(copies.every(row => /^[a-f0-9-]{36}$/i.test(row.id) && row.version === 1));
-      await page.locator('#cql-prepare').click();
-      await page.waitForFunction(
-        () => document.querySelector('#cql-note').textContent.startsWith('0 saved · 2 already prepared.'),
-        null, { timeout: 60000 }
-      );
+      if (profile.provider === 'ActivityPubOASIS')
+        assert.ok(copies.every(row => Number.isSafeInteger(row.repliesCount) && row.repliesCount >= 0));
+      await prepareSnapshots(page, '0 saved · 2 already prepared.');
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }

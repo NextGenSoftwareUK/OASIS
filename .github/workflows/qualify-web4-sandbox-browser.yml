@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        providers: ['XRPLOASIS,AptosOASIS']
+        providers: ['ActivityPubOASIS']
     concurrency:
       group: owned-web4-sandbox-browser-${{ github.ref }}-${{ matrix.providers }}
       cancel-in-progress: false
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web4Site
-          ref: 6b4eed1c760e93f345664203f2d629a153528727
+          ref: 2136ce006e3c9a759990fe20670121e00059a2c9
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: sandbox-site-source
           persist-credentials: false
