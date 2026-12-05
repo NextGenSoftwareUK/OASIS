@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','remember-login','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','header-sign-out','header-search','remember-login','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -273,7 +273,7 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
-  if(['settings-preferences','standalone-avatar','header-web4','header-search'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(['settings-preferences','standalone-avatar','header-web4','header-search','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
   if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -850,7 +850,7 @@ async function main(){
    assert.equal(await page.locator('a.logo').getAttribute('href'),'/portal.html');
    stage='Signup return and first login';await page.getByRole('link',{name:'Return to portal',exact:true}).click();await page.waitForURL(url=>url.pathname==='/portal.html');
    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();await page.locator('#login-email').fill(signupName);await page.locator('#login-password').fill(signupPassword);await page.locator('#login-submit').click();
-   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');await page.locator('#dashboard').waitFor({state:'visible'});
+   await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),signupName);assert.equal(await page.evaluate(()=>window.user.id),signupAvatarId);
    assert.equal(signupRegistrations,1);assert.equal(signupVerifications,1);assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Signup',passed:true,stage:'Signup verified identity and first login',closePassed:true}]));
@@ -911,7 +911,7 @@ async function main(){
    stage='New password login';
    await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(recoveryPassword);
    await page.locator('#login-submit').click();
-   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+   await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');
    await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
    stage='Old password refusal';
@@ -942,8 +942,58 @@ async function main(){
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
-  await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');
 
+  if(popupGroup==='remember-login'){
+   const profileId=account.avatar.id;
+   const loginState=active=>active.evaluate(()=>({
+    local:JSON.parse(localStorage.getItem('avatar')||'null')?.id??null,
+    session:JSON.parse(sessionStorage.getItem('avatar')||'null')?.id??null
+   }));
+   const checkNativeProfile=async active=>{
+    const profile=await active.evaluate(async()=>await window.oasisClient.profile.getProfile());
+    assert.equal(profile.isError,false);
+    assert.equal(profile.result.profile.avatarId,profileId);
+   };
+   stage='Unchecked Remember me uses the active tab only';
+   await page.locator('#dashboard').waitFor({state:'visible'});
+   assert.deepEqual(await loginState(page),{local:null,session:profileId});
+   await checkNativeProfile(page);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#dashboard').waitFor({state:'visible'});
+   assert.deepEqual(await loginState(page),{local:null,session:profileId});
+   await checkNativeProfile(page);
+   await page.close();
+
+   stage='A fresh tab requires sign-in after the session-only tab closes';
+   const remembered=await context.newPage();
+   remembered.on('pageerror',()=>errors.push('page-error'));
+   await remembered.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+   const beamIn=remembered.locator('.js-modal-trigger[data-signin="login"]:visible').first();
+   await beamIn.waitFor({state:'visible'});
+   assert.deepEqual(await loginState(remembered),{local:null,session:null});
+   assert.equal(await remembered.locator('#dashboard').isVisible(),false);
+
+   stage='Checked Remember me persists real WEB4 authentication in a fresh tab';
+   await beamIn.click();
+   await remembered.locator('#login-email').fill(account.username);
+   await remembered.locator('#login-password').fill(account.password);
+   await remembered.locator('#rememberMe').check();
+   await remembered.locator('#login-submit').click();
+   await remembered.locator('#dashboard').waitFor({state:'visible'});
+   assert.deepEqual(await loginState(remembered),{local:profileId,session:null});
+   await remembered.close();
+   const restored=await context.newPage();
+   restored.on('pageerror',()=>errors.push('page-error'));
+   await restored.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+   await restored.locator('#dashboard').waitFor({state:'visible'});
+   assert.deepEqual(await loginState(restored),{local:profileId,session:null});
+   await checkNativeProfile(restored);
+   assert.deepEqual(errors,[]);
+   await restored.close();
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'RememberLogin',passed:true,stage:'Tab-only and remembered sign-in read back the owned WEB4 profile',closePassed:true}]));
+   return;
+  }
   if(popupGroup==='admin-plan-grant'){
    stage='Open the isolated Wizard plan grant form';
    const modal=page.locator('#subscription-admin-modal-block');
@@ -1270,7 +1320,7 @@ async function main(){
   if(popupGroup==='header-sign-out'){
    stage='Read the current owned browser session before sign-out';
    ownedLogoutToken=await page.evaluate(()=>{
-    const avatar=JSON.parse(localStorage.getItem('avatar'));
+    const avatar=JSON.parse((window.portalSession||localStorage).getItem('avatar'));
     return avatar?.refreshToken||avatar?.RefreshToken||'';
    });
    assert.ok(ownedLogoutToken,'Browser sign-in must provide a revocable credential.');
@@ -1285,7 +1335,7 @@ async function main(){
    const raw=await response.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
    assert.equal(body.isError,false);
    assert.equal(ownedLogoutPosts,1);
-   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='false'&&!localStorage.getItem('avatar'));
+   await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='false'&&!(window.portalSession||localStorage).getItem('avatar'));
    await page.locator('header #guest-links [data-signin="login"]').waitFor({state:'visible'});
    stage='Read back persisted revocation through the real WEB4 refresh route';
    const refresh=await fetch(new URL('/api/avatar/refresh-token',api),{
@@ -1366,7 +1416,7 @@ async function main(){
     const state=await page.locator('#avatar-status h3').textContent();
     if(state!=='Profile loaded'){
      const inconsistent=await page.evaluate(()=>{
-      const account=JSON.parse(localStorage.getItem('avatar')||'null');
+      const account=JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null');
       return !!(account?.id&&account?.avatarId&&account.id!==account.avatarId);
      });
      stage=inconsistent?'Standalone Avatar rejected alternate account identity':'Standalone Avatar rejected loaded profile';
@@ -1773,14 +1823,14 @@ async function main(){
    await popup.waitFor({state:'hidden'});
 
    stage='Sign in as the isolated gift recipient';
-   await page.evaluate(()=>localStorage.clear());
+   await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
    await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
    await page.locator('#login-email').waitFor({state:'attached'});
    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('#login-email').fill(recipient.username);
    await page.locator('#login-password').fill(recipient.password);
    await page.locator('#login-submit').click();
-   await page.waitForFunction(id=>document.body&&JSON.parse(localStorage.getItem('avatar')||'null')?.id===id,recipient.avatar.id);
+   await page.waitForFunction(id=>document.body&&JSON.parse((window.portalSession||localStorage).getItem('avatar')||'null')?.id===id,recipient.avatar.id);
    await openGifts();
 
    stage='Receive the stored gift through the actual inbox';
@@ -3778,7 +3828,7 @@ async function main(){
   stage='authenticated refresh';await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#subscription-modal-block.is-selected').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('sub-mysubs-list').textContent.includes('No active subscriptions'));
-  assert.equal(await page.evaluate(()=>localStorage.getItem('loggedIn')),'true');
+  assert.equal(await page.evaluate(()=>(window.portalSession||localStorage).getItem('loggedIn')),'true');
   stage='explicit session renewal';
   assert.equal(await page.evaluate(()=>window.refreshPortalSession()),true,'Native session renewal acknowledged');
   for(const endpoint of ['/api/avatar/authenticate','/api/avatar/refresh-token','/api/subscription/orders/me','/api/subscription/subscriptions/me'])
@@ -3797,7 +3847,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={gifts:'Gifts','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={gifts:'Gifts','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
