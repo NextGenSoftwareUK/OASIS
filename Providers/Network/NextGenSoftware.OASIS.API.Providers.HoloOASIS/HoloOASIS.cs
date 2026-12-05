@@ -114,7 +114,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             this.UseLocalNode = useLocalNode;
             this.UseHoloNetwork = useHoloNetwork;
             this.UseHoloNETORMReflection = useHoloNETORMReflection;
-            HoloNETClientAdmin = new HoloNETClientAdmin(new HoloNETDNA() { HolochainConductorAdminURI = holochainConductorAdminURI });
+            HoloNETClientAdmin = new HoloNETClientAdmin(new HoloNETDNA() { HolochainConductorAdminURI = holochainConductorAdminURI, AutoStartHolochainConductor = false, AutoShutdownHolochainConductor = false });
             Initialize();
         }
 
@@ -126,7 +126,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
             this.UseLocalNode = useLocalNode;
             this.UseHoloNetwork = useHoloNetwork;
             this.UseHoloNETORMReflection = useHoloNETORMReflection;
-            HoloNETClientAdmin = new HoloNETClientAdmin(new HoloNETDNA() { HolochainConductorAdminURI = holochainConductorAdminURI});
+            HoloNETClientAdmin = new HoloNETClientAdmin(new HoloNETDNA() { HolochainConductorAdminURI = holochainConductorAdminURI, AutoStartHolochainConductor = false, AutoShutdownHolochainConductor = false });
             Initialize();
         }
 
