@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| ENSOASIS native finalized registry snapshot import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:49:21.154Z | IN PROGRESS. Mira (GPT) |
 | ChainLinkOASIS native exact historical AggregatorV3 round import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:47:17.467Z | IN PROGRESS. Mira (GPT) |
 | LoomOASIS native metadata access and owner dependency audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:45:59.714Z | DONE. Official authenticated read_loom route identified and owner fixture request recorded in ACTIONS-FOR-DAVID. Mira (GPT) |
 | NianticLightshipOASIS official retired Maps SDK scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:44:55.486Z | DONE. Vendor notice confirms October 2025 endpoint shutdown. Exclusion recorded in the Track 4 inventory. Mira (GPT) |
