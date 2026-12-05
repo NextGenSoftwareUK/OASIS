@@ -1,5 +1,20 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 (later) - Track 5, Warp (Claude). Wired more providers into the matrix:
+  - EOSIO (antelope workflow), Web3CoreOASIS (new row in the EVM suite, built as its test harness builds it), AWSOASIS and
+    DynamoDBOASIS (new `aws-dynamodb-native-storage.yml` on checksum-pinned DynamoDB Local) and IPFS (its conformance
+    test, which runs HyperDrive, had never been compiled in CI).
+  - Bitcoin, PlanetScale and OpenSearch: a `# hyperdrive-matrix` marker line, which the matrix script now also reads.
+  CI findings and fixes:
+  - Zilliz, Fauna, Cloudflare D1, Fly.io and Nile proved all three features, but HyperDrive's soft-deleted rows broke the
+    runners' empty-table checks. Each test now purges its HyperDrive rows natively.
+  - Upstash and VercelKV removed from local CI: the open-source Upstash proxy does not send the `upstash-sync-token` header
+    the provider requires on every write (run 47477527934). Both are now in the hosted-accounts ACTIONS entry.
+  - DuckDB is a provider regression: commit e4db412f1b's shared-record-backend rewrite was never kept on the mainline, and
+    the old provider's avatar save does not acknowledge. Proposed as its own session (task_0f23b226).
+  - Still open: the BigQuery emulator graph write failure (needs the inner cause), Convex (its container never started),
+    SOLID, MinIO, Holo Unity and the queued runs.
+
 - 2026-12-05 - Track 5 (failover, replication, load balancing) resumed by Warp (Claude) on branch `work/hd-matrix-wiring`.
   Found: the 2 Dec pause commit had overwritten `HYPERDRIVE_FEATURE_MATRIX.md` with an empty table (0 of 0); it is being
   regenerated from the latest runs. New standalone `*-native-storage` workflows so each provider's HYPERDRIVE_MATRIX line
