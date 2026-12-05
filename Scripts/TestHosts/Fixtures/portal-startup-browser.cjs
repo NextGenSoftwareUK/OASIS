@@ -3339,10 +3339,13 @@ async function main(){
    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const crypto=require('node:crypto'),name='Owned portal game '+crypto.randomUUID();
    const op=crypto.randomUUID();
-   const created=await context.request.post(proxy5Origin+'/api/games',{
+   const sourceFolderPath=path.join(owned,'game-links-source');
+   await fs.mkdir(sourceFolderPath);
+   const created=await context.request.post(proxy5Origin+'/api/games/create',{
     headers:{Authorization:'Bearer '+token,'Idempotency-Key':op,'X-COSMIC-Operation-Id':op},
-    data:{id:crypto.randomUUID(),name,description:'Owned Games navigation record',holonType:'Game'}
+    data:{name,description:'Owned Games navigation record',holonSubType:'Game',sourceFolderPath}
    });
+   if(created.status()!==200)stage='Native concrete Game creation returned HTTP '+created.status();
    assert.equal(created.status(),200);
    const body=await created.json();
    assert.equal(body.isError,false);

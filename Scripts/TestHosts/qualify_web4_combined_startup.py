@@ -238,7 +238,7 @@ def main():
                 if popup_group in ('web5-missions', 'web5-grouped-missions'):
                     admission['routes'].append({'method':'POST','path':'/api/missions/create','policy':dict(write_policy)})
                 if popup_group == 'web5-game-links':
-                    admission['routes'].append({'method':'POST','path':'/api/games','policy':dict(write_policy)})
+                    admission['routes'].append({'method':'POST','path':'/api/games/create','policy':dict(write_policy)})
                 if popup_group == 'web5-search':
                     admitted_operations={item['operation'] for item in admission['storageTariffs'] if item['provider']=='MongoDBOASIS'}
                     admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
