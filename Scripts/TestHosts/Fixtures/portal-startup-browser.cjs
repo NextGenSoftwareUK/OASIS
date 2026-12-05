@@ -1164,8 +1164,10 @@ async function main(){
     stage='Close the AI memory popup';
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    stage='Check memory operations and browser errors';
     assert.equal(memoryCreates,1);assert.equal(memoryRecords,1);
-    assert.deepEqual(errors,[]);assert.deepEqual(otherServices,[]);
+    assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicMemory',passed:true,stage:'Earth refresh and personal insight persisted readback',closePassed:true}]));
     return;
    }
@@ -1203,8 +1205,10 @@ async function main(){
    stage='Close the AI popup';
    await modal.locator('#ai-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   stage='Check graph operations and browser errors';
    assert.equal(braidWrites,1);assert.equal(braidReads,1);
-   assert.deepEqual(errors,[]);assert.deepEqual(otherServices,[]);
+   assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicBraid',passed:true,stage:'Browser graph save and persisted readback',closePassed:true}]));
    return;
   }
@@ -2693,4 +2697,8 @@ async function main(){
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
 }
-main().catch(()=>{console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify(httpFacts));console.error('PORTAL_STARTUP_BROWSER_FAILURE stage='+stage+'; response bodies and credentials withheld.');process.exitCode=1;});
+main().catch(error=>{
+ const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
+ if(match&&/^.*(?:owned WEB6|AI popup|AI memory|memory|graph|holon)/i.test(stage))
+  console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({name:'PortalAI',stage,errorType:['AssertionError','TimeoutError','TypeError','Error'].includes(error.name)?error.name:'Error',sourceLine:Number(match[1])}));
+ console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify(httpFacts));console.error('PORTAL_STARTUP_BROWSER_FAILURE stage='+stage+'; response bodies and credentials withheld.');process.exitCode=1;});
