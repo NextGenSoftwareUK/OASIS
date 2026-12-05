@@ -41,6 +41,17 @@ public sealed class AlgorandRecordBoxTests
             Assert.IsFalse(byEmail.IsError, byEmail.Message);
             Assert.AreEqual(id, byUsername.Result.Id);
             Assert.AreEqual(id, byEmail.Result.Id);
+            var ownedId = Guid.NewGuid();
+            var ownedWrite = await writer.SaveStoredHolonAsync(new Holon { Id = ownedId, Name = "Owned by the enrolled avatar", CreatedByAvatarId = id }, 0);
+            Assert.IsFalse(ownedWrite.IsError, ownedWrite.Exception?.ToString() ?? ownedWrite.Message);
+            var exportByEmail = await writer.ExportAllDataForAvatarByEmailAsync("native@example.invalid");
+            Assert.IsFalse(exportByEmail.IsError, exportByEmail.Message);
+            Assert.IsTrue(exportByEmail.Result.Any(h => h.Id == ownedId));
+            Assert.IsTrue(exportByEmail.Result.All(h => h.CreatedByAvatarId == id));
+            var exportAll = await writer.ExportAllAsync();
+            Assert.IsFalse(exportAll.IsError, exportAll.Message);
+            Assert.IsTrue(exportAll.Result.Any(h => h.Id == ownedId));
+            Assert.IsTrue((await writer.ExportAllDataForAvatarByEmailAsync("nobody@example.invalid")).IsError);
             var collisionId = Guid.NewGuid();
             var collision = await writer.SaveAvatarAsync(new Avatar
                 { Id = collisionId, Version = 1, VersionId = Guid.NewGuid(), Username = avatar.Username.ToUpperInvariant() });
