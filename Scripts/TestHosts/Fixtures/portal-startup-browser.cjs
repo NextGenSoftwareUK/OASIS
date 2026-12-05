@@ -811,7 +811,7 @@ async function main(){
    return;
   }
   let page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
-  if(['subscription-statement-links','mfa-restart','web4-direct-links','web5-records'].includes(popupGroup))page.setDefaultTimeout(12000);
+  if(['subscription-statement-links','mfa-restart','web4-direct-links','web5-records','remember-login'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -1016,6 +1016,18 @@ async function main(){
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MfaRestart',passed:true,stage:'Sign-in restarted and fresh native MFA challenge authenticated the same owned avatar',closePassed:true}]));
    return;
   }
+  if(popupGroup==='remember-login'){
+   stage='Dismiss the signed-out Login modal with Escape';
+   const response=await page.goto(origin+'/beamin',{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200);
+   const form=page.locator('#login-form'), loginBlock=page.locator('.js-modal-block[data-type="login"]');
+   await form.locator('#login-email').focus();
+   await form.waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await form.waitFor({state:'hidden'});
+   assert.equal(await loginBlock.evaluate(block=>block.classList.contains('is-selected')),false);
+   assert.ok(!reads.some(read=>read.path==='/api/avatar/authenticate'));
+  }
   const navigationStart=performance.now();
   stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
@@ -1085,7 +1097,7 @@ async function main(){
    assert.deepEqual(errors,[]);
    await restored.close();
    console.log('PORTAL_STARTUP_BROWSER_PROOF: tab-only and remembered sign-in restored the exact native WEB4 profile.');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'RememberLogin',passed:true,stage:'Keyboard Enter and both persistence modes read back the owned WEB4 profile',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'RememberLogin',passed:true,stage:'Escape dismiss and Enter login with exact owned WEB4 profile readback',closePassed:true}]));
    return;
   }
   if(popupGroup==='admin-plan-grant'){
