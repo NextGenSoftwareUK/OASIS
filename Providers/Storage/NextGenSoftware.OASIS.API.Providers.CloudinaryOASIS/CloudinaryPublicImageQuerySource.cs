@@ -65,7 +65,7 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
         {
             var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
             transport.UseCookies = false;
-            transport.UseProxy = false;
+            transport.UseProxy = NativeConnectionGuard.AllowPrivate;
             handler = transport;
         }
         return new ImageMetadataBackend(owner, catalogue, new HttpClient(handler));
