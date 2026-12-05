@@ -10,17 +10,21 @@ async function main(){
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
  const api6=process.env.OASIS_STARTUP_WEB6_URL?new URL(process.env.OASIS_STARTUP_WEB6_URL):null;
- assert.equal(Boolean(api6),['ai-braid','ai-memory'].includes(popupGroup));
+ assert.equal(Boolean(api6),['ai-braid','ai-memory','ai-orchestrator'].includes(popupGroup));
  if(api6){assert.equal(api6.hostname,'127.0.0.1');assert.equal(api6.protocol,'http:');}
  const braidTask='owned-'+require('node:crypto').randomUUID();
  const braidPath='/v1/holonic-braid/graph/'+braidTask;
  const braidRecord={mermaidDiagram:'flowchart TD\n  A[Input] --> B[Answer]',generatedByModel:'Owned portal CI'};
  let braidWrites=0,braidReads=0;
+ const adapterId=require('node:crypto').randomUUID();
+ const adapterName='Owned WEB6 sentiment adapter';
+ const adapterInput='Great, excellent, wonderful work';
+ let adapterInvocations=0;
  const memoryPrefix='/v1/holonic-memory';
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -31,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -606,6 +610,21 @@ async function main(){
    }
    if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
     const method=request.method();
+    if(popupGroup==='ai-orchestrator'&&url.pathname.startsWith('/v1/orchestrators')){
+     assert.equal(url.search,'');
+     if(method!=='OPTIONS')assert.match(request.headers().authorization||'',/^Bearer /);
+     if(url.pathname==='/v1/orchestrators'){
+      assert.ok(['GET','OPTIONS'].includes(method));
+     }else{
+      assert.equal(url.pathname,'/v1/orchestrators/invoke');
+      assert.ok(['POST','OPTIONS'].includes(method));
+      if(method==='POST'){
+       assert.equal(++adapterInvocations,1);
+       assert.deepEqual(request.postDataJSON(),{adapterId,input:adapterInput,parameters:{}});
+      }
+     }
+     return route.continue({url:proxy6Origin+url.pathname});
+    }
     if(popupGroup==='ai-memory'&&url.pathname.startsWith(memoryPrefix+'/')){
      if(method!=='OPTIONS')assert.match(request.headers().authorization||'',/^Bearer /);
      if(url.pathname===memoryPrefix+'/earth'){
@@ -1117,6 +1136,57 @@ async function main(){
    const [models]=await Promise.all([responseFor('GET','/v1/models'),page.goto(origin+'/ai',{waitUntil:'domcontentloaded'})]);
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
+   if(popupGroup==='ai-orchestrator'){
+    stage='Provision an owned Orchestrator adapter for the real WEB6 sentiment API';
+    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(token);
+    const operationId=require('node:crypto').randomUUID();
+    const headers={Authorization:'Bearer '+token,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId};
+    const provision=await context.request.post(proxyOrigin+'/api/data/save-holon',{headers,data:{
+     holon:{id:adapterId,name:adapterName,holonType:'OrchestratorAdapter',parentHolonId:account.avatar.id,
+      metaData:{Protocol:'GraphQL',EndpointUrl:'http://127.0.0.1:8081/graphql',AuthToken:token,
+       ExtraConfig:JSON.stringify({query:'query($input: String!) { analyseSentiment(text: $input) }'})}},
+     saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[adapterId]:null}
+    }});
+    assert.equal(provision.status(),200);
+    const provisioned=(await provision.json()).result;
+    assert.equal(provisioned.isError,false);assert.equal(provisioned.result.id,adapterId);
+
+    stage='List and refresh the owned Orchestrator adapter in OPORTAL';
+    const listPath='/v1/orchestrators', select=modal.locator('#ai-orch-adapter');
+    const [list]=await Promise.all([responseFor('GET',listPath),modal.locator('.ai-tab[data-tab="orchestrator"]').click()]);
+    assert.equal(list.status(),200);
+    const listBody=await list.json();
+    assert.equal(listBody.isError,false);
+    assert.deepEqual(listBody.result,[{id:adapterId,name:adapterName,protocol:'GraphQL'}]);
+    await select.locator('option[value="'+adapterId+'"]').waitFor({state:'attached'});
+    const [refresh]=await Promise.all([responseFor('GET',listPath),modal.locator('#ai-orch-refresh-btn').click()]);
+    assert.equal(refresh.status(),200);
+    assert.deepEqual((await refresh.json()).result,listBody.result);
+    await select.selectOption(adapterId);
+    await modal.locator('#ai-orch-input').fill(adapterInput);
+    await modal.locator('#ai-orch-parameters').fill('{}');
+
+    stage='Invoke the owned adapter against the real WEB6 GraphQL service';
+    const [invoked]=await Promise.all([responseFor('POST',listPath+'/invoke'),modal.locator('#ai-orch-invoke-btn').click()]);
+    assert.equal(invoked.status(),200);
+    const invokedBody=await invoked.json();
+    assert.equal(invokedBody.isError,false);
+    assert.equal(invokedBody.result.adapterName,adapterName);
+    const actual=JSON.parse(invokedBody.result.output);
+    assert.equal(actual.data.analyseSentiment,'Positive');
+    await modal.locator('#ai-orch-result').waitFor({state:'visible'});
+    assert.equal(await modal.locator('#ai-orch-result').textContent(),invokedBody.result.output);
+
+    stage='Close the AI Orchestrator popup';
+    await modal.locator('#ai-modal-close-btn').click();
+    await modal.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+    assert.equal(adapterInvocations,1);
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Orchestrator',passed:true,stage:'Browser owned adapter refresh and real WEB6 invocation',closePassed:true}]));
+    return;
+   }
    if(popupGroup==='ai-memory'){
     stage='Load and refresh the stored Earth memory holon';
     memoryOwner=account.avatar.id;
