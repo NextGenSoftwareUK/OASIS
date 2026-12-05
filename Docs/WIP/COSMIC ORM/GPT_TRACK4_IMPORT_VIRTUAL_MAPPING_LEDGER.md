@@ -51,6 +51,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed Deno KV in `434ed00259`. It reads strongly consistent application ranges, preserves exact packed keys and value bytes, and exposes typed virtual filters through the shared adapter. The OASIS project built locally and temporary outputs were removed. The real denokv test runs in GitHub Actions.
 
+- 2026-12-04 — Mira (GPT) reviewed MapLibre under `84d3f9924d`. The adapter builds renderable scenes and calls OSRM and Nominatim for directions and place search. It has no application-data store to import or virtually map. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
+- 2026-12-04 — Mira (GPT) claimed the Ethereum contract-log reader in `69cd6e2aaa`. The reader enforces the supplied chain ID and a finalized block range before reading application logs. The disposable Anvil fixture verifies stable keys, paging and virtual projection.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -169,7 +172,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LivepeerOASIS | Open | Open | Mira (GPT) |
 | LocalFileOASIS | Open | Declared | Mira (GPT) |
 | LoomOASIS | Open | Open | Mira (GPT) |
-| MapLibreOASIS | Open | Open | Mira (GPT) |
+| MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | Open | Open | Mira (GPT) |
 | MarqoOASIS | Open | Open | Mira (GPT) |
 | MatrixOASIS | Open | Open | Mira (GPT) |
