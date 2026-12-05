@@ -50,25 +50,34 @@ Rules:
 
 ## OPORTAL agent (portal screens, popups and actions)
 
-Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. Progress doc: `Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md`, evidence in `Docs/WIP/OPORTAL/Evidence/`.
+Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. This agent runs in `C:\Source\OPORTAL-JS`, so the prompt gives full paths to the OASIS repo and its own OASIS worktree (`C:\Source\OASIS-oportal`).
 
 ```
-Read AGENTS.md at the repo root and follow it. You own the OPORTAL portal. Your progress doc is Docs/WIP/OPORTAL/OPORTAL_ROADMAP.md (origin/Development; 19/24 checklist items done); status history is Docs/WIP/OPORTAL/OPORTAL_STATUS_HISTORY.md and evidence is in Docs/WIP/OPORTAL/Evidence. Write all new OPORTAL docs and evidence in Docs/WIP/OPORTAL, never in HyperDrive-Providers. Product changes land on OPORTAL-JS dev; verification uses a scoped OASIS task branch.
+You run in C:\Source\OPORTAL-JS (the OPORTAL portal, branch dev). The OASIS repo is at C:\Source\OASIS. Read C:\Source\OASIS\AGENTS.md and follow it.
+
+Do not edit or switch branches in C:\Source\OASIS itself (it is shared). For OASIS docs and verification, create one long-lived worktree for yourself once: git -C C:\Source\OASIS worktree add C:\Source\OASIS-oportal -b work/oportal origin/Development. Reuse it from then on, and fetch/rebase it on origin/Development before each batch.
+
+You own the OPORTAL portal. All paths below are inside the OASIS repo (your worktree C:\Source\OASIS-oportal):
+- Progress doc: Docs\WIP\OPORTAL\OPORTAL_ROADMAP.md (19/24 checklist items done)
+- Status history: Docs\WIP\OPORTAL\OPORTAL_STATUS_HISTORY.md (add new entries here, newest first)
+- Evidence: Docs\WIP\OPORTAL\Evidence\
+- Owner actions: Docs\WIP\Release and Status\ACTIONS-FOR-DAVID.md
+Keep everything OPORTAL in Docs\WIP\OPORTAL, never in Docs\WIP\HyperDrive-Providers. Product changes land in C:\Source\OPORTAL-JS on dev.
 
 BREADTH FIRST (David's instruction, top priority):
 - First add to OPORTAL_ROADMAP.md a complete inventory of every screen, popup, menu item and user action in the portal, as a table in done/total form.
 - Make each one fully work end to end against the real WEB4/WEB5/WEB6 APIs (open it, load real data, perform every action, see the result persisted and read back) before any depth work. No edge cases, renewal/race regressions, latency tuning or extra hardening while any screen, popup or action is still broken or unverified.
 - Fix real breakages as you find them. Only when the whole inventory is 100% working end to end, go back to depth and edge cases (the open hosted, device, latency and realtime items).
 
-Before each item: git fetch origin claims, read WORK-CLAIMS.md, claim it with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; GPT agents own tracks 4 and 9.
+Before each item: in your OASIS worktree run git fetch origin claims, read WORK-CLAIMS.md on that branch, and claim the item with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; GPT agents own tracks 4 and 9.
 
 Rules:
 - Work until the inventory and the roadmap are 100% done/total. Don't stop to wait for CI, builds or deploys; work on the next item meanwhile.
 - Real APIs and shipping clients only: no stubs, mocks or tests that skip silently. Keep isolated, hosted and device results distinct.
 - Never test against the shared Atlas cluster and never make real payments (Stripe test mode only).
-- Push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
+- Push OASIS changes to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep the roadmap, evidence files and every API surface in sync.
-- Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
-- Never use PowerShell. Clean up your own bin/obj, containers and worktrees.
+- Anything only David can give (accounts, keys, decisions): log it in ACTIONS-FOR-DAVID.md and move on.
+- Never use PowerShell. Clean up your own bin/obj, containers and worktrees (keep C:\Source\OASIS-oportal).
 - Report progress as done/total.
 ```
