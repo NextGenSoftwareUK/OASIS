@@ -888,3 +888,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify OPORTAL Wallet popup Refresh and Copy Address against a stored wallet | OPORTAL Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:41 UTC | IN PROGRESS. Run: isolated WEB4 CI 47505554273, portal 068b5d6 and verifier 734115b9f5. Native Refresh and browser clipboard compare the same stored public address. |
 
 | Qualify Miden end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
+
+| Qualify Espresso end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
