@@ -15,8 +15,11 @@
     - Holo "iroh connect timed out" in get_links: the CI sandbox used Holochain's public dev bootstrap and an iroh canary
       relay (60 s timeout). `test_holonet_live_release.ps1` now creates it with the memory transport and a closed loopback
       bootstrap, so the test conductor never depends on the internet.
-    - BigQuery: the graph-write error now includes its root exception; the next run names the cause.
-  - OPEN: CI confirmation for SOLID, BigQuery, Holo Unity (including the teardown port) and Holo Desktop.
+    - BigQuery: the graph-write error now includes its root exception. That showed the emulator (zetasqlite) mistranslates
+      a MERGE whose source is a FROM-less subquery; the source is now a one-row `UNNEST([STRUCT(...)])` with explicit
+      STRING casts, which is valid BigQuery too (252ec68fd0).
+  - CI confirmed: SOLID passes (run 47488376487), Holo Unity passes with clean teardown (run 47488472657).
+  - OPEN: CI confirmation for BigQuery and Holo Desktop (the Desktop workflow now also reruns on the fixture script).
 
 - 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
   and 9384a8bcc7.
