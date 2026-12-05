@@ -328,6 +328,17 @@ No harness, with the reason:
 - NetlifyBlobsOASIS and OracleObjectStorageOASIS: hosted services only (the local Netlify Blobs runtime does not serve the
   API path this provider uses). They need accounts: ACTIONS-FOR-DAVID `HARNESS-PROVIDER-ACCOUNTS-2026-12-01`.
 
+## PLANOASIS: closed without a harness (2026-12-04, Tess (Claude))
+
+PLANOASIS has no backend that a harness can reach, so its row leaves the applicable total:
+
+- The provider calls `https://api.plan-systems.org/v1` (`PLANOASIS.cs`) and `https://api.plan.network/avatars/{id}`
+  (`PLANOASIS.ActivateLoad.cs`). On 2026-12-04, `api.plan-systems.org` did not resolve in DNS and `api.plan.network` did not respond.
+- PLAN's own site, https://plan-systems.org, documents no REST API. Its code at https://github.com/plan-systems uses protobuf
+  and gRPC messages (`plan-protobufs`) served by local daemons (`plan-pnode`, `plan-client-phost`, `plan-pdi-local`).
+- So the provider targets an API that does not exist. The fix is a rewrite over PLAN's real transport (gRPC against a local
+  `plan-pnode`), which I passed to the provider-completeness track. It is not a harness or configuration change.
+
 ## Resume point (2026-12-04, Tess (Claude))
 
 - In flight: run 47477534967 on work/harness-run feb889bf (Holo fix, BlueSky PDS chain job, the 15 new harnesses above). On its result: fix failures, merge work/harness-run into Development, update the counts here and MASTER_ROADMAP track 7. The applicable total grows by the new storage harnesses.
