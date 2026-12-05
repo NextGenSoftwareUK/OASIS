@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'ScuttlebuttOASIS' in requested:
+        if scuttlebutt_seed is None or len(scuttlebutt_seed['ids']) != 3:
+            raise ValueError('Scuttlebutt browser qualification requires three encrypted native feed records.')
+        catalogues.append(('ScuttlebuttOASIS', None, None, scuttlebutt_seed['ids'], 30000, {}))
+        environment['CQL_SCUTTLEBUTT_LOCAL_READER_TOKEN'] = scuttlebutt_seed['reader']
+        environment['CQL_SCUTTLEBUTT_LOCAL_CATALOGUE'] = ','.join(scuttlebutt_seed['ids'])
+        environment['CQL_SCUTTLEBUTT_LOCAL_STORAGE_KEY'] = scuttlebutt_seed['key']
     if 'PinotOASIS' in requested:
         if pinot_ids is None or len(pinot_ids) != 3:
             raise ValueError('Pinot browser qualification requires three verified native segment rows.')
@@ -1116,6 +1123,124 @@ seed().then(ids => console.log(JSON.stringify(ids))).catch(error => {
     return {'ids': ids, 'mount': f'type=bind,src={dataset},dst=/run/oasis-lance,readonly'}
 
 
+def build_owned_api_seed(docker, marker, created, work, api_image, project, references, reference_option):
+    assemblies = work / 'refs'
+    assemblies.mkdir()
+    export = marker + '_' + work.name + '_refs'
+    docker('create', '--name', export, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', 'none', api_image)
+    created.append(('container', export))
+    for assembly in references:
+        docker('cp', f'{export}:/app/{assembly}.dll', str(assemblies))
+    built = work / 'bin'
+    build = subprocess.run(['dotnet', 'build', str(project), '--output', str(built),
+                            '--nologo', '-v:q', f'-p:{reference_option}={assemblies}',
+                            '-p:BaseIntermediateOutputPath=' + str(work / 'obj') + '/'],
+                           capture_output=True, text=True, timeout=120)
+    if build.returncode:
+        raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
+    return built
+
+
+def seed_owned_scuttlebutt(docker, network, marker, created, directory, api_image, source):
+    image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
+    work = Path(directory) / 'scuttlebutt'
+    work.mkdir(mode=0o700)
+    feed = work / 'feed'
+    feed.mkdir(mode=0o700)
+    service = work / 'service'
+    service.mkdir()
+    shipped = source / 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS/StorageService'
+    for file in ('package.json', 'package-lock.json', 'storage-service.cjs'):
+        (service / file).write_bytes((shipped / file).read_bytes())
+    user = f'{os.getuid()}:{os.getgid()}'
+    installer = marker + '_scuttlebutt_dependencies'
+    common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--user', user]
+    docker('create', '--name', installer, *common, '--network', 'bridge',
+           '--mount', f'type=bind,src={service},dst=/service', '--workdir', '/service',
+           '-e', 'HOME=/tmp', image, 'npm', 'ci', '--omit=dev', '--cache', '/tmp/npm-cache',
+           '--registry', 'https://registry.npmjs.org', '--no-audit', '--no-fund', timeout=180)
+    created.append(('container', installer))
+    docker('start', '-a', installer, timeout=180)
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    key = b64encode(secrets.token_bytes(32)).decode('ascii')
+    service_env = work / 'service.env'
+    with os.fdopen(os.open(service_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
+        config.write(f'OASIS_SSB_STORAGE_TOKEN={writer}\nOASIS_SSB_OWNED_READER_TOKEN={reader}\n')
+    name = marker + '_scuttlebutt'
+    docker('create', '--name', name, *common, '--network', network, '--network-alias', 'scuttlebutt',
+           '--env-file', str(service_env), '--memory', '768m',
+           '--mount', f'type=bind,src={service},dst=/service,readonly',
+           '--mount', f'type=bind,src={feed},dst=/feed',
+           image, 'node', '/service/storage-service.cjs', '/feed', '18904')
+    created.append(('container', name))
+    docker('start', name)
+    service_env.unlink()
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, token, body=None):
+        with closing(HTTPConnection(str(address), 18904, timeout=5)) as connection:
+            connection.request(method, route, body, {'Authorization': 'Bearer ' + token})
+            with connection.getresponse() as response:
+                value = response.read(16385)
+                assert len(value) <= 16384
+                return response.status, value
+
+    def address_when_ready():
+        deadline = time.monotonic() + 45
+        while True:
+            try:
+                status, payload = request('GET', '/health', reader)
+                if status == 200:
+                    return json.loads(payload)['address']
+            except (OSError, HTTPException, ValueError):
+                if time.monotonic() >= deadline:
+                    raise
+            if time.monotonic() >= deadline:
+                raise RuntimeError('The owned Scuttlebutt feed did not become ready.')
+            time.sleep(1)
+
+    feed_id = address_when_ready()
+    assert re.fullmatch(r'@[A-Za-z0-9+/=]+\.ed25519', feed_id)
+    assert request('PUT', '/kv?key=owned-reader-denial', reader, 'denied')[0] == 403
+    assert request('GET', '/keys', reader)[0] == 403
+    project = source / 'Scripts/TestHosts/Fixtures/ScuttlebuttSandboxSeed/ScuttlebuttSandboxSeed.csproj'
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project, (
+        'NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS',
+        'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
+    ), 'ScuttlebuttSeedReferences')
+    seed_env = work / 'seed.env'
+    with os.fdopen(os.open(seed_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
+        config.write('OASIS_SCUTTLEBUTT_SEED_SCOPE=owned-runner\nOASIS_SCUTTLEBUTT_SEED_TOKEN=' +
+                     writer + '\nCQL_SCUTTLEBUTT_LOCAL_STORAGE_KEY=' + key + '\n')
+    seed = marker + '_scuttlebutt_seed'
+    app = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', seed, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--env-file', str(seed_env),
+           '--mount', f'type=bind,src={built},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
+           'exec', '--runtimeconfig', app + '.runtimeconfig.json', '--depsfile', app + '.deps.json',
+           '/seed/ScuttlebuttSandboxSeed.dll')
+    created.append(('container', seed))
+    result = docker('start', '-a', seed, timeout=65)
+    seed_env.unlink()
+    receipts = [line.removeprefix('OASIS_SCUTTLEBUTT_SEED=') for line in result.stdout.splitlines()
+                if line.startswith('OASIS_SCUTTLEBUTT_SEED=')]
+    if len(receipts) != 1:
+        raise RuntimeError('The signed feed seed did not emit one native receipt.')
+    ids = json.loads(receipts[0])
+    assert len(ids) == len(set(ids)) == 3 and all(str(UUID(identity)) == identity for identity in ids)
+    docker('restart', '--timeout', '15', name, timeout=35)
+    resumed = json.loads(docker('inspect', name).stdout)[0]
+    assert resumed['NetworkSettings']['Networks'][network]['IPAddress'] == str(address)
+    assert address_when_ready() == feed_id
+    return {'ids': ids, 'reader': reader, 'key': key}
+
+
 def seed_owned_minio(docker, network, marker, created, directory, api_image, source):
     access = 'oasisfixture'
     password = secrets.token_hex(24)
@@ -1151,27 +1276,14 @@ def seed_owned_minio(docker, network, marker, created, directory, api_image, sou
 
     work = Path(directory) / 'minio'
     work.mkdir(mode=0o700)
-    references = work / 'refs'
-    references.mkdir()
-    export = marker + '_minio_refs'
-    docker('create', '--name', export, '--label', 'oasis.startup.owner=' + marker,
-           '--label', 'owner=sandy-gpt', '--network', 'none', api_image)
-    created.append(('container', export))
-    for assembly in (
+    project = source / 'Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj'
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project, (
         'AWSSDK.Core', 'AWSSDK.S3', 'NextGenSoftware.OASIS.API.Core',
         'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
         'NextGenSoftware.OASIS.API.Providers.MinIOOASIS',
         'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
         'NextGenSoftware.OASIS.Providers.Shared.S3',
-    ):
-        docker('cp', f'{export}:/app/{assembly}.dll', str(references))
-    project = source / 'Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj'
-    build = subprocess.run(['dotnet', 'build', str(project), '--output', str(work / 'bin'),
-                            '--nologo', '-v:q', '-p:MinioSeedReferences=' + str(references),
-                            '-p:BaseIntermediateOutputPath=' + str(work / 'obj') + '/'],
-                           capture_output=True, text=True, timeout=120)
-    if build.returncode:
-        raise RuntimeError('The owned MinIO seed harness did not compile: ' + build.stdout[-3500:])
+    ), 'MinioSeedReferences')
 
     seed_env = work / 'seed.env'
     with os.fdopen(os.open(seed_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
@@ -1181,7 +1293,7 @@ def seed_owned_minio(docker, network, marker, created, directory, api_image, sou
     api_name = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
     docker('create', '--name', seeder, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--env-file', str(seed_env),
-           '--mount', f'type=bind,src={work / "bin"},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
+           '--mount', f'type=bind,src={built},dst=/seed,readonly', '--entrypoint', 'dotnet', api_image,
            'exec', '--runtimeconfig', api_name + '.runtimeconfig.json', '--depsfile', api_name + '.deps.json',
            '/seed/MinioSandboxSeed.dll')
     created.append(('container', seeder))
@@ -1623,7 +1735,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -1826,13 +1938,14 @@ def main():
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
+            scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
