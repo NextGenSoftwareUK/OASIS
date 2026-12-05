@@ -73,7 +73,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `AvalancheOASIS` | Finalized Ethereum-compatible contract-log fields for Avalanche C-Chain, chain ID `43114` or `43113`. |
 | `XataOASIS` | Xata Core PostgreSQL branch `host`, `database`, `username`, `password`, optional `port`, `schema`, `tables` and `sslMode`. |
 | `MonadOASIS` | Finalized Ethereum-compatible contract-log fields for Monad mainnet or testnet, chain ID `143` or `10143`. |
-| `CosmosBlockChainOASIS` and `CelestiaOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
+| `CosmosBlockChainOASIS`, `CelestiaOASIS` and `AkashOASIS` | CometBFT `rpcUrl`, provider chain ID and up to 16 comma-separated `transactionHashes`, with typed height, transaction index, result and gas fields. |
 | `FantomOASIS` | Finalized Fantom Opera contract-log fields for chain ID `250` using its native Lachesis consensus head. |
 | `ImmutableZkEVMOASIS` | Native Immutable contract logs pinned to one EVM block. Supply equal `fromBlock` and `toBlock` plus the required `blockHash`. |
 | `StoryProtocolOASIS` | Finalized contract logs on Story mainnet, chain ID `1514`, through the native EVM connection fields. [Story contracts](https://docs.story.foundation/developers/smart-contracts-guide/overview) |
