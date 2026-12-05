@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| NetlifyBlobsOASIS caller-owned blob store import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:44:02.323Z | IN PROGRESS |
 | Track 4 eligibility and official SDK citation for GOMapOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:42:58.924Z | IN PROGRESS |
 | AppwriteOASIS caller-owned document collection import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:39:56.799Z | IN PROGRESS |
 | Track 4 eligibility and official retirement citation for OpenZeppelinDefenderOASIS | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:38:50.433Z | IN PROGRESS |
