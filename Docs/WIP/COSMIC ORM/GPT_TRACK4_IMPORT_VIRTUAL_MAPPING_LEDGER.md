@@ -47,6 +47,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) corrected a claims publisher that had reused an older file object. Remote claims commit `9883fa206c` restores 18 Track 4 rows and nine concurrent rows from Git history. The repair preserves current rows and validates the remote readback. Future claims validate exactly one addition and zero deletions before pushing.
 
+- 2026-12-04 — Mira (GPT) claimed Matrix room-message import in `6af3935f46`. It uses the guarded HTTPS timeline reader and stable event IDs for native paging and virtual queries. The local OASIS build passed and its generated outputs were removed. Synapse acceptance runs on the work branch in GitHub Actions.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
