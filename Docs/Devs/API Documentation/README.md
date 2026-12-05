@@ -51,7 +51,7 @@ The WEB6 OASIS AI API is the Intelligence Layer that supercharges every applicat
 - **DID/Verifiable Credentials** - W3C DID (did:key, did:web, did:ethr, did:ion), HMAC-SHA256 proof, Universal Resolver
 - **BudgetGuard** - Per-dispatch cost and token caps enforced before any API call
 - **531 MCP tools** — the largest production MCP surface area of any AI platform
-- **REST API v2**: 56 endpoints · Swagger at `https://api.web6.oasisomniverse.one/swagger`
+- **REST API v2**: 123 endpoints · Swagger at `https://api.web6.oasisomniverse.one/swagger`
 - **npm**: `@oasisomniverse/web6-api` (v2.0.0 — 14 modules, 40 operations)
 
 [**Start here → WEB6 Getting Started Guide**](WEB6/WEB6-Getting-Started-Guide.md)

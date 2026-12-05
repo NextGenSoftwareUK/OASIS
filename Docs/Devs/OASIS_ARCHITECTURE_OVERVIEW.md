@@ -20,7 +20,7 @@ The OASIS (Open Advanced Secure Interoperable System) is a revolutionary WEB4–
 │  │ • Karma-Gated AI (Bronze/Silver/Gold/Diamond tiers)        │ │
 │  │ • 107 AI Providers Unified (OpenAI, Anthropic, Gemini…)    │ │
 │  │ • DID/Verifiable Credentials (W3C standard)               │ │
-│  │ • 531 MCP tools · 56 REST Endpoints · v2.0                │ │
+│  │ • 531 MCP tools · 123 REST Endpoints · v2.0                │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
 │  WEB5 STAR Web API (Gamification & Business Layer)             │
@@ -240,7 +240,7 @@ The `OrchestratorManager` normalises agent communication across: **MCP** (Stream
 
 #### 7. MCP Server & REST API
 - **531 callable typed MCP tools**: WEB4(365) + WEB5(97) + WEB6(44) + WEB7(9) + WEB8(10) + WEB9(3) + WEB10(3)
-- **56 REST endpoints** across 14 controllers (v2.0)
+- **123 REST endpoints** across 44 controllers (v2.0)
 - **Swagger**: `https://api.web6.oasisomniverse.one/swagger`
 - **npm**: `@oasisomniverse/web6-api` v2.0.0 — 14 modules, 40 operations
 
