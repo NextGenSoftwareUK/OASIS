@@ -66,6 +66,7 @@ class OwnedOverpassProxy:
             'LivepeerOASIS': ('arb1.arbitrum.io:443',),
             'PushProtocolOASIS': ('backend.epns.io:443',),
             'DiscordOASIS': ('discord.com:443',),
+            'TheGraphOASIS': ('api.studio.thegraph.com:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),

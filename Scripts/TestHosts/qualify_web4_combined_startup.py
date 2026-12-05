@@ -485,6 +485,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                '083f2161-6029-8c4d-bae8-e0df04340ee7')
         catalogues.append(('DiscordOASIS', None, None, ids, 30000, {}))
         environment['CQL_DISCORD_PUBLIC_GUILD_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-00000000000a'
+    if 'TheGraphOASIS' in requested:
+        # Stable logical IDs for the reviewed Arbitrum, Base and Gnosis deployments.
+        ids = ('90364f9e-95c4-8e84-9c06-6825b319db17',
+               '2ad2e9b6-32f5-88fd-99b6-26942d44f415',
+               '8875c00c-2dfc-852f-add0-379e2bb5aa37')
+        catalogues.append(('TheGraphOASIS', None, None, ids, 30000, {}))
+        environment['CQL_THE_GRAPH_STUDIO_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-00000000000b'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',
