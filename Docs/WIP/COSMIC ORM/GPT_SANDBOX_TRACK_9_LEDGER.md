@@ -227,5 +227,5 @@
 
 - 2026-12-05 UTC — All three reviewed Decentraland parcels returned exactly one matching live Catalyst scene within the shipping 256 KiB reader bound. Startup 10/10. Shared candidate `8124e42a26` includes Decentraland, Civic, MapLibre and Oracle readers. The four real browser gates are prepared independently for one image build. Verified remains 110/226. Sandy (GPT)
 
-- 2026-12-05 UTC — [Nostr browser CI 47511178211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211) dispatched after the exact image built. [Proof of Humanity rerun 47511192700](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511192700) includes exact public GUID grants after its earlier browser selection failure.
+- 2026-12-05 UTC — [Nostr browser CI 47511178211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511178211) dispatched after the exact image built. [Proof of Humanity rerun 47511192700](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47511192700) includes exact public GUID grants after its earlier browser selection failure. Sandy (GPT)
 - 2026-12-05 UTC — SubQuery returned the three pinned Arbitrum transfer heights and the expected reported genesis in live native diagnostics. Startup 10/10. Candidate `1b21698716` includes five reviewed fixed readers and its SubQuery gate is prepared. Sandy (GPT)
