@@ -1,5 +1,87 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
+  - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
+  - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`
+    (the official self-hosted docker-compose).
+  - SOLID: the pod provisioning sent `Content-Type: application/json` on GETs, and Community Solid Server 7.1.8 answers 500
+    ("Unexpected end of JSON input"). Reproduced in Docker; it now sends the header only on POSTs.
+  - Convex now passes in CI.
+  - Later the same day (8e493a04cb to cf7724cdc8):
+    - SOLID: CSS 7 also refuses a pod for an account with no login method; CI registers a throwaway password login first.
+      The build then failed on HoloNET-ORM because the workflow never checked out the pinned HoloNET client; it does now.
+    - Holo Unity and Desktop: HoloOASIS created its admin client with HoloNET's defaults, which auto-start and auto-shut
+      down a conductor. A caller-owned URI now does neither. Both workflows now also rerun on HoloOASIS provider changes.
+    - Holo "iroh connect timed out" in get_links: the CI sandbox used Holochain's public dev bootstrap and an iroh canary
+      relay (60 s timeout). `test_holonet_live_release.ps1` now creates it with the memory transport and a closed loopback
+      bootstrap, so the test conductor never depends on the internet.
+    - BigQuery: the graph-write error now includes its root exception. That showed the emulator (zetasqlite) mistranslates
+      a MERGE whose source is a FROM-less subquery; the source is now a one-row `UNNEST([STRUCT(...)])` with explicit
+      STRING casts, which is valid BigQuery too (252ec68fd0).
+  - CI confirmed: SOLID passes (run 47488376487), Holo Unity passes with clean teardown (run 47488472657).
+  - OPEN: CI confirmation for BigQuery and Holo Desktop (the Desktop workflow now also reruns on the fixture script).
+
+- 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
+  and 9384a8bcc7.
+  - 38 new projects, all added to The OASIS.sln (Biconomy, XMTP, ZeroDev and Pimlico providers were also missing from it):
+    - 35 UnitTests projects and the HoloOASIS.Desktop UnitTests;
+    - IntegrationTests for Civic, Reclaim and Subquery.
+  - Every non-Live test passes. Live tests call `Assert.Fail` when their key is missing; they never skip.
+  - Provider bugs the tests exposed and fixed (each one reported failure as success):
+    - Espresso and Gelato never marked themselves activated, and swallowed load, search and save errors.
+    - Reservoir, Tenderly, Dune and MoralisStreams `ImportAsync` ignored failed saves.
+    - Biconomy, EAS and Pimlico NearMe returned empty successes. Biconomy's sync `LoadAllHolons` passed its arguments in
+      the wrong order.
+    - EAS activation sent a GET that the GraphQL endpoint rejects with 400.
+    - Pimlico had no API key setting; it now checks `eth_chainId` against the configured chain.
+  - Open, each needs a real key to confirm (keys are in HARNESS-PROVIDER-ACCOUNTS-2026-12-01):
+    - Subquery: the default project URL returns 404, so the Live activation test fails.
+    - Dune: activation calls `echo/test`, which returns 404.
+    - Nansen: targets the retired `v1/wallet` API.
+    - Moralis Streams: targets `beta/streams`; the current API is `streams/evm`.
+  - Holo Edge and Unity integration are already covered by HoloOASIS.IntegrationTests, behind the `HoloEdgeReplicationTests`
+    and `HoloUnityTests` build flags.
+
+- 2026-12-05 (later) - Track 5, Warp (Claude). Wired more providers into the matrix:
+  - EOSIO (antelope workflow), Web3CoreOASIS (new row in the EVM suite, built as its test harness builds it), AWSOASIS and
+    DynamoDBOASIS (new `aws-dynamodb-native-storage.yml` on checksum-pinned DynamoDB Local) and IPFS (its conformance
+    test, which runs HyperDrive, had never been compiled in CI).
+  - Bitcoin, PlanetScale and OpenSearch: a `# hyperdrive-matrix` marker line, which the matrix script now also reads.
+  CI findings and fixes:
+  - Zilliz, Fauna, Cloudflare D1, Fly.io and Nile proved all three features, but HyperDrive's soft-deleted rows broke the
+    runners' empty-table checks. Each test now purges its HyperDrive rows natively.
+  - Upstash and VercelKV removed from local CI: the open-source Upstash proxy does not send the `upstash-sync-token` header
+    the provider requires on every write (run 47477527934). Both are now in the hosted-accounts ACTIONS entry.
+  - DuckDB is a provider regression: commit e4db412f1b's shared-record-backend rewrite was never kept on the mainline, and
+    the old provider's avatar save does not acknowledge. Proposed as its own session (task_0f23b226).
+  - Still open: the BigQuery emulator graph write failure (needs the inner cause), Convex (its container never started),
+    SOLID, MinIO, Holo Unity and the queued runs.
+  - HoloOASIS.Desktop: a push now runs the storage check on the pushed commit and reports a `HoloOASISDesktop` row.
+  - TelegramOASIS: its holon store is MongoDB, but it never set its `ProviderType`, so HyperDrive could not route to it.
+    It also did not acknowledge saves or deletes. Both are fixed, and `telegram-native-storage.yml` proves the features on
+    a local MongoDB.
+  - Social providers kept out of the matrix, with reasons from the code:
+    - FarcasterOASIS: `SaveHolonAsync` refuses; writes need a registered Farcaster signer.
+    - LensOASIS: holon writes refused; they need an EVM wallet signature.
+    - StoryProtocolOASIS: holon saves refused; IP assets are registered on-chain through the Story SDK.
+    None of the three can receive a replicated holon, so replication and failover do not apply.
+  - Hosted-only (track 5 ACTIONS entry): DiscordOASIS (saves post to a Discord channel through the bot API) and PLANOASIS
+    (saves POST to the PLAN REST API; there is no local server).
+
+- 2026-12-05 - Track 5 (failover, replication, load balancing) resumed by Warp (Claude) on branch `work/hd-matrix-wiring`.
+  Found: the 2 Dec pause commit had overwritten `HYPERDRIVE_FEATURE_MATRIX.md` with an empty table (0 of 0); it is being
+  regenerated from the latest runs. New standalone `*-native-storage` workflows so each provider's HYPERDRIVE_MATRIX line
+  appears under its own run: PostgreSQL, MongoDB (local replica set, never Atlas), Oracle, Neo4j, DuckDB, MinIO (plus AWS S3,
+  Tigris and ThreeFold on the same MinIO, reported `compatible`/`native`), Azure Storage (Azurite), Upstash (plus VercelKV,
+  reported `compatible`), Convex (self-hosted backend), SOLID (CI-provisioned Community Solid Server pod; the test reads
+  runner-temp secrets only on GitHub Actions, DPAPI elsewhere) and LocalFile/SQLite (each other's peer: the runner's peer is
+  now a parameter, SQLite by default). The hosted-emulation workflows (Aura, D1, Deno, Fauna, Fly.io, Netlify, Nile, Zilliz,
+  HoloUnity, LanceDB) now also run standalone, and their runners no longer pass a second `verbosity=normal` console logger
+  that hid passing-test output. Still to wire (no conformance call yet): Algolia, Azure Cosmos DB, BigQuery, Cloudinary,
+  Databricks, Discord, EAS, Farcaster, HoloOASIS.Edge, Lens, LensV2, Loom, MotherDuck, Neo4jOASIS2, Oracle Object Storage,
+  PLAN, Pinata, Polybase, Redshift, Snowflake, Story Protocol, Telegram, Xata. EdgeSQLite stays out: it is the Edge sync
+  journal, not an `IOASISStorageProvider` (PROVIDER_MATRIX row). Cloudflare KV needs David's account (existing ACTIONS entry).
+
 - 2026-12-02 - Virtual mappings by bounded exact scan (NativeScanQuery) for Weaviate, Meilisearch, Typesense, Milvus, Pinecone and
   BigQuery, each verified on its real server or emulator (runs 46846748515, 46846748517, 46846748342, 46846748408, 46846748354,
   46846748214). Zilliz uses the same code as Milvus; its own hosted acceptance needs a Zilliz account (David). On Development.
@@ -20,31 +102,36 @@
   the default provider); a priced request on dev is still to be verified after this deploys.
 
 - 2026-12-01 - ChromaOASIS supports virtual holon mappings (equality and numeric order; not-equal refused), verified on a real
-  Chroma server (run 46724890450). On Development; not yet released.
+  Chroma server (run 46724890450). On Development; not yet verified on dev.
 
-- 2026-12-01 - InfluxDBOASIS supports virtual holon mappings, verified on a real InfluxDB (run 46713323774). On Development; not yet released.
+- 2026-12-01 - InfluxDBOASIS supports virtual holon mappings, verified on a real InfluxDB (run 46713323774). On Development; not yet verified on dev.
 
-- 2026-12-01 - QuestDBOASIS supports virtual holon mappings, verified on a real QuestDB (run 46701619146). On Development; not yet released.
+- 2026-12-01 - QuestDBOASIS supports virtual holon mappings, verified on a real QuestDB (run 46701619146). On Development; not yet verified on dev.
+
+- 2026-12-01 - MCP Server build: osx-arm64 is now cross-published from Linux with a signature check (run 46698779609),
+  removing the macOS arm64 runner that GitHub often never assigned. That binary is no longer smoke-tested; the other
+  four platforms still are.
 
 - 2026-12-01 - CassandraOASIS and ScyllaDBOASIS support virtual holon mappings, verified on real clusters (run
-  46695782887). On Development; not yet released.
+  46695782887). On Development; not yet verified on dev.
 
-- 2026-12-01 - QdrantOASIS supports virtual holon mappings, verified on a real Qdrant server (run 46691004933). On Development; not yet released.
+- 2026-12-01 - QdrantOASIS supports virtual holon mappings, verified on a real Qdrant server (run 46691004933). On Development; not yet verified on dev.
 
 - 2026-12-01 - ElasticsearchOASIS and OpenSearchOASIS support virtual holon mappings, verified on real servers (run
-  46684674341). On Development; not yet released.
+  46684674341). On Development; not yet verified on dev.
 
-- 2026-12-01 - SolrOASIS supports virtual holon mappings, verified on a real Solr server (run 46677677503). On Development; not yet released.
+- 2026-12-01 - SolrOASIS supports virtual holon mappings, verified on a real Solr server (run 46677677503). On Development; not yet verified on dev.
 
 - 2026-12-01 - PouchDBOASIS supports virtual holon mappings through the CouchDB reader (runs 46668943568 and CouchDB
   46668998819). PouchDB Server reads the PCRE anchors as letters, so the reader writes JavaScript regex for it. This
-  replaces the earlier note that PouchDB was not landed. On Development; not yet released.
+  replaces the earlier note that PouchDB was not landed. Not yet verified on dev.
 
 - 2026-12-01 - PocketBaseOASIS (run 46662355711) and ArcadeDBOASIS (run 46664016907) now support virtual holon mappings,
-  verified on real servers. On Development; not yet released.
+  verified on real servers. Not yet verified on dev. PouchDB delegation to the CouchDB query failed on pouchdb-server
+  (run 46666047184: the match returned nothing) and is not landed.
 
 - 2026-12-01 - PgVectorOASIS now supports virtual holon mappings through the PostgreSQL reader (real pgvector run
-  46660510299). On Development; not yet released.
+  46660510299). Not yet verified on dev. Next: PocketBase virtual mappings.
 
 - 2026-12-01 - The IPFS replication status test now publishes a catalogue before binding to it (branch run 46656129878,
   integration 6/6). The Firestore one was already running (run 46652569236, integration 202/202); both engine jobs now
@@ -500,6 +587,7 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Open: re-run the failing workflows (Redis-compatible, Valkey, Neon, Firebase, SQL Server, NEAR, Cosmos, Solana) and the providers that still print no line; hosted Upstash source needs a fresh seed (COSMIC).
 - 11:40 update: 35 providers report; 99/105 cells proven. 33 providers pass all three features (Algorand, Aptos, Avalanche, Aztec, BNB Chain, BlockStack, Cardano, Cosmos, Druid, Eclipse, Elasticsearch, Elrond, Flow, Hashgraph, KeyDB, Meilisearch, Memcached, Milvus, Neon, Qdrant, RavenDB, SEEDS, SQL Server, Scuttlebutt, Solana, Starknet, Stellar, TON, TRON, TimescaleDB, Turso, ValKey, Zcash). Open: XRPL reactivation, Firebase routed save through the peer, KeyDB retained keys after the purge.
 - 13:30 update: 90 providers report; 266/270 cells proven. Fixed: EVM deploy nonce reuse (failing since 1 Dec; NonceManager), XRPL standalone ledger closing during the features, matrix script now reads the REST runs endpoint (gh run list lagged). Open: Firebase replication into Firebase ("write outcome requires reconciliation"; cause now reported), Solr log line (strict pilot passed), KeyDB retained keys (workflow now lists them).
+
 ### 2 December pause (80% weekly usage) and resume point
 
 - Matrix: 273/273 cells for 91 providers, all passing replication, load balancing and failover; track 5 at 279/489 with the 6 earlier MongoDB/IPFS cells.
