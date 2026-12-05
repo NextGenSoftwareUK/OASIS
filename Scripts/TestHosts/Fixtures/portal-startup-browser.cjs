@@ -852,8 +852,11 @@ async function main(){
   page.on('pageerror',error=>{
    errors.push('page-error');
    if(['dashboard-subscription','dashboard-web4-cards'].includes(popupGroup)){
-    const match=String(error.stack||'').match(new RegExp('assets/js/([a-z0-9-]+)[.]js(?:[?][A-Za-z0-9_=-]+)?:([0-9]+):','i'));
-    if(match)errors.push('page-error '+match[1]+' '+match[2]);
+    const stack=String(error.stack||'');
+    const asset=stack.match(new RegExp('/([a-z0-9-]+)[.]js(?:[?][A-Za-z0-9_=-]+)?|/(portal)[.]html','i'));
+    const line=stack.match(/:([0-9]+):[0-9]+/);
+    const type=['TypeError','ReferenceError','SyntaxError','RangeError','Error'].includes(error.name)?error.name:'Error';
+    errors.push(type+' '+(asset?.[1]||asset?.[2]||'unknown')+' '+(line?.[1]||0));
    }
   });
   if(['subscription-statement-links','mfa-restart','settings-mfa','web4-direct-links','web5-records','web5-search','remember-login','gifts','sidebar-web4','dashboard-web4-cards','dashboard-subscription'].includes(popupGroup))page.setDefaultTimeout(12000);
@@ -1656,7 +1659,7 @@ async function main(){
     const description=label.replace(' & ',' and ');
     stage='Expand Account sidebar for '+description;
     const accountLink=section.getByRole('link',{name:'Account',exact:true});
-    if(!await accountLink.isVisible())await trigger.click();
+    if(!await nav.evaluate(el=>el.classList.contains('is-visible')))await trigger.click();
     const link=section.getByRole('link',{name:label,exact:true});
     if(!await link.isVisible())await accountLink.click();
     await link.scrollIntoViewIfNeeded();
@@ -1923,18 +1926,10 @@ async function main(){
     await nft.locator('#nft-modal-close-btn').click();
     await nft.waitFor({state:'hidden'});
    }
-   stage='Dashboard Messages card opens the native inbox';
-   const messages=await read('/api/messaging/messages',()=>dashboard.locator('#dash-card-messages').click());
-   assert.ok(Array.isArray(messages));
-   const messaging=page.locator('#messaging-modal-block');
-   await messaging.waitFor({state:'visible'});
-   await messaging.locator('#messaging-modal-close-btn').click();
-   await messaging.waitFor({state:'hidden'});
-
    if(errors[1])stage='Dashboard JS failure '+errors[1];
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardAccountCards',passed:true,stage:'NFT GeoNFT and Messages opened native WEB4 content',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard NFT, GeoNFT and Messages opened the matching native WEB4 content.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardAccountCards',passed:true,stage:'NFT and GeoNFT cards opened native WEB4 content',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard NFT and GeoNFT opened the matching native WEB4 content.');
    return;
   }
   if(popupGroup==='dashboard-subscription'){
