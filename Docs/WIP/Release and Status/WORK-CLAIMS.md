@@ -1003,3 +1003,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify SEEDS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify real native Antelope settings and original-owner pairing with exact replicas. Sandy (GPT) |
 
 | Qualify Polygon ID end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the bounded public schema catalogue and original-owner private browser pairing with exact replicas. Sandy (GPT) |
+
+| Qualify LayerZero v1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact public endpoint observations, original-owner private pairing and replicas. Sandy (GPT) |
