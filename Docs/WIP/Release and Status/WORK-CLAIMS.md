@@ -883,3 +883,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Wormhole end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 | Verify hosted login password visibility and sign-in form switching | OPORTAL login | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:39 UTC | DONE hosted Edge. Real password visibility and Forgot, Back and Signup form switching verified. |
+
+| Record safe per-stage sandbox browser failure receipts | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Preserve safe stage identifiers in CI artifacts when a provider fails. Sandy (GPT) |
