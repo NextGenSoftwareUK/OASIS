@@ -849,8 +849,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
             var (doc, u, e, p) = Shred(obj);
             if(documentJson!=null)doc=documentJson;
             var sql = $@"MERGE {Table(table)} t
-                USING UNNEST([STRUCT(CAST(@id AS STRING) AS id, CAST(@doc AS STRING) AS doc, CAST(@username AS STRING) AS username,
-                              CAST(@email AS STRING) AS email, CAST(@parent AS STRING) AS parent_holon_id)]) s
+                USING (SELECT @id AS id, @doc AS doc, @username AS username,
+                              @email AS email, @parent AS parent_holon_id) s
                 ON t.id = s.id
                 WHEN MATCHED{(checkOriginal?" AND @expected_exists AND t.doc = @expected_doc":"")} THEN UPDATE SET doc = s.doc, username = s.username, email = s.email,
                                              parent_holon_id = s.parent_holon_id, updated_at = CURRENT_TIMESTAMP()
