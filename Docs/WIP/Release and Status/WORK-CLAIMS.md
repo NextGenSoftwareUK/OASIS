@@ -946,7 +946,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify deBridge end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47508897492 verified all four gates. Work branch records 107/226. Sandy (GPT) |
 
-| Qualify Connext end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify exact Ethereum origin event metadata, original-owner pairing and replicas. Sandy (GPT) |
+| Qualify Connext end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47509095503 verified all four gates. Work branch records 108/226. Sandy (GPT) |
 | Verify the signed-in Account links in the shipping portal sidebar | OPORTAL sidebar navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:23 UTC | IN PROGRESS. Run: isolated WEB4 CI 47509283348, portal 0998c45 and verifier 127be2e08e. Default Account sidebar navigates to eleven destinations and reads real WEB4 responses. CI 47509631690 timed out on the first Avatar native read. CI 47510162825 uses verifier b52f631ef4 and waits for the shipping modal mount. |
 
 | Qualify Synapse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify exact public RFQ indexer records, original-owner browser snapshots and isolated replicas. Sandy (GPT) |
