@@ -82,5 +82,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - PolygonIDOASIS.GenerateKeyPair/Async now create iden3 Baby Jubjub keys (Polygon ID identity key type): native BLAKE-512 + pruning + Base8 scalar multiply, iden3 compressed public key. Was "Not supported". PolygonID now 77/77.
 - Tests: BabyJubJubKeyTests check BLAKE-512 (1-block, 2-block-padding and multi-block inputs) and two public keys against circomlibjs 0.1.7 / blake-hash 2.0.0 outputs, plus the provider round trip. PolygonID unit tests 25 passed, 1 explicit opt-in live test inconclusive.
 - Fixed in passing: `new PolygonIDOASIS()` threw UriFormatException (empty base URL); description and doc comment said Chainflip.
-- Open: PolygonID has no IntegrationTests or TestHarness project yet (policy: all three).
+- Added PolygonIDOASIS.IntegrationTests (8 random GenerateKeyPair results cross-checked against circomlibjs in Node: passed locally) and PolygonIDOASIS.TestHarness (generate, re-derive, on-curve check; optional issuer-node activation: PASS locally). New workflow provider-polygonid-tests runs unit, integration and harness; first run on the Development merge, since a new workflow cannot be dispatched before it exists on the default branch.
 - EOSIO and Miden build cleanly locally with the explicit GetTransactions errors.
