@@ -1437,7 +1437,37 @@ async function main(){
    await search.getByText(stored.name||stored.username||stored.id,{exact:true}).waitFor();
    await search.locator('#global-search-modal-close-btn').click();
    await search.waitFor({state:'hidden'});
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSearch',passed:true,stage:'Header search Enter rendered the exact owned WEB4 directory record',closePassed:true}]));
+   stage='Dashboard Search opens the persisted Avatar directory';
+   const dashboardSearch=page.locator('#dashboard button[onclick*="openSearchModal"]');
+   const directory=page.locator('#search-modal-block');
+   await directory.waitFor({state:'attached'});
+   await dashboardSearch.click();
+   await directory.waitFor({state:'visible'});
+   await directory.locator('#search-avatar-input').fill(recipient.username);
+   const [directoryReply]=await Promise.all([
+    page.waitForResponse(response=>{
+     const url=new URL(response.url());
+     return url.pathname==='/api/avatar/search-directory'&&url.searchParams.get('query')===recipient.username;
+    }),
+    directory.locator('#search-avatar-btn').click()
+   ]);
+   assert.equal(directoryReply.status(),200);
+   const directoryRaw=await directoryReply.json();
+   const directoryBody=typeof directoryRaw.isError==='boolean'?directoryRaw:directoryRaw.result;
+   assert.equal(directoryBody.isError,false);
+   assert.ok(directoryBody.result.some(row=>row.id===recipient.avatar.id));
+   await directory.locator('[data-search-message="'+recipient.avatar.id+'"]').waitFor({state:'visible'});
+   stage='Close the Avatar directory using its button and Escape';
+   await directory.getByRole('button',{name:'Close',exact:true}).click();
+   await directory.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   await dashboardSearch.click();
+   await directory.waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await directory.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HeaderSearch',passed:true,stage:'Header and Dashboard search loaded owned data and dismissed normally',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Search button opened Global Search, rendered the owned WEB4 avatar and closed.');
    return;
   }
