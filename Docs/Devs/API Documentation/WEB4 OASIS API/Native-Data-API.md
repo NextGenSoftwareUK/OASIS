@@ -53,6 +53,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `RadixOASIS` | Radix Gateway `endpoint`, `network`, `fromStateVersion` and `toStateVersion` with typed versions, execution status and XRD fees. |
 | `AlgorandOASIS` | Algorand Indexer `endpoint`, network `genesisId` and `genesisHash`, confirmed `fromRound` / `toRound`, optional `apiToken`. |
 | `ElrondOASIS` | MultiversX Gateway `endpoint`, `chainId` and up to 16 `transactionHashes`. Numeric token amounts are preserved as exact atomic strings. |
+| `StarknetOASIS` | Starknet `rpcUrl`, hexadecimal `chainId`, and up to 16 `transactionHashes`. Reads L1-settled receipts with typed block and event counts, plus exact atomic fee strings. [Starknet RPC specification](https://github.com/starkware-libs/starknet-specs/blob/master/api/starknet_api_openrpc.json) |
 
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
