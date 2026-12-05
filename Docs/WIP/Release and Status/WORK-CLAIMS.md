@@ -916,4 +916,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify fixed native endpoints through the owned sandbox catalogue proxy | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the fixed direct-connect readers on isolated CI and preserve the default public-address policy. Sandy (GPT) |
 | Verify signed-in direct Avatar, Wallet, NFT, Karma and Messages routes | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 09:52 UTC | IN PROGRESS. Run: isolated WEB4 CI 47506539897, portal 068b5d6 and verifier e20cfe432d. Exact address-bar routes and normal native reads. |
-| Verify hosted shared modal close by backdrop | OPORTAL shared controls | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:59 UTC | IN PROGRESS. Run: hosted Edge pointer click on the modal backdrop. |
+| Verify hosted shared modal close by backdrop | OPORTAL shared controls | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:59 UTC | DONE hosted Edge. Portal dev 0998c45 clears the selected modal block and both overlay and form dismiss. |
