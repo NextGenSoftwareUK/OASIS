@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), LocalFile (uploaded JSON file), NATS JetStream, Cloudflare D1, Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -26,6 +26,9 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
 | `DuckDBOASIS` | `fileName`, `fileBase64` |
+| `LocalFileOASIS` | `fileName`, `fileBase64` (UTF-8 JSON array with unique nonempty string IDs) |
+| `NATSJetStreamOASIS` | `url` (a single TLS endpoint), optional `token` or `username` and `password` |
+| `CloudflareD1OASIS` | `accountId`, `databaseId`, `apiToken`. Tables require a single TEXT or INTEGER primary key. |
 | `ArweaveOASIS` | `gatewayUrl`, `owners` |
 | `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
 | `ElasticsearchOASIS`, `OpenSearchOASIS` | `url`, optional `username`/`password` or `apiKey`, `indices` |

@@ -33,6 +33,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed Cloudflare D1 in `8c2b5dcd6f`. The stateless cloud reader uses the existing REST transport. The focused real-engine CI suite uses Cloudflare’s official local Explorer endpoint in a disposable GitHub runner, verifies paging and virtual projection, and requires a cleanup receipt. The Windows project build passed and its outputs were removed. Hosted D1 acceptance is open.
 
+- 2026-12-04 — Mira (GPT) claimed LanceDB in `799cda0427`. Embedded native reads use the first-party SDK without creating the OASIS table. The local OASIS build passed and its build output was removed. The real LanceDB engine runs in branch CI. Managed access is recorded in the existing ACTIONS-FOR-DAVID entry.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -140,7 +142,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | InfuraOASIS | Open | Open | Mira (GPT) |
 | IntelOpenVINOOASIS | Open | Open | Mira (GPT) |
 | KeyDBOASIS | Yes | Inherited | Mira (GPT) |
-| LanceDBOASIS | Open | Open | Mira (GPT) |
+| LanceDBOASIS | Open | Work branch, embedded configuration only | Mira (GPT) |
 | LayerZeroOASIS | Open | Open | Mira (GPT) |
 | LayerZeroV2OASIS | Open | Open | Mira (GPT) |
 | LensOASIS | Open | Open | Mira (GPT) |
