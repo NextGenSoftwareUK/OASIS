@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| MonadOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:06:38.605Z | IN PROGRESS |
 | AvalancheOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:01:44.813Z | IN PROGRESS |
 | ArbitrumOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:01:39.912Z | IN PROGRESS |
 | XataOASIS Xata Core PostgreSQL native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:57:50.374Z | IN PROGRESS |
