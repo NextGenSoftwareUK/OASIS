@@ -50,7 +50,8 @@ class StartupProbeTests(unittest.TestCase):
                             'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
                             'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
                             'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS',
-                            'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS']
+                            'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS',
+                            'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -171,6 +172,20 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(akash['providerOwners'], profile_by_provider['AkashOASIS']['keys'])
         for address in akash['providerOwners']:
             self.assertRegex(address, r'^akash1[a-z0-9]{38}$')
+        filecoin = json.loads(env['CQL_FILECOIN_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://api.node.glif.io/rpc/v1', filecoin['rpcUrl'])
+        self.assertEqual('0x13a', filecoin['chainId'])
+        self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], filecoin['addresses'])
+        self.assertEqual(filecoin['addresses'], profile_by_provider['FilecoinOASIS']['keys'])
+        bittensor = json.loads(env['CQL_BITTENSOR_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://bittensor-finney.api.onfinality.io/public', bittensor['rpcUrl'])
+        self.assertEqual(bittensor['blockHashes'], profile_by_provider['BittensorOASIS']['keys'])
+        for block_hash in [bittensor['genesisHash'], *bittensor['blockHashes']]:
+            self.assertRegex(block_hash, r'^0x[0-9a-f]{64}$')
+        eclipse = json.loads(env['CQL_ECLIPSE_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://mainnetbeta-rpc.eclipse.xyz/', eclipse['rpcUrl'])
+        self.assertEqual('EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', eclipse['genesisHash'])
+        self.assertEqual(eclipse['addresses'], profile_by_provider['EclipseOASIS']['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

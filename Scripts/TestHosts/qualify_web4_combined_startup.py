@@ -192,6 +192,17 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'akash1ccktptfkvdc67msasmesuy5m7gpc76z75kukpz',
         'akash1f6gmtjpx4r8qda9nxjwq26fp5mcjyqmaq5m6j7',
     ]
+    filecoin_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    bittensor_blocks = [
+        '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
+        '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
+        '0x69741b39d4c8dbd69e460516ae4d6e3b81b33fc1b689ba1569da40a755042175',
+    ]
+    eclipse_addresses = [
+        '11111111111111111111111111111111',
+        'SysvarC1ock11111111111111111111111111111111',
+        'SysvarRent111111111111111111111111111111111',
+    ]
     stellar_ledgers = [
         {'sequence': 65247993, 'hash': 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'},
         {'sequence': 65247992, 'hash': '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768'},
@@ -256,6 +267,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
           'headers': celestia_headers}),
         ('AkashOASIS', 'CQL_AKASH_PUBLIC_SOURCE_JSON', 'AkashProviderAddress', akash_owners, 30000,
          {'apiUrl': 'https://console-api.akash.network/', 'providerOwners': akash_owners}),
+        ('FilecoinOASIS', 'CQL_FILECOIN_PUBLIC_SOURCE_JSON', 'FilecoinAccountAddress', filecoin_addresses, 30000,
+         {'rpcUrl': 'https://api.node.glif.io/rpc/v1', 'chainId': '0x13a', 'addresses': filecoin_addresses}),
+        ('BittensorOASIS', 'CQL_BITTENSOR_PUBLIC_SOURCE_JSON', 'BittensorBlockHash', bittensor_blocks, 30000,
+         {'rpcUrl': 'https://bittensor-finney.api.onfinality.io/public',
+          'genesisHash': '0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03',
+          'blockHashes': bittensor_blocks}),
+        ('EclipseOASIS', 'CQL_ECLIPSE_PUBLIC_SOURCE_JSON', 'EclipseAccountAddress', eclipse_addresses, 30000,
+         {'rpcUrl': 'https://mainnetbeta-rpc.eclipse.xyz/',
+          'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

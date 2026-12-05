@@ -35,6 +35,9 @@ class OwnedOverpassProxy:
             'BlockStackOASIS': ('api.hiro.so:443',),
             'CelestiaOASIS': ('public-endpoint.celestia-mainnet.quiknode.pro:443',),
             'AkashOASIS': ('console-api.akash.network:443',),
+            'FilecoinOASIS': ('api.node.glif.io:443',),
+            'BittensorOASIS': ('bittensor-finney.api.onfinality.io:443',),
+            'EclipseOASIS': ('mainnetbeta-rpc.eclipse.xyz:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
