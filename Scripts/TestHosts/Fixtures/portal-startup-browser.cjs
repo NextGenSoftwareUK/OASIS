@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -525,7 +525,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(['data-crud','data-edit','data-controls'].includes(popupGroup)){
+    if(['data-crud','data-edit','data-controls','data-offchain'].includes(popupGroup)){
      if(request.method()==='POST'&&url.pathname==='/api/data/load-holons-for-parent'){
       assert.ok(++dataReads<=(popupGroup==='data-controls'?8:4),'Bounded actual Data browse');
       const body=request.postDataJSON();
@@ -537,10 +537,15 @@ async function main(){
       assert.equal(body.holon.parentHolonId,account.avatar.id);assert.equal(body.saveChildren,false);
       if(holonSaves===1){
        assert.equal(body.holon.name,dataName);assert.equal(body.holon.description,'Owned create read delete journey');
-       if(popupGroup==='data-controls'){
+       if(['data-controls','data-offchain'].includes(popupGroup)){
         assert.equal(body.providerType,'MongoDBOASIS');
         assert.equal(body.holon.holonType,36);
        }else assert.ok(!body.providerType||body.providerType==='Default','Use actual default provider');
+       if(popupGroup==='data-offchain'){
+        assert.equal(body.autoFailOverMode,'OFF');
+        assert.equal(body.autoReplicationMode,'OFF');
+        assert.equal(body.autoLoadBalanceMode,'OFF');
+       }
       }else{
        assert.equal(popupGroup,'data-edit');assert.equal(holonSaves,2,'One explicit owned update');
        assert.equal(body.holon.id,savedHolonId);assert.equal(body.holon.name,dataName+' edited');
@@ -553,7 +558,7 @@ async function main(){
       assert.ok(++pointReads<=(popupGroup==='data-edit'?2:1),'Bounded actual point reads');
       const body=request.postDataJSON();
       assert.equal(body.id,savedHolonId);
-      if(popupGroup==='data-controls')assert.equal(body.providerType,'MongoDBOASIS');
+      if(['data-controls','data-offchain'].includes(popupGroup))assert.equal(body.providerType,'MongoDBOASIS');
       ownedOperation=true;
      }else if(request.method()==='DELETE'&&url.pathname==='/api/data/delete-holon'){
       assert.equal(++holonDeletes,1,'One explicit owned deletion');const body=request.postDataJSON();
@@ -3169,21 +3174,23 @@ async function main(){
    });
    await checkPopup('DataWrite','#data-modal-close-btn',async()=>{
     const explicit=popupGroup==='data-controls';
+    const offchain=popupGroup==='data-offchain';
     stage='Data create form';await page.locator('#dash-card-holons').click();
     await page.waitForFunction(()=>document.getElementById('data-modal-status').hidden);
-    await page.locator('#data-modal-block [data-tab="save"]').click();
-    await page.locator('#data-save-name').fill(dataName);await page.locator('#data-save-desc').fill('Owned create read delete journey');
-    if(explicit){
-     await page.locator('#data-save-type').selectOption({label:'Holon'});
-     await page.locator('#data-save-provider').selectOption('MongoDBOASIS');
-    }else assert.equal(await page.locator('#data-save-provider').inputValue(),'','Keep default provider selection');
+    const tab=offchain?'offchain':'save';
+    await page.locator('#data-modal-block [data-tab="'+tab+'"]').click();
+    await page.locator('#data-'+tab+'-name').fill(dataName);
+    await page.locator('#data-'+tab+'-desc').fill('Owned create read delete journey');
+    if(explicit)await page.locator('#data-save-type').selectOption({label:'Holon'});
+    if(explicit||offchain)await page.locator('#data-'+tab+'-provider').selectOption('MongoDBOASIS');
+    else assert.equal(await page.locator('#data-save-provider').inputValue(),'','Keep default provider selection');
     stage='Data create';const create=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/save-holon'&&r.request().method()==='POST');
-    await page.locator('#data-save-btn').click();const created=await (await create).json();
+    await page.locator('#data-'+tab+'-btn').click();const created=await (await create).json();
     assert.equal(created.result.isError,false,'Real conditional create');savedHolonId=created.result.result.id;
     assert.match(savedHolonId,/^[0-9a-f-]{36}$/i);assert.equal(created.result.result.name,dataName);
     stage='Data point read';await page.locator('#data-modal-block [data-tab="load"]').click();
     await page.locator('#data-load-id').fill(savedHolonId);
-    if(explicit)await page.locator('#data-load-provider').selectOption('MongoDBOASIS');
+    if(explicit||offchain)await page.locator('#data-load-provider').selectOption('MongoDBOASIS');
     const point=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/data/load-holon'&&r.request().method()==='POST');
     await page.locator('#data-load-btn').click();const loaded=await (await point).json();
     assert.equal(loaded.result.isError,false);assert.equal(loaded.result.result.id,savedHolonId);assert.equal(loaded.result.result.description,'Owned create read delete journey');
