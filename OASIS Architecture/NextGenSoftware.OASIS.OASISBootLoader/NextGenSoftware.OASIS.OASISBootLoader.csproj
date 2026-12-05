@@ -148,6 +148,7 @@
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS\NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS\NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS\NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS/NextGenSoftware.OASIS.API.Providers.XataOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.OracleDBOASIS\NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Cloud\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.csproj" />
     <ProjectReference Include="../../Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.csproj" />
@@ -195,6 +196,8 @@
     <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS/NextGenSoftware.OASIS.API.Providers.PinotOASIS.csproj" />
     <ProjectReference Include="../../Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FaunaOASIS/NextGenSoftware.OASIS.API.Providers.FaunaOASIS.csproj" />
     <ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.TemporalOASIS/NextGenSoftware.OASIS.API.Providers.TemporalOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MarqoOASIS/NextGenSoftware.OASIS.API.Providers.MarqoOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/NextGenSoftware.OASIS.API.Providers.XRPLOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/NextGenSoftware.OASIS.API.Providers.WakuOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.csproj" />

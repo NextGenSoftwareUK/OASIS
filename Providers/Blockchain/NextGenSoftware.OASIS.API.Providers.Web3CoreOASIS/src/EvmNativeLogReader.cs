@@ -114,11 +114,15 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
 
-    private static async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
+    private async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
     {
         if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token)) != settings.Chain)
             throw new NativeConnectionRefusedException("The RPC node returned a different EVM chain ID.");
-        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { "finalized", false }, token);
+        // Opera publishes only Lachesis-finalized blocks and exposes no "finalized" RPC tag.
+        var opera = NativeDataProviderType == ProviderType.FantomOASIS;
+        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token);
+        if (opera && (final.ValueKind != JsonValueKind.Object || !final.TryGetProperty("epoch", out var epoch) || ReadQuantity(epoch) < 1))
+            throw new NativeConnectionRefusedException("The endpoint did not return a Fantom Opera consensus block.");
         if (final.ValueKind != JsonValueKind.Object || ReadQuantity(final.GetProperty("number")) < settings.To)
             throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
     }
@@ -207,10 +211,13 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
             ProviderType.BaseOASIS => settings.Chain is 8453 or 84532,
             ProviderType.ScrollOASIS => settings.Chain == 534352,
-            ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
-            ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
             ProviderType.ArbitrumOASIS => settings.Chain is 42161 or 42170 or 421614,
             ProviderType.AvalancheOASIS => settings.Chain is 43114 or 43113,
+            ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
+            ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
+            ProviderType.FantomOASIS => settings.Chain == 250,
+            ProviderType.BNBChainOASIS => settings.Chain is 56 or 97,
+            ProviderType.BasechainOASIS => settings.Chain is 8453 or 84532,
             ProviderType.LineaOASIS => settings.Chain is 59144 or 59141,
             ProviderType.PolygonOASIS => settings.Chain is 137 or 80002,
             _ => true
