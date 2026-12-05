@@ -28,7 +28,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | --- | --- | --- | --- | --- | --- |
 | TelosOASIS native irreversible Telos block import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:25:52.157Z | IN PROGRESS. Mira (GPT) |
 | EOSIOOASIS native irreversible Vaulta block import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:25:48.162Z | IN PROGRESS. Mira (GPT) |
-| FilecoinOASIS native executed Lotus message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:22:32.801Z | IN PROGRESS. Mira (GPT) |
+| FilecoinOASIS native executed Lotus message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:22:32.801Z | VERIFIED. Source 44eb75fe57, real-engine CI 47509241884. Staged for Development. Mira (GPT) |
 | LayerZeroV2OASIS native mainnet GUID message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:20:18.628Z | VERIFIED. Source 6fc5ea6d92, real-engine CI 47508987024. Staged for Development. Mira (GPT) |
 | SignProtocolOASIS caller-owned SignScan attestation import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:17:40.223Z | IN PROGRESS. Mira (GPT) |
 | WormholeOASIS native VAA envelope import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:15:21.111Z | VERIFIED. Source b351ce6588, real-engine CI 47508555665. Staged for Development. Mira (GPT) |
