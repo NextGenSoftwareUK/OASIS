@@ -26,7 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
-| Web4 Convex native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:38:09.798Z | IN PROGRESS |
+| Web4 Convex native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:38:09.798Z | Verified on Web4 work branch 83939c0543 (2 focused tests passed) |
 | ConvexOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:34:51.438Z | IN PROGRESS |
 | Web4 Fauna native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:33:52.893Z | Verified on Web4 work branch b96949ea74 (2 focused tests passed) |
 | Web4 Marqo native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:33:48.049Z | Verified on Web4 work branch b96949ea74 (2 focused tests passed) |
