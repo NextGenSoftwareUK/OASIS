@@ -2,7 +2,7 @@ name: Redis-compatible native storage
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/redis-compatible-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS/**'
@@ -14,8 +14,8 @@ on:
       provider:
         description: Select only the provider whose native gate needs qualification
         type: choice
-        options: [Both, KeyDB, Dragonfly, Garnet]
-        default: Both
+        options: [All, KeyDB, Dragonfly, Garnet]
+        default: All
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: ${{ fromJSON(inputs.provider == 'Garnet' && '["Garnet"]' || inputs.provider == 'KeyDB' && '["KeyDB"]' || inputs.provider == 'Dragonfly' && '["Dragonfly"]' || '["KeyDB","Dragonfly"]') }}
+        provider: ${{ fromJSON(inputs.provider == 'Garnet' && '["Garnet"]' || inputs.provider == 'KeyDB' && '["KeyDB"]' || inputs.provider == 'Dragonfly' && '["Dragonfly"]' || '["KeyDB","Dragonfly","Garnet"]') }}
     name: storage (${{ matrix.provider }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
