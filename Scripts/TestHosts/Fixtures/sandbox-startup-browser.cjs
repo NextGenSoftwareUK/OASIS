@@ -154,22 +154,27 @@ async function run() {
           saveChildren: false, autoReplicationMode: 'ON', waitForAutoReplicationResult: true
         });
         const holon = response.result;
-        return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic };
+        return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic, version: holon?.version };
       }, { id, name: title });
-      assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false });
-      assert.deepEqual((await read(owner, id)).map(row => row.id), [id]);
-      await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
-      for (const provider of replicaProviders) {
-        const [row] = await read(owner, id, provider);
+      assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false, version: 1 });
+      function exactCopy(row) {
         assert.equal(row?.id, id);
         assert.equal(row.name, title);
+        assert.equal(row.description, 'Owned browser qualification');
+        assert.equal(row.version, saved.version);
+      }
+      const sourceRows = await read(owner, id);
+      assert.equal(sourceRows.length, 1);
+      exactCopy(sourceRows[0]);
+      await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
+      for (const provider of replicaProviders) {
+        const rows = await read(owner, id, provider);
+        assert.equal(rows.length, 1);
+        exactCopy(rows[0]);
       }
       const paired = await read(owner, id, 'MongoDBOASIS', true);
       assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
-      for (const item of paired) {
-        assert.equal(item.selected.row.id, id);
-        assert.equal(item.selected.row.name, title);
-      }
+      for (const item of paired) exactCopy(item.selected.row);
       assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
       const visitor = await session();
       try {
