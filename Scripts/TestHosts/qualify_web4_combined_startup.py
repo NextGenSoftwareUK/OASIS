@@ -220,6 +220,20 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                             '0xdbed88d83176316fc46797b43adee927dc2ff2f5',
                             '0xdfcb21ac9b99de986d99f4ce5fce2a6542efe3a1']
     fhenix_chain_ids = ['1', '11155111', '84532']
+    connext_events = [
+        {'transferId': '0x7c0c4ca4f09d21feac9ab324a5bb35ffb6f23723319568a109e1073cadee42ce',
+         'transactionHash': '0xa752ce7e2af748be17a6f69230a920f043d0d1e91b7af0b4d6a2c6940127fcbb',
+         'blockHash': '0x0f8957904d6f8b4e9a7b73322c2052fd21bc3cc29ee980b9067c86f321cb58ca',
+         'blockNumber': 23276094, 'logIndex': 106},
+        {'transferId': '0x1b22bd0c1c12485069ce19c7bc3f6298e86aeb6460006e3e38887783bf267f66',
+         'transactionHash': '0x271782eebbb0ad943a6af3431011268498a647acdb5c481c7abe19ddefb9f501',
+         'blockHash': '0x2e2d08d26f630009df53f0ad0d9db500b9256a799065b9df058f654c97bf8c2b',
+         'blockNumber': 23274467, 'logIndex': 558},
+        {'transferId': '0x0cce04c1f5dc197942f34807e4285c1f7a4f91c22d81d1855e2d13e28bc51144',
+         'transactionHash': '0xa9eda28762f127e9f22ff12aed793c02c94e7cd6c7e3d9f937ce71965dcb3cd3',
+         'blockHash': '0x1ca527f718e5a1f2e5f3692acb8c855efa37a660e4eb6fbdcbd0d1be1b235c7a',
+         'blockNumber': 23263842, 'logIndex': 551},
+    ]
     debridge_order_ids = [
         '0xd6b1d87ca8b986ec97162410a9704a50ae41293b6a0e5ac705ed9abdc73e79e5',
         '0x80860315f7918bac54a7d0b9ed5e8424b08750bc57326195f29e35d537195caa',
@@ -377,6 +391,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          stargate_message_ids, 30000, {'messageIds': stargate_message_ids}),
         ('deBridgeOASIS', 'CQL_DEBRIDGE_PUBLIC_SOURCE_JSON', 'DeBridgeOrderId',
          debridge_order_ids, 30000, {'messageIds': debridge_order_ids}),
+        ('ConnextOASIS', 'CQL_CONNEXT_PUBLIC_SOURCE_JSON', 'ConnextTransferId',
+         [event['transferId'] for event in connext_events], 30000, {'events': connext_events}),
     ]
     requested = set(selected_providers)
     if 'ProofOfHumanityOASIS' in requested:

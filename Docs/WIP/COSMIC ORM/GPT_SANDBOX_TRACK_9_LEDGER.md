@@ -176,3 +176,5 @@
 
 - **98/226 providers verified.** Bittensor passed all four gates in [real shipping-browser CI 47508369144](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508369144). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned CI tunnel lifetime accommodates the reader's one-request-per-second rate limit. Sandy (GPT)
 - 2026-12-05 UTC — [LayerZero V2 and Stargate CI 47508766585](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585) and [deBridge CI 47508897492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492) are running. Sandy (GPT)
+
+- 2026-12-05 UTC — Three Connext Ethereum origin events were cross-checked by exact block and transaction hashes, event topic, transfer ID and log index. Each shipping Blockscout transaction-log request returned an unpaged exact match. The fixture passed startup 10/10 and was pushed for real browser qualification. Sandy (GPT)

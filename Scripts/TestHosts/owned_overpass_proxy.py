@@ -60,6 +60,7 @@ class OwnedOverpassProxy:
             'LayerZeroV2OASIS': ('scan.layerzero-api.com:443',),
             'StargateOASIS': ('scan.layerzero-api.com:443',),
             'deBridgeOASIS': ('stats-api.dln.trade:443',),
+            'ConnextOASIS': ('eth.blockscout.com:443',),
             'MidenOASIS': ('rpc.testnet.miden.io:443',),
             'EspressoSystemsOASIS': ('query.main.net.espresso.network:443',),
             'AxelarOASIS': ('rest.axelar.posthuman.digital:443',),

@@ -58,7 +58,7 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS',
+                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS',
                             'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
@@ -266,6 +266,10 @@ class StartupProbeTests(unittest.TestCase):
             source = json.loads(env[env_key])
             self.assertEqual(3, len(set(source['messageIds'])))
             self.assertEqual(source['messageIds'], profile_by_provider[provider]['keys'])
+        connext = json.loads(env['CQL_CONNEXT_PUBLIC_SOURCE_JSON'])
+        self.assertEqual([106, 558, 551], [event['logIndex'] for event in connext['events']])
+        self.assertEqual([event['transferId'] for event in connext['events']],
+                         profile_by_provider['ConnextOASIS']['keys'])
         cloudinary = json.loads(env['CQL_CLOUDINARY_QUERY_SOURCE_JSON'])
         self.assertEqual(['sample.jpg', 'dog.jpg', 'kitten.jpg'], cloudinary['assets'])
         self.assertEqual(cloudinary['assets'][0], cloudinary['probe'])
