@@ -10,13 +10,17 @@ async function main(){
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
  const api6=process.env.OASIS_STARTUP_WEB6_URL?new URL(process.env.OASIS_STARTUP_WEB6_URL):null;
- assert.equal(Boolean(api6),popupGroup==='ai-braid');
+ assert.equal(Boolean(api6),['ai-braid','ai-memory'].includes(popupGroup));
  if(api6){assert.equal(api6.hostname,'127.0.0.1');assert.equal(api6.protocol,'http:');}
  const braidTask='owned-'+require('node:crypto').randomUUID();
  const braidPath='/v1/holonic-braid/graph/'+braidTask;
  const braidRecord={mermaidDiagram:'flowchart TD\n  A[Input] --> B[Answer]',generatedByModel:'Owned portal CI'};
  let braidWrites=0,braidReads=0;
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ const memoryPrefix='/v1/holonic-memory';
+ const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
+ const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
+ let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -27,7 +31,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -602,8 +606,39 @@ async function main(){
    }
    if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
     const method=request.method();
+    if(popupGroup==='ai-memory'&&url.pathname.startsWith(memoryPrefix+'/')){
+     if(method!=='OPTIONS')assert.match(request.headers().authorization||'',/^Bearer /);
+     if(url.pathname===memoryPrefix+'/earth'){
+      assert.ok(['GET','OPTIONS'].includes(method));
+      assert.equal(url.search,'');
+     }else if(url.pathname===memoryPrefix+'/holons'){
+      assert.ok(['POST','OPTIONS'].includes(method));
+      assert.ok(memoryEarth&&memoryOwner);
+      assert.deepEqual(Object.fromEntries(url.searchParams),{level:'User',name:'OPORTAL '+memoryOwner,parentHolonId:memoryEarth});
+      if(method==='POST'){
+       assert.equal(++memoryCreates,1);
+       const upstream=await route.fetch({url:proxy6Origin+url.pathname+url.search});
+       assert.equal(upstream.status(),200);
+       const created=await upstream.json();
+       assert.equal(created.isError,false);
+       assert.match(created.result.id,/^[0-9a-f-]{36}$/i);
+       memoryHolon=created.result.id;
+       return route.fulfill({response:upstream});
+      }
+     }else{
+      assert.ok(memoryHolon);
+      assert.equal(url.pathname,memoryPrefix+'/holons/'+memoryHolon+'/memory');
+      assert.equal(url.search,'');
+      assert.ok(['POST','OPTIONS'].includes(method));
+      if(method==='POST'){
+       assert.equal(++memoryRecords,1);
+       assert.deepEqual(request.postDataJSON(),memoryItem);
+      }
+     }
+     return route.continue({url:proxy6Origin+url.pathname+url.search});
+    }
     assert.equal(url.search,'');
-    if(url.pathname===braidPath){
+    if(popupGroup==='ai-braid'&&url.pathname===braidPath){
      assert.ok(['GET','POST','OPTIONS'].includes(method));
      if(method!=='OPTIONS')assert.match(request.headers().authorization||'',/^Bearer /);
      if(method==='POST'){
@@ -1075,13 +1110,65 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
    return;
   }
-  if(popupGroup==='ai-braid'){
+  if(api6){
    stage='Open signed-in AI popup and load owned WEB6 models';
    const responseFor=(method,path)=>page.waitForResponse(response=>
     new URL(response.url()).pathname===path&&response.request().method()===method);
    const [models]=await Promise.all([responseFor('GET','/v1/models'),page.goto(origin+'/ai',{waitUntil:'domcontentloaded'})]);
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
+   if(popupGroup==='ai-memory'){
+    stage='Load and refresh the stored Earth memory holon';
+    memoryOwner=account.avatar.id;
+    const earthPath=memoryPrefix+'/earth';
+    const [first]=await Promise.all([responseFor('GET',earthPath),modal.locator('.ai-tab[data-tab="memory"]').click()]);
+    assert.equal(first.status(),200);
+    const earth=await first.json();
+    assert.equal(earth.isError,false);
+    memoryEarth=earth.result.id;
+    assert.match(memoryEarth,/^[0-9a-f-]{36}$/i);
+    const earthText=modal.locator('#ai-memory-earth');
+    await page.waitForFunction(id=>document.querySelector('#ai-memory-earth').textContent.includes(id),memoryEarth);
+    assert.ok((await earthText.textContent()).includes(earth.result.name));
+    const [refresh]=await Promise.all([responseFor('GET',earthPath),modal.locator('#ai-memory-refresh-btn').click()]);
+    assert.equal(refresh.status(),200);
+    assert.equal((await refresh.json()).result.id,memoryEarth);
+    await page.waitForFunction(()=>!document.querySelector('#ai-memory-refresh-btn').disabled);
+
+    stage='Record an insight in the owned personal holon';
+    const field=modal.locator('#ai-memory-input');
+    await modal.locator('#ai-memory-type').selectOption(memoryItem.fieldName);
+    await field.fill(memoryValue);
+    const [saved]=await Promise.all([
+     page.waitForResponse(response=>Boolean(memoryHolon)&&new URL(response.url()).pathname===memoryPrefix+'/holons/'+memoryHolon+'/memory'&&response.request().method()==='POST'),
+     modal.locator('#ai-memory-record-btn').click()
+    ]);
+    assert.equal(saved.status(),200);
+    const savedBody=await saved.json();
+    assert.equal(savedBody.isError,false);assert.equal(savedBody.result,true);
+    await page.waitForFunction(id=>document.querySelector('#ai-memory-target').textContent.includes(id),memoryHolon);
+    assert.equal(await field.inputValue(),'');
+
+    stage='Read the persisted insight from the real WEB6 API';
+    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    assert.ok(token);
+    const readback=await context.request.get(proxy6Origin+memoryPrefix+'/holons/'+memoryHolon+'/memory/search',{
+     headers:{Authorization:'Bearer '+token},params:{q:memoryValue,topK:5}
+    });
+    assert.equal(readback.status(),200);
+    const memoryReply=await readback.json();
+    assert.equal(memoryReply.isError,false);
+    assert.ok(memoryReply.result.some(result=>result.item.fieldName===memoryItem.fieldName&&
+     result.item.value===memoryItem.value&&result.item.tags.includes('oportal')));
+
+    stage='Close the AI memory popup';
+    await modal.locator('#ai-modal-close-btn').click();
+    await modal.waitFor({state:'hidden'});
+    assert.equal(memoryCreates,1);assert.equal(memoryRecords,1);
+    assert.deepEqual(errors,[]);assert.deepEqual(otherServices,[]);
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicMemory',passed:true,stage:'Earth refresh and personal insight persisted readback',closePassed:true}]));
+    return;
+   }
    await modal.locator('.ai-tab[data-tab="braid"]').click();
    const diagram=modal.locator('#ai-braid-graph'), author=modal.locator('#ai-braid-model');
    const status=modal.locator('#ai-braid-status');
