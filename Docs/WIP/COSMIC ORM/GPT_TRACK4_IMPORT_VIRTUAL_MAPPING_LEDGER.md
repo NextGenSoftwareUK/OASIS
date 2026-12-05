@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 99/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 101/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 8/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 81/240 | Forty-seven current-batch receipts and thirty-four earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 96/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui and Hedera to the audited baseline. |
+| Providers with scoped engine evidence recorded | 83/240 | 49 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 98/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui and Hedera, Monad and Ronin to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -112,6 +112,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified three historical Scroll WETH events and two finalized-contract fixture tests covering Linea and Polygon PoS. The tests verified native event identity and typed virtual projections. [Scroll CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490925679) · [Linea and Polygon CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490925732)
 
 - 2026-12-05 — Mira (GPT) verified Sui checkpointed transactions on the pinned official local network with GraphQL and Hedera native transaction windows on the official mainnet mirror. Both paired suites passed, covering forward paging and typed virtual projections. [Sui CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490288619) · [Hedera CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490659061)
+
+- 2026-12-05 — Mira (GPT) verified exact finalized Monad and Ronin wrapped-token logs, pagination and typed virtual projections in two real mainnet fixtures. [Monad and Ronin CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492600530) · [Web4 contract](https://github.com/NextGenSoftwareUK/Web4Site/commit/087e9678cca712dc635446abef8f0d95019ae6e5)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -240,7 +242,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MidenOASIS | Open | Open | Mira (GPT) |
 | MilvusOASIS | Yes | Declared | Mira (GPT) |
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
-| MonadOASIS | Open | Open | Mira (GPT) |
+| MonadOASIS | Verified batch | Verified batch | Mira (GPT) |
 | MongoDBOASIS | Yes | Declared | Mira (GPT) |
 | MoralisOASIS | Open | Open | Mira (GPT) |
 | MoralisStreamsOASIS | Open | Open | Mira (GPT) |
@@ -294,7 +296,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | RedshiftOASIS | Open | Open | Mira (GPT) |
 | ReservoirOASIS | Open | Open | Mira (GPT) |
 | RitualOASIS | Open | Open | Mira (GPT) |
-| RoninOASIS | Open | Open | Mira (GPT) |
+| RoninOASIS | Verified batch | Verified batch | Mira (GPT) |
 | RootstockOASIS | Open | Open | Mira (GPT) |
 | SEEDSOASIS | Open | Open | Mira (GPT) |
 | SOLANAOASIS | Yes | Declared | Mira (GPT) |

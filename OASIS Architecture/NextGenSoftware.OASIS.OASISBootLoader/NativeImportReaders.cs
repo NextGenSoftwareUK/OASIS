@@ -160,6 +160,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.HashgraphOASIS => new HederaNativeDataReader(),
             ProviderType.SuiOASIS => new SuiNativeDataReader(),
             ProviderType.ScrollOASIS => new EvmNativeLogReader(ProviderType.ScrollOASIS),
+            ProviderType.MonadOASIS => new EvmNativeLogReader(ProviderType.MonadOASIS),
+            ProviderType.RoninOASIS => new EvmNativeLogReader(ProviderType.RoninOASIS),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),

@@ -207,6 +207,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
             ProviderType.BaseOASIS => settings.Chain is 8453 or 84532,
             ProviderType.ScrollOASIS => settings.Chain == 534352,
+            ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
+            ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
             ProviderType.LineaOASIS => settings.Chain is 59144 or 59141,
             ProviderType.PolygonOASIS => settings.Chain is 137 or 80002,
             _ => true
