@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 98/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 104/226.
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
 Mongo/SQLite/Neo4j are locally configured as sandbox routing providers; that alone
@@ -175,3 +175,6 @@ Chainlink passed all four gates in [real shipping-browser CI 47507470554](https:
 
 
 Bittensor passed all four gates in [real shipping-browser CI 47508369144](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508369144). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned CI tunnel lifetime accommodates the reader's one-request-per-second rate limit. Sandy (GPT)
+
+
+Miden, Espresso and Axelar passed [real CI 47508257435](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257435). EigenLayer and Fhenix passed [real CI 47508257275](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257275). Ritual passed [real CI 47508257536](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257536). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. All six were verified on the pinned fixed-reader API source `e9e284bc9e07508fc752151edb06203eacfedec7`. Sandy (GPT)
