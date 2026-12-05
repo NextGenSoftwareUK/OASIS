@@ -1,5 +1,33 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Missions Escape
+
+The browser reopened Missions from the Dashboard card, verified the previously saved native WEB5 mission, pressed Escape and returned to the portal home. Progress 13/13 for this row and 1471/2292 overall (521 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MISSIONS_ESCAPE_2026-12-05.md)
+
+## 2026-12-05 — isolated Karma popup controls
+
+The native Karma popup rendered the authenticated score, statistics and exact weighting values. Load more displayed the persisted older record, and refresh returned to the newest page with the newly saved record. The browser then dismissed the popup with Escape. Progress 9/9 for this row and 1470/2292 overall (520 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_KARMA_POPUP_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Quest controls and Dashboard Quests card
+
+The Dashboard Quests card opened a persisted WEB5 Quest. The browser used My Quests, All Quests, Search, Refresh, the search input and submit, exact saved details, and Escape after reopening. Quest controls are 13/14 and Dashboard is 21/32. The inventory is 1465/2292 (515 isolated and 950 hosted). The previous Back to results label referred to the Close details button. [Evidence](Evidence/OPORTAL_ISOLATED_QUEST_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated account deep links
+
+Five direct URLs opened the corresponding shipping portal popups and rendered native WEB4 data. The browser verified closure and the fixture cleanup passed. Progress 28/48 for this row and 1457/2293 overall (507 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ACCOUNT_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Account navigation
+
+The shipping portal opened the legacy sidebar and its Account submenu. My Avatar, Wallet, NFT Wallet, Karma, Messages & Chat, Search Avatars, Gifts, Clans, My Files, Subscription and Settings then opened their native destinations and loaded real WEB4 data. Avatar search found the owned fixture and Subscription displayed the persisted Free plan. The browser receipt recorded successful closure and fixture cleanup. Legacy sidebar is 18/43 and inventory is 1452/2293 (502 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_OLD_SIDEBAR_ACCOUNT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard NFT and GeoNFT cards
+
+Both cards opened the corresponding NFT tab, completed its native WEB4 read, and closed. Dashboard is 20/32 and inventory is 1439/2293 (489 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_NFT_CARDS_2026-12-05.md).
+
+## 2026-12-05 — isolated Karma Ledger Escape
+
+The browser reopened the authenticated Karma Ledger, displayed the newly persisted WEB4 activity record, then pressed Escape and landed back at the portal home. Karma Ledger is 6/6 and the inventory is 1437/2293 (487 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_KARMA_LEDGER_ESCAPE_2026-12-05.md).
+
 ## 2026-12-05 — isolated Login and Settings authenticator
 
 Login is 17/17 and Settings is 22/46. Native WEB4 confirmed a fresh sign-in challenge and the full authenticator setup, replacement and disable cycle. Inventory is 1436/2293 (486 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MFA_RESTART_AND_SETTINGS_2026-12-05.md).
