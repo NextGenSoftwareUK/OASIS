@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','activity-populated','karma-ledger','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','karma-ledger','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -112,7 +112,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -271,6 +271,12 @@ async function main(){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
   }
+  if(popupGroup==='gifts'){
+   recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   recipientToken=await admitFree(recipient);
+  }
+  const giftMessage='Owned portal gift '+require('node:crypto').randomUUID();
+  let giftId, giftWrites=0;
   if(popupGroup==='social-activity'){
    assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
   }
@@ -338,6 +344,13 @@ async function main(){
    try {
    const request=route.request(),url=new URL(request.url());
    if(url.origin==='https://api.web4.oasisomniverse.one'){
+    if(popupGroup==='gifts'&&request.method()==='POST'&&url.pathname.startsWith('/api/gifts/')){
+     const allowed=['/api/gifts/send-gift/'+recipient.avatar.id,'/api/gifts/receive-gift/'+giftId,'/api/gifts/open-gift/'+giftId];
+     assert.equal(url.pathname,allowed[giftWrites++]);
+     if(giftWrites===1)assert.equal(request.postDataJSON().message,giftMessage);
+     else assert.ok(giftId);
+     return route.continue({url:proxyOrigin+url.pathname});
+    }
     if(popupGroup==='admin-plan-grant'&&request.method()==='POST'&&url.pathname==='/api/subscription/admin/plan-grant'){
      assert.equal(++adminGrantPosts,1);
      const grant=request.postDataJSON();
@@ -1127,6 +1140,91 @@ async function main(){
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   return;
+  }
+  if(popupGroup==='gifts'){
+   const popup=page.locator('#gifts-modal-block');
+   const waitGift=(method,path)=>page.waitForResponse(response=>
+    new URL(response.url()).pathname===path&&response.request().method()===method);
+   const openGifts=async()=>{
+    const [opened]=await Promise.all([
+     waitGift('GET','/api/gifts/my-gifts'),page.goto(origin+'/gifts',{waitUntil:'domcontentloaded'})
+    ]);
+    assert.equal(opened.status(),200);
+    await popup.waitFor({state:'visible'});
+   };
+
+   stage='Open Gifts and send one owned gift';
+   await openGifts();
+   await popup.locator('[data-tab="send"]').click();
+   await popup.locator('#gifts-to-id').fill(recipient.avatar.id);
+   await popup.locator('#gifts-message').fill(giftMessage);
+   const [sent]=await Promise.all([
+    waitGift('POST','/api/gifts/send-gift/'+recipient.avatar.id),popup.locator('#gifts-send-btn').click()
+   ]);
+   httpFacts.push({path:'/api/gifts/send-gift',status:sent.status()});
+   assert.equal(sent.status(),200);
+   const giftBody=await sent.json();
+   assert.equal(giftBody.isError,false);
+   const gift=giftBody.result;
+   assert.equal(gift.fromAvatarId,account.avatar.id);
+   assert.equal(gift.toAvatarId,recipient.avatar.id);
+   assert.equal(gift.message,giftMessage);
+   assert.match(gift.id,/^[0-9a-f-]{36}$/i);
+   giftId=gift.id;
+   await popup.locator('#gifts-status').getByText('Gift sent!',{exact:false}).waitFor({state:'visible'});
+   const inbox=async()=>await recipient.call('owned inbox readback','GET','/api/gifts/my-gifts',undefined,recipientToken);
+   const initial=(await inbox()).filter(row=>row.id===giftId);
+   assert.equal(initial.length,1);
+   assert.equal(initial[0].message,giftMessage);
+   assert.equal(initial[0].isReceived,false);
+   await popup.locator('#gifts-close-btn').click();
+   await popup.waitFor({state:'hidden'});
+
+   stage='Sign in as the isolated gift recipient';
+   await page.evaluate(()=>localStorage.clear());
+   await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+   await page.locator('#login-email').fill(recipient.username);
+   await page.locator('#login-password').fill(recipient.password);
+   await page.locator('#login-submit').click();
+   await page.waitForFunction(id=>document.body&&JSON.parse(localStorage.getItem('avatar')||'null')?.id===id,recipient.avatar.id);
+   await openGifts();
+
+   stage='Receive the stored gift through the actual inbox';
+   const receive=popup.locator('[data-gift-receive="'+giftId+'"]');
+   const [received]=await Promise.all([waitGift('POST','/api/gifts/receive-gift/'+giftId),receive.click()]);
+   assert.equal(received.status(),200);
+   const receiveBody=await received.json();
+   assert.equal(receiveBody.isError,false);assert.equal(receiveBody.result,true);
+   assert.equal((await inbox()).find(row=>row.id===giftId).isReceived,true);
+
+   stage='Open the gift and read the stored opened state';
+   const open=popup.locator('[data-gift-open="'+giftId+'"]');
+   const [opened]=await Promise.all([waitGift('POST','/api/gifts/open-gift/'+giftId),open.click()]);
+   assert.equal(opened.status(),200);
+   const openBody=await opened.json();
+   assert.equal(openBody.isError,false);assert.equal(openBody.result,true);
+   const row=popup.locator('#gifts-inbox-list .modal-item-row').filter({hasText:giftMessage});
+   await row.getByText('Opened',{exact:true}).waitFor({state:'visible'});
+   const [refreshed]=await Promise.all([waitGift('GET','/api/gifts/my-gifts'),popup.locator('#gifts-refresh-btn').click()]);
+   assert.equal(refreshed.status(),200);
+   assert.equal((await refreshed.json()).result.find(giftRow=>giftRow.id===giftId).isOpened,true);
+   await row.getByText('Opened',{exact:true}).waitFor({state:'visible'});
+
+   stage='Load and refresh the stored gift history';
+   await popup.locator('[data-tab="history"]').click();
+   const history=popup.locator('#gifts-history-list');
+   await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
+   await popup.locator('#gifts-history-refresh').click();
+   await history.getByText(giftMessage,{exact:true}).waitFor({state:'visible'});
+   await popup.locator('#gifts-close-btn').click();
+   await popup.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
+   assert.equal(giftWrites,3);
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Gifts',passed:true,stage:'Send receive open and history persisted',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: owned sender and recipient persisted one gift and read the received and opened states through isolated WEB4.');
    return;
   }
   if(popupGroup==='karma-ledger'){
