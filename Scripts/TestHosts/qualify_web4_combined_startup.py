@@ -484,11 +484,12 @@ console.log(JSON.stringify(b));
                      OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles)),
                 timeout=360 if public_browser else 150,
             )
-            if browser.returncode:
+            if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
+            failed_public = proof.pop('failedPublicSources')
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
             ids = [cohort[key] for key in ('ownerAvatarId', 'visitorAvatarId', 'recordId')]
             assert len(set(ids)) == 3 and all(
@@ -499,7 +500,10 @@ console.log(JSON.stringify(b));
             assert proof == {'originalOwnerRenderedPrivateRow': True, 'pairedPhysicalCopies': 3,
                              'replicaProviders': ['Neo4jOASIS', 'SQLLiteDBOASIS'],
                              'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
-            assert set(public_proof) == {profile['provider'] for profile in browser_profiles}
+            assert isinstance(failed_public, list) and len(failed_public) == len(set(failed_public))
+            assert bool(failed_public) == bool(browser.returncode)
+            assert not set(public_proof).intersection(failed_public)
+            assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             for provider_proof in public_proof.values():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
@@ -509,12 +513,15 @@ console.log(JSON.stringify(b));
                                           'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
                 ids.extend(copies)
             proof['publicSources'] = public_proof
+            proof['failedPublicSources'] = failed_public
             site_source = subprocess.check_output(['git', '-C', sandbox_site, 'rev-parse', 'HEAD'], text=True).strip()
             assert re.fullmatch(r'[a-f0-9]{40}', site_source)
             (out / 'sandbox-browser.json').write_text(json.dumps({
                 'source': package['source'], 'image': image, 'website': site_source,
                 'scope': 'owned runner only', 'cohort': cohort, 'checks': proof,
             }, indent=2))
+            if browser.returncode:
+                raise RuntimeError('Owned WEB4 sandbox public provider checks failed: ' + browser.stderr[-3000:])
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
         if portal_root:

@@ -238,6 +238,7 @@ async function run(tls) {
     let visitorId;
     let version;
     const publicSources = {};
+    const publicFailures = [];
     try {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -270,9 +271,7 @@ async function run(tls) {
       assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
       for (const item of paired) exactCopy(item.selected.row);
       assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
-      for (const profile of publicProfiles) {
-        publicSources[profile.provider] = await preparePublicCopies(owner, profile);
-      }
+      assert.equal(observedPosts['/api/data/save-holon'], 1);
       const visitor = await session();
       visitorId = visitor.avatarId;
       try {
@@ -280,13 +279,19 @@ async function run(tls) {
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
         for (const profile of publicProfiles) {
-          const result = publicSources[profile.provider];
-          const foreign = await publicRows(visitor, profile, 'records', true);
-          assert.equal(foreign.length, 3);
-          assertPublicKeys(picked(foreign, profile.provider), profile, 3);
-          assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
-          for (const provider of allProviders) assert.deepEqual(await read(visitor, result.copies, provider), []);
-          result.foreignPrivateRows = 0;
+          const before = observedPosts['/api/data/save-holon'];
+          try {
+            const result = await preparePublicCopies(owner, profile);
+            const foreign = await publicRows(visitor, profile, 'records', true);
+            assert.equal(foreign.length, 3);
+            assertPublicKeys(picked(foreign, profile.provider), profile, 3);
+            assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
+            for (const provider of allProviders) assert.deepEqual(await read(visitor, result.copies, provider), []);
+            assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
+            publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+          } catch (error) {
+            publicFailures.push({ provider: profile.provider, error });
+          }
         }
       } finally {
         await finish(visitor);
@@ -294,11 +299,18 @@ async function run(tls) {
     } finally {
       await finish(owner);
     }
-    assert.deepEqual(observedPosts, expectedPosts);
+    assert.equal(observedPosts['/api/sandbox/session'], 2);
+    assert.equal(observedPosts['/api/avatar/revoke-token'], 2);
+    if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources,
+      publicSources, failedPublicSources: publicFailures.map(failure => failure.provider),
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
+    if (publicFailures.length) {
+      const details = publicFailures.map(({ provider, error }) =>
+        provider + ': ' + String(error.stack || error).slice(0, 720));
+      throw new Error(details.join('\n'));
+    }
   } finally {
     try {
       if (browser) await browser.close();
