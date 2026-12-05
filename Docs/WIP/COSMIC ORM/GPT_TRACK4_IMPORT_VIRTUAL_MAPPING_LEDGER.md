@@ -120,6 +120,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified the merged 100-registration batch with four BootLoader contract tests and zero skips. The first merged pass identified the missing XRP Ledger project reference. After restoring it, both subsequent exact snapshots passed. Removed 266 private build directories after the final check and retained the one attached worktree for ongoing coverage.
 - 2026-12-05 — Mira (GPT) confirmed that Polybase publishes a runnable node with the existing v0 collection API, and Reservoir’s hosted NFT API sunset announcement points to a self-hosted indexer. Both rows remain open for real-engine coverage. [Polybase node API](https://github.com/polybase/polybase-db#api) · [Reservoir announcement](https://x.com/reservoir0x/status/1912207186941313091)
 
+- 2026-12-05 — Mira (GPT) reconciled 100 verified reader factories with 100 public registry entries. The initial publication exposed 91 entries because nine verified factories were absent from the supported-provider list. The BootLoader contract now checks both directions for every provider enum. The four registry tests passed. Removed 266 private build directories.
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
