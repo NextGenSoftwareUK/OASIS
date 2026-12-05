@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 71/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 5/240 | Two Edge runtime components, a provider template, an inference runtime and a map renderer. |
-| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Audited virtual query source coverage in the verified batch | 80/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
+| Provider-level real-engine checks in these batches | 28/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 32/240 | Nineteen current-batch receipts and thirteen earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 69/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix and Deno KV to the audited baseline. |
+| Providers with scoped engine evidence recorded | 41/240 | Twenty-eight current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 77/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky and Base to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -58,36 +58,31 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) reconciled 13 earlier provider receipts. Import and virtual query are exercised in the named engine fixtures for pgvector, PocketBase, ArcadeDB, Solr, Elasticsearch, OpenSearch, Qdrant, ScyllaDB, Cassandra, QuestDB, InfluxDB and Chroma. PouchDB uses separate import and virtual-query runs on pouchdb-server. [pgvector](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46660510299) · [PocketBase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46662355711) · [ArcadeDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46664016907) · [PouchDB import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668943568) · [PouchDB virtual query](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668998819) · [Solr](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) · [Elasticsearch and OpenSearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) · [Qdrant](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46691004933) · [ScyllaDB and Cassandra](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) · [QuestDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46701619146) · [InfluxDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46713323774) · [Chroma](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46724890450)
 
-- 2026-12-04 — Mira (GPT) claimed the Ethereum contract-log reader in `69cd6e2aaa`. The reader enforces the supplied chain ID and a finalized block range before reading application logs. The disposable Anvil fixture verifies stable keys, paging and virtual projection.
+- 2026-12-04 — Mira (GPT) verified finalized Ethereum contract log import and virtual paging on Anvil. Deno KV and Ethereum connection and saved mapping controls passed 2/2 focused tests each on the Web4 feature branch. [Ethereum Anvil CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477603554) · [Web4 Deno KV](https://github.com/NextGenSoftwareUK/Web4Site/commit/615dd365ca4cfc9637d0e15085438758c74455fb) · [Web4 Ethereum](https://github.com/NextGenSoftwareUK/Web4Site/commit/7bdf8f973af1c9e1b3aa6996e480183a2380afec)
+- 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
+- 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
+
 - 2026-12-04 — Mira (GPT) claimed Neo4jOASIS2 in `612e1af06e`. The distinct package inherits the canonical Neo4j provider identity and both native interfaces. The package-specific test seeds dedicated fixture nodes and checks paging and a filtered virtual projection on Neo4j in Actions.
 - 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
 - 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
 - 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
-- 2026-12-04 — Mira (GPT) verified finalized Ethereum contract log import and virtual paging on Anvil. Deno KV and Ethereum connection and saved mapping controls passed 2/2 focused tests each on the Web4 feature branch. [Ethereum Anvil CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477603554) · [Web4 Deno KV](https://github.com/NextGenSoftwareUK/Web4Site/commit/615dd365ca4cfc9637d0e15085438758c74455fb) · [Web4 Ethereum](https://github.com/NextGenSoftwareUK/Web4Site/commit/7bdf8f973af1c9e1b3aa6996e480183a2380afec)
+- 2026-12-05 — Mira (GPT) verified Neo4j V2, Memcached, Cloudflare Workers KV and Dapr in CI. The Neo4j V2 compatibility package uses the canonical Neo4j registry identity. [Neo4j](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478155800) · [Memcached](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478661745) · [Cloudflare workerd](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479160574) · [daprd and Redis](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103)
 
+- 2026-12-05 — Mira (GPT) verified application data reads and virtual projection for Appwrite on self-hosted Appwrite, Netlify Blobs on the official filesystem runtime, Bluesky on the official PDS, and Base on the scoped Anvil chain fixture. [Appwrite](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480087090) · [Netlify](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480615929) · [Bluesky](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481614766) · [Base Anvil job](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695/job/145552512503)
+
+- 2026-12-04 — Mira (GPT) claimed the Ethereum contract-log reader in `69cd6e2aaa`. The reader enforces the supplied chain ID and a finalized block range before reading application logs. The disposable Anvil fixture verifies stable keys, paging and virtual projection.
 - 2026-12-04 — Mira (GPT) claimed DruidOASIS in `d3bd52ce54`. The adapter uses a bounded SQL query and requires a unique source key per interval. The fixture ingests application rows on Apache Druid and verifies import paging, typed virtual projection and duplicate-key rejection. [Druid SQL API](https://druid.apache.org/docs/latest/api-reference/sql-api/)
-
-- 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
-
 - 2026-12-04 — Mira (GPT) claimed AppwriteOASIS in `32c0cde36e`. The native reader reuses the Appwrite document transport and pages by the service document ID. The fixture provisions a distinct application schema and verifies cursor paging, typed projection and the original document on self-hosted Appwrite. [Appwrite documents API](https://appwrite.io/docs/products/databases/tablesdb/legacy/documents)
-
-- 2026-12-04 — Mira (GPT) reviewed GOMapOASIS (claim `f95581f460`). GO Map renders map tiles from upstream services. OASIS delegates route and place lookups to OSRM and Nominatim. The separate CQL route source observes fixed public teaching routes, so there is no caller-owned store to import or virtually map through GO Map. [GO Map SDK documentation](https://gomap-asset.com/docs/go-map-documentation/documentation/go-map/)
-
 - 2026-12-04 — Mira (GPT) claimed NetlifyBlobsOASIS in `3931fafd3e`. Import and virtual mapping use the guarded site-store transport and retain exact original bytes. The focused test runs against the official Netlify filesystem server in Actions, with hosted acceptance tracked separately. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
-
 - 2026-12-04 — Mira (GPT) claimed WakuOASIS in `93e15ae272`. Import and virtual reads verify the exact Store v3 message hash and both caller-selected topics. The fixture publishes owned application data between two real Waku peers and checks byte preservation and filtered reads. [Waku Store v3](https://roadmap.logos.co/messaging/roadmap/milestones/2024-store-service-upgrade)
-
 - 2026-12-04 — Mira (GPT) claimed OptimismOASIS (`55365c8bf0`) and BaseOASIS (`f0f9309908`) in separate rows. Each is bound to its published network IDs and uses the shared finalized contract-log reader. Distinct Anvil chain identities verify the application event protocol. [Optimism registry](https://docs.optimism.io/rust/kona/sdk/protocol/registry) · [Base chain IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId)
-
 - 2026-12-04 — Mira (GPT) claimed the December Web4 forms in `23f12b6370`. Focused import definitions and saved mapping selection passed 2/2 for the new provider controls on the feature branch. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/19569c2acfcdabf376a780c2614b41e9f0285f58)
-
 - 2026-12-05 — Mira (GPT) claimed BlueSkyOASIS in `6b53ebb612`. The implementation reads caller-selected public PDS collections and preserves native AT URIs and CIDs for virtual mapping. The test publishes application records to the isolated pinned PDS in Actions. [Bluesky API directory](https://docs.bsky.app/docs/advanced-guides/api-directory)
-
 - 2026-12-05 — Mira (GPT) claimed BitcoinOASIS in `634ca46a18`. The reader uses explicit confirmed transaction IDs on an indexed Bitcoin Core node and verifies the selected network. The pinned Core regtest fixture mines application transactions and checks original transaction identity and block projection. [Bitcoin Core RPC](https://bitcoincore.org/en/doc/30.0.0/rpc/rawtransactions/getrawtransaction/)
-
 - 2026-12-05 — Mira (GPT) claimed TablelandOASIS in `a73cb5fe11`. The reader maps uniquely keyed application rows from the validator. The integration fixture creates and reads an owned table on local Tableland and Hardhat. [Tableland validator API](https://docs.tableland.xyz/validator/api)
-
 - 2026-12-05 — Mira (GPT) claimed XRPLOASIS in `c657abcbbb`. The reader verifies native hashes and validated ledger status. The fixture submits standalone payments and checks paging and virtual projection through rippled. [XRP Ledger tx](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/transaction-methods/tx)
+- 2026-12-05 — Mira (GPT) claimed StellarOASIS in `12eaa0b61d`. The reader verifies the Horizon network passphrase and preserves transaction records under their native hashes. [Retrieve a Transaction](https://developers.stellar.org/docs/data/apis/horizon/api-reference/retrieve-a-transaction)
+- 2026-12-05 — Mira (GPT) verified the Optimism chain case in the Anvil workflow. [Optimism Anvil](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695/job/145552512533)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -100,7 +95,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlgoliaOASIS | Open | Open | Mira (GPT) |
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
-| AppwriteOASIS | Work branch | Work branch | Mira (GPT) |
+| AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Open | Open | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
@@ -112,7 +107,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
 | AzureStorageOASIS | Yes | Declared | Mira (GPT) |
 | BNBChainOASIS | Open | Open | Mira (GPT) |
-| BaseOASIS | Work branch | Work branch | Mira (GPT) |
+| BaseOASIS | Yes | Declared | Mira (GPT) |
 | BasechainOASIS | Open | Open | Mira (GPT) |
 | BerachainOASIS | Open | Open | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
@@ -121,7 +116,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BittensorOASIS | Open | Open | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
 | BlockscoutOASIS | Open | Open | Mira (GPT) |
-| BlueSkyOASIS | Work branch | Work branch | Mira (GPT) |
+| BlueSkyOASIS | Yes | Declared | Mira (GPT) |
 | CardanoOASIS | Open | Open | Mira (GPT) |
 | CargoOASIS | Open | Open | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
@@ -134,7 +129,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CivicOASIS | Open | Open | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
 | CloudflareD1OASIS | Yes | Declared | Mira (GPT) |
-| CloudflareOASIS | Work branch | Work branch | Mira (GPT) |
+| CloudflareOASIS | Yes | Declared | Mira (GPT) |
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Open | Open | Mira (GPT) |
@@ -143,7 +138,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
 | CovalentOASIS | Open | Open | Mira (GPT) |
-| DaprOASIS | Work branch | Work branch | Mira (GPT) |
+| DaprOASIS | Yes | Declared | Mira (GPT) |
 | DatabricksOASIS | Open | Open | Mira (GPT) |
 | DecentralandOASIS | Open | Open | Mira (GPT) |
 | DenoDeployOASIS | Yes | Declared | Mira (GPT) |
@@ -163,7 +158,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
 | ElrondOASIS | Open | Open | Mira (GPT) |
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
-| EthereumOASIS | Work branch | Work branch | Mira (GPT) |
+| EthereumOASIS | Yes | Declared | Mira (GPT) |
 | FantomOASIS | Open | Open | Mira (GPT) |
 | FarcasterOASIS | Open | Open | Mira (GPT) |
 | FastlyOASIS | Open | Open | Mira (GPT) |
@@ -212,7 +207,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MarqoOASIS | Open | Open | Mira (GPT) |
 | MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
-| MemcachedOASIS | Work branch | Work branch | Mira (GPT) |
+| MemcachedOASIS | Yes | Declared | Mira (GPT) |
 | MidenOASIS | Open | Open | Mira (GPT) |
 | MilvusOASIS | Yes | Declared | Mira (GPT) |
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
@@ -228,7 +223,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
-| NetlifyBlobsOASIS | Work branch | Work branch | Mira (GPT) |
+| NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |
@@ -288,7 +283,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SolrOASIS | Yes | Declared | Mira (GPT) |
 | StargateOASIS | Open | Open | Mira (GPT) |
 | StarknetOASIS | Open | Open | Mira (GPT) |
-| StellarOASIS | Open | Open | Mira (GPT) |
+| StellarOASIS | Work branch | Work branch | Mira (GPT) |
 | StoryProtocolOASIS | Open | Open | Mira (GPT) |
 | SubqueryOASIS | Open | Open | Mira (GPT) |
 | SuiOASIS | Open | Open | Mira (GPT) |
