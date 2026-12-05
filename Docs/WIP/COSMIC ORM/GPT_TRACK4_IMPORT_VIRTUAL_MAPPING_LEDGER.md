@@ -11,7 +11,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
 | Provider-level real-engine checks in these batches | 32/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 22/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 54/240 | Thirty-two current-batch receipts and twenty-two earlier paired receipts. |
+| Providers with scoped engine evidence recorded | 56/240 | Thirty-two current-batch receipts and twenty-four earlier paired receipts. |
 | Caller-supplied native import registration in the verified batch | 81/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland and Optimism to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
@@ -75,6 +75,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) reconciled six earlier scoped native-and-virtual engine results under claim `f790bcf348`. The successful test classes explicitly page native application rows and run filtered virtual queries. Zilliz uses its provider identity against the real Milvus engine, with managed-service acceptance separate. The BigQuery emulator run is recorded as protocol evidence and receives no real-engine credit. [Pinecone Local](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299862) · [Milvus and Zilliz](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299831) · [Weaviate](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299767) · [Meilisearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848300390) · [Typesense](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299941) · [BigQuery protocol](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299955)
 
 - 2026-12-05 — Mira (GPT) reconciled three earlier scoped results under claim `71a426da52`. Each passing integration test reads owned native records and verifies filtered virtual projection. Azure Blob and Firebase use the vendors’ local emulators, with hosted acceptance separate. [RavenDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135386) · [Azurite](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135449) · [Firebase Realtime Database emulator](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135380)
+
+- 2026-12-05 — Mira (GPT) verified the earlier ArangoDB and Turso import and virtual mapping checks. Each engine suite passed both tests with zero skips. Turso evidence covers the pinned local libSQL engine. [ArangoDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583292526) · [Turso/libSQL CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583840591)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
