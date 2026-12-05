@@ -488,9 +488,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('DiscordOASIS', None, None, ids, 30000, {}))
         environment['CQL_DISCORD_PUBLIC_GUILD_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-00000000000a'
     if 'TheGraphOASIS' in requested:
-        # Stable logical IDs for the reviewed Arbitrum, Base Sepolia and Gnosis deployments.
+        # Stable logical IDs for the reviewed Arbitrum, Ethereum and Gnosis deployments.
         ids = ('90364f9e-95c4-8e84-9c06-6825b319db17',
-               'f6306018-140b-85d2-acfb-3b1d5d8cd697',
+               '51601245-70d1-842b-9497-d5968e7b138e',
                '8875c00c-2dfc-852f-add0-379e2bb5aa37')
         catalogues.append(('TheGraphOASIS', None, None, ids, 30000, {}))
         environment['CQL_THE_GRAPH_STUDIO_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-00000000000b'
