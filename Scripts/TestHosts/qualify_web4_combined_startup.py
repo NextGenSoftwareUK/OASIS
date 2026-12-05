@@ -82,7 +82,8 @@ def configure_sandbox_browser(environment, marker, neo_password):
     catalogue = query['pricingCatalogueVersion']
     sandbox_admission['queryTariffs'] = [
         {'provider': provider, 'costUsd': 0, 'catalogueVersion': catalogue} for provider in stores
-    ]
+    ] + [tariff for tariff in sandbox_admission['queryTariffs']
+         if tariff['provider'] in sandbox_admission['queryOnlyProviders']]
     sandbox_admission['storageTariffs'] = [
         {'provider': provider, 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
         for provider in stores

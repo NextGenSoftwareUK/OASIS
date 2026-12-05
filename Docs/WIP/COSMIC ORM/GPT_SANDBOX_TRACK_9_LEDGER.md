@@ -333,3 +333,5 @@
 - 2026-12-05 UTC — The OrbitDB browser fixture uses the shipped Helia runtime, verified indexed native persistence after restart, and a bounded loopback reader for the exact provisioned manifest. The startup suite passed 10/10. GUN browser CI 47576152721 and the private Urbit HTTPS preflight are running. Sandy (GPT)
 
 - 2026-12-05 UTC — Claimed PouchDB and prepared its owned browser gate against the shipping native runtime. The production bootstrap parser accepted the exact three-record packet, digest and GUID grants. Combined startup tests passed 10/10. OrbitDB’s native browser gate is running in CI 47576287407. Sandy (GPT)
+
+- 2026-12-05 UTC — OpenVINO CI 47574547901 loaded all packaged model versions, then WebAPI rejected the canonical browser admission because its fixture had dropped the OpenVINO tariff. The repaired fixture preserves the explicit query-only tariff alongside the canonical replica tariffs. The full-profile fixture and startup tests passed 10/10. Sandy (GPT)
