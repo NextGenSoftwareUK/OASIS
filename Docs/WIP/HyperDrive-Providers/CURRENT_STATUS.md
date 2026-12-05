@@ -593,3 +593,15 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Matrix: 273/273 cells for 91 providers, all passing replication, load balancing and failover; track 5 at 279/489 with the 6 earlier MongoDB/IPFS cells.
 - Fixed today: Firebase now percent-encodes the RTDB-forbidden characters in object keys (metadata such as COSMIC.SaveOperationId broke replicated writes) and reports rejected-write bodies; Dragonfly runs one proactor thread inside its 1 GiB CI container; EVM deploys use a NonceManager; XRPL keeps closing standalone ledgers during the features; Supabase purges the runner's tombstones.
 - Resume here: (1) run `python3 Scripts/Providers/update_hyperdrive_matrix.py --latest` (REST runs endpoint, retries log reads) after the next dispatches; (2) get matrix lines for providers whose conformance tests run only inside ci-cd, native-import or COSMIC qualification workflows (MongoDB, PostgreSQL, Neo4j, Oracle, DuckDB, MinIO/S3, Azure, Cloudflare, Convex, Upstash, SOLID, LanceDB); (3) the hosted Aura, D1, Deno, Fauna, Fly.io, Netlify, Nile, Zilliz and HoloUnity workflows are only callable from the WEB4 full-package qualification; (4) Google Cloud's conformance test needs its retained local fixture; (5) the Supabase engine now prints its matrix line on its next run.
+
+## 2026-12-05 late - provider test gaps, stopped at the usage ceiling (Warp (Claude))
+
+- DuckDB fix cbf13903ad: shared storage suite passes locally (2/2). CI runs 47494743346 and 47494742214 were still queued at the stop; read them first next session, then regenerate the matrix.
+- Test gaps claimed at fc2fb28d28 (41 Blockchain/Network providers):
+  - Network, done and in The OASIS.sln: TestHarness for 22 providers, IntegrationTests for 16. All build.
+    - Passing live: Blockscout 5/5, EAS 2/2, XMTP 2/2.
+    - Failing for missing keys (real Assert.Fail): Ankr, Covalent, DuneAnalytics, Goldsky, Nansen, QuickNode, Zapper, MoralisStreams, Pimlico, Tenderly.
+    - Failing for dead or wrong endpoints (open): Biconomy (timeout), ZeroDev (health check 404), Reservoir (host gone), Subquery default project (404).
+    - Provider fixes (failure reported as success): Blockscout (v2 query params, activation flag), Ankr (JSON-RPC errors ignored), Dune, Nansen (activation flag), Reservoir and Tenderly (silent activation failure, placeholder results).
+  - Blockchain, work in progress (stopped at 96% weekly usage; not in the .sln, not verified): harness and integration files for 19 providers, plus provider edits to EspressoSystems, GelatoNetwork, LayerZeroV2, Moralis NFT helpers, OpenZeppelinDefender and Stargate (those providers build). Next: build each project, run it, add it to the .sln.
+- Open: Ankr keyless endpoint now returns 403 (its live unit test fails); keys for the providers above are needed in CI.

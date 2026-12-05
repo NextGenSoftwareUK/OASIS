@@ -87,10 +87,11 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenZeppelinDefenderOASIS
             {
                 EnsureApiKey();
                 await GetAsync("autotask/v1/autotasks");
+                IsProviderActivated = true;
                 r.Result = true;
                 r.Message = "OpenZeppelinDefenderOASIS activated.";
             }
-            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"OpenZeppelin Defender activation failed: {ex.Message}", ex); }
+            catch (Exception ex) { IsProviderActivated = false; OASISErrorHandling.HandleError(ref r, $"OpenZeppelin Defender activation failed: {ex.Message}", ex); }
             return r;
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -21,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
     {
         private readonly HttpClient _http;
 
-        public EspressoSystemsOASIS(string baseUrl = "https://query.cappuccino.testnet.espresso.network/v0")
+        public EspressoSystemsOASIS(string baseUrl = "https://query.main.net.espresso.network/v0")
         {
             _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
             ProviderName = "EspressoSystemsOASIS";
@@ -37,15 +38,31 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             return JToken.Parse(await resp.Content.ReadAsStringAsync());
         }
 
+        /// <summary>Number of blocks the Espresso query service has sequenced (GET status/block-height returns a bare integer).</summary>
+        private async Task<long> GetBlockHeightAsync()
+        {
+            var token = await GetAsync("status/block-height");
+            if (token.Type != JTokenType.Integer || token.Value<long>() < 1)
+                throw new InvalidDataException($"Espresso status/block-height returned '{token}', not a positive block count.");
+            return token.Value<long>();
+        }
+
+        private static long ParseHeight(string key)
+        {
+            if (!long.TryParse(key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var height))
+                throw new ArgumentException($"'{key}' is not an Espresso block height or a TX~ transaction hash.");
+            return height;
+        }
+
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await GetBlockHeightAsync();
                 IsProviderActivated = true;
                 r.Result = true;
-                r.Message = $"EspressoSystemsOASIS activated — block height {status["block_height"] ?? status["blockHeight"]}.";
+                r.Message = $"EspressoSystemsOASIS activated — block height {height}.";
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso activation failed: {ex.Message}", ex); }
             return r;
@@ -61,12 +78,11 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IAvatar>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await GetBlockHeightAsync();
                 var avatar = new Avatar { Username = nodeId };
                 avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = nodeId;
                 avatar.MetaData["node_id"] = nodeId;
-                avatar.MetaData["block_height"] = status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0";
-                avatar.MetaData["peer_count"] = status["peer_count"]?.ToString() ?? status["peerCount"]?.ToString() ?? "0";
+                avatar.MetaData["block_height"] = height.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 avatar.MetaData["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
                 r.Result = avatar;
             }
@@ -90,11 +106,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IAvatarDetail>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await GetBlockHeightAsync();
                 var detail = new AvatarDetail { Username = nodeId };
                 detail.MetaData["node_id"] = nodeId;
-                detail.MetaData["block_height"] = status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0";
-                detail.MetaData["peer_count"] = status["peer_count"]?.ToString() ?? "0";
+                detail.MetaData["block_height"] = height.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 r.Result = detail;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso LoadAvatarDetailByUsername failed: {ex.Message}", ex); }
@@ -109,13 +124,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IHolon>();
             try
             {
-                JToken json;
-                if (key.StartsWith("0x"))
-                    json = await GetAsync($"transaction/{key}");
-                else
-                    json = await GetAsync($"block/{key}");
-
-                var holon = MapToHolon(json, key);
+                if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A block height or TX~ transaction hash is required.");
+                var holon = key.StartsWith("TX~", StringComparison.Ordinal)
+                    ? MapTransaction(await GetAsync($"availability/transaction/hash/{Uri.EscapeDataString(key)}"))
+                    : MapBlock(await GetAsync($"availability/block/{ParseHeight(key)}"));
                 r.Result = holon;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso LoadHolon ({key}) failed: {ex.Message}", ex); }
@@ -129,14 +141,11 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var status = await GetAsync("status");
-                long latestHeight = long.TryParse(status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0", out var h) ? h : 0;
+                // status/block-height is a count, so the newest available block is height - 1.
+                long latestHeight = await GetBlockHeightAsync() - 1;
                 var holons = new List<IHolon>();
                 for (long i = Math.Max(0, latestHeight - 9); i <= latestHeight; i++)
-                {
-                    var block = await GetAsync($"block/{i}");
-                    holons.Add(MapToHolon(block, i.ToString()));
-                }
+                    holons.Add(MapBlock(await GetAsync($"availability/block/{i}")));
                 r.Result = holons;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso LoadAllHolons failed: {ex.Message}", ex); }
@@ -154,12 +163,14 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var json = await GetAsync($"block/{blockHeight}/transactions");
-                var txs = (json as JArray) ?? (json["transactions"] as JArray);
+                var height = ParseHeight(blockHeight);
+                var block = await GetAsync($"availability/block/{height}");
+                var count = block["num_transactions"];
+                if (count == null || count.Type != JTokenType.Integer)
+                    throw new InvalidDataException($"Espresso block {height} has no num_transactions field.");
                 var holons = new List<IHolon>();
-                if (txs != null)
-                    foreach (var tx in txs)
-                        holons.Add(MapToHolon(tx, tx["hash"]?.ToString() ?? tx["id"]?.ToString() ?? ""));
+                for (long i = 0; i < count.Value<long>(); i++)
+                    holons.Add(MapTransaction(await GetAsync($"availability/transaction/{height}/{i}")));
                 r.Result = holons;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso LoadHolonsForParent (block {blockHeight}) failed: {ex.Message}", ex); }
@@ -206,15 +217,40 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int v = 0) => await LoadAllHolonsAsync();
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> h) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "EspressoSystemsOASIS is read-only."); return r; }
 
-        private static IHolon MapToHolon(JToken obj, string key)
+        private static string Required(JToken obj, string path, string what)
         {
-            var holon = new Holon { Name = $"Espresso Block/Tx {key}" };
-            holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = key;
-            holon.MetaData["key"] = key;
-            holon.MetaData["hash"] = obj["hash"]?.ToString() ?? obj["block_hash"]?.ToString() ?? "";
-            holon.MetaData["height"] = obj["height"]?.ToString() ?? obj["block_height"]?.ToString() ?? "";
-            holon.MetaData["timestamp"] = obj["timestamp"]?.ToString() ?? "";
-            holon.MetaData["transaction_count"] = obj["transaction_count"]?.ToString() ?? obj["txCount"]?.ToString() ?? "";
+            var value = obj.SelectToken(path);
+            if (value == null || value.Type == JTokenType.Null || string.IsNullOrEmpty(value.ToString()))
+                throw new InvalidDataException($"Espresso {what} response has no '{path}' field.");
+            return value.ToString();
+        }
+
+        /// <summary>Maps GET availability/block/{height}: { header: { fields: { height, timestamp } }, hash, num_transactions }.</summary>
+        private static IHolon MapBlock(JToken obj)
+        {
+            var height = Required(obj, "header.fields.height", "block");
+            var holon = new Holon { Name = $"Espresso Block {height}" };
+            holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = height;
+            holon.MetaData["key"] = height;
+            holon.MetaData["hash"] = Required(obj, "hash", "block");
+            holon.MetaData["height"] = height;
+            holon.MetaData["timestamp"] = Required(obj, "header.fields.timestamp", "block");
+            holon.MetaData["transaction_count"] = Required(obj, "num_transactions", "block");
+            return holon;
+        }
+
+        /// <summary>Maps GET availability/transaction/...: { hash, index, block_height, block_hash, transaction: { namespace } }.</summary>
+        private static IHolon MapTransaction(JToken obj)
+        {
+            var hash = Required(obj, "hash", "transaction");
+            var holon = new Holon { Name = $"Espresso Tx {hash}" };
+            holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = hash;
+            holon.MetaData["key"] = hash;
+            holon.MetaData["hash"] = hash;
+            holon.MetaData["height"] = Required(obj, "block_height", "transaction");
+            holon.MetaData["block_hash"] = Required(obj, "block_hash", "transaction");
+            holon.MetaData["index"] = Required(obj, "index", "transaction");
+            holon.MetaData["namespace"] = Required(obj, "transaction.namespace", "transaction");
             return holon;
         }
 

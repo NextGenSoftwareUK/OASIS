@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
                 return await ActivateQuerySourceAsync(default);
 
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("stats"); r.Result = res != null; r.Message = "BlockscoutOASIS activated"; }
+            try { var res = await GetAsync("stats"); IsProviderActivated = true; r.Result = true; r.Message = "BlockscoutOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Blockscout activation failed: {ex.Message}", ex); }
             return r;
         }
@@ -133,7 +133,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var result = await GetAsync($"addresses/{k}/transactions?limit=50&filter=to%7Cfrom");
+                var result = await GetAsync($"addresses/{k}/transactions");
                 var items = result["items"] as JArray ?? new JArray();
                 var holons = new List<IHolon>();
                 foreach (var tx in items)
@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var result = await GetAsync("blocks?limit=20");
+                var result = await GetAsync("blocks");
                 var items = result["items"] as JArray ?? new JArray();
                 var holons = new List<IHolon>();
                 foreach (var block in items)

@@ -65,7 +65,17 @@ namespace NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS
         public Task<OASISResult<IReadOnlyList<CrossChainTransfer>>> GetTransfersBySourceTxAsync(string sourceTxHash, CancellationToken cancellationToken = default)
             => string.IsNullOrWhiteSpace(sourceTxHash)
                 ? Task.FromResult(Error<IReadOnlyList<CrossChainTransfer>>("A source transaction hash is required."))
-                : QueryAsync($"messages/tx/{Uri.EscapeDataString(sourceTxHash)}", cancellationToken);
+                : OnlySourceTx(sourceTxHash, QueryAsync($"messages/tx/{Uri.EscapeDataString(sourceTxHash)}", cancellationToken));
+
+        // LayerZero Scan answers messages/tx/{hash} with unrelated messages for hashes it has never seen (the zero hash
+        // returns a Merkly message), so a match is only a message whose source transaction is the requested one.
+        private static async Task<OASISResult<IReadOnlyList<CrossChainTransfer>>> OnlySourceTx(string sourceTxHash, Task<OASISResult<IReadOnlyList<CrossChainTransfer>>> query)
+        {
+            var result = await query;
+            if (result.IsError) return result;
+            var matches = result.Result.Where(t => string.Equals(t.SourceTxHash, sourceTxHash, StringComparison.OrdinalIgnoreCase)).ToList();
+            return new OASISResult<IReadOnlyList<CrossChainTransfer>>(matches) { Message = matches.Count == 0 ? "No LayerZero messages found." : result.Message };
+        }
 
         public Task<OASISResult<IReadOnlyList<CrossChainTransfer>>> GetTransfersByAddressAsync(string address, int limit = 50, CancellationToken cancellationToken = default)
             => string.IsNullOrWhiteSpace(address)

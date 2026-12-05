@@ -68,7 +68,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("echo/test"); r.Result = res != null; r.Message = "DuneAnalyticsOASIS activated"; }
+            try { var res = await GetAsync("echo/test"); IsProviderActivated = true; r.Result = true; r.Message = "DuneAnalyticsOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Dune activation failed: {ex.Message}", ex); }
             return r;
         }
