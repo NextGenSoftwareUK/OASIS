@@ -417,6 +417,14 @@ console.log(JSON.stringify(b));
             if browser.returncode:
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
+            cohort = proof.pop('cohort')
+            assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
+            ids = [cohort[key] for key in ('ownerAvatarId', 'visitorAvatarId', 'recordId')]
+            assert len(set(ids)) == 3 and all(
+                re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
+                for value in ids
+            )
+            assert type(cohort['version']) is int and cohort['version'] == 1
             assert proof == {'originalOwnerRenderedPrivateRow': True, 'pairedPhysicalCopies': 3,
                              'replicaProviders': ['Neo4jOASIS', 'SQLLiteDBOASIS'],
                              'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
@@ -424,7 +432,7 @@ console.log(JSON.stringify(b));
             assert re.fullmatch(r'[a-f0-9]{40}', site_source)
             (out / 'sandbox-browser.json').write_text(json.dumps({
                 'source': package['source'], 'image': image, 'website': site_source,
-                'scope': 'owned runner only', 'checks': proof,
+                'scope': 'owned runner only', 'cohort': cohort, 'checks': proof,
             }, indent=2))
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False

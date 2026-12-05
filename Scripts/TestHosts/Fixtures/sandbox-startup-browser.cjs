@@ -144,8 +144,10 @@ async function run() {
     }
 
     const owner = await session();
+    const id = randomUUID();
+    let visitorId;
+    let version;
     try {
-      const id = randomUUID();
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
           operationId: crypto.randomUUID(),
@@ -157,6 +159,7 @@ async function run() {
         return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic, version: holon?.version };
       }, { id, name: title });
       assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false, version: 1 });
+      version = saved.version;
       function exactCopy(row) {
         assert.equal(row?.id, id);
         assert.equal(row.name, title);
@@ -177,6 +180,7 @@ async function run() {
       for (const item of paired) exactCopy(item.selected.row);
       assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
       const visitor = await session();
+      visitorId = visitor.avatarId;
       try {
         assert.notEqual(visitor.avatarId, owner.avatarId);
         assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
@@ -188,8 +192,8 @@ async function run() {
       await finish(owner);
     }
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
-      replicaProviders, foreignPrivateRows: 0,
-      sandboxSessionsRevoked: 2 }) + '\n');
+      replicaProviders, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
+      cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
   } finally {
     try {
       if (browser) await browser.close();
