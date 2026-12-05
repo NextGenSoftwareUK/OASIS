@@ -79,6 +79,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | ActivityPub | `instanceUrl` (the https origin of a Mastodon-compatible server), `accessToken`. Reads that account's statuses, followers and following |
 | IPFS | `apiUrl` (the HTTP API of an IPFS node, for example `https://ipfs.example.com:5001/`), `paths` (`/ipfs/<cid>` or `/ipns/<name>` directories). Lists them with `POST /api/v0/ls` through that node |
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
+| LocalFileOASIS | `fileName` (a plain `.json` name), `fileBase64` (UTF-8 JSON array up to the configured database file upload limit). Every object must have a unique nonempty string `id`. The file name identifies the source and array order defines paging. Virtual mappings apply typed predicates with the bounded scan. The caller supplies all bytes and the provider performs no file-system access. |
 | DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
 | Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
 | CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
@@ -109,7 +110,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form. Also supports virtual holon mappings (equality and inequality in place, snapshot reads, typed projections) through the PostgreSQL reader |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
-| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload |
+| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload. Virtual mappings apply typed predicates in import order using the bounded scan. |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
 | Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |

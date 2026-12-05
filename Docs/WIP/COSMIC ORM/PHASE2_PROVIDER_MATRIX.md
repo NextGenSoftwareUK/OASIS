@@ -324,3 +324,7 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 ## CQL test classes not named by any workflow (2026-12-02)
 
 142 classes. Some run through broader filters; each is checked before being counted. Native ones that can run locally come first: CockroachDB (`cockroach-native-cql.yml` added), Chroma, Azure Blob (Azurite), ClickHouse, Couchbase, Elasticsearch, the EVM chains on anvil, and Aptos.
+
+## Track 4 — Mira (GPT)
+
+The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) covers 240/240 master-list providers. The caller-supplied native import registry contains 64/240 provider types with LocalFileOASIS. The table above is the historical source scan and uses different project selection and detection. Virtual query interface declarations appear in 47/240 project sources, up from 45/240 on the audited Development baseline. This scan covers direct declarations. Inherited adapters and provider-level acceptance evidence are under reconciliation. LocalFile and Litestream passed 3/3 focused tests with zero skips against real JSON and SQLite files.
