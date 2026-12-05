@@ -46,6 +46,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_TURSO_LOCAL_READER_TOKEN"] is string tursoToken)
+        {
+            var tursoCatalogue = configuration["CQL_TURSO_LOCAL_CATALOGUE"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(tursoToken, @"\A[A-Za-z0-9_-]{4,256}\.[A-Za-z0-9_-]{4,512}\.[A-Za-z0-9_-]{86}\z") ||
+                string.IsNullOrWhiteSpace(tursoCatalogue))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Turso reader and catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
