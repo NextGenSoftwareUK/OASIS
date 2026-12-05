@@ -5,7 +5,8 @@ name: Code coverage
 # Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
 on:
   push:
-    branches: [ Development, master ]
+    # work/tess-coverage only until its first run supplies Scripts/CI/coverage-baseline.json; removed when that lands.
+    branches: [ Development, master, work/tess-coverage ]
     paths-ignore: [ 'Docs/**', '**/*.md' ]
   pull_request:
     branches: [ Development, master ]
