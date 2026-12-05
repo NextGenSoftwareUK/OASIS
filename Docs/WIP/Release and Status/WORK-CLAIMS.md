@@ -848,8 +848,8 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify zkSync end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 | Verify the hosted WEB6 Orchestrator deployment exposes its protected routes | OPORTAL WEB6 | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-05 07:51 UTC | IN PROGRESS. Run: 07:51 UTC signed-out dev health and Swagger returned 200, schema omitted the Orchestrator routes, GET list returned 404. Hosted acceptance pending deployment readback. |
 
-| Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | PAUSED. Claim retained by Sandy. Implementation and real CI are pending. Sandy (GPT) |
+| Qualify Sei end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
 
-| Qualify Berachain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | PAUSED. Claim retained by Sandy. Implementation and real CI are pending. Sandy (GPT) |
+| Qualify Berachain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
 
-| Qualify Story Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | PAUSED. Claim retained by Sandy. Implementation and real CI are pending. Sandy (GPT) |
+| Qualify Story Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
