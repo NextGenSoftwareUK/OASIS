@@ -109,3 +109,5 @@
 - 2026-12-05 UTC — Miden testnet, Espresso mainnet and Axelar mainnet now use bounded native header catalogues in the owned browser CI fixture. Isolated startup 10/10. Real-engine browser qualification is pending. Sandy (GPT)
 
 - 2026-12-05 UTC — EigenLayer and Fhenix now use the fixed operator and task-manager catalogues in the owned browser CI fixture. Isolated startup 10/10. Real-engine browser qualification is pending. Sandy (GPT)
+
+- 2026-12-05 UTC — [Miden, Espresso and Axelar CI 47505698971](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505698971) and [EigenLayer and Fhenix CI 47505768290](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505768290) are queued. Owned proxy tests passed 2/2 after the endpoint additions. Verified progress remains 82/226. Sandy (GPT)
