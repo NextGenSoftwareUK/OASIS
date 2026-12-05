@@ -231,6 +231,12 @@ def main():
                     admission['routes'].append({'method':'POST','path':'/api/inventoryitems','policy':dict(write_policy)})
                 if popup_group == 'web5-missions':
                     admission['routes'].append({'method':'POST','path':'/api/missions/create','policy':dict(write_policy)})
+                if popup_group == 'web5-search':
+                    import hashlib
+                    value=hashlib.sha256((marker+'_search_zome').encode()).hexdigest()[:32]
+                    identity='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)}
+                        for path in ('/api/zomes','/api/zomes/'+identity+'/publish')]
                 if popup_group == 'web5-records':
                     import hashlib
                     value=hashlib.sha256((marker+'_records_oapp').encode()).hexdigest()[:32]

@@ -3582,7 +3582,13 @@ async function main(){
     const searchEndpoints=['/api/avatar/search-directory','/api/holons/search','/api/oapps/search','/api/quests/search','/api/celestialbodies/search','/api/zomes/search'];
     for(const [caseName,label,endpoint,seed] of searchCases){
      await checkPopup(caseName,'#global-search-modal-close-btn',async()=>{
-      const id=require('node:crypto').randomUUID();
+      const crypto=require('node:crypto');
+      let id=crypto.randomUUID();
+      if(caseName==='SearchZomes'){
+       const marker='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+       const hex=crypto.createHash('sha256').update(marker+'_search_zome').digest('hex').slice(0,32);
+       id=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+      }
       const name='PortalBreadth'+id.replace(/-/g,'');
       const op=require('node:crypto').randomUUID();
       ownedToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
@@ -3605,7 +3611,7 @@ async function main(){
       if(caseName==='SearchZomes'){
        stage='Publish the owned Zome for catalogue search';
        const dna=body.result.starnetdna;
-       assert.ok(dna?.id,'Native Zome creation returned the stable catalogue identity');
+       assert.equal(dna?.id,id,'Native Zome creation returned its owned catalogue identity');
        const folder=path.join(owned,'record-zome-source');
        await fs.mkdir(folder);
        await fs.writeFile(path.join(folder,'ZomeDNA.json'),JSON.stringify(dna));
@@ -3613,6 +3619,9 @@ async function main(){
        const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:folder,launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
        const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
        httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true});
+       if(publication.status()!==200)stage='Native Zome publish HTTP '+publication.status();
+       else if(saved?.isError)stage='Native Zome publish reported a logical error';
+       else if(saved?.isSaved!==true)stage='Native Zome publication did not acknowledge persistence';
        assert.equal(publication.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);
        assert.equal(saved.result?.starnetdna?.id,dna.id);
        assert.ok(saved.result?.id);storedId=saved.result.id;
