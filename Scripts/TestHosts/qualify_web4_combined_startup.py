@@ -493,7 +493,7 @@ console.log(JSON.stringify(b));
                 for match in re.finditer(r'PORTAL_STARTUP_POPUP_FAILURE:(\{[^\n]*\})',browser.stderr):
                     failure=json.loads(match.group(1))
                     assert set(failure)=={'name','stage','errorType','sourceLine'}
-                    assert re.fullmatch(r'[A-Za-z]{1,40}',failure['name'])
+                    assert re.fullmatch(r'[A-Za-z][A-Za-z0-9]{0,39}',failure['name'])
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',failure['stage'])
                     assert failure['errorType'] in ('AssertionError','TimeoutError','TypeError','Error')
                     assert isinstance(failure['sourceLine'],int) and 0<=failure['sourceLine']<=20000
