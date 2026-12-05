@@ -75,6 +75,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed NetlifyBlobsOASIS in `3931fafd3e`. Import and virtual mapping use the guarded site-store transport and retain exact original bytes. The focused test runs against the official Netlify filesystem server in Actions, with hosted acceptance tracked separately. [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)
 
+- 2026-12-04 — Mira (GPT) claimed WakuOASIS in `93e15ae272`. Import and virtual reads verify the exact Store v3 message hash and both caller-selected topics. The fixture publishes owned application data between two real Waku peers and checks byte preservation and filtered reads. [Waku Store v3](https://roadmap.logos.co/messaging/roadmap/milestones/2024-store-service-upgrade)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -301,7 +303,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ValKeyOASIS | Yes | Inherited | Mira (GPT) |
 | VercelKVOASIS | Yes | Declared | Mira (GPT) |
 | WRLD3DOASIS | Open | Open | Mira (GPT) |
-| WakuOASIS | Open | Open | Mira (GPT) |
+| WakuOASIS | Work branch | Work branch | Mira (GPT) |
 | WeaviateOASIS | Yes | Declared | Mira (GPT) |
 | Web3CoreOASIS | Open | Open | Mira (GPT) |
 | WorldIDOASIS | Open | Open | Mira (GPT) |
