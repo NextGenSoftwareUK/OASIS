@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Virtual query contract in Development source | 64/240 | 51 project-local declarations of the query contract or its projection subinterface and 13 inherited adapters. |
-| Virtual query contract on the work branch | 68/240 | JetStream, Tigris, D1 and embedded LanceDB. Engine CI passed for all four at their recorded scope. |
-| Cited exclusions | 4/240 | Two Edge runtime components, a provider template and an inference runtime. |
-| Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
-| Caller-supplied native import registration on Development | 64/240 | Includes LocalFileOASIS and its passing CI. |
-| Caller-supplied native import registration on the work branch | 66/240 | JetStream and D1 passed branch engine CI and await Development integration. |
+| Audited virtual query source coverage in the verified batch | 71/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Cited exclusions | 5/240 | Two Edge runtime components, a provider template, an inference runtime and a map renderer. |
+| Provider-level real-engine checks in these batches | 19/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
+| Providers with scoped engine evidence recorded | 32/240 | Nineteen current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 69/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix and Deno KV to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -47,21 +47,26 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) corrected a claims publisher that had reused an older file object. Remote claims commit `9883fa206c` restores 18 Track 4 rows and nine concurrent rows from Git history. The repair preserves current rows and validates the remote readback. Future claims validate exactly one addition and zero deletions before pushing.
 
+- 2026-12-04 — Mira (GPT) confirmed the Redis-family matrix passed on Redis, Valkey, KeyDB, Dragonfly and Garnet [47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622). [Kubo](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475706053), [Nostr relay](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475666980) and [arlocal](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475896504) passed their distinct source checks.
+- 2026-12-04 — Mira (GPT) confirmed [Cosmos emulator](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774142), [LanceDB worker regression](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475800226) and [LocalFile owned holon import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476250503). The LocalFile journey created, re-imported, and updated the same owned holon.
 - 2026-12-04 — Mira (GPT) claimed Matrix room-message import in `6af3935f46`. It uses the guarded HTTPS timeline reader and stable event IDs for native paging and virtual queries. The local OASIS build passed and its generated outputs were removed. Synapse acceptance runs on the work branch in GitHub Actions.
 
 - 2026-12-04 — Mira (GPT) claimed Deno KV in `434ed00259`. It reads strongly consistent application ranges, preserves exact packed keys and value bytes, and exposes typed virtual filters through the shared adapter. The OASIS project built locally and temporary outputs were removed. The real denokv test runs in GitHub Actions.
 
-- 2026-12-04 — Mira (GPT) reviewed MapLibre under `84d3f9924d`. The adapter builds renderable scenes and calls OSRM and Nominatim for directions and place search. It has no application-data store to import or virtually map. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
+- 2026-12-04 — Mira (GPT) verified Matrix on Synapse and Deno KV on the standalone denokv engine in GitHub Actions. [Matrix CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476559090) · [Deno KV CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477097863)
+- 2026-12-04 — Mira (GPT) reviewed MapLibre (claim `84d3f9924d`). The provider renders scenes and calls OSRM and Nominatim for directions and place search. The adapter exposes no application-data persistence surface. [MapLibre GL JS documentation](https://maplibre.org/maplibre-gl-js/docs/)
+
+- 2026-12-04 — Mira (GPT) reconciled 13 earlier provider receipts. Import and virtual query are exercised in the named engine fixtures for pgvector, PocketBase, ArcadeDB, Solr, Elasticsearch, OpenSearch, Qdrant, ScyllaDB, Cassandra, QuestDB, InfluxDB and Chroma. PouchDB uses separate import and virtual-query runs on pouchdb-server. [pgvector](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46660510299) · [PocketBase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46662355711) · [ArcadeDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46664016907) · [PouchDB import](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668943568) · [PouchDB virtual query](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46668998819) · [Solr](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) · [Elasticsearch and OpenSearch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) · [Qdrant](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46691004933) · [ScyllaDB and Cassandra](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) · [QuestDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46701619146) · [InfluxDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46713323774) · [Chroma](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46724890450)
+
 - 2026-12-04 — Mira (GPT) claimed the Ethereum contract-log reader in `69cd6e2aaa`. The reader enforces the supplied chain ID and a finalized block range before reading application logs. The disposable Anvil fixture verifies stable keys, paging and virtual projection.
-
 - 2026-12-04 — Mira (GPT) claimed Neo4jOASIS2 in `612e1af06e`. The distinct package inherits the canonical Neo4j provider identity and both native interfaces. The package-specific test seeds dedicated fixture nodes and checks paging and a filtered virtual projection on Neo4j in Actions.
-
 - 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
-
 - 2026-12-04 — Mira (GPT) claimed Cloudflare Workers KV in `6c85b9c9d8`. The adapter reads an explicit application prefix and preserves raw values. The fixture checks pagination and virtual projection against the official workerd Local Explorer. [Cloudflare Local Explorer](https://developers.cloudflare.com/changelog/post/2026-04-13-local-explorer/)
+- 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
+- 2026-12-04 — Mira (GPT) verified finalized Ethereum contract log import and virtual paging on Anvil. Deno KV and Ethereum connection and saved mapping controls passed 2/2 focused tests each on the Web4 feature branch. [Ethereum Anvil CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477603554) · [Web4 Deno KV](https://github.com/NextGenSoftwareUK/Web4Site/commit/615dd365ca4cfc9637d0e15085438758c74455fb) · [Web4 Ethereum](https://github.com/NextGenSoftwareUK/Web4Site/commit/7bdf8f973af1c9e1b3aa6996e480183a2380afec)
 
-| Provider project | Import registered on Development | Track 4 audit owner |
-| --- | --- | --- |
+| Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
+| --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
 | AWSS3OASIS | Yes | Inherited | Mira (GPT) |
 | AbstractOASIS | Open | Open | Mira (GPT) |
@@ -104,8 +109,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ChromaOASIS | Yes | Declared | Mira (GPT) |
 | CivicOASIS | Open | Open | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
-| CloudflareD1OASIS | Open | Work branch | Mira (GPT) |
-| CloudflareOASIS | Open | Open | Mira (GPT) |
+| CloudflareD1OASIS | Yes | Declared | Mira (GPT) |
+| CloudflareOASIS | Work branch | Work branch | Mira (GPT) |
 | CloudinaryOASIS | Open | Open | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Open | Open | Mira (GPT) |
@@ -114,10 +119,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
 | CovalentOASIS | Open | Open | Mira (GPT) |
-| DaprOASIS | Open | Open | Mira (GPT) |
+| DaprOASIS | Work branch | Work branch | Mira (GPT) |
 | DatabricksOASIS | Open | Open | Mira (GPT) |
 | DecentralandOASIS | Open | Open | Mira (GPT) |
-| DenoDeployOASIS | Open | Open | Mira (GPT) |
+| DenoDeployOASIS | Yes | Declared | Mira (GPT) |
 | DiscordOASIS | Open | Open | Mira (GPT) |
 | DragonflyOASIS | Yes | Inherited | Mira (GPT) |
 | DruidOASIS | Open | Open | Mira (GPT) |
@@ -134,7 +139,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
 | ElrondOASIS | Open | Open | Mira (GPT) |
 | EspressoSystemsOASIS | Open | Open | Mira (GPT) |
-| EthereumOASIS | Open | Open | Mira (GPT) |
+| EthereumOASIS | Work branch | Work branch | Mira (GPT) |
 | FantomOASIS | Open | Open | Mira (GPT) |
 | FarcasterOASIS | Open | Open | Mira (GPT) |
 | FastlyOASIS | Open | Open | Mira (GPT) |
@@ -167,7 +172,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | InfuraOASIS | Open | Open | Mira (GPT) |
 | IntelOpenVINOOASIS | Excluded: inference runtime | Excluded: runtime version metadata only | Mira (GPT) |
 | KeyDBOASIS | Yes | Inherited | Mira (GPT) |
-| LanceDBOASIS | Open | Work branch, embedded configuration only | Mira (GPT) |
+| LanceDBOASIS | Open | Declared, embedded configuration only | Mira (GPT) |
 | LayerZeroOASIS | Open | Open | Mira (GPT) |
 | LayerZeroV2OASIS | Open | Open | Mira (GPT) |
 | LensOASIS | Open | Open | Mira (GPT) |
@@ -176,14 +181,14 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LitProtocolOASIS | Open | Open | Mira (GPT) |
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Open | Open | Mira (GPT) |
-| LocalFileOASIS | Open | Declared | Mira (GPT) |
+| LocalFileOASIS | Yes | Declared | Mira (GPT) |
 | LoomOASIS | Open | Open | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | Open | Open | Mira (GPT) |
 | MarqoOASIS | Open | Open | Mira (GPT) |
-| MatrixOASIS | Open | Open | Mira (GPT) |
+| MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
-| MemcachedOASIS | Open | Open | Mira (GPT) |
+| MemcachedOASIS | Work branch | Work branch | Mira (GPT) |
 | MidenOASIS | Open | Open | Mira (GPT) |
 | MilvusOASIS | Yes | Declared | Mira (GPT) |
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
@@ -192,7 +197,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MoralisOASIS | Open | Open | Mira (GPT) |
 | MoralisStreamsOASIS | Open | Open | Mira (GPT) |
 | MotherDuckOASIS | Open | Open | Mira (GPT) |
-| NATSJetStreamOASIS | Open | Work branch | Mira (GPT) |
+| NATSJetStreamOASIS | Yes | Declared | Mira (GPT) |
 | NEAROASIS | Open | Open | Mira (GPT) |
 | NansenOASIS | Open | Open | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
@@ -202,7 +207,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
-| NostrOASIS | Open | Open | Mira (GPT) |
+| NostrOASIS | Yes | Declared | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Open | Open | Mira (GPT) |
@@ -277,7 +282,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TheGraphOASIS | Open | Open | Mira (GPT) |
 | TheSandboxOASIS | Open | Open | Mira (GPT) |
 | ThreeFoldOASIS | Open | Open | Mira (GPT) |
-| TigrisOASIS | Yes | Work branch | Mira (GPT) |
+| TigrisOASIS | Yes | Declared | Mira (GPT) |
 | TimescaleDBOASIS | Yes | Inherited | Mira (GPT) |
 | TursoOASIS | Yes | Declared | Mira (GPT) |
 | TypesenseOASIS | Yes | Declared | Mira (GPT) |
