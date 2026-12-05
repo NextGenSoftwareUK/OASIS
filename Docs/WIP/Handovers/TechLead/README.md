@@ -48,3 +48,21 @@ Each dev has a name, with its track in brackets in the session title, for exampl
 - Production deploys go directly through the Railway API (`serviceInstanceDeployV2`, master HEAD, WEB4–WEB10), and only with David's yes for that release.
 - Approvals for accounts, production data and Atlas writes can't be relayed: David must say yes in the session doing the work.
 - Pending for David: see `ACTIONS-FOR-DAVID.md`.
+
+## 4. Setup decisions (5 December 2026)
+
+### Why the team runs locally, not as cloud sessions
+- **The keeper needs it.** The scheduled keeper restarts idle sessions and passes messages between them. That only works reliably with sessions on David's PC; cloud sessions don't report back, so they would stall without anyone noticing.
+- **The heavy work is already in the cloud.** Provider engines, chain nodes and end-to-end tests run on GitHub Actions. The PC edits code and runs OASIS builds and unit tests. Disk on 5 December: 51% used, 458 GB free.
+- **Same usage either way.** Cloud sessions draw from the same weekly Claude limit.
+- **Less setup.** Local sessions share the submodules, NuGet cache and sibling repos already on the PC.
+- **The bottleneck is GitHub, not the PC:** the API limit (fixed by the no-polling rule) and the queue for free CI runners. For the runner options and costs, see `CI-RUNNER-CAPACITY-2026-12-05` in `Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md`.
+
+### Docker is a last resort
+Docker Desktop 29.10.1 is installed on the PC. CI comes first. Use Docker only when CI is blocked (runner backlog, API limit, an outage) and an agent would otherwise sit idle. Label containers with the agent's name and remove them afterwards. See AGENTS.md, "Where provider work runs".
+
+### Small tools are installed per user
+Agents install small tools (Node, Python, CLIs) per user, with no administrator prompt, and never leave an install waiting on David.
+
+### Measuring Claude and GPT agents
+Commit counts mislead: the GPT agents make many small claim and evidence commits, while the Claude agents land bigger, verified batches. Judge every agent on verified done/total in the weekly reviews in `Docs/WIP/Team/TEAM_SCORECARD.md`. A dashboard page with charts is planned for the week of 7 December.
