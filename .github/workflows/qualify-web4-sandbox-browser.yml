@@ -4,8 +4,13 @@ on:
     inputs:
       nats_seed_run:
         description: Successful owned JetStream native seed run ID
-        required: true
+        required: false
         type: string
+      story_candidate:
+        description: Qualify Story Protocol on its commit-only WEB4 image
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [work/sandy-track9]
     paths:
@@ -25,12 +30,18 @@ jobs:
       matrix:
         providers: ['ChainLinkOASIS']
     concurrency:
-      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
+      group: owned-web4-sandbox-browser-${{ github.ref }}-${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
       cancel-in-progress: false
     env:
-      API_SOURCE: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
+      API_SOURCE: ${{ inputs.story_candidate && '5577932f1ad1c7ab39d9accbb78f2f7bc5278e65' || 'fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717' }}
       API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
     steps:
+      - name: Validate manual qualification scope
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          STORY: ${{ inputs.story_candidate }}
+          NATS_SEED: ${{ inputs.nats_seed_run }}
+        run: '[[ ("$STORY" == true && -z "$NATS_SEED") || ("$STORY" != true && -n "$NATS_SEED") ]]'
       - name: Validate the owned JetStream seed reference
         if: inputs.nats_seed_run != ''
         env:
@@ -75,13 +86,21 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve the commit-only Story image digest
+        if: inputs.story_candidate
+        run: |
+          set -euo pipefail
+          image="ghcr.io/nextgensoftwareuk/oasis-web4:$API_SOURCE"
+          digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'API_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
       - name: Verify the pinned API and run the private browser journey
         working-directory: sandbox-api-source
         env:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
           OASIS_SANDBOX_NATS_SEED_DIRECTORY: ${{ runner.temp }}/oasis-sandy-nats-seed
-          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
+          OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS: ${{ inputs.story_candidate && 'StoryProtocolOASIS' || inputs.nats_seed_run && 'NATSJetStreamOASIS' || matrix.providers }}
         run: |
           set -euo pipefail
           test -n "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS"
