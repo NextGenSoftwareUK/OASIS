@@ -2144,4 +2144,4 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
   3. Treat the wallets in the committed `wallets*.json` files as compromised: move any funds and stop using them.
   4. Decide whether to purge these from git history (needs a force-push of shared branches).
 - Details: `Docs/WIP/Security/AUDIT_2026-12-04.md`.
-- Status: open.
+- Status: closed 2026-12-05. David's decision (relayed by the Tech Lead session): these secrets are old, so no rotation is needed and history will not be purged. Removed from the current tree only.

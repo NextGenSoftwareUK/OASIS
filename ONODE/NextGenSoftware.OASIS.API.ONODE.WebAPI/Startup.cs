@@ -1006,6 +1006,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if (env.IsDevelopment())
                 app.UseDeveloperExceptionPage();
+            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.SecurityHeadersMiddleware>();
             app.UseStaticFiles();
             // app.UseMvcWithDefaultRoute();
 
