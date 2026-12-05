@@ -1655,15 +1655,16 @@ async function main(){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
    const menu=page.locator('.js-side-nav');
    if(!await menu.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
-   const heading=menu.getByRole('link',{name:sectionLabel,exact:true});
-   const section=menu.locator('.side__item').filter({has:heading});
+   const section=menu.locator('.side__item').filter({has:page.getByRole('link',{name:sectionLabel,exact:true})});
+   const heading=section.getByRole('link',{name:sectionLabel,exact:true});
    const submenu=section.locator('.sub-menu').first();
    await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
    if(!await heading.evaluate(el=>el.classList.contains('submenu-open')))await heading.click();
    const link=section.getByRole('link',{name:label,exact:true});
-   await link.waitFor({state:'visible'});
+   await link.waitFor({state:'visible',timeout:10000});
    await link.scrollIntoViewIfNeeded();
-   await link.click();
+   await link.click({trial:true,timeout:10000});
+   await link.click({timeout:10000});
   }
   if(['sidebar-web4','sidebar-network'].includes(popupGroup)){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
