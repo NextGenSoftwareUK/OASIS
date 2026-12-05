@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-04 — breadth inventory
+
+The [roadmap](OPORTAL_ROADMAP.md#breadth-acceptance-inventory) now tracks **0/2438** reconciled checks against portal dev `f8da93d71862c6efa698aa823a1d7f5775123a7f`. The release checklist remains **19/24**. Existing isolated, hosted and device receipts retain their recorded scope. This update is a source inventory and makes no new API acceptance claim.
+
 OPORTAL entries moved verbatim from [CURRENT_STATUS.md](../HyperDrive-Providers/CURRENT_STATUS.md) on 4 December 2026, newest first as they were.
 
 ## 2026-11-30 - OPORTAL isolated follow-up
