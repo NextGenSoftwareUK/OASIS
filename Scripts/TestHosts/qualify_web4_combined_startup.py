@@ -193,6 +193,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'akash1f6gmtjpx4r8qda9nxjwq26fp5mcjyqmaq5m6j7',
     ]
     filecoin_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    evm_balance_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
     bittensor_blocks = [
         '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
         '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
@@ -276,6 +277,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('EclipseOASIS', 'CQL_ECLIPSE_PUBLIC_SOURCE_JSON', 'EclipseAccountAddress', eclipse_addresses, 30000,
          {'rpcUrl': 'https://mainnetbeta-rpc.eclipse.xyz/',
           'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
+        ('AbstractOASIS', 'CQL_ABSTRACT_PUBLIC_SOURCE_JSON', 'AbstractAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://api.mainnet.abs.xyz/', 'chainId': '0xab5', 'addresses': evm_balance_addresses}),
+        ('ZkSyncOASIS', 'CQL_ZKSYNC_PUBLIC_SOURCE_JSON', 'ZkSyncAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://mainnet.era.zksync.io/', 'chainId': '0x144', 'addresses': evm_balance_addresses}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

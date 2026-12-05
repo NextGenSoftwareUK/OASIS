@@ -38,6 +38,8 @@ class OwnedOverpassProxy:
             'FilecoinOASIS': ('api.node.glif.io:443',),
             'BittensorOASIS': ('bittensor-finney.api.onfinality.io:443',),
             'EclipseOASIS': ('mainnetbeta-rpc.eclipse.xyz:443',),
+            'AbstractOASIS': ('api.mainnet.abs.xyz:443',),
+            'ZkSyncOASIS': ('mainnet.era.zksync.io:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')

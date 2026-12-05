@@ -51,7 +51,7 @@ class StartupProbeTests(unittest.TestCase):
                             'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
                             'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS',
                             'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS',
-                            'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS']
+                            'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -186,6 +186,16 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual('https://mainnetbeta-rpc.eclipse.xyz/', eclipse['rpcUrl'])
         self.assertEqual('EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', eclipse['genesisHash'])
         self.assertEqual(eclipse['addresses'], profile_by_provider['EclipseOASIS']['keys'])
+        for name, env_key, base_url, chain_id in (
+            ('Abstract', 'CQL_ABSTRACT_PUBLIC_SOURCE_JSON', 'https://api.mainnet.abs.xyz/', '0xab5'),
+            ('ZkSync', 'CQL_ZKSYNC_PUBLIC_SOURCE_JSON', 'https://mainnet.era.zksync.io/', '0x144'),
+        ):
+            with self.subTest(provider=name):
+                source = json.loads(env[env_key])
+                self.assertEqual(base_url, source['rpcUrl'])
+                self.assertEqual(chain_id, source['chainId'])
+                self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], source['addresses'])
+                self.assertEqual(source['addresses'], profile_by_provider[name + 'OASIS']['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
