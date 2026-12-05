@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Web4 Aptos native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:48:58.295Z | IN PROGRESS |
 | AptosOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:45:36.753Z | IN PROGRESS |
 | Web4 Urbit native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:44:08.795Z | Verified on Web4 work branch afe1ebc94e (2 focused tests passed) |
 | Reconcile Track 4 historical RavenDB, Azure Blob and Firebase engine evidence | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:42:10.833Z | IN PROGRESS |
