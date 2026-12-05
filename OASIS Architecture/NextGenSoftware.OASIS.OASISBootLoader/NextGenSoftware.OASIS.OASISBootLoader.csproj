@@ -188,4 +188,9 @@
     <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.csproj" />
     <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS/NextGenSoftware.OASIS.API.Providers.DruidOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/NextGenSoftware.OASIS.API.Providers.WakuOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.csproj" />
+  </ItemGroup>
 </Project>

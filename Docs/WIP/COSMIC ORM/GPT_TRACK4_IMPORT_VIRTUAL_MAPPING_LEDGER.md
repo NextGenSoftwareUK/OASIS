@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 80/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 84/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
-| Provider-level real-engine checks in these batches | 28/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Provider-level real-engine checks in these batches | 32/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 41/240 | Twenty-eight current-batch receipts and thirteen earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 77/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky and Base to the audited baseline. |
+| Providers with scoped engine evidence recorded | 45/240 | Thirty-two current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 81/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland and Optimism to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -69,6 +69,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-05 — Mira (GPT) verified Neo4j V2, Memcached, Cloudflare Workers KV and Dapr in CI. The Neo4j V2 compatibility package uses the canonical Neo4j registry identity. [Neo4j](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478155800) · [Memcached](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478661745) · [Cloudflare workerd](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479160574) · [daprd and Redis](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103)
 
 - 2026-12-05 — Mira (GPT) verified application data reads and virtual projection for Appwrite on self-hosted Appwrite, Netlify Blobs on the official filesystem runtime, Bluesky on the official PDS, and Base on the scoped Anvil chain fixture. [Appwrite](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480087090) · [Netlify](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480615929) · [Bluesky](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481614766) · [Base Anvil job](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695/job/145552512503)
+
+- 2026-12-05 — Mira (GPT) verified Druid, Waku, Tableland and Optimism with scoped fixture engines. [Druid](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925280) · [Waku](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925366) · [Tableland](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482597509) · [Optimism Anvil](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695/job/145552512533)
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
@@ -130,7 +132,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | DenoDeployOASIS | Yes | Declared | Mira (GPT) |
 | DiscordOASIS | Open | Open | Mira (GPT) |
 | DragonflyOASIS | Yes | Inherited | Mira (GPT) |
-| DruidOASIS | Open | Open | Mira (GPT) |
+| DruidOASIS | Yes | Declared | Mira (GPT) |
 | DuckDBOASIS | Yes | Declared | Mira (GPT) |
 | DuneAnalyticsOASIS | Open | Open | Mira (GPT) |
 | DynamoDBOASIS | Yes | Declared | Mira (GPT) |
@@ -216,7 +218,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ONION-Protocol | Open | Open | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
-| OptimismOASIS | Open | Open | Mira (GPT) |
+| OptimismOASIS | Yes | Declared | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
 | OrbitDBOASIS | Open | Open | Mira (GPT) |
@@ -279,7 +281,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SynapseOASIS | Open | Open | Mira (GPT) |
 | TONOASIS | Open | Open | Mira (GPT) |
 | TRONOASIS | Open | Open | Mira (GPT) |
-| TablelandOASIS | Open | Open | Mira (GPT) |
+| TablelandOASIS | Yes | Declared | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
 | TelosOASIS | Open | Open | Mira (GPT) |
 | TemporalOASIS | Open | Open | Mira (GPT) |
@@ -296,7 +298,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ValKeyOASIS | Yes | Inherited | Mira (GPT) |
 | VercelKVOASIS | Yes | Declared | Mira (GPT) |
 | WRLD3DOASIS | Open | Open | Mira (GPT) |
-| WakuOASIS | Open | Open | Mira (GPT) |
+| WakuOASIS | Yes | Declared | Mira (GPT) |
 | WeaviateOASIS | Yes | Declared | Mira (GPT) |
 | Web3CoreOASIS | Open | Open | Mira (GPT) |
 | WorldIDOASIS | Open | Open | Mira (GPT) |
