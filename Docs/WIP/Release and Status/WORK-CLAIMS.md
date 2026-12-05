@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| EigenLayerOASIS native finalized DelegationManager log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:32:52.031Z | IN PROGRESS. Mira (GPT) |
 | ChainflipOASIS native finalized State Chain extrinsic import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:31:04.027Z | IN PROGRESS. Mira (GPT) |
 | BlockStackOASIS native canonical Stacks transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:28:26.368Z | IN PROGRESS. Mira (GPT) |
 | TelosOASIS native irreversible Telos block import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:25:52.157Z | IN PROGRESS. Mira (GPT) |
