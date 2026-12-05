@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Run the WEB4 sandbox browser against an isolated shipping API | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reuse the owned WEB4 startup fixture and serve the actual sandbox browser assets against it. Sandy (GPT) |
 | DaprOASIS explicit application state keys native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:32:19.699Z | IN PROGRESS |
 | Test policy: inventory, coverlet coverage report and no-drop gate | Testing policy | local: Tess (Claude) | work/harness-run | 2026-12-05T05:00Z | IN PROGRESS. Inventory unit 207/309, integration 188/309, harness 194/309 (Development e337f57a). - Tess (Claude) |
 | Missing unit, integration and harness projects for Core, ONODE, STAR and WEB4-WEB10 (non-provider components) | Testing policy | local: Tess (Claude) | work/tess-test-gaps | 2026-12-05T05:00Z | IN PROGRESS - Tess (Claude) |
