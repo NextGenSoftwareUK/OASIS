@@ -1,4 +1,4 @@
-# GPT agent prompts (2 agents)
+# Agent prompts: 2 GPT agents and the OPORTAL agent
 
 Paste one prompt into each GPT (Codex) agent once its tokens reset. They work alongside the Claude team sessions (see `../TechLead/README.md`) without overlapping them:
 
@@ -6,6 +6,7 @@ Paste one prompt into each GPT (Codex) agent once its tokens reset. They work al
 |---|---|
 | GPT agent 1 | 4: import and virtual mapping on every provider |
 | GPT agent 2 | 9: WEB4 CQL sandbox on every provider |
+| OPORTAL agent | OPORTAL_ROADMAP.md: every screen, popup and action end to end, breadth first |
 
 The Claude COSMIC session's scope is narrowed to tracks 2 and 3 while the GPT agents own tracks 4 and 9.
 
@@ -42,6 +43,31 @@ Rules:
 - Never test against the shared Atlas cluster.
 - Work on your own branch; push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
 - Keep your GPT_ ledger in Docs/WIP/COSMIC ORM, the MASTER_ROADMAP row and every API surface in sync.
+- Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
+- Never use PowerShell. Clean up your own bin/obj, containers and worktrees.
+- Report progress as done/total.
+```
+
+## OPORTAL agent (portal screens, popups and actions)
+
+Breadth first, by David's instruction: every popup, screen and action must work end to end before any depth, edge-case or hardening work. Progress doc: `Docs/WIP/HyperDrive-Providers/OPORTAL_ROADMAP.md`, evidence in `CURRENT_STATUS.md`.
+
+```
+Read AGENTS.md at the repo root and follow it. You own the OPORTAL portal: Docs/WIP/HyperDrive-Providers/OPORTAL_ROADMAP.md (origin/Development; 19/24 checklist items done) and its evidence in Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md. Product changes land on OPORTAL-JS dev; verification uses a scoped OASIS task branch.
+
+BREADTH FIRST (David's instruction, top priority):
+- First add to OPORTAL_ROADMAP.md a complete inventory of every screen, popup, menu item and user action in the portal, as a table in done/total form.
+- Make each one fully work end to end against the real WEB4/WEB5/WEB6 APIs (open it, load real data, perform every action, see the result persisted and read back) before any depth work. No edge cases, renewal/race regressions, latency tuning or extra hardening while any screen, popup or action is still broken or unverified.
+- Fix real breakages as you find them. Only when the whole inventory is 100% working end to end, go back to depth and edge cases (the open hosted, device, latency and realtime items).
+
+Before each item: git fetch origin claims, read WORK-CLAIMS.md, claim it with a commit "claim: <item> [skip ci]" pushed to claims only, with your session, branch and run. Never take an item claimed by someone else. Claude sessions own MASTER_ROADMAP tracks 2, 3, 5, 6 and 7; GPT agents own tracks 4 and 9.
+
+Rules:
+- Work until the inventory and the roadmap are 100% done/total. Don't stop to wait for CI, builds or deploys; work on the next item meanwhile.
+- Real APIs and shipping clients only: no stubs, mocks or tests that skip silently. Keep isolated, hosted and device results distinct.
+- Never test against the shared Atlas cluster and never make real payments (Stripe test mode only).
+- Push to Development at most every 30 minutes, as one batch. Docs go on Development and master.
+- Keep the roadmap, evidence files and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
 - Never use PowerShell. Clean up your own bin/obj, containers and worktrees.
 - Report progress as done/total.
