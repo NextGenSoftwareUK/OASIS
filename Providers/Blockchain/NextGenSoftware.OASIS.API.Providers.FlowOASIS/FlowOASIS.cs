@@ -195,11 +195,113 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
 
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).Result;
 
+        /// <summary>How many recent sealed blocks GetTransactions scans (the Access API caps one /events query at 250 heights).</summary>
+        public int TransactionScanBlocks { get; set; } = 2000;
+
+        private string FlowTokenContract()
+        {
+            var host = new Uri(_accessNodeRestUrl).Host;
+            if (Uri.CheckHostName(host) != UriHostNameType.Dns || host == "localhost" || host.StartsWith("127.")) return "0ae53cb6e3f42a79";
+            return _accessNodeRestUrl.Contains("testnet", StringComparison.OrdinalIgnoreCase) ? "7e60df042a9c0868" : "1654653399040a61";
+        }
+
+        /// <summary>
+        /// FLOW transfers that touch the wallet in the last <see cref="TransactionScanBlocks"/> sealed blocks, newest first.
+        /// The Access API has no per-account transaction list, so this reads FlowToken TokensWithdrawn/TokensDeposited
+        /// events through GET /v1/events in 250-block windows and pairs them per transaction.
+        /// </summary>
         public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request)
         {
             var r = new OASISResult<IList<IWalletTransaction>>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS GetTransactionsAsync not yet implemented");
+            try
+            {
+                if (string.IsNullOrWhiteSpace(request?.WalletAddress)) { OASISErrorHandling.HandleError(ref r, "WalletAddress is required."); return r; }
+                string wallet = Normalise(request.WalletAddress);
+                using (var head = await RestClient.GetAsync($"{_accessNodeRestUrl}/v1/blocks?height=sealed"))
+                {
+                    head.EnsureSuccessStatusCode();
+                    using var doc = JsonDocument.Parse(await head.Content.ReadAsStringAsync());
+                    ulong sealedHeight = ulong.Parse(doc.RootElement[0].GetProperty("header").GetProperty("height").GetString()!, CultureInfo.InvariantCulture);
+                    ulong lowest = sealedHeight > (ulong)TransactionScanBlocks ? sealedHeight - (ulong)TransactionScanBlocks + 1 : 0;
+                    string contract = FlowTokenContract();
+                    var byTx = new Dictionary<string, (ulong height, List<(decimal amount, string party)> withdrawn, List<(decimal amount, string party)> deposited)>();
+                    for (ulong end = sealedHeight; ; )
+                    {
+                        ulong start = end >= lowest + 249 ? end - 249 : lowest;
+                        foreach (var kind in new[] { "TokensWithdrawn", "TokensDeposited" })
+                        {
+                            using var events = await RestClient.GetAsync($"{_accessNodeRestUrl}/v1/events?type=A.{contract}.FlowToken.{kind}&start_height={start}&end_height={end}");
+                            events.EnsureSuccessStatusCode();
+                            using var page = JsonDocument.Parse(await events.Content.ReadAsStringAsync());
+                            foreach (var block in page.RootElement.EnumerateArray())
+                            {
+                                ulong height = ulong.Parse(block.GetProperty("block_height").GetString()!, CultureInfo.InvariantCulture);
+                                foreach (var ev in block.GetProperty("events").EnumerateArray())
+                                {
+                                    string txId = ev.GetProperty("transaction_id").GetString()!;
+                                    var (amount, party) = DecodeFlowTokenEvent(ev.GetProperty("payload").GetString()!);
+                                    if (!byTx.TryGetValue(txId, out var entry)) byTx[txId] = entry = (height, new(), new());
+                                    (kind == "TokensWithdrawn" ? entry.withdrawn : entry.deposited).Add((amount, party));
+                                }
+                            }
+                        }
+                        if (start == lowest) break;
+                        end = start - 1;
+                    }
+                    var list = new List<IWalletTransaction>();
+                    foreach (var (txId, e) in byTx)
+                    {
+                        // A transaction also moves its fee (withdraw from the payer, deposit to the fee vault); pair each
+                        // deposit with the withdrawal of the same amount so every movement is reported once.
+                        var open = new List<(decimal amount, string party)>(e.withdrawn);
+                        int index = 0;
+                        foreach (var d in e.deposited)
+                        {
+                            int w = open.FindIndex(x => x.amount == d.amount);
+                            string from = w >= 0 ? open[w].party : null;
+                            if (w >= 0) open.RemoveAt(w);
+                            if (from != wallet && d.party != wallet) { index++; continue; }
+                            list.Add(new NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Response.WalletTransaction
+                            {
+                                TransactionId = new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(txId + "/" + index)).AsSpan(0, 16)),
+                                FromWalletAddress = from == null ? null : "0x" + from,
+                                ToWalletAddress = d.party == null ? null : "0x" + d.party,
+                                Amount = (double)d.amount,
+                                Description = $"FLOW transfer {txId} at height {e.height}"
+                            });
+                            index++;
+                        }
+                    }
+                    list.Sort((a, b) => string.CompareOrdinal(b.Description, a.Description));
+                    r.Result = list;
+                    r.Message = $"FlowToken transfers from sealed heights {lowest}-{sealedHeight}.";
+                }
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error reading Flow transfers: {ex.Message}", ex); }
             return r;
+        }
+
+        private static string Normalise(string address) => address.Trim().ToLowerInvariant().Replace("0x", "").PadLeft(16, '0');
+
+        /// <summary>Decodes a JSON-Cadence FlowToken event payload into (amount, from-or-to address).</summary>
+        internal static (decimal amount, string party) DecodeFlowTokenEvent(string base64Payload)
+        {
+            using var doc = JsonDocument.Parse(Convert.FromBase64String(base64Payload));
+            decimal amount = 0; string party = null;
+            foreach (var field in doc.RootElement.GetProperty("value").GetProperty("fields").EnumerateArray())
+            {
+                var value = field.GetProperty("value");
+                switch (field.GetProperty("name").GetString())
+                {
+                    case "amount": amount = decimal.Parse(value.GetProperty("value").GetString()!, CultureInfo.InvariantCulture); break;
+                    case "from":
+                    case "to":
+                        var inner = value.GetProperty("value");
+                        if (inner.ValueKind == JsonValueKind.Object) party = Normalise(inner.GetProperty("value").GetString()!);
+                        break;
+                }
+            }
+            return (amount, party);
         }
 
         public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => GetTransactionsAsync(request).Result;
