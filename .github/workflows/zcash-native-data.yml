@@ -69,7 +69,7 @@ jobs:
             -rpcbind=0.0.0.0 -rpcallowip=0.0.0.0/0 -rpcport=18232 \
             -rpcuser="$OASIS_TRACK4_ZCASH_USER" -rpcpassword="$OASIS_TRACK4_ZCASH_PASSWORD")"
           cli() {
-            docker exec "$container" zcash-cli -regtest -rpcport=18232 \
+            docker exec "$container" zcash-cli -conf=/tmp/track4-zcash.conf -regtest -rpcport=18232 \
               -rpcuser="$OASIS_TRACK4_ZCASH_USER" -rpcpassword="$OASIS_TRACK4_ZCASH_PASSWORD" "$@"
           }
           for attempt in $(seq 1 90); do

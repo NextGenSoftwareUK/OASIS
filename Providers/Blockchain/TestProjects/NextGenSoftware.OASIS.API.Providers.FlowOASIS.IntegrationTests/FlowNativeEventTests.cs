@@ -33,14 +33,14 @@ public class FlowNativeEventTests
         Assert.AreEqual(secondKey, second.Result.Records.Single().NativeKey);
         Assert.IsNull(second.Result.ContinuationToken);
 
-        var query = await reader.QueryNativeRecordsAsync(source, "cadence_amount", 0.03266000m,
-            ["blockHeight", "cadence_amount", "cadence_to"], 1, connection);
+        var query = await reader.QueryNativeRecordsAsync(source, "cadence.amount", 0.03266000d,
+            ["blockHeight", "cadence.amount", "cadence.to"], 1, connection);
         Assert.IsFalse(query.IsError, query.Message);
         var record = query.Result.Single();
         Assert.AreEqual(secondKey, record.NativeKey);
         Assert.AreEqual(173338490L, record.Fields["blockHeight"]);
-        Assert.AreEqual(0.03266000m, record.Fields["cadence_amount"]);
-        Assert.AreEqual("0xf919ee77447b7497", record.Fields["cadence_to"]);
+        Assert.AreEqual(0.03266000m, record.Fields["cadence.amount"]);
+        Assert.AreEqual("0xf919ee77447b7497", record.Fields["cadence.to"]);
 
         var wrongRange = new NativeConnection(connection) { ["fromBlock"] = "173338489" };
         Assert.IsTrue((await reader.ReadNativeRecordsAsync(source, first.Result.ContinuationToken, 1, wrongRange)).IsError);
