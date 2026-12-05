@@ -146,6 +146,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified TRON Web4 endpoint, genesis block and saved virtual connection controls in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/c8af0effcbfd0b06a078d538799b18dbd379cae2)
 
+- 2026-12-05 — Mira (GPT) claimed MarqoOASIS in `2c3ec89b3c`. The reader fetches exact documents without creating or updating the selected index. CI seeds two typed records on a disposable Marqo engine. [Marqo get document API](https://marqo.pages.dev/latest/reference/api/documents/get-one-document/)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -266,7 +268,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LoomOASIS | Open | Open | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | Open | Open | Mira (GPT) |
-| MarqoOASIS | Open | Open | Mira (GPT) |
+| MarqoOASIS | Work branch | Work branch | Mira (GPT) |
 | MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
 | MemcachedOASIS | Yes | Declared | Mira (GPT) |
