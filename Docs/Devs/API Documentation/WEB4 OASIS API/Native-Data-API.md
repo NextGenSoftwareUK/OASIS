@@ -80,6 +80,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `RootstockOASIS` | Canonical checkpoint logs through native receipts on Rootstock mainnet or testnet, chain ID `30` or `31`. Supply equal `fromBlock` and `toBlock` with `blockHash` for a block containing at most 64 transactions. [Rootstock RPC networks](https://dev.rootstock.io/dev-tools/wallets/metamask/) |
 | `DecentralandOASIS` | Catalyst HTTPS `endpoint` and up to 16 immutable scene `entityIds`. Verifies raw SHA-256 CIDv1 content and projects title, base parcel, and content counts. [Decentraland content pointers](https://docs.decentraland.org/contributor/content/pointers) |
 | `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |
+| `EASOASIS` | Official Ethereum EASScan index. Supply up to 16 comma-separated `attestationUids`. Projects schema UID, addresses, transaction hash, timestamps and revocation status. [EAS GraphQL API](https://docs.attest.org/docs/developer-tools/api) |
 | `AbstractOASIS` | Finalized contract-log fields on Abstract, chain ID 2741 or 11124. |
 | `BerachainOASIS` | Finalized contract-log fields on Berachain, chain ID 80094 or 80069. |
 | `SeiOASIS` | Finalized contract-log fields on Sei, chain ID 1329 or 1328. |
