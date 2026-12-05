@@ -3702,7 +3702,16 @@ async function main(){
        const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
        httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true});
        if(publication.status()!==200)stage='Native Zome publish HTTP '+publication.status();
-       else if(saved?.isError)stage='Native Zome publish reported a logical error';
+       else if(saved?.isError){
+        const message=String(saved.message||'');
+        const failure=[
+         [/not found|could not find|unable to load/i,'record resolution'],
+         [/source|directory|file|dna|path/i,'source package'],
+         [/admission|provider|routing|storage/i,'storage admission'],
+         [/owned|authori[sz]|permission/i,'authorization']
+        ].find(([pattern])=>pattern.test(message));
+        stage='Native Zome publish '+(failure?.[1]||'unclassified logical error');
+       }
        else if(saved?.isSaved!==true)stage='Native Zome publication did not acknowledge persistence';
        assert.equal(publication.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);
        assert.equal(saved.result?.starnetdna?.id,dna.id);
