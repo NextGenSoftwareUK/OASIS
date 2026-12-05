@@ -19,7 +19,8 @@ internal sealed class MidenPublicBlockHeaderClient : IDisposable
     {
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
-        handler.UseProxy = false;
+        // Keep public deployments direct. Owned development environments may use their configured proxy.
+        handler.UseProxy = NativeConnectionGuard.AllowPrivate;
         _channel = GrpcChannel.ForAddress("https://rpc.testnet.miden.io", new GrpcChannelOptions
         {
             HttpHandler = handler,
