@@ -112,7 +112,11 @@ jobs:
           elif chain == "arweave":
               root = "https://arweave.net/"
               height = int(get(root + "info")["height"])
-              hashes = [get(root + f"block/height/{height - n}")["indep_hash"] for n in (50, 51, 52)]
+              # The gateway's block/height route returns 500 for runners; its GraphQL index lists the same independent hashes.
+              query = "query { blocks(first: 3, height: {max: %d}) { edges { node { id height } } } }" % (height - 50)
+              edges = get(root + "graphql", dict(query=query))["data"]["blocks"]["edges"]
+              hashes = [edge["node"]["id"] for edge in edges]
+              if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
           elif chain == "tron":
               solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
