@@ -1,0 +1,243 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
+
+namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
+
+/// <summary>Reads finalized application logs through the caller's JSON-RPC node without signing or sending transactions.</summary>
+public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQueryProvider
+{
+    private const int MaximumBlocks = 128;
+    private const int MaximumLogs = 5000;
+
+    public ProviderType NativeDataProviderType { get; } = provider;
+
+    public string DescribeNativeConnection(NativeConnection? connection)
+    {
+        var settings = CaptureSettings(connection);
+        return "eip155:" + settings.Chain.ToString(CultureInfo.InvariantCulture);
+    }
+
+    public string DescribeVirtualQueryConnection(NativeConnection? connection) => DescribeNativeConnection(connection);
+
+    public Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(
+        NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
+        ReadLogsAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, token) =>
+        {
+            await VerifyChainAndRangeAsync(settings, client, token);
+            return [new NativeDataSource(settings.Contract, "finalized contract logs")];
+        }, cancellationToken);
+
+    public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
+        int pageSize, NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
+        ReadLogsAsync(connection, async (settings, client, token) =>
+        {
+            if (!string.Equals(sourceName, settings.Contract, StringComparison.Ordinal) || pageSize is < 1 or > 1000)
+                throw new ArgumentException("Select the supplied contract and a page size from 1 to 1000.");
+            var after = Cursor(continuationToken);
+
+            await VerifyChainAndRangeAsync(settings, client, token);
+            var filter = new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) };
+            var result = await RpcAsync(client, "eth_getLogs", new object[] { filter }, token);
+            if (result.GetArrayLength() > MaximumLogs)
+                throw new InvalidDataException("The range exceeds 5,000 logs. Narrow the block range.");
+
+            var identities = new HashSet<(long Block, long Index)>();
+            var logs = new List<(long Block, long Index, NativeRecord Record)>();
+            foreach (var log in result.EnumerateArray())
+            {
+                token.ThrowIfCancellationRequested();
+                var block = ReadQuantity(log.GetProperty("blockNumber"));
+                var index = ReadQuantity(log.GetProperty("logIndex"));
+                if (block < settings.From || block > settings.To || log.GetProperty("removed").GetBoolean() ||
+                    !string.Equals(log.GetProperty("address").GetString(), settings.Contract, StringComparison.OrdinalIgnoreCase) ||
+                    !identities.Add((block, index)))
+                    throw new InvalidDataException("The node returned unexpected, removed or duplicate contract logs.");
+                if ((block, index).CompareTo(after) <= 0)
+                    continue;
+
+                var transaction = ReadHash(log.GetProperty("transactionHash"));
+                var fields = new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["address"] = settings.Contract,
+                    ["transactionHash"] = transaction,
+                    ["blockHash"] = ReadHash(log.GetProperty("blockHash")),
+                    ["blockNumber"] = block,
+                    ["logIndex"] = index,
+                    ["topicsJson"] = log.GetProperty("topics").GetRawText(),
+                    ["data"] = log.GetProperty("data").GetString()!
+                };
+                var nativeKey = FormattableString.Invariant($"{transaction}:{index}");
+                logs.Add((block, index, new NativeRecord(sourceName, nativeKey, fields)));
+            }
+
+            var page = logs.OrderBy(log => log.Block).ThenBy(log => log.Index).Take(pageSize).ToArray();
+            var next = logs.Count > page.Length ? FormattableString.Invariant($"{page[^1].Block}:{page[^1].Index}") : null;
+            return new NativeRecordPage(page.Select(log => log.Record).ToArray(), next);
+        }, cancellationToken);
+
+    public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeRecordsAsync(string sourceName, string matchField,
+        object matchValue, IReadOnlyList<string> fields, int limit, NativeConnection? connection = null,
+        CancellationToken cancellationToken = default) =>
+        QueryNativeRecordsAsync(sourceName, new[] { new KeyValuePair<string, object>(matchField, matchValue) },
+            fields, limit, connection, cancellationToken);
+
+    public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativeRecordsAsync(string sourceName,
+        IReadOnlyList<KeyValuePair<string, object>> matches, IReadOnlyList<string> fields, int limit,
+        NativeConnection? connection = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return QueryNativePredicateRecordsAsync(sourceName, NativeRecordFilter.CaptureEqualities(matches),
+                fields, limit, connection, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            return Task.FromResult(Error<IReadOnlyList<NativeRecord>>("NATIVE_QUERY_INVALID", "Select one to eight typed source predicates."));
+        }
+    }
+
+    public Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryNativePredicateRecordsAsync(string sourceName,
+        IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
+        NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
+        NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
+
+    private static async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
+    {
+        if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token)) != settings.Chain)
+            throw new NativeConnectionRefusedException("The RPC node returned a different EVM chain ID.");
+        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { "finalized", false }, token);
+        if (final.ValueKind != JsonValueKind.Object || ReadQuantity(final.GetProperty("number")) < settings.To)
+            throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
+    }
+
+    private static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters, CancellationToken token)
+    {
+        using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
+        var root = document.RootElement;
+        if (root.GetProperty("id").GetInt32() != 1 || root.TryGetProperty("error", out _))
+            throw new InvalidDataException("The node rejected the EVM RPC call.");
+        return root.GetProperty("result").Clone();
+    }
+
+    private async Task<OASISResult<T>> ReadLogsAsync<T>(NativeConnection? connection,
+        Func<EvmSettings, HttpClient, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var settings = CaptureSettings(connection);
+            using var client = new HttpClient(NativeConnectionGuard.CreateGuardedHttpHandler())
+            {
+                BaseAddress = settings.Endpoint,
+                MaxResponseContentBufferSize = 8 * 1024 * 1024
+            };
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(NativeImportOptions.ReadTimeout);
+            return new OASISResult<T>(await read(settings, client, deadline.Token)) { IsLoaded = true };
+        }
+        catch (NativeConnectionRefusedException cause)
+        {
+            return Error<T>("NATIVE_IMPORT_CONNECTION_REFUSED", cause.Message);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The EVM log read timed out.");
+        }
+        catch (Exception cause) when (cause is HttpRequestException or JsonException or InvalidDataException
+            or InvalidOperationException or ArgumentException or FormatException or KeyNotFoundException)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The finalized EVM log source could not be read.");
+        }
+    }
+
+    private static (long Block, long Index) Cursor(string? value)
+    {
+        if (value == null)
+            return (-1, -1);
+        if (value.Length > 40)
+            throw new ArgumentException("Invalid EVM log continuation token.");
+        var parts = value.Split(':');
+        if (parts.Length != 2 || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var block) ||
+            !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var index))
+            throw new ArgumentException("Invalid EVM log continuation token.");
+        return (block, index);
+    }
+
+    private static string ReadHash(JsonElement value)
+    {
+        var hash = value.GetString();
+        if (!ValidHex(hash, 64))
+            throw new InvalidDataException("The node returned an invalid EVM hash.");
+        return hash!.ToLowerInvariant();
+    }
+
+    private static long ReadQuantity(JsonElement value)
+    {
+        var raw = value.GetString();
+        if (raw is not { Length: >= 3 and <= 18 } || !raw.StartsWith("0x", StringComparison.Ordinal) ||
+            !long.TryParse(raw.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var parsed) || parsed < 0)
+            throw new InvalidDataException("The node returned an invalid EVM quantity.");
+        return parsed;
+    }
+
+    private static string Quantity(long value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
+
+    private static bool ValidHex(string? value, int digits) => value is not null && value.Length == digits + 2 &&
+        value.StartsWith("0x", StringComparison.Ordinal) && value.Skip(2).All(Uri.IsHexDigit);
+
+    private EvmSettings CaptureSettings(NativeConnection? connection)
+    {
+        var settings = EvmSettings.Capture(connection);
+        var matchesProvider = NativeDataProviderType switch
+        {
+            ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
+            ProviderType.BaseOASIS => settings.Chain is 8453 or 84532,
+            _ => true
+        };
+        if (!matchesProvider)
+            throw new NativeConnectionRefusedException("The supplied EVM chain ID is outside the selected provider's supported networks.");
+        return settings;
+    }
+
+    private sealed record EvmSettings(Uri Endpoint, long Chain, string Contract, long From, long To)
+    {
+        internal static EvmSettings Capture(NativeConnection? connection)
+        {
+            if (connection == null)
+                throw new NativeConnectionRefusedException("Send the RPC endpoint, chain ID, contract and finalized block range.");
+            connection.RequireOnly("rpcUrl", "chainId", "contract", "fromBlock", "toBlock");
+            if (!Uri.TryCreate(connection.Require("rpcUrl"), UriKind.Absolute, out var endpoint) ||
+                (endpoint.Scheme != Uri.UriSchemeHttps &&
+                 !(endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback && NativeConnectionGuard.AllowPrivate)) ||
+                endpoint.UserInfo.Length > 0 || endpoint.Fragment.Length > 0)
+                throw new NativeConnectionRefusedException("Supply an HTTPS JSON-RPC endpoint.");
+
+            var contract = connection.Require("contract");
+            if (!ValidHex(contract, 40))
+                throw new NativeConnectionRefusedException("Supply one contract as a 20-byte hexadecimal address.");
+            if (!long.TryParse(connection.Require("chainId"), NumberStyles.None, CultureInfo.InvariantCulture, out var chain) || chain < 1 ||
+                !long.TryParse(connection.Require("fromBlock"), NumberStyles.None, CultureInfo.InvariantCulture, out var from) ||
+                !long.TryParse(connection.Require("toBlock"), NumberStyles.None, CultureInfo.InvariantCulture, out var to) ||
+                to < from || to - from >= MaximumBlocks)
+                throw new NativeConnectionRefusedException("Supply a positive decimal chain ID and a finalized range of up to 128 blocks.");
+            return new EvmSettings(endpoint, chain, contract.ToLowerInvariant(), from, to);
+        }
+    }
+
+    private static OASISResult<T> Error<T>(string code, string message) =>
+        new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+}

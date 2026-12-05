@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), LocalFile (uploaded JSON file), NATS JetStream, Cloudflare D1, Cloudflare Workers KV, Appwrite, Netlify Blobs, Nostr, Bluesky, Matrix, Deno KV, Memcached, Dapr, Ethereum and Base contract logs, Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -26,6 +26,20 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
 | `DuckDBOASIS` | `fileName`, `fileBase64` |
+| `LocalFileOASIS` | `fileName`, `fileBase64` (UTF-8 JSON array with unique nonempty string IDs) |
+| `NATSJetStreamOASIS` | `url` (a single TLS endpoint), optional `token` or `username` and `password` |
+| `CloudflareD1OASIS` | `accountId`, `databaseId`, `apiToken`. Tables require a single TEXT or INTEGER primary key. |
+| `CloudflareOASIS` | `accountId`, `namespaceId`, read-only `apiToken`, and a nonempty application `prefix`. |
+| `NostrOASIS` | `relayUrl` and `eventIds` (up to eight exact public kind-1 note IDs). |
+| `MatrixOASIS` | `homeserver`, `accessToken`. Lists joined rooms and reads plaintext timeline messages. |
+| `DenoDeployOASIS` | `connectUrl`, `accessToken`, `prefixes` (comma-separated application key prefixes). |
+| `MemcachedOASIS` | TLS `endpoint` (`memcacheds://host:port`) and `keys` (up to 128 comma-separated application cache keys). |
+| `DaprOASIS` | `endpoint` (owning HTTPS sidecar), `storeName`, up to 128 comma-separated `keys`, and optional `apiToken`. |
+| `EthereumOASIS` | `rpcUrl`, `chainId`, `contract`, `fromBlock`, `toBlock` (decimal values for chain ID and block numbers). |
+| `AppwriteOASIS` | HTTPS `endpoint` ending in `/v1`, `projectId`, `databaseId`, `collectionId`, and read-only `apiKey`. |
+| `NetlifyBlobsOASIS` | `siteId`, `storeName`, `accessToken`, optional `prefix`, and optional uncached HTTPS `runtimeEndpoint` for runtime credentials. |
+| `BlueSkyOASIS` | HTTPS AT Protocol PDS `endpoint`, `repoDid`, and `collection` NSID. Reads public repository records. |
+| `BaseOASIS` | Ethereum contract-log fields. Chain ID `8453` or `84532`. |
 | `ArweaveOASIS` | `gatewayUrl`, `owners` |
 | `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
 | `ElasticsearchOASIS`, `OpenSearchOASIS` | `url`, optional `username`/`password` or `apiKey`, `indices` |

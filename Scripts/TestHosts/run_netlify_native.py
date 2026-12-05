@@ -40,7 +40,7 @@ def stop_owned(owned,state):
     if ready.is_file() and port_open(json.loads(ready.read_text())['port']):raise RuntimeError('Owned listener remains.')
     return True
 
-def run():
+def run(native_data_only=False):
     global PHASE
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Fresh owned fixture required.')
@@ -70,11 +70,18 @@ def run():
         env['OASIS_NETLIFY_NATIVE_ENDPOINT']=endpoint
         PHASE='native-tests'
         project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests.csproj'
-        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~NetlifyBlobsNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+        test_class='NetlifyBlobsNativeDataTests' if native_data_only else 'NetlifyBlobsNativeCoreStorageConformanceTests'
+        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~'+test_class,'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
             if re.search(r'NETLIFY_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line.replace(token,'[REDACTED]')[:1200],flush=True)
         if result.returncode:return result.returncode
         PHASE='native-receipts'
+        if native_data_only:
+            if not re.search(r'Total tests:\s+1\b',result.stdout+'\n'+result.stderr):raise RuntimeError('Expected exactly one real native data integration test.')
+            remaining=[p for p in (owned/'native-blobs').rglob('*') if p.is_file()]
+            if remaining:raise RuntimeError('The native data fixture retained its original blobs or metadata.')
+            (owned/'independent.json').write_text(json.dumps({'officialPackage':'@netlify/blobs','version':VERSION,'done':1,'total':1,'hosted':False,'transport':'official-uncached-runtime','scope':'Application blob import and virtual mapping, exact original bytes, and owned cleanup.'},indent=2))
+            return 0
         for mode in ('async','sync'):
             report=json.loads((owned/(mode+'.json')).read_text());identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
             if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26 or not identity['providerKeyRoundTrip']:raise RuntimeError('Incomplete native suite or key receipt.')
@@ -109,7 +116,7 @@ def cleanup():
     (output/'cleanup.json').write_text(json.dumps({'ownedOfficialServerStopped':stopped,'ownedFixtureAndCachesAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'localLaptopRuntimeCreated':False},indent=2))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
-    try:sys.exit(cleanup() if args.cleanup else run())
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--native-data',action='store_true');args=parser.parse_args()
+    try:sys.exit(cleanup() if args.cleanup else run(args.native_data))
     except Exception as error:
         print('NETLIFY_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__}),file=sys.stderr);sys.exit(1)

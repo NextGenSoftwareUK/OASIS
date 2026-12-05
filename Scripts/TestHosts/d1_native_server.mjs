@@ -31,7 +31,14 @@ try {
   try {
     const db = await mf.getD1Database('OASIS');
     observationPhase = 'record-count';
-    const row = await db.prepare('SELECT COUNT(*) AS n FROM oasis_records_v2').first();
+    let row;
+    if (state.nativeDataOnly) {
+      const leftovers = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND (name='oasis_records_v2' OR name GLOB 'inventory_*')").first();
+      if (leftovers.n !== 0) throw new Error('The native data fixture or an unexpected provider table remains.');
+      row = { n: 0 };
+    } else {
+      row = await db.prepare('SELECT COUNT(*) AS n FROM oasis_records_v2').first();
+    }
     observationPhase = 'legacy-catalogue';
     const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('oasis_avatars','oasis_avatar_details','oasis_holons')").all();
     const legacyCounts = {};

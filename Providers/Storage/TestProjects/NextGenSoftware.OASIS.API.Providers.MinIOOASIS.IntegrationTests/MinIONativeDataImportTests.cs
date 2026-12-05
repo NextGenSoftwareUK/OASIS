@@ -23,7 +23,7 @@ public class MinIONativeDataImportTests
     [TestMethod]
     public async Task ImportsAnotherApplicationsObjects()
     {
-        if (string.IsNullOrEmpty(Password)) Assert.Inconclusive("No disposable MinIO configured.");
+        if (string.IsNullOrEmpty(Password)) throw new InvalidOperationException("The disposable CI MinIO fixture is required.");
         using var admin = new AmazonS3Client(new BasicAWSCredentials("importfixture", Password),
             new AmazonS3Config { ServiceURL = "http://127.0.0.1:19000/", ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
         await admin.PutBucketAsync(_bucket);
@@ -36,7 +36,7 @@ public class MinIONativeDataImportTests
 
             // OASIS_S3_NATIVE_IMPORT_PRODUCT=AWSS3 runs the same reader through the AWS S3 provider identity.
             var product = Environment.GetEnvironmentVariable("OASIS_S3_NATIVE_IMPORT_PRODUCT") ?? "MinIO";
-            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "Tigris"
+            INativeDataQueryProvider reader = product == "Tigris"
                 ? new global::NextGenSoftware.OASIS.API.Providers.TigrisOASIS.TigrisOASIS("unused", "unused")
                 : product == "AWSS3"
                 ? new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(
@@ -63,6 +63,13 @@ public class MinIONativeDataImportTests
             Assert.AreEqual(5L, records[1].Fields["size"]);
             Assert.IsFalse(records[2].Fields.ContainsKey("name"));
             Assert.IsTrue(records.SelectMany(record => record.Fields.Values).All(NativeRecord.IsSupportedValue));
+
+            Assert.AreEqual(reader.DescribeNativeConnection(Connection()), reader.DescribeVirtualQueryConnection(Connection()));
+            var virtualResult = await reader.QueryNativeRecordsAsync(_bucket, "name", "Ada", new[] { "age" }, 1, Connection());
+            Assert.IsFalse(virtualResult.IsError, virtualResult.Message);
+            var virtualRecord = virtualResult.Result.Single();
+            Assert.AreEqual(records[0].NativeKey, virtualRecord.NativeKey);
+            Assert.AreEqual(36L, virtualRecord.Fields.Single().Value);
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis", null!, 5, Connection())).ErrorCode);
             var wrong = await reader.ReadNativeRecordsAsync(_bucket, null!, 5, Connection("not-the-secret-123"));

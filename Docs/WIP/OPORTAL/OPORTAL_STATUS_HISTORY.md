@@ -1,8 +1,78 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated Karma Ledger and Inventory
+
+**479/2421** verified. Both real browser runs passed. Karma Ledger filtered, paged and refreshed stored WEB4 records. Personal Inventory and the STARNET catalogue showed owned WEB4 and WEB5 records, including filter, details and refresh. Both direct links and close behavior passed. The repeated Return to inventory entry described the same control as Close details. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_ISOLATED_KARMA_INVENTORY_2026-12-05.md)
+
+
+## 2026-12-05 — Files upload inputs and delete confirmation
+
+**469/2422** verified. The retained isolated WEB4 case chose the Upload tab, selected an owned file, entered its description, verified the stored binary round trip, and accepted the delete confirmation. The Files markup and handler are byte-identical at the tested and current portal revisions. Four controls now count. Upload File and Upload selected file referred to the same button, so the inventory keeps the displayed label. Release checklist **19/24**. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536536006)
+
+
+## 2026-12-05 — isolated Avatar input and dashboard entry evidence
+
+**465/2423** verified. The accepted WEB4 browser case clicked the dashboard's Edit avatar control, entered first name and address, saved the profile and independently read back both fields with matching persisted revisions. The dashboard control and form markup are unchanged. The current handler adds a save-admission error message and updates portrait behavior. Save Changes and Save profile denoted the same button, so the duplicate was removed. Release checklist **19/24**. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45210041080)
+
+
+## 2026-12-04 — dashboard controls and isolated WEB4 evidence
+
+**462/2424** verified. The accepted isolated WEB4 browser run signed in to the dashboard and clicked the Files, Wallets, and Karma cards. Each opened its real popup and rendered the WEB4 response. The dashboard fragment and those popup handlers are identical at the qualified and current portal commits. The inventory now names the 32 actual dashboard controls, including cards whose icons repeat. It removes generic duplicates that had no separate control. The additional WEB4 navigation case is staged in 10f7df3d41. Release checklist **19/24**. [CI receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096)
+
+
+## 2026-12-04 — Developer Portal GraphQL entry links
+
+**458/2426** verified. The hosted WEB4 GraphQL link opened the Nitro IDE, whose shell and controls rendered in Edge. STARNET and WEB6–WEB10 returned HTTP 401 to signed-out browsers. No GraphQL operations were sent. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+
+## 2026-12-04 — Developer Portal API entry links
+
+**457/2426** verified. Hosted Edge opened all 14 Developer Portal API entry links and rendered the real OpenAPI references. Live and development WEB6 instead opened the public agent demo. Portal dev commit 994dd0c points both links directly at Swagger. The changed source opened both live reference documents in Edge, with 116 operations each. Both corrected links also passed from the hosted dev alias. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_API_ENTRY_LINKS_2026-12-04.md)
+
+
+## 2026-12-04 — isolated Forgot and standalone Reset controls
+
+**443/2426** verified. The accepted WEB4 run entered both standalone password fields, submitted with a valid owned token, confirmed the stored token was consumed, and signed in with the replacement password. It also opened the Forgot modal, entered an email, and received the successful acknowledgement. This adds five inventory checks. The existing replacement-password credit moved from the reset popup to the verified standalone form. The current Forgot handler and markup are byte-identical to the qualified source. The standalone form added an accessible status, a new link and revised missing-token copy. Release checklist **19/24**. [Isolated receipt](Evidence/oportal-account-recovery-2026-11-28.json)
+
+
+## 2026-12-04 — standalone guest activation and recovery navigation
+
+**438/2426** verified. Hosted Edge checked 14 controls across the standalone activation, password-reset, email-verification, and forgot-password pages. The run covers guest navigation and the email input. Activation, resend, email verification and password writes still require valid isolated fixtures. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_STANDALONE_GUEST_NAV_2026-12-04.md)
+
+
+## 2026-12-04 — hosted Terms and landing npm
+
+**424/2426** verified. The hosted Terms page opened from signup in a new tab, and both return links rendered the portal landing page. The landing page's seven npm links opened the correct paths, but the npm website issued a Cloudflare challenge for all seven. The registry confirmed seven published packages. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_TERMS_AND_LANDING_NPM_2026-12-04.md)
+
+
+## 2026-12-04 — hosted Swagger and social destinations
+
+**420/2426** verified. All seven Swagger links opened real reference pages and rendered operations from their published OpenAPI documents. Six social links reached their intended destinations. Edge denied all three X navigations, so those links remain open. No API operations were sent. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_SWAGGER_SOCIAL_2026-12-04.md)
+
+
+## 2026-12-04 — hosted ecosystem and documentation destinations
+
+**407/2426** verified. Edge checked 54 public links from the hosted dev landing page. Fifty-three elements opened the intended HTTP 200 page in a new tab with no opener. One repeated label and URL accounts for the difference between the 53 passing elements and 52 inventory checks. The OASIS IDE Marketplace page returned 404 and is already an owner action. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_ECOSYSTEM_LINKS_2026-12-04.md)
+
+
+## 2026-12-04 — hosted landing page navigation
+
+**355/2426** verified. Hosted Edge exercised landing section anchors, the narrow-window menu, and first-party product links. Production reached 26 of 28 expected popup destinations. The two My Avatar links passed on the hosted dev alias. Production promotion remains open. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
+
+
+## 2026-12-04 — Karma Ledger pagination evidence
+
+**323/2426** verified. The accepted isolated browser run opened Karma Ledger, loaded the older page from WEB4 and closed with the X button. The ledger markup, handler and WEB4 SDK are byte-identical at the qualified and current portal commits. Two duplicate inventory entries referred to the same filter and pagination controls, and the rendered ledger rows have no click action. All five cleanup checks passed. The new run covers the filter, refresh and direct route. Release checklist **19/24**. [Accepted CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525905498) · [New CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477546795)
+
+
+## 2026-12-04 — personal Inventory item details
+
+**320/2429** verified. Accepted isolated run 46328721463 opened the details of a real personal inventory item and displayed its stored name and ID. The Inventory markup and WEB4 SDK are identical at the qualified and current portal commits. The Inventory handler gained a sign-in cleanup listener. Details now count once. The STARNET catalogue and refresh controls remain open. Release checklist **19/24**. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46328721463)
+
+
 ## 2026-12-04 — isolated WEB6 Braid and Memory
 
-**319/2429** verified. Twelve distinct AI controls passed against isolated WEB6. The browser saved and loaded the same Braid graph and recorded a personal insight that the WEB6 search API read back. Both flows returned to the portal. The retained browser and cleanup artifacts passed. The CI wrapper failed a missing duplicate marker, which is fixed for the queued reruns. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_ISOLATED_WEB6_MEMORY_BRAID_2026-12-04.md)
+**319/2429** verified. Twelve distinct AI controls passed against isolated WEB6. The browser saved and loaded the same Braid graph and recorded a personal insight that the WEB6 search API read back. Both flows returned to the portal. The retained browser and cleanup artifacts passed. After the reporter fix, the full Braid and Memory reruns passed and confirmed isolated networking, graceful exit and cleanup. Release checklist **19/24**. [Receipt](Evidence/OPORTAL_ISOLATED_WEB6_MEMORY_BRAID_2026-12-04.md)
 
 
 ## 2026-12-04 — hosted Developer Portal npm links

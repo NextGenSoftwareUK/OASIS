@@ -45,4 +45,7 @@
     <None Include="../../../Docker/install-lancedb-sdk.sh" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="LanceDbSdkBridge/install-sdk.sh" Pack="true" PackagePath="contentFiles/any/any/LanceDbSdkBridge/install-sdk.sh" PackageCopyToOutput="true" />
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,69 @@
+name: Bluesky AT repository native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/bluesky-native-data.yml'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS/**'
+      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Import and virtually map owned records on the official self-hosted PDS
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-bluesky-native.XXXXXXXX")"
+          containers=()
+          cleanup() {
+            if (( ${#containers[@]} )); then docker rm -fv "${containers[@]}" >/dev/null; fi
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          export OASIS_TRACK4_BLUESKY_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_TRACK4_BLUESKY_PASSWORD"
+          ids="$(bash 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.IntegrationTests/start-pds-fixture.sh' "$OASIS_TRACK4_BLUESKY_PASSWORD")"
+          read -r -a containers <<<"$ids"
+          [[ ${#containers[@]} == 3 ]]
+          export OASIS_TRACK4_BLUESKY=http://127.0.0.1:12583/
+          dotnet test 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.IntegrationTests.csproj' --filter FullyQualifiedName~BlueSkyNativeDataTests \
+            --artifacts-path "$fixture/build" /m:2 /nr:false /p:UseSharedCompilation=false
