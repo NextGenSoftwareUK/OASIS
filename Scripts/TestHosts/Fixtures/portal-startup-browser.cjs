@@ -1336,11 +1336,24 @@ async function main(){
    };
    const edit=page.locator('#avatar-toggle-edit');
    const input=field=>page.locator('#avatar-'+field);
+   const verifyLoaded=async()=>{
+    await page.waitForFunction(()=>['Profile loaded','Profile unavailable'].includes(
+     document.querySelector('#avatar-status h3')?.textContent));
+    const state=await page.locator('#avatar-status h3').textContent();
+    if(state!=='Profile loaded'){
+     const inconsistent=await page.evaluate(()=>{
+      const account=JSON.parse(localStorage.getItem('avatar')||'null');
+      return !!(account?.id&&account?.avatarId&&account.id!==account.avatarId);
+     });
+     stage=inconsistent?'Standalone Avatar rejected alternate account identity':'Standalone Avatar rejected loaded profile';
+     assert.equal(state,'Profile loaded');
+    }
+   };
    stage='Load standalone Avatar from WEB4';
    const loaded=profileResponse('GET');
    await page.goto(origin+'/avatar/index.html');
    const before=await read(loaded);
-   await page.locator('#avatar-status').getByText('Profile loaded').waitFor();
+   await verifyLoaded();
    await edit.click();
    stage='Edit and cancel all standalone Avatar fields';
    for(const field of ['title','firstName','lastName','username','email','address']){
@@ -1367,9 +1380,10 @@ async function main(){
    }
    assert.notEqual(after.avatarRevision.versionId,before.avatarRevision.versionId);
    assert.notEqual(after.detailRevision.versionId,before.detailRevision.versionId);
-   await page.locator('#avatar-status').getByText('Profile loaded').waitFor();
+   await verifyLoaded();
    await page.getByRole('link',{name:'Back to portal'}).click();
    await page.waitForURL(url=>url.pathname==='/');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Owned profile loaded edited cancelled saved and independently reloaded',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone Avatar loads owned WEB4 profile, cancels edits, confirms profile update, reloads persisted values and returns to portal.');
    return;
   }
