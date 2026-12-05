@@ -1022,7 +1022,16 @@ async function main(){
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
-  await Promise.all([page.locator('#login-submit').click(),authentication]);
+  if(popupGroup==='remember-login'){
+   stage='Sign in with Enter from the shipping password field';
+   const [signed]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/avatar/authenticate'&&r.request().method()==='POST'),
+    page.locator('#login-password').press('Enter')]);
+   assert.equal(signed.status(),200);
+   const raw=await signed.json(), result=raw.result?.result??raw.result;
+   assert.equal(result.id??result.avatarId,account.avatar.id);
+  }else{
+   await Promise.all([page.locator('#login-submit').click(),authentication]);
+  }
   await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');
 
   if(popupGroup==='remember-login'){
@@ -1074,7 +1083,7 @@ async function main(){
    assert.deepEqual(errors,[]);
    await restored.close();
    console.log('PORTAL_STARTUP_BROWSER_PROOF: tab-only and remembered sign-in restored the exact native WEB4 profile.');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'RememberLogin',passed:true,stage:'Tab-only and remembered sign-in read back the owned WEB4 profile',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'RememberLogin',passed:true,stage:'Keyboard Enter and both persistence modes read back the owned WEB4 profile',closePassed:true}]));
    return;
   }
   if(popupGroup==='admin-plan-grant'){
