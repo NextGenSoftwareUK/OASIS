@@ -86,6 +86,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the five-provider Web4 connection forms and saved mapping selectors in two focused tests, with zero skips. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/ff3dac0766ed9e58759fa5c2ef553bccf8a58daf)
 
+- 2026-12-05 — Mira (GPT) claimed NEAROASIS in `7362b6d760`. The reader verifies network, signer and finalized transaction identity. The integration fixture uses two owned contract writes on a pinned NEAR Sandbox. [NEAR transactions](https://docs.near.org/api/rpc/transactions)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -219,7 +221,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MoralisStreamsOASIS | Open | Open | Mira (GPT) |
 | MotherDuckOASIS | Open | Open | Mira (GPT) |
 | NATSJetStreamOASIS | Yes | Declared | Mira (GPT) |
-| NEAROASIS | Open | Open | Mira (GPT) |
+| NEAROASIS | Work branch | Work branch | Mira (GPT) |
 | NansenOASIS | Open | Open | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
