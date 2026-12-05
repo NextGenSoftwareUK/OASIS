@@ -337,3 +337,5 @@
 - 2026-12-05 UTC — OpenVINO CI 47574547901 loaded all packaged model versions, then WebAPI rejected the canonical browser admission because its fixture had dropped the OpenVINO tariff. The repaired fixture preserves the explicit query-only tariff alongside the canonical replica tariffs. The full-profile fixture and startup tests passed 10/10. Sandy (GPT)
 
 - **130/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PolygonIDOASIS CI 47575620493](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47575620493). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared eight verified guarded reader files over the current Development tree and an exact joint browser gate for MapLibre, Holonym and Polygon ID on the site revision containing all three fixes. The candidate is ready for the next free image slot. Story browser CI 47576527328 and OpenVINO rerun CI 47576615066 are running. Sandy (GPT)
