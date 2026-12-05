@@ -167,3 +167,6 @@ full and subset symbol sets through the guarded HTTPS adapter.
 11 November UTC: Development `1c7e670e8d` integrates the verified ArangoDB and QuestDB CI routing. The generic matrix runs the four storage tests for each provider and calls the dedicated fixture workflows for native restart and federation coverage. The three-file patch is identical to the one qualified by all four focused jobs. Hosted CQL remains open. [Combined database CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43034639175)
 
 11 November UTC: the standard Development pipeline at `1c7e670e8d` passed all four ArangoDB and QuestDB jobs, including both generic storage jobs and both dedicated native fixture jobs. This verifies the routing in the regular pipeline. Hosted CQL acceptance remains open. [Development CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43036514678)
+
+
+5 December 2026. Hyperlane, QuestDB and Wormhole passed all four gates in [real shipping-browser CI 47505387174](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
