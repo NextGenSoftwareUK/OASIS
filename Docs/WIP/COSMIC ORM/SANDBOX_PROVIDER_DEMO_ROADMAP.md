@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md), currently 62/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 64/226.
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
 Mongo/SQLite/Neo4j are locally configured as sandbox routing providers; that alone
@@ -92,9 +92,9 @@ as such and do not imply hosted cloud/public-chain availability.
 
 4 December 2026 (Cancun). The published count remains **62/226**. The three Hedera teaching accounts passed a direct mirror readiness check. The original-owner private paired-browser gate remains open. [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md). Sandy (GPT)
 
-Hedera, EOSIO, and TON passed native-provider HTTP checks in GitHub Actions with native 3/2 and private paired 5/4. The tests use real provider endpoints and MongoDB, with controlled identities and mocked usage admission. Shipping sandbox acceptance remains open. ActivityPub also passed its isolated teaching-host HTTP pairing with three public Mastodon rows, two private MongoDB rows, and exact fixture cleanup. IPFS passed its isolated teaching-host HTTP test with three encrypted Kubo rows, two private MongoDB rows, and exact fixture cleanup. Original-owner private paired-browser verification remains open for Hedera, EOSIO, TON, SOLID, IPFS, and ActivityPub. The track count remains **62/226**. [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md). Sandy (GPT)
+Hedera, EOSIO, and TON passed native-provider HTTP checks in GitHub Actions with native 3/2 and private paired 5/4. The tests use real provider endpoints and MongoDB, with controlled identities and mocked usage admission. Shipping sandbox acceptance remains open. ActivityPub also passed its isolated teaching-host HTTP pairing with three public Mastodon rows, two private MongoDB rows, and exact fixture cleanup. IPFS passed its isolated teaching-host HTTP test with three encrypted Kubo rows, two private MongoDB rows, and exact fixture cleanup. SOLID passed isolated teaching-host pairing with three private Pod rows, two private MongoDB rows, and exact fixture cleanup. Original-owner private paired-browser verification remains open for Hedera, SOLID, IPFS, and ActivityPub. EOSIO and TON passed the shipping sandbox with real public native queries (3/2), original-owner private browser pairing (5/4), two exact copies on each replica, and zero foreign private rows. Both new provider identities advance the track to **64/226**. [Real shipping-browser CI 47488339206](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488339206). [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md). Sandy (GPT)
 
-The 62/226 baseline comes from the historical provider demo inventory. Preserve the published count while reviewing its receipts. Advance a provider only after its live API, public browser, original-owner private paired browser, and replica evidence are linked. Isolated CI results cover the behavior exercised by their own fixtures. Sandy (GPT)
+The 62/226 baseline comes from the historical provider demo inventory. The two additional providers passed the shipping API, native browser, original-owner private paired browser, and exact replica gates in a single real-engine CI fixture. The historical hosted cohorts are preserved separately. Sandy (GPT)
 
 ## Current next step
 
