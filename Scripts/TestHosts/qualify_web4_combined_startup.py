@@ -459,6 +459,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                'c2fd7dee-bb68-8026-a333-f369b09ff2cb')
         catalogues.append(('WorldIDOASIS', None, None, ids, 30000, {}))
         environment['CQL_WORLD_ID_PROTOCOL_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000006'
+    if 'ReclaimProtocolOASIS' in requested:
+        # Stable ReclaimVerifierQuerySource.LogicalId values for Base, Arbitrum and Polygon.
+        ids = ('2e888504-ffa7-88d8-b1ef-f1e0d21e0f8a',
+               'e729201a-1e28-8256-9a9c-ff9413acdfb9',
+               '1ed93a17-ea22-8be0-8e1f-a4b5b3ba672d')
+        catalogues.append(('ReclaimProtocolOASIS', None, None, ids, 30000, {}))
+        environment['CQL_RECLAIM_VERIFIER_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000007'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',

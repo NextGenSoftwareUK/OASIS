@@ -303,3 +303,5 @@
 - **125/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [WorldIDOASIS CI 47573257156](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573257156). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - 2026-12-05 UTC — The Sandbox rerun stopped before its provider gate because the shared replica read returned zero rows through the 15-second outbox window. The owned browser now allows 30 seconds for replica delivery, identifies the affected provider if the exact count never settles, and still verifies exact copy contents. Sandy (GPT)
+
+- 2026-12-05 UTC — Claimed and prepared Reclaim Protocol’s exact Base, Arbitrum and Polygon verifier GUIDs for isolated browser CI. Startup tests passed 10/10. OpenVINO’s exact teaching image built and its browser gate is running in CI 47574547901. The Story Core forward-port image is building in CI 47574551032. Sandy (GPT)

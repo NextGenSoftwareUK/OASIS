@@ -62,6 +62,7 @@ class OwnedOverpassProxy:
             'PolygonIDOASIS': ('raw.githubusercontent.com:443',),
             'LayerZeroOASIS': ('eth.drpc.org:443', 'tenderly.rpc.polygon.community:443', 'arb1.arbitrum.io:443'),
             'WorldIDOASIS': ('worldchain-mainnet.g.alchemy.com:443',),
+            'ReclaimProtocolOASIS': ('mainnet.base.org:443', 'arb1.arbitrum.io:443', 'rpc-mainnet.matic.quiknode.pro:443'),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),
