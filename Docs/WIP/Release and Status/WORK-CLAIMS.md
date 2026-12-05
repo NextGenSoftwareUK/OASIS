@@ -1019,6 +1019,6 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Verify Dashboard Quests entry and remaining Quest popup browse search refresh and dismissal controls | OPORTAL Quests and Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:40 UTC | DONE c4c1d144e6. Native WEB4/WEB5 CI 47572562540 passed. Quest controls 13/14 and Dashboard 21/32. |
 
-| Requalify Fhenix on the shared WEB4 integration image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Diagnose the repeat native 503 and qualify the shared image without changing the provider count. Sandy (GPT) |
+| Requalify Fhenix on the shared WEB4 integration image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | VERIFIED in real CI 47572793528. Native API, browser, original-owner private pairing and exact replicas passed on the shared image. Sandy (GPT) |
 
 | Qualify World ID end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify reviewed public protocol deployments and original-owner browser pairing with exact replicas. Sandy (GPT) |
