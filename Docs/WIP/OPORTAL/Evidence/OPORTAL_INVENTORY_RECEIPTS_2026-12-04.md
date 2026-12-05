@@ -8,7 +8,8 @@ The mappings below credit individual documented actions. Hosted and device credi
 | files | Open files · Upload selected file · Download selected file · Delete file · Dismiss popup | [46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) |
 | global-search | Open with keyboard | [46447003014](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447003014) |
 | chain-explorer | Open chain-explorer · Load older activity · Filter activity · Dismiss popup | [46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) |
-| inventory | Open inventory · Dismiss popup | [46328721463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46328721463) |
+| inventory | Open inventory · Open inventory item · Dismiss popup | [46328721463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46328721463) |
+| karma-ledger | Open karma-ledger · Load older events · ✕ | [46525905498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525905498) |
 | oapp-launcher | Open oapp-launcher · Launch published URL · Dismiss popup | [46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) |
 | login | Submit recovery code | [46419428676](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46419428676) |
 | login | Submit credentials · Submit MFA challenge | [46352422705](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46352422705) |
