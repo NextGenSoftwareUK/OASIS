@@ -762,3 +762,5 @@ the answer is exact. Nothing is imported or written.
   Pinecone, BigQuery, Azure Storage, Google Cloud Storage, Firebase and RavenDB also queries its real server or emulator. The others share the same adapter and
   the same rules, and their import tests prove the read.
 
+
+The [Track 4 provider ledger](../WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) records provider eligibility. OpenZeppelinDefenderOASIS targets the hosted operations API, which OpenZeppelin retired on July 1, 2026. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)

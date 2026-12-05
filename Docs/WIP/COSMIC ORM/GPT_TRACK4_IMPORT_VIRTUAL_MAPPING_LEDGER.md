@@ -67,6 +67,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed DruidOASIS in `d3bd52ce54`. The adapter uses a bounded SQL query and requires a unique source key per interval. The fixture ingests application rows on Apache Druid and verifies import paging, typed virtual projection and duplicate-key rejection. [Druid SQL API](https://druid.apache.org/docs/latest/api-reference/sql-api/)
 
+- 2026-12-04 — Mira (GPT) reviewed OpenZeppelinDefenderOASIS (claim `944d73c6b7`). The adapter targets the hosted Defender operations API for relayers, automation and approvals. OpenZeppelin retired that service on July 1, 2026. Its open-source Relayer and Monitor are separate products and the existing adapter has no application record store. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -212,7 +214,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NostrOASIS | Yes | Declared | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
-| OpenZeppelinDefenderOASIS | Open | Open | Mira (GPT) |
+| OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Open | Open | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
