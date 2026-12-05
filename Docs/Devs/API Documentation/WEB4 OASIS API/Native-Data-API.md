@@ -36,6 +36,10 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `MemcachedOASIS` | TLS `endpoint` (`memcacheds://host:port`) and `keys` (up to 128 comma-separated application cache keys). |
 | `DaprOASIS` | `endpoint` (owning HTTPS sidecar), `storeName`, up to 128 comma-separated `keys`, and optional `apiToken`. |
 | `EthereumOASIS` | `rpcUrl`, `chainId`, `contract`, `fromBlock`, `toBlock` (decimal values for chain ID and block numbers). |
+| `AppwriteOASIS` | HTTPS `endpoint` ending in `/v1`, `projectId`, `databaseId`, `collectionId`, and read-only `apiKey`. |
+| `NetlifyBlobsOASIS` | `siteId`, `storeName`, `accessToken`, optional `prefix`, and optional uncached HTTPS `runtimeEndpoint` for runtime credentials. |
+| `BlueSkyOASIS` | HTTPS AT Protocol PDS `endpoint`, `repoDid`, and `collection` NSID. Reads public repository records. |
+| `BaseOASIS` | Ethereum contract-log fields. Chain ID `8453` or `84532`. |
 | `ArweaveOASIS` | `gatewayUrl`, `owners` |
 | `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
 | `ElasticsearchOASIS`, `OpenSearchOASIS` | `url`, optional `username`/`password` or `apiKey`, `indices` |

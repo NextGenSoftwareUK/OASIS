@@ -24,16 +24,20 @@ public class EthereumNativeLogTests
         NativeConnectionGuard.AllowPrivateOverride = true;
         try
         {
-            var reader = new EvmNativeLogReader(ProviderType.EthereumOASIS);
+            var provider = Enum.Parse<ProviderType>(Fixture("OASIS_TRACK4_EVM_PROVIDER"));
+            var chain = Fixture("OASIS_TRACK4_EVM_CHAIN");
+            var reader = new EvmNativeLogReader(provider);
+            Assert.AreEqual(provider, reader.NativeDataProviderType);
             var connection = new NativeConnection
             {
                 ["rpcUrl"] = endpoint.AbsoluteUri,
-                ["chainId"] = "31337",
+                ["chainId"] = chain,
                 ["contract"] = contract,
                 ["fromBlock"] = Fixture("OASIS_TRACK4_EVM_FROM"),
                 ["toBlock"] = Fixture("OASIS_TRACK4_EVM_TO")
             };
 
+            Assert.AreEqual("eip155:" + chain, reader.DescribeNativeConnection(connection));
             var sources = await reader.ListNativeDataSourcesAsync(connection);
             Assert.IsFalse(sources.IsError, sources.Message);
             Assert.AreEqual(contract, sources.Result.Single().Name);

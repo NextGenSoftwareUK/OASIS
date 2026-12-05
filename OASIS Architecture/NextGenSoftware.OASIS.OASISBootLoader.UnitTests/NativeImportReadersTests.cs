@@ -14,8 +14,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(73, NativeImportReaders.SupportedTypes.Count);
-            Assert.Equal(73, NativeImportReaders.SupportedTypes.Distinct().Count());
+            Assert.Equal(77, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(77, NativeImportReaders.SupportedTypes.Distinct().Count());
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
-            foreach (var type in new[] { ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS })
+            foreach (var type in new[] { ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.AppwriteOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.BlueSkyOASIS, ProviderType.BaseOASIS })
                 Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));
             foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
             {

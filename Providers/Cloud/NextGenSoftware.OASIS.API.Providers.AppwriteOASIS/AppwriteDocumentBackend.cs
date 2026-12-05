@@ -142,13 +142,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AppwriteOASIS
                     new { method = "limit", values = new[] { PageSize } }
                 };
                 if (cursor != null) queries.Add(new { method = "cursorAfter", values = new[] { cursor } });
-                var query = string.Join("&", queries.Select(q => "queries[]=" + Uri.EscapeDataString(JsonSerializer.Serialize(q))));
-                using var request = Request(HttpMethod.Get, $"{_collectionUrl}/documents?{query}");
-                using var response = await _http.SendAsync(request, cancellationToken);
-                if (response.StatusCode != HttpStatusCode.OK) throw await RejectedAsync(response, "list", cancellationToken);
-                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-                if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("documents", out var documents) || documents.ValueKind != JsonValueKind.Array)
-                    throw new InvalidDataException("Appwrite list response is missing its documents array.");
+                var documents = await ReadDocumentPageAsync(queries, cancellationToken);
                 var count = 0;
                 foreach (var document in documents.EnumerateArray())
                 {
@@ -162,6 +156,18 @@ namespace NextGenSoftware.OASIS.API.Providers.AppwriteOASIS
                 if (count > PageSize) throw new InvalidDataException("Appwrite returned more documents than the requested page size.");
                 if (count < PageSize) return keys;
             }
+        }
+
+        internal async Task<JsonElement> ReadDocumentPageAsync(IReadOnlyList<object> queries, CancellationToken cancellationToken)
+        {
+            var query = string.Join("&", queries.Select(q => "queries[]=" + Uri.EscapeDataString(JsonSerializer.Serialize(q))));
+            using var request = Request(HttpMethod.Get, $"{_collectionUrl}/documents?{query}");
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (response.StatusCode != HttpStatusCode.OK) throw await RejectedAsync(response, "list", cancellationToken);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("documents", out var documents) || documents.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Appwrite list response is missing its documents array.");
+            return documents.Clone();
         }
 
         public async Task VerifyAsync(CancellationToken cancellationToken = default)

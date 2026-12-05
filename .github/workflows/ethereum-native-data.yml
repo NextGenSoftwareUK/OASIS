@@ -1,4 +1,4 @@
-name: Ethereum finalized native data import and virtual mapping
+name: Ethereum, Optimism and Base finalized native data import and virtual mapping
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,16 @@ jobs:
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: EthereumOASIS
+            chain: 31337
+          - provider: OptimismOASIS
+            chain: 10
+          - provider: BaseOASIS
+            chain: 8453
     defaults:
       run:
         working-directory: OASIS
@@ -54,6 +64,9 @@ jobs:
         with:
           node-version: 22.12.0
       - name: Verify finalized contract log reads on disposable Anvil
+        env:
+          OASIS_TRACK4_EVM_PROVIDER: ${{ matrix.provider }}
+          OASIS_TRACK4_EVM_CHAIN: ${{ matrix.chain }}
         run: |
           set -euo pipefail
           state="$(mktemp -d "$RUNNER_TEMP/oasis-ethereum-native.XXXXXXXX")"
@@ -63,11 +76,11 @@ jobs:
             rm -rf -- "$state"
           }
           trap cleanup EXIT
-          container="$(docker create -p 127.0.0.1:18547:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id 31337)"
+          container="$(docker create -p 127.0.0.1:18547:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id "$OASIS_TRACK4_EVM_CHAIN")"
           docker start "$container" >/dev/null
           export OASIS_TRACK4_EVM_URL=http://127.0.0.1:18547
           curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$OASIS_TRACK4_EVM_URL" |
-            jq -e '.result == "0x7a69"' >/dev/null
+            jq -e --arg expected "$(printf '0x%x' "$OASIS_TRACK4_EVM_CHAIN")" '.result == $expected' >/dev/null
           rpc() {
             jq -cn --arg method "$1" --argjson params "$2" '{jsonrpc:"2.0",id:1,$method,$params}' |
               curl -fsS --max-time 5 -H 'Content-Type: application/json' --data @- "$OASIS_TRACK4_EVM_URL" |

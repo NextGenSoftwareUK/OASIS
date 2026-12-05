@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 76/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 80/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
-| Provider-level real-engine checks in these batches | 24/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Provider-level real-engine checks in these batches | 28/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 13/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 37/240 | Twenty-four current-batch receipts and thirteen earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 73/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV and Dapr to the audited baseline. |
+| Providers with scoped engine evidence recorded | 41/240 | Twenty-eight current-batch receipts and thirteen earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 77/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky and Base to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -68,6 +68,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) claimed DaprOASIS in `2399dae847`. Native import and the virtual read path use the owning sidecar and an explicit list of state keys. The fixture checks stable key paging and typed projection on daprd with Redis. [State API](https://docs.dapr.io/reference/api/state_api/#get-state)
 - 2026-12-05 — Mira (GPT) verified Neo4j V2, Memcached, Cloudflare Workers KV and Dapr in CI. The Neo4j V2 compatibility package uses the canonical Neo4j registry identity. [Neo4j](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478155800) · [Memcached](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478661745) · [Cloudflare workerd](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479160574) · [daprd and Redis](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103)
 
+- 2026-12-05 — Mira (GPT) verified application data reads and virtual projection for Appwrite on self-hosted Appwrite, Netlify Blobs on the official filesystem runtime, Bluesky on the official PDS, and Base on the scoped Anvil chain fixture. [Appwrite](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480087090) · [Netlify](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480615929) · [Bluesky](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481614766) · [Base Anvil job](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695/job/145552512503)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -79,7 +81,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlgoliaOASIS | Open | Open | Mira (GPT) |
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
-| AppwriteOASIS | Open | Open | Mira (GPT) |
+| AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Open | Open | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
@@ -91,7 +93,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
 | AzureStorageOASIS | Yes | Declared | Mira (GPT) |
 | BNBChainOASIS | Open | Open | Mira (GPT) |
-| BaseOASIS | Open | Open | Mira (GPT) |
+| BaseOASIS | Yes | Declared | Mira (GPT) |
 | BasechainOASIS | Open | Open | Mira (GPT) |
 | BerachainOASIS | Open | Open | Mira (GPT) |
 | BiconomyOASIS | Open | Open | Mira (GPT) |
@@ -100,7 +102,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BittensorOASIS | Open | Open | Mira (GPT) |
 | BlockStackOASIS | Open | Open | Mira (GPT) |
 | BlockscoutOASIS | Open | Open | Mira (GPT) |
-| BlueSkyOASIS | Open | Open | Mira (GPT) |
+| BlueSkyOASIS | Yes | Declared | Mira (GPT) |
 | CardanoOASIS | Open | Open | Mira (GPT) |
 | CargoOASIS | Open | Open | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
@@ -207,7 +209,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
-| NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
+| NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
 | NianticLightshipOASIS | Open | Open | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |

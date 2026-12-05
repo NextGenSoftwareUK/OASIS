@@ -138,9 +138,12 @@ internal sealed partial class AtProtoRepoKeyValueBackend : IKeyValueBackend
         return keys.ToList();
     }
 
-    private static string Query(string did, string? cursor, int limit)
-        => $"repo={Uri.EscapeDataString(did)}&collection={Collection}&limit={limit}"
-           + (cursor == null ? string.Empty : $"&cursor={Uri.EscapeDataString(cursor)}");
+    private static string Query(string did, string? cursor, int limit) =>
+        ListRecordsQuery(did, Collection, cursor, limit);
+
+    internal static string ListRecordsQuery(string did, string collection, string? cursor, int limit) =>
+        FormattableString.Invariant($"repo={Uri.EscapeDataString(did)}&collection={Uri.EscapeDataString(collection)}&limit={limit}")
+        + (cursor == null ? string.Empty : $"&cursor={Uri.EscapeDataString(cursor)}");
 
     private static (string Key, string Value) ParseRecord(JsonElement record)
     {
