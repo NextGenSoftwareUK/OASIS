@@ -24,7 +24,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','activity-populated','karma-ledger','gifts','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','web5-inventory','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -35,7 +35,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','dashboard-web4','header-web4','header-sign-out','header-search','standalone-avatar','settings-preferences','inline-reset','web5-inventory','notifications-list','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -112,7 +112,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot','/ai','/karma-ledger','/gifts','/inventory','/settings'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/forgot','/reset','/ai','/karma-ledger','/gifts','/inventory','/settings'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -592,7 +592,7 @@ async function main(){
       assert.equal(++migrationCopies,1);assert.deepEqual(body,{holonId:migrationRootId,sourceProvider:'MongoDBOASIS',destinationProvider:'SQLLiteDBOASIS'});ownedOperation=true;
      }
     }
-    if(popupGroup==='account-recovery'&&request.method()==='POST'){
+    if(['account-recovery','inline-reset'].includes(popupGroup)&&request.method()==='POST'){
      if(url.pathname==='/api/avatar/forgot-password'){
       assert.equal(++recoveryRequests.forgot,1);assert.deepEqual(request.postDataJSON(),{email:account.username+'@startup.invalid',returnUrl:origin+'/reset-password.html'});ownedOperation=true;
      }else if(url.pathname==='/api/avatar/reset-password'){
@@ -810,7 +810,8 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual signup, native registration/verification token, standard verification page and explicit bool acknowledgement, portal-home return and first password login. Email-disabled owned Startup; no delivery, Founder activation or hosted claim.');
    return;
   }
-  if(popupGroup==='account-recovery'){
+  if(['account-recovery','inline-reset'].includes(popupGroup)){
+   const inline=popupGroup==='inline-reset';
    assert.equal(api5,null);
    const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
    assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
@@ -822,6 +823,14 @@ async function main(){
     // Native reset secrets stay in memory; never put a token on a command line, in logs or an artifact.
     return JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',query],{encoding:'utf8',timeout:15000}));
    }
+   const resetPopup=page.locator('.js-modal-block[data-type="reset"]');
+   if(inline){
+    stage='Open and dismiss the inline reset popup';
+    await page.goto(origin+'/reset',{waitUntil:'domcontentloaded'});
+    await resetPopup.waitFor({state:'visible'});
+    await resetPopup.getByRole('button',{name:'Close',exact:true}).click();
+    await resetPopup.waitFor({state:'hidden'});
+   }
    stage='Forgot password form';await page.goto(origin+'/forgot',{waitUntil:'domcontentloaded'});
    await page.locator('#forgot-email').fill(account.username+'@startup.invalid');
    stage='Forgot password acknowledgement';await page.locator('#forgot-submit').click();
@@ -830,15 +839,29 @@ async function main(){
    const remaining=Date.parse(reset.expires)-Date.now();
    assert.ok(remaining>23.9*3600000&&remaining<=24*3600000,'Reset token must match the promised one-day lifetime');recoveryToken=reset.token;
    recoveryPassword='OwnedNew!'+require('node:crypto').randomBytes(24).toString('hex');
-   stage='Standalone reset form';await page.goto(origin+'/reset-password.html?token='+encodeURIComponent(recoveryToken),{waitUntil:'domcontentloaded'});
-   assert.equal(await page.locator('a.logo').getAttribute('href'),'/portal.html');
-   await page.locator('#pw1').fill(recoveryPassword);await page.locator('#pw2').fill(recoveryPassword);
-   stage='Persisted password reset';await page.locator('#submit-btn').click();
-   await page.locator('#status-box.status--success').waitFor({state:'visible'});
-   await page.waitForURL(url=>url.pathname==='/portal.html');
+   stage=inline?'Inline reset form':'Standalone reset form';
+   await page.goto(origin+(inline?'/reset':'/reset-password.html')+'?token='+encodeURIComponent(recoveryToken),{waitUntil:'domcontentloaded'});
+   if(inline){
+    await resetPopup.getByLabel('New Password',{exact:true}).fill(recoveryPassword);
+    await resetPopup.getByLabel('Confirm Password',{exact:true}).fill(recoveryPassword);
+    stage='Persisted inline password reset';
+    await resetPopup.getByRole('button',{name:'Reset Password',exact:true}).click();
+    await resetPopup.locator('#reset-status.status-card--success').waitFor({state:'visible'});
+    const returnLink=resetPopup.getByRole('link',{name:'Return to sign-in'});
+    assert.equal(await returnLink.getAttribute('referrerpolicy'),'no-referrer');
+    await returnLink.click();
+    await page.waitForURL(url=>url.pathname==='/beamin'&&url.search==='');
+   }else{
+    assert.equal(await page.locator('a.logo').getAttribute('href'),'/portal.html');
+    await page.locator('#pw1').fill(recoveryPassword);await page.locator('#pw2').fill(recoveryPassword);
+    stage='Persisted password reset';await page.locator('#submit-btn').click();
+    await page.locator('#status-box.status--success').waitFor({state:'visible'});
+    await page.waitForURL(url=>url.pathname==='/portal.html');
+    await page.locator('#login-email').waitFor({state:'attached'});
+    await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+   }
    assert.equal(ownedResetState().token,null,'Reset token consumed in native storage');
    stage='New password login';
-   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(recoveryPassword);
    await page.locator('#login-submit').click();
    await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
@@ -850,8 +873,8 @@ async function main(){
    const rejected=await refused.json();assert.equal(rejected.result.isError,true,'Prior password must no longer authenticate');
    assert.equal(recoveryRequests.forgot,1);assert.equal(recoveryRequests.reset,1);assert.equal(recoveryRequests.login,1);
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AccountRecovery',passed:true,stage:'New password login and old password refusal',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:inline?'InlineReset':'AccountRecovery',passed:true,stage:'New password login and old password refusal',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, '+(inline?'inline':'standalone')+' reset, native password and token mutation, and new-password login passed in email-disabled isolated Startup.');
    return;
   }
   if(popupGroup==='admin-renewal')await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
@@ -3437,7 +3460,7 @@ async function main(){
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={gifts:'Gifts','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch',
+ const caseName={gifts:'Gifts','settings-preferences':'SettingsPreferences','dashboard-web4':'DashboardWeb4','standalone-avatar':'StandaloneAvatar','header-web4':'HeaderWeb4','header-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
