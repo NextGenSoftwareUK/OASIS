@@ -114,6 +114,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) claimed SuiOASIS in `adb60f6a83`. The reader uses the current GraphQL API for exact checkpointed transactions on an explicit genesis. The CI test funds two separate recipients through the local faucet. [Sui GraphQL RPC](https://docs.sui.io/develop/accessing-data/graphql/graphql-migration-cookbook)
 
+- 2026-12-05 — Mira (GPT) verified the Sui Web4 GraphQL connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/092378bae252ba92007c2f74de02143c3f8c768b)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
