@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| FilecoinOASIS native executed Lotus message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:22:32.801Z | IN PROGRESS. Mira (GPT) |
 | LayerZeroV2OASIS native mainnet GUID message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:20:18.628Z | IN PROGRESS. Mira (GPT) |
 | SignProtocolOASIS caller-owned SignScan attestation import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:17:40.223Z | IN PROGRESS. Mira (GPT) |
 | WormholeOASIS native VAA envelope import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:15:21.111Z | VERIFIED. Source b351ce6588, real-engine CI 47508555665. Staged for Development. Mira (GPT) |
