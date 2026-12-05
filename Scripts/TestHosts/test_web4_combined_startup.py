@@ -46,7 +46,7 @@ class StartupProbeTests(unittest.TestCase):
         profiles = startup['configure_public_browser'](env)
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
-        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS']
+        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS']
         self.assertEqual(providers, admission['ordinaryProviders'])
         self.assertEqual(source_providers, admission['queryOnlyProviders'])
         self.assertEqual(source_providers, [profile['provider'] for profile in profiles])
@@ -64,6 +64,11 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual('LatestIndexed', hedera['consistency'])
         self.assertEqual(['0.0.2', '0.0.3', '0.0.98'], hedera['accounts'])
         self.assertEqual(hedera['accounts'], profiles[2]['keys'])
+        telos = json.loads(env['CQL_TELOS_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://rpc.telos.net/', telos['rpcUrl'])
+        self.assertEqual('0x28', telos['chainId'])
+        self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], telos['addresses'])
+        self.assertEqual(telos['addresses'], profiles[3]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

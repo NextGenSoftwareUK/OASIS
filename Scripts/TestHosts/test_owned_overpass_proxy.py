@@ -28,13 +28,15 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
             refuse('vaulta.greymass.com:443')
             refuse('toncenter.com:443')
             refuse('mainnet.mirrornode.hedera.com:443')
+            refuse('rpc.telos.net:443')
             proxy.admit('127.0.0.1')
             for host in ('vaulta.greymass.com:80', 'toncenter.com:80', 'overpass-api.de:443', '127.0.0.1:443'):
                 refuse(host)
-            self.assertEqual(['vaulta.greymass.com:443', 'toncenter.com:443', 'mainnet.mirrornode.hedera.com:443'],
+            self.assertEqual(['vaulta.greymass.com:443', 'toncenter.com:443', 'mainnet.mirrornode.hedera.com:443',
+                              'rpc.telos.net:443'],
                              proxy.proof()['allowedHosts'])
             self.assertEqual(0, proxy.proof()['connections'])
-            self.assertEqual(7, proxy.proof()['deniedConnections'])
+            self.assertEqual(8, proxy.proof()['deniedConnections'])
         self.assertTrue(proxy.proof()['proxyStopped'])
 
 if __name__ == '__main__': unittest.main()

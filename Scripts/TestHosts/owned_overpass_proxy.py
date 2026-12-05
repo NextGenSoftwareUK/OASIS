@@ -17,7 +17,8 @@ class OwnedOverpassProxy:
             raise ValueError('Owned Docker gateway must be private.')
         catalogues = {
             'overpass': (('overpass-api.de',), 2, 90),
-            'sandbox-public': (('vaulta.greymass.com', 'toncenter.com', 'mainnet.mirrornode.hedera.com'), 36, 300),
+            'sandbox-public': (('vaulta.greymass.com', 'toncenter.com', 'mainnet.mirrornode.hedera.com',
+                                'rpc.telos.net'), 48, 360),
         }
         if catalogue not in catalogues:
             raise ValueError('Choose a reviewed owned catalogue.')

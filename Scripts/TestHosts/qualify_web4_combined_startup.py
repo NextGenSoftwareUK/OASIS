@@ -93,7 +93,7 @@ def configure_sandbox_browser(environment, marker, neo_password):
 
 
 def configure_public_browser(environment):
-    """Enroll reviewed read-only Vaulta, TON and Hedera catalogues."""
+    """Enroll reviewed read-only Vaulta, TON, Hedera and Telos catalogues."""
     dna = json.loads(environment['OASIS_DNA_JSON'])
     # The native clients connect to the private gateway of this internal runner network.
     # The runner-owned proxy still restricts TLS to the exact public catalogue hosts.
@@ -102,6 +102,7 @@ def configure_public_browser(environment):
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
     hedera_accounts = ['0.0.2', '0.0.3', '0.0.98']
+    telos_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
     blocks = [
         {'seqno': 102765318, 'fileHash': 'fm6uQx6+r+QPcjvxtYiKq2RYdJ14If7BcskBcBGpFAY=',
          'rootHash': 'Y9wDd3pZpST/McLYMsPERk6s7WO6+p19kJ36oNcBOc8='},
@@ -119,6 +120,8 @@ def configure_public_browser(environment):
         ('HashgraphOASIS', 'CQL_HEDERA_PUBLIC_SOURCE_JSON', 'HederaAccountId', hedera_accounts, 20000,
          {'mirrorUrl': 'https://mainnet.mirrornode.hedera.com/api/v1/', 'network': 'mainnet',
           'consistency': 'LatestIndexed', 'accounts': hedera_accounts}),
+        ('TelosOASIS', 'CQL_TELOS_PUBLIC_SOURCE_JSON', 'TelosAccountAddress', telos_addresses, 30000,
+         {'rpcUrl': 'https://rpc.telos.net/', 'chainId': '0x28', 'addresses': telos_addresses}),
     ]
     browser_profiles = []
     for provider, config_key, metadata_key, keys, duration, source in catalogues:
@@ -482,7 +485,7 @@ console.log(JSON.stringify(b));
                 ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
                 dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                      OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles)),
-                timeout=360 if public_browser else 150,
+                timeout=420 if public_browser else 150,
             )
             if browser.returncode and not browser.stdout.strip():
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
