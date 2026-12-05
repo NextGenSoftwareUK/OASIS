@@ -3883,6 +3883,16 @@ async function main(){
     assert.equal(storedSpaces.status(),200);assert.equal(spaces.isError,false);assert.equal(storedBodies.status(),200);assert.equal(bodies.isError,false);
     const savedSpace=spaces.result.find(row=>row.id===space.result.id),savedBody=bodies.result.find(row=>row.id===body.result.id);
     assert.ok(savedSpace);assert.ok(savedBody);assert.equal(savedSpace.celestialSpaceId,spaceIdentity);assert.equal(savedBody.celestialBodyId,bodyIdentity);assert.equal(savedBody.celestialBodyType,'Planet');assert.equal(savedBody.parentCelestialSpaceId,spaceIdentity);
+    if(popupGroup==='web5-grouped-celestial'){
+     stage='Open direct Celestial Map and read the saved space and body';
+     assert.equal((await page.goto(origin+'/celestial-map',{waitUntil:'domcontentloaded'})).status(),200);
+     await page.waitForFunction(()=>document.getElementById('celestial-map-status')?.textContent.startsWith('1 spaces · 1 bodies'));
+     const popup=page.locator('#celestial-map-modal-block');
+     await popup.getByRole('button',{name:'View body Owned celestial planet',exact:true}).click();
+     await popup.locator('#celestial-map-detail-inner').getByText('Actual stored body selection',{exact:false}).waitFor({state:'visible'});
+     await popup.locator('#celestial-map-modal-close-btn').click();
+     await popup.waitFor({state:'hidden'});
+    }
     stage='Open stored celestial space and body from the World menu';
     await openSidebarLink(['World'],'Celestial Map',popupGroup==='web5-grouped-celestial');
     await page.waitForFunction(()=>document.getElementById('celestial-map-status').textContent.startsWith('1 spaces · 1 bodies'));
@@ -3935,6 +3945,14 @@ async function main(){
     const competition=page.locator('#competition-modal-block');
     await competition.locator('#competition-close-btn').click();
     await competition.waitFor({state:'hidden'});
+    if(popupGroup==='web5-grouped-competition'){
+     stage='Open direct Competition and read the saved native rank';
+     assert.equal((await page.goto(origin+'/competition',{waitUntil:'domcontentloaded'})).status(),200);
+     await competition.locator('#comp-type-sel').selectOption('EggCollection');
+     await page.waitForFunction(()=>document.getElementById('comp-stat-rank')?.textContent==='#1');
+     await competition.locator('#competition-close-btn').click();
+     await competition.waitFor({state:'hidden'});
+    }
     await openSidebarLink(['World'],'Competition',popupGroup==='web5-grouped-competition');
     await competition.locator('#comp-type-sel').selectOption('EggCollection');
     await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1');
@@ -4023,6 +4041,16 @@ async function main(){
 
 
     if(groupedRecords){
+     stage='Open direct OAPPs and read the saved catalogue item';
+     const [directOapps,navigation]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps/load-all-for-avatar'&&r.request().method()==='GET'),
+      page.goto(origin+'/oapps',{waitUntil:'domcontentloaded'})
+     ]);
+     assert.equal(navigation.status(),200);
+     assert.equal(directOapps.status(),200);
+     await oapps.locator('#oapps-my-list').getByText(recordOappName,{exact:true}).waitFor({state:'visible'});
+     await oapps.locator('#oapps-modal-close-btn').click();
+     await oapps.waitFor({state:'hidden'});
      stage='Read the persisted OAPP from grouped All OAPPs';
      const [allOapps]=await Promise.all([
       page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'&&r.request().method()==='GET'),
