@@ -18,17 +18,18 @@ Start a new Claude Code session in `C:\Source\OASIS2` (Opus) and tell it:
 
 ## 2. Team sessions to recreate
 
-Each dev has a name, with its track in brackets in the session title, for example "Cosmo (COSMIC: phase 2 CQL/mapping on every provider)". The GPT agents are Mike (OPORTAL), Mira (import and mapping) and Sandy (WEB4 sandbox); see `../GPT/GPT_AGENT_PROMPTS.md`. Only Mike is running (OPORTAL is the top priority). Mira and Sandy are not started, so tracks 4 and 9 are not reserved: Cosmo owns them and any Claude dev that runs out of its own work may pick them up through the claims branch.
+Each dev has a name, with its track in brackets in the session title, for example "Cosmo (Claude, COSMIC: phase 2 CQL/mapping on every provider)". The GPT agents are Mike (GPT, OPORTAL), Mira (GPT, import and mapping) and Sandy (GPT, WEB4 sandbox). The full list is in AGENTS.md, "Agent names"; see `../GPT/GPT_AGENT_PROMPTS.md`. Only Mike is running (OPORTAL is the top priority). Mira and Sandy are not started, so tracks 4 and 9 are not reserved: Cosmo owns them and any Claude dev that runs out of its own work may pick them up through the claims branch.
 
 | Session | Track in `Docs/MASTER_ROADMAP.md` | Resume from |
 |---|---|---|
-| Cosmo (COSMIC) | 1–4 and 9 (extensions, phase 2 native CQL and mapping on every provider, WEB4 sandbox) | `../cosmic-phase2-handover-2026-12-02.md` (60/248, next: Garnet) |
-| Warp (HyperDrive) | 5 (failover, replication, load balancing on every provider) | `../hyperdrive-handover-2026-11-30.md`, `Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md` (279/489) |
-| Atlas (Provider completeness) | 6 (every interface method real, with real SDKs, and e2e tested) | `../provider-completeness-handover-2026-12-02.md` (11260/11909; next: TFChain identity) |
-| Tess (TestHarness) | 7 (full pass) | `Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md` (118/145; next: Convex, Hedera, Holo) |
+| Cosmo (Claude, COSMIC) | 1–4 and 9 (extensions, phase 2 native CQL and mapping on every provider, WEB4 sandbox) | `../cosmic-phase2-handover-2026-12-02.md` (60/248, next: Garnet) |
+| Warp (Claude, HyperDrive) | 5 (failover, replication, load balancing on every provider) | `../hyperdrive-handover-2026-11-30.md`, `Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md` (279/489) |
+| Atlas (Claude, Provider completeness) | 6 (every interface method real, with real SDKs, and e2e tested) | `../provider-completeness-handover-2026-12-02.md` (11260/11909; next: TFChain identity) |
+| Tess (Claude, TestHarness) | 7 (full pass) | `Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md` (118/145; next: Convex, Hedera, Holo) |
 
 ### Standing brief for every team session
 
+- You are <Name> (Claude). Sign every claim row, claim commit, work-log entry and handover with that name (AGENTS.md, "Agent names").
 - Work until your MASTER_ROADMAP track is 100% done/total. Don't go idle, and don't end a turn waiting for CI, builds or push windows; work on the next item meanwhile.
 - Measure against the master provider list (240 providers). Every provider gets a row or a written reason for leaving it out.
 - Blocked on an account, key or decision only David can give? Add it to `Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md` and move on.

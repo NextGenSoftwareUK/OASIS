@@ -11,6 +11,22 @@ do not re-ask or create competing lists, and keep engineering/tool failures as
 agent-owned work. Preserve other agents' entries and integrate named doc changes
 through the normal branch workflow.
 
+## Agent names: Claude or GPT (David, 4 December 2026)
+
+Every agent has a name plus its maker, so anyone can see who did what. Use "<Name> (Claude)" or "<Name> (GPT)" in claim rows and claim commits (for example `claim: <item> - Cosmo (Claude) [skip ci]`), work-log and ledger entries, handover notes, ACTIONS-FOR-DAVID entries, commit messages where an agent is named, and session titles.
+
+| Name | Maker | Work |
+|---|---|---|
+| Cosmo | Claude | COSMIC: phase 2 CQL and mapping on every provider, WEB4 sandbox (tracks 2, 3, 4, 9) |
+| Warp | Claude | HyperDrive failover, replication and load balancing (track 5) |
+| Atlas | Claude | Provider completeness (track 6) |
+| Tess | Claude | TestHarness full pass (track 7) |
+| Mike | GPT | OPORTAL portal, breadth first |
+| Mira | GPT | Import and virtual mapping (track 4); not started |
+| Sandy | GPT | WEB4 CQL sandbox (track 9); not started |
+
+The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
+
 ## Clean up after yourself — every agent (David, 4 December 2026)
 
 Disk space on David's PC is shared by every Claude session, GPT agent and subagent. Each agent cleans up its own mess as it goes, not only at the end:
