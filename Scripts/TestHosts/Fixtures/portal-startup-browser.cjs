@@ -1640,7 +1640,9 @@ async function main(){
     {route:'/wallet',modal:'wallet',endpoint:'/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false',selector:'#wallet-grid-empty'},
     {route:'/nft',modal:'nft',endpoint:'/api/nft/load-all-nfts-for-avatar/'+account.avatar.id,check:result=>assert.ok(Array.isArray(result))},
     {route:'/karma',modal:'karma',endpoint:'/api/karma/activity',selector:'#karma-records-list'},
-    {route:'/messages',modal:'messaging',endpoint:'/api/messaging/messages',check:result=>assert.ok(Array.isArray(result))}
+    {route:'/messages',modal:'messaging',endpoint:'/api/messaging/messages',check:result=>assert.ok(Array.isArray(result))},
+    {route:'/files',modal:'files',endpoint:'/api/files/get-all-files-stored-for-current-logged-in-avatar',close:'#files-close-btn'},
+    {route:'/clan',modal:'clan',endpoint:'/api/clan',close:'#clan-close-btn'}
    ];
    for(const entry of routes){
     stage='Authenticated direct entry '+entry.route;
@@ -1662,14 +1664,32 @@ async function main(){
     }
     if(entry.selector)await modal.locator(entry.selector).waitFor({state:'visible'});
     assert.equal(new URL(page.url()).pathname,entry.route);
-    await modal.locator('#'+entry.modal+'-modal-close-btn').click();
+    await modal.locator(entry.close||'#'+entry.modal+'-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
    }
+   stage='Direct Settings opens the native routing preferences';
+   const navigation=await page.goto(origin+'/settings',{waitUntil:'domcontentloaded'});
+   assert.equal(navigation.status(),200);
+   assert.equal(new URL(page.url()).pathname,'/settings');
+   const settings=page.locator('#settings-modal-block');
+   await settings.waitFor({state:'visible'});
+   await settings.locator('[data-tab="preferences"]').click();
+   const [routing]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname==='/api/settings/hyperdrive-settings'&&r.request().method()==='GET'),
+    settings.getByRole('button',{name:'Manage Provider Routing'}).click()
+   ]);
+   assert.equal(routing.status(),200);
+   const settingsBody=await routing.json();
+   assert.equal(settingsBody.isError,false);
+   const hyperdrive=page.locator('#hd-modal-block');
+   await hyperdrive.locator('#hd-settings-form').waitFor({state:'visible'});
+   await hyperdrive.locator('#hd-close-btn').click();
+   await hyperdrive.waitFor({state:'hidden'});
    stage='Direct routes browser script check';
    if(errors[1])stage='Direct routes browser script '+errors[1];
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: five direct authenticated routes loaded real WEB4 responses and rendered their corresponding popups.');
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar Wallet NFT Karma and Messages direct native routes',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: eight direct authenticated routes loaded real WEB4 responses and rendered their corresponding popups.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Eight authenticated direct routes loaded their native WEB4 destinations',closePassed:true}]));
    return;
   }
   async function openLegacySidebarLink(sectionLabel,label){
