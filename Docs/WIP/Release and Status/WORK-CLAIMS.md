@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| AxelarOASIS native committed CometBFT transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:43:10.729Z | IN PROGRESS. Mira (GPT) |
 | deBridgeOASIS caller-owned exact native DLN order import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:41:24.510Z | IN PROGRESS. Mira (GPT) |
 | HyperlaneOASIS caller-owned exact native message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:38:15.456Z | IN PROGRESS. Mira (GPT) |
 | LayerZeroOASIS native mainnet Endpoint V1 message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T10:35:10.590Z | VERIFIED. Source c78814669e, real-engine CI 47510221573. Staged for Development. Mira (GPT) |
