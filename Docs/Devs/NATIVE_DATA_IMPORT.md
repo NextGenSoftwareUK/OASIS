@@ -110,7 +110,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form. Also supports virtual holon mappings (equality and inequality in place, snapshot reads, typed projections) through the PostgreSQL reader |
 | Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
-| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload |
+| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload. Virtual mappings apply typed predicates in import order using the bounded scan. |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
 | Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |

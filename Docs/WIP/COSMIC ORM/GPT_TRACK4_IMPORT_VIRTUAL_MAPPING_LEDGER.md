@@ -6,7 +6,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | --- | --- | --- |
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on Development | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
-| LocalFile provider integration checks | 2/2 | Real JSON file, source discovery, paging, virtual query and validation |
+| LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
+| Direct virtual query declarations on the working branch | 47/240 | Project-local provider declarations of `INativeDataQueryProvider`. Inherited adapters and evidence excluded from this count. |
 | Real acceptance for both capabilities | Pending reconciliation | Registration and source matches receive no acceptance credit |
 | Caller-supplied native import registration on the working branch | 64/240 | LocalFileOASIS registered and tested at the provider boundary |
 
@@ -15,243 +16,243 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
-| AWSOASIS | Yes | Mira (GPT) |
-| AWSS3OASIS | Yes | Mira (GPT) |
-| AbstractOASIS | Open | Mira (GPT) |
-| ActivityPubOASIS | Yes | Mira (GPT) |
-| AkashOASIS | Open | Mira (GPT) |
-| AlchemyOASIS | Open | Mira (GPT) |
-| AlgoliaOASIS | Open | Mira (GPT) |
-| AlgorandOASIS | Open | Mira (GPT) |
-| AnkrOASIS | Open | Mira (GPT) |
-| AppwriteOASIS | Open | Mira (GPT) |
-| AptosOASIS | Open | Mira (GPT) |
-| ArangoDBOASIS | Yes | Mira (GPT) |
-| ArbitrumOASIS | Open | Mira (GPT) |
-| ArcadeDBOASIS | Yes | Mira (GPT) |
-| ArweaveOASIS | Yes | Mira (GPT) |
-| AvalancheOASIS | Open | Mira (GPT) |
-| AxelarOASIS | Open | Mira (GPT) |
-| AztecOASIS | Open | Mira (GPT) |
-| AzureCosmosDBOASIS | Yes | Mira (GPT) |
-| AzureStorageOASIS | Yes | Mira (GPT) |
-| BNBChainOASIS | Open | Mira (GPT) |
-| BaseOASIS | Open | Mira (GPT) |
-| BasechainOASIS | Open | Mira (GPT) |
-| BerachainOASIS | Open | Mira (GPT) |
-| BiconomyOASIS | Open | Mira (GPT) |
-| BigQueryOASIS | Yes | Mira (GPT) |
-| BitcoinOASIS | Open | Mira (GPT) |
-| BittensorOASIS | Open | Mira (GPT) |
-| BlockStackOASIS | Open | Mira (GPT) |
-| BlockscoutOASIS | Open | Mira (GPT) |
-| BlueSkyOASIS | Open | Mira (GPT) |
-| CardanoOASIS | Open | Mira (GPT) |
-| CargoOASIS | Open | Mira (GPT) |
-| CassandraOASIS | Yes | Mira (GPT) |
-| CelestiaOASIS | Open | Mira (GPT) |
-| CeramicOASIS | Open | Mira (GPT) |
-| ChainLinkOASIS | Open | Mira (GPT) |
-| ChainflipOASIS | Open | Mira (GPT) |
-| ChainlinkFunctionsOASIS | Open | Mira (GPT) |
-| ChromaOASIS | Yes | Mira (GPT) |
-| CivicOASIS | Open | Mira (GPT) |
-| ClickHouseOASIS | Yes | Mira (GPT) |
-| CloudflareD1OASIS | Open | Mira (GPT) |
-| CloudflareOASIS | Open | Mira (GPT) |
-| CloudinaryOASIS | Open | Mira (GPT) |
-| CockroachDBOASIS | Yes | Mira (GPT) |
-| ConnextOASIS | Open | Mira (GPT) |
-| ConvexOASIS | Open | Mira (GPT) |
-| CosmosBlockChainOASIS | Open | Mira (GPT) |
-| CouchDBOASIS | Yes | Mira (GPT) |
-| CouchbaseOASIS | Yes | Mira (GPT) |
-| CovalentOASIS | Open | Mira (GPT) |
-| DaprOASIS | Open | Mira (GPT) |
-| DatabricksOASIS | Open | Mira (GPT) |
-| DecentralandOASIS | Open | Mira (GPT) |
-| DenoDeployOASIS | Open | Mira (GPT) |
-| DiscordOASIS | Open | Mira (GPT) |
-| DragonflyOASIS | Yes | Mira (GPT) |
-| DruidOASIS | Open | Mira (GPT) |
-| DuckDBOASIS | Yes | Mira (GPT) |
-| DuneAnalyticsOASIS | Open | Mira (GPT) |
-| DynamoDBOASIS | Yes | Mira (GPT) |
-| EASOASIS | Open | Mira (GPT) |
-| ENSOASIS | Open | Mira (GPT) |
-| ENSOffchainOASIS | Open | Mira (GPT) |
-| EOSIOOASIS | Open | Mira (GPT) |
-| EclipseOASIS | Open | Mira (GPT) |
-| EdgeSQLiteOASIS | Open | Mira (GPT) |
-| EigenLayerOASIS | Open | Mira (GPT) |
-| ElasticsearchOASIS | Yes | Mira (GPT) |
-| ElrondOASIS | Open | Mira (GPT) |
-| EspressoSystemsOASIS | Open | Mira (GPT) |
-| EthereumOASIS | Open | Mira (GPT) |
-| FantomOASIS | Open | Mira (GPT) |
-| FarcasterOASIS | Open | Mira (GPT) |
-| FastlyOASIS | Open | Mira (GPT) |
-| FaunaOASIS | Open | Mira (GPT) |
-| FhenixOASIS | Open | Mira (GPT) |
-| FilecoinOASIS | Open | Mira (GPT) |
-| FirebaseOASIS | Yes | Mira (GPT) |
-| FlowOASIS | Open | Mira (GPT) |
-| FlyIOOASIS | Yes | Mira (GPT) |
-| GOMapOASIS | Open | Mira (GPT) |
-| GUNOASIS | Open | Mira (GPT) |
-| GaladrielOASIS | Open | Mira (GPT) |
-| GarnetOASIS | Yes | Mira (GPT) |
-| GelatoNetworkOASIS | Open | Mira (GPT) |
-| GitcoinPassportOASIS | Open | Mira (GPT) |
-| GoldskyOASIS | Open | Mira (GPT) |
-| GoogleCloudOASIS | Yes | Mira (GPT) |
-| GoogleMapsOASIS | Open | Mira (GPT) |
-| HEREMapsOASIS | Open | Mira (GPT) |
-| HashgraphOASIS | Open | Mira (GPT) |
-| HoloOASIS | Open | Mira (GPT) |
-| HoloOASIS.Desktop | Open | Mira (GPT) |
-| HoloOASIS.Edge | Open | Mira (GPT) |
-| HoloOASIS.Unity | Open | Mira (GPT) |
-| HolonymOASIS | Open | Mira (GPT) |
-| HyperlaneOASIS | Open | Mira (GPT) |
-| IPFSOASIS | Yes | Mira (GPT) |
-| ImmutableZkEVMOASIS | Open | Mira (GPT) |
-| InfluxDBOASIS | Yes | Mira (GPT) |
-| InfuraOASIS | Open | Mira (GPT) |
-| IntelOpenVINOOASIS | Open | Mira (GPT) |
-| KeyDBOASIS | Yes | Mira (GPT) |
-| LanceDBOASIS | Open | Mira (GPT) |
-| LayerZeroOASIS | Open | Mira (GPT) |
-| LayerZeroV2OASIS | Open | Mira (GPT) |
-| LensOASIS | Open | Mira (GPT) |
-| LensV2OASIS | Open | Mira (GPT) |
-| LineaOASIS | Open | Mira (GPT) |
-| LitProtocolOASIS | Open | Mira (GPT) |
-| LitestreamOASIS | Yes | Mira (GPT) |
-| LivepeerOASIS | Open | Mira (GPT) |
-| LocalFileOASIS | Open | Mira (GPT) |
-| LoomOASIS | Open | Mira (GPT) |
-| MapLibreOASIS | Open | Mira (GPT) |
-| MapboxOASIS | Open | Mira (GPT) |
-| MarqoOASIS | Open | Mira (GPT) |
-| MatrixOASIS | Open | Mira (GPT) |
-| MeilisearchOASIS | Yes | Mira (GPT) |
-| MemcachedOASIS | Open | Mira (GPT) |
-| MidenOASIS | Open | Mira (GPT) |
-| MilvusOASIS | Yes | Mira (GPT) |
-| MinIOOASIS | Yes | Mira (GPT) |
-| MonadOASIS | Open | Mira (GPT) |
-| MongoDBOASIS | Yes | Mira (GPT) |
-| MoralisOASIS | Open | Mira (GPT) |
-| MoralisStreamsOASIS | Open | Mira (GPT) |
-| MotherDuckOASIS | Open | Mira (GPT) |
-| NATSJetStreamOASIS | Open | Mira (GPT) |
-| NEAROASIS | Open | Mira (GPT) |
-| NansenOASIS | Open | Mira (GPT) |
-| Neo4jOASIS | Yes | Mira (GPT) |
-| Neo4jOASIS.Aura | Open | Mira (GPT) |
-| Neo4jOASIS2 | Open | Mira (GPT) |
-| NeonOASIS | Yes | Mira (GPT) |
-| NetlifyBlobsOASIS | Open | Mira (GPT) |
-| NianticLightshipOASIS | Open | Mira (GPT) |
-| NileOASIS | Yes | Mira (GPT) |
-| NostrOASIS | Open | Mira (GPT) |
-| ONION-Protocol | Open | Mira (GPT) |
-| OpenSearchOASIS | Yes | Mira (GPT) |
-| OpenZeppelinDefenderOASIS | Open | Mira (GPT) |
-| OptimismOASIS | Open | Mira (GPT) |
-| OracleDBOASIS | Yes | Mira (GPT) |
-| OracleObjectStorageOASIS | Open | Mira (GPT) |
-| OrbitDBOASIS | Open | Mira (GPT) |
-| OrionProtocolOASIS | Open | Mira (GPT) |
-| PLANOASIS | Open | Mira (GPT) |
-| PgVectorOASIS | Yes | Mira (GPT) |
-| PimlicoOASIS | Open | Mira (GPT) |
-| PinataOASIS | Open | Mira (GPT) |
-| PineconeOASIS | Yes | Mira (GPT) |
-| PinotOASIS | Open | Mira (GPT) |
-| PlanetScaleOASIS | Yes | Mira (GPT) |
-| PocketBaseOASIS | Yes | Mira (GPT) |
-| PolkadotOASIS | Open | Mira (GPT) |
-| PolybaseOASIS | Open | Mira (GPT) |
-| PolygonIDOASIS | Open | Mira (GPT) |
-| PolygonOASIS | Open | Mira (GPT) |
-| PostgreSQLOASIS | Yes | Mira (GPT) |
-| PouchDBOASIS | Yes | Mira (GPT) |
-| PrivyOASIS | Open | Mira (GPT) |
-| PrivyServerWalletsOASIS | Open | Mira (GPT) |
-| ProofOfHumanityOASIS | Open | Mira (GPT) |
-| ProviderNameOASIS | Open | Mira (GPT) |
-| PushProtocolOASIS | Open | Mira (GPT) |
-| QdrantOASIS | Yes | Mira (GPT) |
-| QuestDBOASIS | Yes | Mira (GPT) |
-| QuickNodeOASIS | Open | Mira (GPT) |
-| RadixOASIS | Open | Mira (GPT) |
-| RavenDBOASIS | Yes | Mira (GPT) |
-| ReadyPlayerMeOASIS | Open | Mira (GPT) |
-| ReclaimProtocolOASIS | Open | Mira (GPT) |
-| RedisOASIS | Yes | Mira (GPT) |
-| RedshiftOASIS | Open | Mira (GPT) |
-| ReservoirOASIS | Open | Mira (GPT) |
-| RitualOASIS | Open | Mira (GPT) |
-| RoninOASIS | Open | Mira (GPT) |
-| RootstockOASIS | Open | Mira (GPT) |
-| SEEDSOASIS | Open | Mira (GPT) |
-| SOLANAOASIS | Yes | Mira (GPT) |
-| SOLIDOASIS | Yes | Mira (GPT) |
-| SQLLiteDBOASIS | Yes | Mira (GPT) |
-| SQLServerDBOASIS | Yes | Mira (GPT) |
-| SafeOASIS | Open | Mira (GPT) |
-| ScrollOASIS | Open | Mira (GPT) |
-| ScuttlebuttOASIS | Open | Mira (GPT) |
-| ScyllaDBOASIS | Yes | Mira (GPT) |
-| SeiOASIS | Open | Mira (GPT) |
-| SelfProtocolOASIS | Open | Mira (GPT) |
-| SignProtocolOASIS | Open | Mira (GPT) |
-| SnowflakeOASIS | Open | Mira (GPT) |
-| SolrOASIS | Yes | Mira (GPT) |
-| StargateOASIS | Open | Mira (GPT) |
-| StarknetOASIS | Open | Mira (GPT) |
-| StellarOASIS | Open | Mira (GPT) |
-| StoryProtocolOASIS | Open | Mira (GPT) |
-| SubqueryOASIS | Open | Mira (GPT) |
-| SuiOASIS | Open | Mira (GPT) |
-| SuiZkLoginOASIS | Open | Mira (GPT) |
-| SupabaseOASIS | Yes | Mira (GPT) |
-| SurrealDBOASIS | Yes | Mira (GPT) |
-| SynapseOASIS | Open | Mira (GPT) |
-| TONOASIS | Open | Mira (GPT) |
-| TRONOASIS | Open | Mira (GPT) |
-| TablelandOASIS | Open | Mira (GPT) |
-| TelegramOASIS | Open | Mira (GPT) |
-| TelosOASIS | Open | Mira (GPT) |
-| TemporalOASIS | Open | Mira (GPT) |
-| TenderlyOASIS | Open | Mira (GPT) |
-| TheGraphOASIS | Open | Mira (GPT) |
-| TheSandboxOASIS | Open | Mira (GPT) |
-| ThreeFoldOASIS | Open | Mira (GPT) |
-| TigrisOASIS | Yes | Mira (GPT) |
-| TimescaleDBOASIS | Yes | Mira (GPT) |
-| TursoOASIS | Yes | Mira (GPT) |
-| TypesenseOASIS | Yes | Mira (GPT) |
-| UpstashOASIS | Yes | Mira (GPT) |
-| UrbitOASIS | Open | Mira (GPT) |
-| ValKeyOASIS | Yes | Mira (GPT) |
-| VercelKVOASIS | Yes | Mira (GPT) |
-| WRLD3DOASIS | Open | Mira (GPT) |
-| WakuOASIS | Open | Mira (GPT) |
-| WeaviateOASIS | Yes | Mira (GPT) |
-| Web3CoreOASIS | Open | Mira (GPT) |
-| WorldIDOASIS | Open | Mira (GPT) |
-| WormholeOASIS | Open | Mira (GPT) |
-| XMTPOASIS | Open | Mira (GPT) |
-| XRPLOASIS | Open | Mira (GPT) |
-| XataOASIS | Open | Mira (GPT) |
-| ZapperOASIS | Open | Mira (GPT) |
-| ZcashOASIS | Open | Mira (GPT) |
-| ZeroDevOASIS | Open | Mira (GPT) |
-| ZillizOASIS | Yes | Mira (GPT) |
-| ZkSyncOASIS | Open | Mira (GPT) |
-| ZkSyncSSOOASIS | Open | Mira (GPT) |
-| deBridgeOASIS | Open | Mira (GPT) |
-| zkPassOASIS | Open | Mira (GPT) |
+| AWSOASIS | Yes | Open | Mira (GPT) |
+| AWSS3OASIS | Yes | Open | Mira (GPT) |
+| AbstractOASIS | Open | Open | Mira (GPT) |
+| ActivityPubOASIS | Yes | Yes | Mira (GPT) |
+| AkashOASIS | Open | Open | Mira (GPT) |
+| AlchemyOASIS | Open | Open | Mira (GPT) |
+| AlgoliaOASIS | Open | Open | Mira (GPT) |
+| AlgorandOASIS | Open | Open | Mira (GPT) |
+| AnkrOASIS | Open | Open | Mira (GPT) |
+| AppwriteOASIS | Open | Open | Mira (GPT) |
+| AptosOASIS | Open | Open | Mira (GPT) |
+| ArangoDBOASIS | Yes | Yes | Mira (GPT) |
+| ArbitrumOASIS | Open | Open | Mira (GPT) |
+| ArcadeDBOASIS | Yes | Yes | Mira (GPT) |
+| ArweaveOASIS | Yes | Yes | Mira (GPT) |
+| AvalancheOASIS | Open | Open | Mira (GPT) |
+| AxelarOASIS | Open | Open | Mira (GPT) |
+| AztecOASIS | Open | Open | Mira (GPT) |
+| AzureCosmosDBOASIS | Yes | Open | Mira (GPT) |
+| AzureStorageOASIS | Yes | Yes | Mira (GPT) |
+| BNBChainOASIS | Open | Open | Mira (GPT) |
+| BaseOASIS | Open | Open | Mira (GPT) |
+| BasechainOASIS | Open | Open | Mira (GPT) |
+| BerachainOASIS | Open | Open | Mira (GPT) |
+| BiconomyOASIS | Open | Open | Mira (GPT) |
+| BigQueryOASIS | Yes | Yes | Mira (GPT) |
+| BitcoinOASIS | Open | Open | Mira (GPT) |
+| BittensorOASIS | Open | Open | Mira (GPT) |
+| BlockStackOASIS | Open | Open | Mira (GPT) |
+| BlockscoutOASIS | Open | Open | Mira (GPT) |
+| BlueSkyOASIS | Open | Open | Mira (GPT) |
+| CardanoOASIS | Open | Open | Mira (GPT) |
+| CargoOASIS | Open | Open | Mira (GPT) |
+| CassandraOASIS | Yes | Yes | Mira (GPT) |
+| CelestiaOASIS | Open | Open | Mira (GPT) |
+| CeramicOASIS | Open | Open | Mira (GPT) |
+| ChainLinkOASIS | Open | Open | Mira (GPT) |
+| ChainflipOASIS | Open | Open | Mira (GPT) |
+| ChainlinkFunctionsOASIS | Open | Open | Mira (GPT) |
+| ChromaOASIS | Yes | Yes | Mira (GPT) |
+| CivicOASIS | Open | Open | Mira (GPT) |
+| ClickHouseOASIS | Yes | Yes | Mira (GPT) |
+| CloudflareD1OASIS | Open | Open | Mira (GPT) |
+| CloudflareOASIS | Open | Open | Mira (GPT) |
+| CloudinaryOASIS | Open | Open | Mira (GPT) |
+| CockroachDBOASIS | Yes | Open | Mira (GPT) |
+| ConnextOASIS | Open | Open | Mira (GPT) |
+| ConvexOASIS | Open | Open | Mira (GPT) |
+| CosmosBlockChainOASIS | Open | Open | Mira (GPT) |
+| CouchDBOASIS | Yes | Yes | Mira (GPT) |
+| CouchbaseOASIS | Yes | Yes | Mira (GPT) |
+| CovalentOASIS | Open | Open | Mira (GPT) |
+| DaprOASIS | Open | Open | Mira (GPT) |
+| DatabricksOASIS | Open | Open | Mira (GPT) |
+| DecentralandOASIS | Open | Open | Mira (GPT) |
+| DenoDeployOASIS | Open | Open | Mira (GPT) |
+| DiscordOASIS | Open | Open | Mira (GPT) |
+| DragonflyOASIS | Yes | Open | Mira (GPT) |
+| DruidOASIS | Open | Open | Mira (GPT) |
+| DuckDBOASIS | Yes | Open | Mira (GPT) |
+| DuneAnalyticsOASIS | Open | Open | Mira (GPT) |
+| DynamoDBOASIS | Yes | Yes | Mira (GPT) |
+| EASOASIS | Open | Open | Mira (GPT) |
+| ENSOASIS | Open | Open | Mira (GPT) |
+| ENSOffchainOASIS | Open | Open | Mira (GPT) |
+| EOSIOOASIS | Open | Open | Mira (GPT) |
+| EclipseOASIS | Open | Open | Mira (GPT) |
+| EdgeSQLiteOASIS | Open | Open | Mira (GPT) |
+| EigenLayerOASIS | Open | Open | Mira (GPT) |
+| ElasticsearchOASIS | Yes | Yes | Mira (GPT) |
+| ElrondOASIS | Open | Open | Mira (GPT) |
+| EspressoSystemsOASIS | Open | Open | Mira (GPT) |
+| EthereumOASIS | Open | Open | Mira (GPT) |
+| FantomOASIS | Open | Open | Mira (GPT) |
+| FarcasterOASIS | Open | Open | Mira (GPT) |
+| FastlyOASIS | Open | Open | Mira (GPT) |
+| FaunaOASIS | Open | Open | Mira (GPT) |
+| FhenixOASIS | Open | Open | Mira (GPT) |
+| FilecoinOASIS | Open | Open | Mira (GPT) |
+| FirebaseOASIS | Yes | Yes | Mira (GPT) |
+| FlowOASIS | Open | Open | Mira (GPT) |
+| FlyIOOASIS | Yes | Open | Mira (GPT) |
+| GOMapOASIS | Open | Open | Mira (GPT) |
+| GUNOASIS | Open | Open | Mira (GPT) |
+| GaladrielOASIS | Open | Open | Mira (GPT) |
+| GarnetOASIS | Yes | Open | Mira (GPT) |
+| GelatoNetworkOASIS | Open | Open | Mira (GPT) |
+| GitcoinPassportOASIS | Open | Open | Mira (GPT) |
+| GoldskyOASIS | Open | Open | Mira (GPT) |
+| GoogleCloudOASIS | Yes | Yes | Mira (GPT) |
+| GoogleMapsOASIS | Open | Open | Mira (GPT) |
+| HEREMapsOASIS | Open | Open | Mira (GPT) |
+| HashgraphOASIS | Open | Open | Mira (GPT) |
+| HoloOASIS | Open | Open | Mira (GPT) |
+| HoloOASIS.Desktop | Open | Open | Mira (GPT) |
+| HoloOASIS.Edge | Open | Open | Mira (GPT) |
+| HoloOASIS.Unity | Open | Open | Mira (GPT) |
+| HolonymOASIS | Open | Open | Mira (GPT) |
+| HyperlaneOASIS | Open | Open | Mira (GPT) |
+| IPFSOASIS | Yes | Yes | Mira (GPT) |
+| ImmutableZkEVMOASIS | Open | Open | Mira (GPT) |
+| InfluxDBOASIS | Yes | Yes | Mira (GPT) |
+| InfuraOASIS | Open | Open | Mira (GPT) |
+| IntelOpenVINOOASIS | Open | Open | Mira (GPT) |
+| KeyDBOASIS | Yes | Open | Mira (GPT) |
+| LanceDBOASIS | Open | Open | Mira (GPT) |
+| LayerZeroOASIS | Open | Open | Mira (GPT) |
+| LayerZeroV2OASIS | Open | Open | Mira (GPT) |
+| LensOASIS | Open | Open | Mira (GPT) |
+| LensV2OASIS | Open | Open | Mira (GPT) |
+| LineaOASIS | Open | Open | Mira (GPT) |
+| LitProtocolOASIS | Open | Open | Mira (GPT) |
+| LitestreamOASIS | Yes | Yes | Mira (GPT) |
+| LivepeerOASIS | Open | Open | Mira (GPT) |
+| LocalFileOASIS | Open | Yes | Mira (GPT) |
+| LoomOASIS | Open | Open | Mira (GPT) |
+| MapLibreOASIS | Open | Open | Mira (GPT) |
+| MapboxOASIS | Open | Open | Mira (GPT) |
+| MarqoOASIS | Open | Open | Mira (GPT) |
+| MatrixOASIS | Open | Open | Mira (GPT) |
+| MeilisearchOASIS | Yes | Yes | Mira (GPT) |
+| MemcachedOASIS | Open | Open | Mira (GPT) |
+| MidenOASIS | Open | Open | Mira (GPT) |
+| MilvusOASIS | Yes | Yes | Mira (GPT) |
+| MinIOOASIS | Yes | Open | Mira (GPT) |
+| MonadOASIS | Open | Open | Mira (GPT) |
+| MongoDBOASIS | Yes | Yes | Mira (GPT) |
+| MoralisOASIS | Open | Open | Mira (GPT) |
+| MoralisStreamsOASIS | Open | Open | Mira (GPT) |
+| MotherDuckOASIS | Open | Open | Mira (GPT) |
+| NATSJetStreamOASIS | Open | Open | Mira (GPT) |
+| NEAROASIS | Open | Open | Mira (GPT) |
+| NansenOASIS | Open | Open | Mira (GPT) |
+| Neo4jOASIS | Yes | Yes | Mira (GPT) |
+| Neo4jOASIS.Aura | Open | Open | Mira (GPT) |
+| Neo4jOASIS2 | Open | Open | Mira (GPT) |
+| NeonOASIS | Yes | Open | Mira (GPT) |
+| NetlifyBlobsOASIS | Open | Open | Mira (GPT) |
+| NianticLightshipOASIS | Open | Open | Mira (GPT) |
+| NileOASIS | Yes | Open | Mira (GPT) |
+| NostrOASIS | Open | Open | Mira (GPT) |
+| ONION-Protocol | Open | Open | Mira (GPT) |
+| OpenSearchOASIS | Yes | Yes | Mira (GPT) |
+| OpenZeppelinDefenderOASIS | Open | Open | Mira (GPT) |
+| OptimismOASIS | Open | Open | Mira (GPT) |
+| OracleDBOASIS | Yes | Yes | Mira (GPT) |
+| OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
+| OrbitDBOASIS | Open | Open | Mira (GPT) |
+| OrionProtocolOASIS | Open | Open | Mira (GPT) |
+| PLANOASIS | Open | Open | Mira (GPT) |
+| PgVectorOASIS | Yes | Open | Mira (GPT) |
+| PimlicoOASIS | Open | Open | Mira (GPT) |
+| PinataOASIS | Open | Open | Mira (GPT) |
+| PineconeOASIS | Yes | Yes | Mira (GPT) |
+| PinotOASIS | Open | Open | Mira (GPT) |
+| PlanetScaleOASIS | Yes | Yes | Mira (GPT) |
+| PocketBaseOASIS | Yes | Yes | Mira (GPT) |
+| PolkadotOASIS | Open | Open | Mira (GPT) |
+| PolybaseOASIS | Open | Open | Mira (GPT) |
+| PolygonIDOASIS | Open | Open | Mira (GPT) |
+| PolygonOASIS | Open | Open | Mira (GPT) |
+| PostgreSQLOASIS | Yes | Open | Mira (GPT) |
+| PouchDBOASIS | Yes | Yes | Mira (GPT) |
+| PrivyOASIS | Open | Open | Mira (GPT) |
+| PrivyServerWalletsOASIS | Open | Open | Mira (GPT) |
+| ProofOfHumanityOASIS | Open | Open | Mira (GPT) |
+| ProviderNameOASIS | Open | Open | Mira (GPT) |
+| PushProtocolOASIS | Open | Open | Mira (GPT) |
+| QdrantOASIS | Yes | Yes | Mira (GPT) |
+| QuestDBOASIS | Yes | Yes | Mira (GPT) |
+| QuickNodeOASIS | Open | Open | Mira (GPT) |
+| RadixOASIS | Open | Open | Mira (GPT) |
+| RavenDBOASIS | Yes | Yes | Mira (GPT) |
+| ReadyPlayerMeOASIS | Open | Open | Mira (GPT) |
+| ReclaimProtocolOASIS | Open | Open | Mira (GPT) |
+| RedisOASIS | Yes | Yes | Mira (GPT) |
+| RedshiftOASIS | Open | Open | Mira (GPT) |
+| ReservoirOASIS | Open | Open | Mira (GPT) |
+| RitualOASIS | Open | Open | Mira (GPT) |
+| RoninOASIS | Open | Open | Mira (GPT) |
+| RootstockOASIS | Open | Open | Mira (GPT) |
+| SEEDSOASIS | Open | Open | Mira (GPT) |
+| SOLANAOASIS | Yes | Yes | Mira (GPT) |
+| SOLIDOASIS | Yes | Yes | Mira (GPT) |
+| SQLLiteDBOASIS | Yes | Yes | Mira (GPT) |
+| SQLServerDBOASIS | Yes | Yes | Mira (GPT) |
+| SafeOASIS | Open | Open | Mira (GPT) |
+| ScrollOASIS | Open | Open | Mira (GPT) |
+| ScuttlebuttOASIS | Open | Open | Mira (GPT) |
+| ScyllaDBOASIS | Yes | Yes | Mira (GPT) |
+| SeiOASIS | Open | Open | Mira (GPT) |
+| SelfProtocolOASIS | Open | Open | Mira (GPT) |
+| SignProtocolOASIS | Open | Open | Mira (GPT) |
+| SnowflakeOASIS | Open | Open | Mira (GPT) |
+| SolrOASIS | Yes | Yes | Mira (GPT) |
+| StargateOASIS | Open | Open | Mira (GPT) |
+| StarknetOASIS | Open | Open | Mira (GPT) |
+| StellarOASIS | Open | Open | Mira (GPT) |
+| StoryProtocolOASIS | Open | Open | Mira (GPT) |
+| SubqueryOASIS | Open | Open | Mira (GPT) |
+| SuiOASIS | Open | Open | Mira (GPT) |
+| SuiZkLoginOASIS | Open | Open | Mira (GPT) |
+| SupabaseOASIS | Yes | Yes | Mira (GPT) |
+| SurrealDBOASIS | Yes | Yes | Mira (GPT) |
+| SynapseOASIS | Open | Open | Mira (GPT) |
+| TONOASIS | Open | Open | Mira (GPT) |
+| TRONOASIS | Open | Open | Mira (GPT) |
+| TablelandOASIS | Open | Open | Mira (GPT) |
+| TelegramOASIS | Open | Open | Mira (GPT) |
+| TelosOASIS | Open | Open | Mira (GPT) |
+| TemporalOASIS | Open | Open | Mira (GPT) |
+| TenderlyOASIS | Open | Open | Mira (GPT) |
+| TheGraphOASIS | Open | Open | Mira (GPT) |
+| TheSandboxOASIS | Open | Open | Mira (GPT) |
+| ThreeFoldOASIS | Open | Open | Mira (GPT) |
+| TigrisOASIS | Yes | Open | Mira (GPT) |
+| TimescaleDBOASIS | Yes | Open | Mira (GPT) |
+| TursoOASIS | Yes | Yes | Mira (GPT) |
+| TypesenseOASIS | Yes | Yes | Mira (GPT) |
+| UpstashOASIS | Yes | Yes | Mira (GPT) |
+| UrbitOASIS | Open | Open | Mira (GPT) |
+| ValKeyOASIS | Yes | Open | Mira (GPT) |
+| VercelKVOASIS | Yes | Yes | Mira (GPT) |
+| WRLD3DOASIS | Open | Open | Mira (GPT) |
+| WakuOASIS | Open | Open | Mira (GPT) |
+| WeaviateOASIS | Yes | Yes | Mira (GPT) |
+| Web3CoreOASIS | Open | Open | Mira (GPT) |
+| WorldIDOASIS | Open | Open | Mira (GPT) |
+| WormholeOASIS | Open | Open | Mira (GPT) |
+| XMTPOASIS | Open | Open | Mira (GPT) |
+| XRPLOASIS | Open | Open | Mira (GPT) |
+| XataOASIS | Open | Open | Mira (GPT) |
+| ZapperOASIS | Open | Open | Mira (GPT) |
+| ZcashOASIS | Open | Open | Mira (GPT) |
+| ZeroDevOASIS | Open | Open | Mira (GPT) |
+| ZillizOASIS | Yes | Yes | Mira (GPT) |
+| ZkSyncOASIS | Open | Open | Mira (GPT) |
+| ZkSyncSSOOASIS | Open | Open | Mira (GPT) |
+| deBridgeOASIS | Open | Open | Mira (GPT) |
+| zkPassOASIS | Open | Open | Mira (GPT) |
