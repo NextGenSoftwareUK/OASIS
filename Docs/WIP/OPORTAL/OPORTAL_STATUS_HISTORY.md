@@ -1,5 +1,49 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — hosted standalone password visibility
+
+Four independent visibility buttons passed in Edge, and the inventory now lists each one. Standalone Reset is 9/9, Activate is 5/9, and total inventory is 1346/2296 (396 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_STANDALONE_PASSWORD_VISIBILITY_2026-12-05.md).
+
+## 2026-12-05 — hosted modal backdrop dismissal
+
+OPORTAL dev 0998c45 clears the selected modal block on backdrop dismissal. Hosted Edge passed, bringing shared controls to 5/11 and inventory to 1342/2294 (396 isolated, 946 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_BACKDROP_DISMISSAL_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet Refresh and Copy Address
+
+The Wallet popup matched its native refreshed record and copied its exact public address. Wallet is 6/24 and inventory is 1341/2294 (396 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_REFRESH_COPY_2026-12-05.md).
+
+## 2026-12-05 — isolated Remember me and credential inputs
+
+Both storage modes passed isolated WEB4 CI with exact native profile readback. Login is 12/17 and inventory is 1339/2294 (394 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_REMEMBER_ME_2026-12-05.md).
+
+## 2026-12-05 — isolated Signup fields
+
+All six remaining fields passed native WEB4 browser registration and same-avatar sign-in. Signup is 13/13 and inventory is 1336/2294 (391 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_SIGNUP_FIELDS_2026-12-05.md).
+
+## 2026-12-05 — isolated AI and Gifts direct routes
+
+Two accepted native browser journeys independently proved their authenticated direct entry routes. Deep links are 23/48 and inventory is 1330/2294 (385 isolated, 945 hosted). [Route evidence](Evidence/OPORTAL_ISOLATED_AI_GIFTS_DIRECT_ROUTES_2026-12-05.md).
+
+## 2026-12-05 — hosted Signup navigation and dismissal
+
+Beam In, Close and Escape passed in Edge. Signup is 7/13 and inventory is 1328/2294 (383 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_SIGNUP_NAVIGATION_2026-12-05.md).
+
+## 2026-12-05 — hosted recovery navigation and dismissal
+
+Back to login, Close and Escape passed in Edge. Forgot Password is 6/6 and the inventory is 1325/2294 (383 isolated, 942 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_FORGOT_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search Enter
+
+Five popup controls passed real WEB4 browser CI. Global Search is 7/15 and inventory is 1322/2294 (383 isolated, 939 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_ENTER_2026-12-05.md).
+
+## 2026-12-05 — hosted WEB6 Orchestrator routes deployed
+
+Dev OpenAPI now exposes both Orchestrator methods. The signed-out list returns 401. Authenticated hosted verification remains open. [Deployment evidence](Evidence/OPORTAL_HOSTED_WEB6_ORCHESTRATOR_ROUTE_2026-12-05.md).
+
+## 2026-12-05 — hosted login form controls
+
+The dev alias passed password visibility and sign-in form switching in Edge. Login is 9/17. Inventory is 1317/2294 (378 isolated, 939 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_LOGIN_FORM_CONTROLS_2026-12-05.md).
+
 ## 2026-12-05 — isolated Data, Avatar and NFT controls
 
 Four passing WEB4 browser receipts bring Data to 42/42, standalone Avatar to 11/11 and NFT Wallet to 7/64. Inventory is 1315/2294 (378 isolated, 937 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_DATA_AVATAR_NFT_CONTROLS_2026-12-05.md).
