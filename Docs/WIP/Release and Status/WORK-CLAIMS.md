@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify legacy World OASIS AI with the real WEB6 model catalogue | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:39.071Z | IN PROGRESS. Native CI pending. |
 | Verify legacy World Competition with native WEB5 ranked data | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:38.842Z | IN PROGRESS. Native CI pending. |
 | Verify legacy World Celestial Map with the persisted native WEB5 body | OPORTAL legacy World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:17:15.832Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify legacy Network Smart Bricks with the persisted native WEB5 Holon | OPORTAL legacy Network sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:16:46.742Z | IN PROGRESS. Native WEB5 CI pending. |
