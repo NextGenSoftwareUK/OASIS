@@ -270,3 +270,6 @@ verified after interactive use. Screenshot/layout QA remains unverified because 
 is unavailable. See CQL_PROTOCOL_BROWSER_VERIFICATION.md for commands and limits.
 Other provider pairings and hosted Azure remain open; no broader content-filter parity
 or production security claim is inferred from these native-key demonstrations.
+
+
+5 December 2026. Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The pinned Web4Site snapshot preserves the exact numeric Mastodon replies count. [Real shipping-browser CI 47494659539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494659539). Sandy (GPT)

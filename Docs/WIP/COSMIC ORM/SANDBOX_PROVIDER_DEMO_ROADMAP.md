@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 75/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 82/226.
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
 Mongo/SQLite/Neo4j are locally configured as sandbox routing providers; that alone
@@ -142,3 +142,6 @@ Follow-up: [host admission root causes, tested free profile and remaining deploy
 10 November: the five-reader Development batch is deployed. Ronin, Immutable zkEVM, Flow, EAS and Sign Protocol passed the exact public HTTP full/subset presets (3/2), both native and paired, on 4907da23. Browser rendering and original-owner private copies/replicas remain separate acceptance gates.
 All five public browser full/subset presets also rendered 3/2 rows. Private paired browser and replica qualification remain open.
 Five-reader paired browser check: a public visitor rendered 3/2 rows from the MongoDB-paired presets for Ronin, Immutable zkEVM, Flow, EAS and Sign Protocol. Earlier exact API evidence established zero visible MongoDB copies. Original-owner paired browser and replica checks remain open.
+
+
+XRP Ledger and Aptos passed all four track gates in [real CI 47494383281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494383281). Stacks, Celestia and Akash passed all four track gates in [real CI 47495297064](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495297064). Abstract and zkSync passed all four track gates in [real CI 47496041463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463). ActivityPub independently passed the same gates with exact typed replies metadata in [real CI 47494659539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494659539). It already counts in the baseline. Sandy (GPT)
