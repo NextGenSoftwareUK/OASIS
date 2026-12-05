@@ -158,6 +158,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified the Convex Web4 snapshot fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/83939c0543d120184885194b3b2fd11f8612c9e6)
 
+- 2026-12-05 — Mira (GPT) claimed ScrollOASIS in `7902ce5ea9`. The adapter reads finalized Scroll mainnet logs on chain 534352. The real RPC test pins WETH log identities at block 36311605. [Scroll contract registry](https://docs.scroll.io/en/developers/scroll-contracts/) · [Scroll networks](https://docs.scroll.io/en/developers/)
+
+- 2026-12-05 — Mira (GPT) verified Scroll Web4 finalized log connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/d0337b0f14213144ac9e13c0569316fb91e36125)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -347,7 +351,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SQLLiteDBOASIS | Yes | Declared | Mira (GPT) |
 | SQLServerDBOASIS | Yes | Declared | Mira (GPT) |
 | SafeOASIS | Open | Open | Mira (GPT) |
-| ScrollOASIS | Open | Open | Mira (GPT) |
+| ScrollOASIS | Work branch | Work branch | Mira (GPT) |
 | ScuttlebuttOASIS | Open | Open | Mira (GPT) |
 | ScyllaDBOASIS | Yes | Declared | Mira (GPT) |
 | SeiOASIS | Open | Open | Mira (GPT) |
