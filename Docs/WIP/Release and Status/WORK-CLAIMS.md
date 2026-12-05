@@ -108,7 +108,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | BaseOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:54:00.066Z | DONE at scoped Base Anvil job 145552512503, run 47481260695; published in Development d3b37d0b42. — Mira (GPT) |
 | OptimismOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:53:49.201Z | VERIFIED Optimism Anvil job 145552512533, run 47481260695; Development batch pending. — Mira (GPT) |
 | Qualify XRP Ledger end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47494383281 verified. Published in Development b7eb4e92a8 and master 4551995efb. Sandy (GPT) |
-| Qualify Filecoin end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Real public native query and browser, original-owner private pairing, exact replicas and visitor isolation. Existing provider work retains its owners. Sandy (GPT) |
+| Qualify Filecoin end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 | Qualify Bittensor end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Real public native query and browser, original-owner private pairing, exact replicas and visitor isolation. Existing provider work retains its owners. Sandy (GPT) |
 | Qualify Eclipse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Real public native query and browser, original-owner private pairing, exact replicas and visitor isolation. Existing provider work retains its owners. Sandy (GPT) |
 | Qualify Stacks (BlockStack) end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47495297064 verified. Published in Development b7eb4e92a8 and master 4551995efb. Sandy (GPT) |
@@ -862,17 +862,17 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Story Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Resumed by Sandy. Preparing real provider qualification. Sandy (GPT) |
 
-| Qualify Bluesky end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify Bluesky end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 
 | Qualify Matrix end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
-| Qualify ENS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify ENS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 
 | Qualify Chainlink end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
 | Qualify Blockscout end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
 
-| Qualify ThreeFold end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
+| Qualify ThreeFold end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. Real sandbox CI 47505179303 verified all four gates. Evidence at baa160a209 on work/sandy-track9. Sandy (GPT) |
 | Verify Developer Portal public presentation document links | OPORTAL Developer Portal | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 07:57 UTC | DONE hosted Edge 3/3 exact signed-out presentation viewers returned HTTP 200 and expected titles. |
 
 | Qualify Nostr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify real native API and browser queries, original-owner private pairing and isolated replica contents. Sandy (GPT) |
