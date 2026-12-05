@@ -208,3 +208,6 @@
 - 2026-12-05 UTC — NATS diagnostic run 47509276932 reproduced the native selection failure without an HTTP query error. The separate rerun with the public GUID admission fix, 47510057872, remains the acceptance gate. Sandy (GPT)
 
 - 2026-12-05 UTC — Development `3178e9c314` and master `b729a18049` published the 104/226 roadmap snapshot. The work branch has verified 108/226. The publication helper used an earlier prepared snapshot; future batches will compare the staged roadmap files with the requested count before committing. The next Development push remains subject to the 30-minute window. Sandy (GPT)
+
+- **109/226 providers verified.** Synapse passed all four gates in [real shipping-browser CI 47509461925](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+- 2026-12-05 UTC — Proof of Humanity candidate build 47508612375 passed and [real sandbox browser CI 47510346097](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510346097) was dispatched against that exact revision. Nostr replacement image is in progress. Sandy (GPT)
