@@ -58,7 +58,7 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS',
+                            'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS',
                             'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
@@ -262,6 +262,7 @@ class StartupProbeTests(unittest.TestCase):
             ('LayerZeroV2OASIS', 'CQL_LAYERZERO_V2_PUBLIC_SOURCE_JSON'),
             ('StargateOASIS', 'CQL_STARGATE_PUBLIC_SOURCE_JSON'),
             ('deBridgeOASIS', 'CQL_DEBRIDGE_PUBLIC_SOURCE_JSON'),
+            ('SynapseOASIS', 'CQL_SYNAPSE_PUBLIC_SOURCE_JSON'),
         ):
             source = json.loads(env[env_key])
             self.assertEqual(3, len(set(source['messageIds'])))

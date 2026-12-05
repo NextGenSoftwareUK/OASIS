@@ -220,6 +220,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                             '0xdbed88d83176316fc46797b43adee927dc2ff2f5',
                             '0xdfcb21ac9b99de986d99f4ce5fce2a6542efe3a1']
     fhenix_chain_ids = ['1', '11155111', '84532']
+    synapse_transaction_ids = [
+        '0x03f210c1ca20f922b87e395880ea5af94e84278f4892273643afdf0644491b1d',
+        '0x27a82e125fe92741873d9157309939e815072e087c9d7b04227d031120c7ef62',
+        '0xb89537a3864b1c7e1e151328ba62e40df938ccb4a9181ecc91cf3052e4ae6a4a',
+    ]
     connext_events = [
         {'transferId': '0x7c0c4ca4f09d21feac9ab324a5bb35ffb6f23723319568a109e1073cadee42ce',
          'transactionHash': '0xa752ce7e2af748be17a6f69230a920f043d0d1e91b7af0b4d6a2c6940127fcbb',
@@ -393,6 +398,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          debridge_order_ids, 30000, {'messageIds': debridge_order_ids}),
         ('ConnextOASIS', 'CQL_CONNEXT_PUBLIC_SOURCE_JSON', 'ConnextTransferId',
          [event['transferId'] for event in connext_events], 30000, {'events': connext_events}),
+        ('SynapseOASIS', 'CQL_SYNAPSE_PUBLIC_SOURCE_JSON', 'SynapseTransactionId',
+         synapse_transaction_ids, 30000, {'messageIds': synapse_transaction_ids}),
     ]
     requested = set(selected_providers)
     if 'ProofOfHumanityOASIS' in requested:
