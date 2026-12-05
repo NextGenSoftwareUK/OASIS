@@ -964,3 +964,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Verify remaining Missions tabs refresh and native search in the portal | OPORTAL Missions and grouped navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:39 UTC | IN PROGRESS. Run: isolated WEB5 CI 47510730231, portal 0998c45 and verifier 41214f73d4. Reuses the accepted owned Mission seed and exercises the remaining visible controls. |
 
 | Qualify MapLibre end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the three reviewed demo styles, exact original-owner browser pairing and owned replicas. Sandy (GPT) |
+
+| Qualify Civic end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the three reviewed public gateway network observations, exact owner-paired browser and replicas. Sandy (GPT) |
