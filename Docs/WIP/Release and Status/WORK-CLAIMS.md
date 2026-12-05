@@ -901,3 +901,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Fhenix end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the real native API and browser, original-owner private pairing and isolated replicas. Sandy (GPT) |
 | Verify hosted Forgot Password back, close and Escape controls | OPORTAL recovery | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:44 UTC | DONE hosted Edge. Back, Close and Escape verified as distinct controls. Forgot Password 6/6. |
+| Verify hosted Signup Beam In, Close and Escape controls | OPORTAL registration | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 09:45 UTC | IN PROGRESS. Run: exact hosted Edge Signup transitions and dismissal. |
