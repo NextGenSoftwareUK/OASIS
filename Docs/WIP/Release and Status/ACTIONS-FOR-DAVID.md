@@ -2105,3 +2105,13 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
 5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+
+## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does not resolve, api.plan.network does not answer; found by the TestHarness session, ledger entry "PLANOASIS: closed without a harness"). PLAN never had a REST API: its node (github.com/plan-systems/plan-pnode, last commit October 2019) speaks gRPC (RepoGrpc / VaultGrpc in plan-protobufs, last commit September 2022), and its core library repo plan-core has been deleted from GitHub (only old v0.0.x/v0.1.x copies survive on the Go module proxy). The project looks abandoned.
+
+Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
+
+What I need from you: say "retire PLAN" or "rewrite PLAN". Until then every PLANOASIS method counts as not done.
