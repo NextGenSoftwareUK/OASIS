@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| BaseOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:54:00.066Z | IN PROGRESS |
 | OptimismOASIS finalized application log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T04:53:49.201Z | IN PROGRESS |
 | Qualify Polkadot end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile public API, browser owner, and replica identity evidence. Sandy (GPT) |
 | Qualify Cosmos end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Reconcile public API, browser owner, and replica identity evidence. Sandy (GPT) |
