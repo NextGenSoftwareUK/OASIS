@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Provider TestHarness (all 41) and missing IntegrationTests (31) for Blockchain/Network providers: Axelar, Chainflip, ChainlinkFunctions, Connext, deBridge, EigenLayer, EspressoSystems, Fhenix, Flow, GelatoNetwork, Hyperlane, ImmutableZkEVM, LayerZeroV2, Moralis, OpenZeppelinDefender, Ronin, Stargate, Synapse, Wormhole, Ankr, Biconomy, Blockscout, Civic, Covalent, DuneAnalytics, EAS, Goldsky, MoralisStreams, NATSJetStream, Nansen, Pimlico, Pinata, QuickNode, ReclaimProtocol, Reservoir, SignProtocol, Subquery, Tenderly, XMTP, Zapper, ZeroDev | Provider test coverage | local: Warp (Claude) | work/hd-matrix-wiring | 2026-12-05 08:30 UTC | IN PROGRESS. Warp (Claude) |
 | ZcashOASIS confirmed native transaction import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:32:23.540Z | IN PROGRESS |
 | ZkSyncOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:59.976Z | IN PROGRESS |
 | SeiOASIS finalized native log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T07:26:54.844Z | IN PROGRESS |
