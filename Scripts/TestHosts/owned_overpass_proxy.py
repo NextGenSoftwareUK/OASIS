@@ -77,8 +77,9 @@ class OwnedOverpassProxy:
         self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
         self.maximum_connections = 12 * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
-        # Bittensor admits at most one native RPC call per second and reuses its TLS connection.
-        self.maximum_tunnel_seconds = 180 if 'BittensorOASIS' in public_providers else 45
+        # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
+        paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS'}
+        self.maximum_tunnel_seconds = 180 if paced_uses.intersection(public_providers) else 45
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
         self.lock = threading.Lock()
