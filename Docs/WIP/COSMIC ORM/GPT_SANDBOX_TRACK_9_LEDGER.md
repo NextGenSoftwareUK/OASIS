@@ -311,3 +311,5 @@
 - 2026-12-05 UTC — Prepared one Web4Site revision containing the verified MapLibre style and Holonym attestation snapshot fixes over the current main lineage. All 62 snapshot tests passed. The two providers are already counted and will be rechecked together on the exact combined site revision. Sandy (GPT)
 
 - 2026-12-05 UTC — Claimed Livepeer and wired its three reviewed Arbitrum orchestrators to the exact guarded API image. Only their stable GUIDs are granted in the owned fixture. Combined startup tests passed 10/10. Sandy (GPT)
+
+- 2026-12-05 UTC — Added an owned HTTPS bridge limited to the fake ship’s real login and the three pinned Contacts page paths. The live CI probe verifies the certificate, native anonymous denial, rejection of unlisted paths, and exact full/subset read bytes before and after restart. Credentials stay in process memory. Python syntax passed. The shipping browser gate remains open. Sandy (GPT)

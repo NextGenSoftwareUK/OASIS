@@ -90,6 +90,12 @@ def main(on_initialized=None, http_transport=False, fixture_loader=None):
         assert http_transport and inspect_network() is not None
         return client_command(inspect(), owner, label, network, command, native_web4_input=native_web4_input)
 
+    def private_http_address():
+        assert http_transport and inspect_network() is not None
+        state = inspect()
+        assert state['State']['Running'] and set(state['NetworkSettings']['Networks']) == {network}
+        return state['NetworkSettings']['Networks'][network]['IPAddress']
+
     def ready(predicate, seconds=120):
         deadline = time.monotonic() + seconds
         while not predicate():
@@ -209,7 +215,7 @@ def main(on_initialized=None, http_transport=False, fixture_loader=None):
             on_initialized(dict(root=root, out=out, report=report, execute=execute,
                                 prefix=prefix, suffix=suffix, restart=restart_owned_pier,
                                 binary=binary, connection=connection, http_command=http_command,
-                                fixture_input=fixture_input))
+                                fixture_input=fixture_input, private_http_address=private_http_address))
         completed = True
     finally:
         if touched:

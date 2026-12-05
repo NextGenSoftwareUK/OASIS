@@ -2,6 +2,7 @@
 import re
 
 from owned_urbit_mongo import owned_mongo
+from owned_urbit_tls import qualify_contacts_https
 from qualify_urbit_contacts_book import load_fixture, qualify_book
 from qualify_urbit_contacts_http import native_http
 from qualify_urbit_contacts_install import main
@@ -9,6 +10,7 @@ from qualify_urbit_web4_native import run_native_case
 
 
 def federation_phase(context, phase, code, mongo):
+    context['report'][phase + 'HttpsContacts'] = qualify_contacts_https(context, code)
     proof = run_native_case(context, phase, code,
         'UrbitNativeWeb4FederationReadsOwnedMongoCopies', 'federation',
         dict(mongoUri=mongo['mongoUri'], mongoDatabase=mongo['database'], owner=mongo['owner']))
