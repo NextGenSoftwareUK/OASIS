@@ -14,8 +14,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(96, NativeImportReaders.SupportedTypes.Count);
-            Assert.Equal(96, NativeImportReaders.SupportedTypes.Distinct().Count());
+            Assert.Equal(97, NativeImportReaders.SupportedTypes.Count);
+            Assert.Equal(97, NativeImportReaders.SupportedTypes.Distinct().Count());
             foreach (var type in NativeImportReaders.SupportedTypes)
             {
                 var reader = NativeImportReaders.Create(type);
@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
             {
                 ProviderType.AlgoliaOASIS, ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.BlueSkyOASIS,
                 ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.DruidOASIS, ProviderType.FaunaOASIS, ProviderType.ConvexOASIS,
-                ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.NetlifyBlobsOASIS,
+                ProviderType.EthereumOASIS, ProviderType.HashgraphOASIS, ProviderType.MemcachedOASIS, ProviderType.NetlifyBlobsOASIS,
                 ProviderType.AptosOASIS, ProviderType.NEAROASIS, ProviderType.MarqoOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.PinotOASIS, ProviderType.StellarOASIS, ProviderType.SuiOASIS, ProviderType.TablelandOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.UrbitOASIS, ProviderType.WakuOASIS, ProviderType.XRPLOASIS
             })
                 Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));

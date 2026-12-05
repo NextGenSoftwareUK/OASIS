@@ -162,6 +162,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified Scroll Web4 finalized log connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/d0337b0f14213144ac9e13c0569316fb91e36125)
 
+- 2026-12-05 — Mira (GPT) claimed HashgraphOASIS in `c2f3c68f2b`. The reader pages native account transactions by consensus timestamp and preserves original transaction fields. CI pins an immutable interval on the official Hedera mirror. [Hedera Mirror Node API](https://mainnet-public.mirrornode.hedera.com/api/v1/docs/)
+
+- 2026-12-05 — Mira (GPT) verified Hedera Web4 account and consensus interval fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/698a3a2ba3e98b6f58f139d9eaa9f3a1600eaffd)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -256,7 +260,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
 | GoogleMapsOASIS | Open | Open | Mira (GPT) |
 | HEREMapsOASIS | Open | Open | Mira (GPT) |
-| HashgraphOASIS | Open | Open | Mira (GPT) |
+| HashgraphOASIS | Work branch | Work branch | Mira (GPT) |
 | HoloOASIS | Open | Open | Mira (GPT) |
 | HoloOASIS.Desktop | Open | Open | Mira (GPT) |
 | HoloOASIS.Edge | Excluded: Edge domain replication target | Excluded: Edge domain replication target | Mira (GPT) |
