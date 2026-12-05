@@ -1,5 +1,16 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-04 — HyperDrive refresh and Avatar routing
+
+**136/2427** inventory checks are verified: 106 isolated and 30 hosted browser actions. Roadmap **19/24**. HyperDrive My routing Refresh passed against owned isolated WEB4: one additional settings GET returned HTTP 200, the settings form remained visible, and no overview GET was sent. Normal close and all five cleanup checks passed. [Isolated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47464206339).
+
+The hosted guest route sweep passed **48/48** after correcting the bare Avatar alias in portal dev `add32be`. The 13 public popup and guest form routes earn navigation credit. The remaining 35 protected links passed the guest gate and await authenticated destination verification. [Hosted routing receipt](Evidence/OPORTAL_GUEST_ROUTES_2026-12-04.md).
+
+
+## 2026-12-04 — first isolated receipt mappings
+
+**122/2427** inventory actions have receipts, including 105 isolated checks and 17 hosted Developer Portal links. The source review also corrected non-shipping control names and added missing Wallet, Gifts and AI actions. The checklist remains **19/24**. OPORTAL-JS Actions still lacks the dedicated signed-in fixture secrets listed under OPORTAL-CI1. All 9/9 hosted development release redirect routes reached the configured HTTP 200 landing pages. Edge verified 12 browser destinations. Three label corrections passed on portal dev and the hosted dev alias. Seven links earned credit. Five product-specific release destinations remain open. [Release redirect receipt](Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md). All ten Postman links opened successfully in Edge and their hosted bytes matched the checkout. [Postman receipts](Evidence/OPORTAL_POSTMAN_LINKS_2026-12-04.md). No shared Atlas or payment calls were made. [Action receipts](Evidence/OPORTAL_INVENTORY_RECEIPTS_2026-12-04.md).
+
 ## 2026-12-04 — breadth inventory
 
 The [roadmap](OPORTAL_ROADMAP.md#breadth-acceptance-inventory) now tracks **0/2438** reconciled checks against portal dev `f8da93d71862c6efa698aa823a1d7f5775123a7f`. The release checklist remains **19/24**. Existing isolated, hosted and device receipts retain their recorded scope. This update is a source inventory and makes no new API acceptance claim.
