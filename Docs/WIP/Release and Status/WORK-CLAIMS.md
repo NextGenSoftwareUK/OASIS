@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| TemporalOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:05:50.409Z | IN PROGRESS |
 | Track 4 paired CouchDB, SQL Server and ClickHouse engine evidence audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:03:34.432Z | Verified three paired integration runs with zero skips; staged |
 | Web4 Pinot native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:02:07.404Z | Verified on Web4 work branch 84cf6e2c9b (2 focused tests passed) |
 | PinotOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T05:59:03.288Z | IN PROGRESS |
