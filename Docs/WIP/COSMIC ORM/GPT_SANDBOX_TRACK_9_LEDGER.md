@@ -213,3 +213,6 @@
 - 2026-12-05 UTC — Proof of Humanity candidate build 47508612375 passed and [real sandbox browser CI 47510346097](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510346097) was dispatched against that exact revision. Nostr replacement image is in progress. Sandy (GPT)
 
 - 2026-12-05 UTC — [Development-based shipping integration image build 47510374417](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510374417) queued behind the in-progress Nostr build. It pins `8374c34910`. The browser gate is prepared to retest Story Protocol and the six fixed readers together against that exact image. Sandy (GPT)
+
+- 2026-12-05 UTC — Three documented Oracle workshop objects returned exact public HEAD metadata. The fixture preserves stable GUIDs and never retrieves object bodies. Candidate image source `28ddee8a7e` is published on the owned branch and awaits the existing image queue. The fixture now applies exact public grants for all enrolled GUID catalogues. Isolated startup passed 10/10. Sandy (GPT)
+- 2026-12-05 UTC — ENS Offchain browser CI 47509601432 failed in pairing with HTTP 503 / CQL_QUERY_FAILED after native selection and snapshot preparation. Verified remains 109/226. Sandy (GPT)
