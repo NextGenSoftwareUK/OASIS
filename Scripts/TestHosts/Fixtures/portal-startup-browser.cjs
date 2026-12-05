@@ -1523,12 +1523,17 @@ async function main(){
     ['Settings','#settings-modal-block','#settings-modal-close-btn']
    ];
    for(const [label,modalSelector,closeSelector,endpoint] of accountLinks){
-    stage='Open Account sidebar '+label.replace(' & ',' and ');
+    const description=label.replace(' & ',' and ');
+    stage='Expand Account sidebar for '+description;
+    const accountLink=section.getByRole('link',{name:'Account',exact:true});
+    if(!await accountLink.isVisible())await trigger.click();
     const link=section.getByRole('link',{name:label,exact:true});
-    if(!(await nav.evaluate(element=>element.classList.contains('is-visible'))))await trigger.click();
-    if(!(await link.isVisible()))await section.getByRole('link',{name:'Account',exact:true}).click();
+    if(!await link.isVisible())await accountLink.click();
+    await link.scrollIntoViewIfNeeded();
+    await link.click({trial:true});
     const modal=page.locator(modalSelector);
     await modal.waitFor({state:'attached'});
+    stage='Open Account sidebar '+description;
     if(endpoint){
      const stored=await read(endpoint,async()=>{
       await link.click();
