@@ -359,3 +359,5 @@
 - **135/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [PushProtocolOASIS CI 47577589680](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47577589680). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared an owned pgvector engine and a PostgreSQL role with only SELECT on the qualified table. The exact image includes the read-only PgVector and DynamoDB SDK profiles. Startup tests passed 10/10. Discord CI reached the visitor privacy check before SQLite returned its transient query failure. That visitor read now uses the same bounded readiness rule while still requiring exactly zero rows. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared the ArcadeDB shipping browser fixture. The runner uses the existing native CI engine, creates the three canonical source documents, and verifies them with a separate readonly account before WEB4 receives the exact GUID grants. Startup tests passed 10/10. Its backend candidate awaits image CI. Sandy (GPT)

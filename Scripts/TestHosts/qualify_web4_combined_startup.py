@@ -3,7 +3,7 @@ import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, ti
 from pathlib import Path
 from contextlib import ExitStack, closing
 from concurrent.futures import ThreadPoolExecutor
-from http.client import HTTPSConnection
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import sha256
 from uuid import UUID, uuid4
@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'ArcadeDBOASIS' in requested:
+        if arcade_seed is None or len(arcade_seed['ids']) != 3:
+            raise ValueError('ArcadeDB browser qualification requires three verified native records.')
+        catalogues.append(('ArcadeDBOASIS', None, None, arcade_seed['ids'], 30000, {}))
+        environment['CQL_ARCADEDB_LOCAL_READER_PASSWORD'] = arcade_seed['password']
     if 'PgVectorOASIS' in requested:
         if pgvector_seed is None or len(pgvector_seed['ids']) != 3:
             raise ValueError('PgVector browser qualification requires three verified native rows.')
@@ -693,6 +698,69 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
+
+
+def seed_owned_arcade(docker, network, marker, created):
+    name = marker + '_arcade'
+    root_password = secrets.token_hex(32)
+    reader_password = secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'arcadedb',
+           '--memory', '1200m', '-e', 'JAVA_OPTS=-Darcadedb.server.rootPassword=' + root_password,
+           'arcadedata/arcadedb:25.10.1', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(path, body=None, reader=False):
+        account, password = ('oasis_reader', reader_password) if reader else ('root', root_password)
+        authorization = b64encode((account + ':' + password).encode('ascii')).decode('ascii')
+        with closing(HTTPConnection(str(address), 2480, timeout=5)) as connection:
+            connection.request('GET' if body is None else 'POST', path,
+                               body=None if body is None else json.dumps(body),
+                               headers={'Authorization': 'Basic ' + authorization, 'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if not 200 <= response.status < 300 or len(content) > 65536:
+                    raise RuntimeError('Owned ArcadeDB native operation failed with HTTP ' + str(response.status))
+        return json.loads(content) if content else {}
+
+    deadline = time.monotonic() + 75
+    while True:
+        try:
+            request('/api/v1/server')
+            break
+        except (OSError, HTTPException, RuntimeError):
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Owned ArcadeDB was not ready.') from None
+            time.sleep(1)
+    request('/api/v1/server', {'command': 'create database oasis'})
+    def sql(statement, params=None):
+        return request('/api/v1/command/oasis', {'language': 'sql', 'command': statement,
+                                                 'params': params or {}})
+
+    sql('CREATE DOCUMENT TYPE Holon')
+    sql('CREATE PROPERTY Holon.oasisId STRING')
+    sql('CREATE PROPERTY Holon.doc STRING')
+    sql('CREATE PROPERTY Holon.cqlVersion INTEGER')
+    sql('CREATE PROPERTY Holon.cqlDeleted BOOLEAN')
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    for index, record_id in enumerate(ids, start=1):
+        row = {'id': record_id, 'createdByAvatarId': owner, 'name': f'Owned ArcadeDB record {index}',
+               'isPublic': True, 'metadata': {'DemoSource': 'Owned ArcadeDB'}}
+        sql('INSERT INTO Holon SET oasisId = :id, doc = :doc, cqlVersion = 1, cqlDeleted = false',
+            {'id': record_id, 'doc': json.dumps(row, separators=(',', ':'))})
+    user = {'name': 'oasis_reader', 'password': reader_password, 'databases': {'oasis': 'readonly'}}
+    request('/api/v1/server', {'command': 'create user ' + json.dumps(user)})
+    proof = request('/api/v1/query/oasis', {'language': 'sql', 'command': 'SELECT oasisId FROM Holon ORDER BY oasisId'},
+                    reader=True)
+    assert [row['oasisId'] for row in proof['result']] == sorted(ids)
+    return {'ids': ids, 'password': reader_password}
 
 
 def seed_owned_pgvector(docker, network, marker, created):
@@ -872,7 +940,7 @@ def main():
     public_providers = tuple(selection.split(',')) if selection else ()
     urbit_source = read_urbit_browser_source()
     assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS', 'PgVectorOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS', 'PgVectorOASIS', 'ArcadeDBOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -1063,13 +1131,14 @@ def main():
                         orbit_seed = {'ids': ids[:3], 'address': proof['address']}
             dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
             pgvector_seed = seed_owned_pgvector(docker, network, marker, created) if 'PgVectorOASIS' in public_providers else None
+            arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
