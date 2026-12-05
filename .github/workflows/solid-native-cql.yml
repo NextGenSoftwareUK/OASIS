@@ -74,7 +74,9 @@ jobs:
           json() {
             local body status
             body="$(mktemp)"
-            status="$(curl -sS -o "$body" -w '%{http_code}' -H 'Accept: application/json' -H 'Content-Type: application/json' "$@")"
+            # A JSON Content-Type only with a body: CSS parses any request that declares JSON, and an empty body is a 500.
+            local type=(); [[ " $* " == *" -d "* ]] && type=(-H 'Content-Type: application/json')
+            status="$(curl -sS -o "$body" -w '%{http_code}' -H 'Accept: application/json' "${type[@]}" "$@")"
             if [[ "$status" != 2* ]]; then
               echo "CSS account API returned $status for: ${*: -1}" >&2; cat "$body" >&2; rm -f "$body"; tail -40 "$css/css.log" >&2; return 1
             fi
