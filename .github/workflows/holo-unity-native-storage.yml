@@ -7,6 +7,10 @@ on:
       - '.github/workflows/holo-unity-native-storage.yml'
       - 'Scripts/test_holonet_live_release.ps1'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/**'
+      - 'Scripts/TestHosts/run_holo_unity_native.py'
   workflow_dispatch:
   workflow_call:
     inputs:
