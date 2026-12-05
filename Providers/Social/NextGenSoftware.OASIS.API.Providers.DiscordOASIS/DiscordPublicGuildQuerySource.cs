@@ -108,7 +108,7 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
             {
                 var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
                 transport.UseCookies = false;
-                transport.UseProxy = false;
+                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
                 handler = transport;
             }
             client = new HttpClient(handler);
