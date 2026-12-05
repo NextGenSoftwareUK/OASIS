@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify every Holon Designer control and direct route with exact exported schema bytes | OPORTAL Holon Designer and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:56:43.956Z | IN PROGRESS. Shipping browser and native sign-in CI pending. |
 | Verify the direct Subscription Admin route and native plan grant readback | OPORTAL Subscription Admin and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:55:47.978Z | IN PROGRESS. Isolated entitlement grant CI pending. |
 | Verify the direct Provider Migration route and every visible copy control | OPORTAL Provider Migration and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:55:16.089Z | IN PROGRESS. Native MongoDB and SQLite CI pending. |
 | Verify Competition Load more through the second native leaderboard page | OPORTAL Competition popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:51:19.617Z | IN PROGRESS. Native real-engine CI pending. |
