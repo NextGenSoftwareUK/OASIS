@@ -92,6 +92,7 @@ public sealed class FlowTokenWalletTests
         // The transfer just sealed must appear in the account's FlowToken history.
         var history = await provider.GetTransactionsAsync(new TxRequest { WalletAddress = account });
         Assert.IsFalse(history.IsError, history.Message);
-        Assert.IsTrue(history.Result.Any(t => t.Description.Contains(sent.Result.TransactionResult) && t.Amount == 1d));
+        Assert.IsTrue(history.Result.Any(t => t.Description.Contains(sent.Result.TransactionResult) && t.Amount == 1d),
+            $"tx {sent.Result.TransactionResult} not in history of {account}: " + string.Join(" | ", history.Result.Select(t => $"{t.Description} {t.FromWalletAddress}->{t.ToWalletAddress} {t.Amount}")) + $" ({history.Message})");
     }
 }
