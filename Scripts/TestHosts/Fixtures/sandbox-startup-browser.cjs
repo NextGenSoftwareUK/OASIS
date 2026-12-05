@@ -428,7 +428,7 @@ async function run(tls) {
             assert.equal(foreign.length, 3);
             assertPublicKeys(picked(foreign, profile.provider), profile, 3);
             assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
-            for (const provider of allProviders) assert.deepEqual(await read(visitor, result.copies, provider), []);
+            for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
             publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
           } catch (error) {
