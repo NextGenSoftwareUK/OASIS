@@ -281,6 +281,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://api.mainnet.abs.xyz/', 'chainId': '0xab5', 'addresses': evm_balance_addresses}),
         ('ZkSyncOASIS', 'CQL_ZKSYNC_PUBLIC_SOURCE_JSON', 'ZkSyncAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://mainnet.era.zksync.io/', 'chainId': '0x144', 'addresses': evm_balance_addresses}),
+        ('SeiOASIS', 'CQL_SEI_PUBLIC_SOURCE_JSON', 'SeiAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://evm-rpc.sei-apis.com/', 'chainId': '0x531', 'addresses': evm_balance_addresses}),
+        ('BerachainOASIS', 'CQL_BERACHAIN_PUBLIC_SOURCE_JSON', 'BerachainAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://rpc.berachain.com/', 'chainId': '0x138de', 'addresses': evm_balance_addresses}),
+        ('StoryProtocolOASIS', 'CQL_STORY_PUBLIC_SOURCE_JSON', 'StoryAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://mainnet.storyrpc.io/', 'chainId': '0x5ea', 'addresses': evm_balance_addresses}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

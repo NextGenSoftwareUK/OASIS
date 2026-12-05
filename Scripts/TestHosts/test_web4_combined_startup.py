@@ -51,7 +51,8 @@ class StartupProbeTests(unittest.TestCase):
                             'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
                             'CardanoOASIS', 'StarknetOASIS', 'ElrondOASIS',
                             'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS',
-                            'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS']
+                            'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS',
+                            'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -189,6 +190,9 @@ class StartupProbeTests(unittest.TestCase):
         for name, env_key, base_url, chain_id in (
             ('Abstract', 'CQL_ABSTRACT_PUBLIC_SOURCE_JSON', 'https://api.mainnet.abs.xyz/', '0xab5'),
             ('ZkSync', 'CQL_ZKSYNC_PUBLIC_SOURCE_JSON', 'https://mainnet.era.zksync.io/', '0x144'),
+            ('Sei', 'CQL_SEI_PUBLIC_SOURCE_JSON', 'https://evm-rpc.sei-apis.com/', '0x531'),
+            ('Berachain', 'CQL_BERACHAIN_PUBLIC_SOURCE_JSON', 'https://rpc.berachain.com/', '0x138de'),
+            ('StoryProtocol', 'CQL_STORY_PUBLIC_SOURCE_JSON', 'https://mainnet.storyrpc.io/', '0x5ea'),
         ):
             with self.subTest(provider=name):
                 source = json.loads(env[env_key])

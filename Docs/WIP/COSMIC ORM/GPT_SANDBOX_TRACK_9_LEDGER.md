@@ -79,3 +79,5 @@
 - 2026-12-05 UTC — Abstract and zkSync are queued in [real sandbox CI 47496041463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463) at `9d50f5388e`. The isolated startup suite passed 10/10. Verified total remains 75/226. Sandy (GPT)
 
 - 2026-12-05 UTC — Paused at 75/226 verified at the user's request. Sei, Berachain and Story Protocol are claimed and ready to resume. Implementation and CI are pending for these three providers. Abstract and zkSync, and Filecoin, Bittensor and Eclipse, have separate CI runs already queued. Sandy (GPT)
+
+- 2026-12-05 UTC — Resumed Sei, Berachain and Story Protocol under claims `242a3c770a`. Isolated startup passed 10/10 before the real-engine browser run. Verified total remains 75/226. Sandy (GPT)
