@@ -128,6 +128,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified Temporal Web4 history connection fields and saved virtual mapping selection in two focused tests. [Web4 feature commit](https://github.com/NextGenSoftwareUK/Web4Site/commit/19f2b1bcb1021bf24fdc02f937509fceeb067eac)
 
+- 2026-12-05 — Mira (GPT) verified exact committed Aptos transactions on the official CLI local testnet. The test published and initialized a Move package and exercised native paging, virtual projection and wrong-chain refusal with zero skips. [Aptos CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485726490)
+
+- 2026-12-05 — Mira (GPT) verified PostgreSQL and TimescaleDB import and virtual mapping through their actual engines. Both jobs passed the paired integration test with zero skips, including TimescaleDB hypertable reads. [PostgreSQL and TimescaleDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
