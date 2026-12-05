@@ -1651,6 +1651,20 @@ async function main(){
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Web4DirectLinks',passed:true,stage:'Avatar Wallet NFT Karma and Messages direct native routes',closePassed:true}]));
    return;
   }
+  async function openLegacyWorldLink(label){
+   assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
+   const menu=page.locator('.js-side-nav');
+   if(!await menu.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
+   const world=menu.getByRole('link',{name:'World',exact:true});
+   const section=menu.locator('.side__item').filter({has:world});
+   const submenu=section.locator('.sub-menu').first();
+   await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
+   if(!await world.evaluate(el=>el.classList.contains('submenu-open')))await world.click();
+   const link=section.getByRole('link',{name:label,exact:true});
+   await link.waitFor({state:'visible'});
+   await link.scrollIntoViewIfNeeded();
+   await link.click();
+  }
   if(['sidebar-web4','sidebar-network'].includes(popupGroup)){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),true);
    const network=popupGroup==='sidebar-network';
@@ -3158,6 +3172,13 @@ async function main(){
    await modal.locator('#inventory-close-btn').click();
    await modal.waitFor({state:'hidden'});
    await page.waitForURL(origin+'/portal.html');
+   stage='Open owned Inventory from the legacy World submenu';
+   const [sidebarRead]=await readInventory('/api/avatar/inventory',()=>openLegacyWorldLink('Inventory'));
+   assert.equal(sidebarRead.status(),200);
+   await mineCard.waitFor({state:'visible'});
+   await modal.locator('#inventory-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   await page.waitForURL(origin+'/portal.html');
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'Inventory',passed:true,stage:'Personal and STARNET catalogue search refresh detail and close',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: persisted personal WEB4 and STARNET WEB5 items rendered, refreshed and opened in the Inventory popup.');
@@ -3590,6 +3611,17 @@ async function main(){
     await page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('Eggs',{exact:true})}).click();
     const button=page.locator('[data-egg-id="'+hatchedId+'"]');await button.waitFor({state:'visible'});
     assert.equal(await page.locator('#eggs-my-grid .egg-card').count(),2);assert.equal(await page.locator('[data-egg-id="'+collectible.id+'"]').count(),0);
+    const eggModal=page.locator('#eggs-modal-block');
+    await eggModal.locator('#eggs-modal-close-btn').click();
+    await eggModal.waitFor({state:'hidden'});
+    stage='Open the persisted egg from the legacy World submenu';
+    const [sidebarEggs]=await Promise.all([
+     page.waitForResponse(response=>new URL(response.url()).pathname.toLowerCase()==='/api/eggs/my-eggs'&&response.request().method()==='GET'),
+     openLegacyWorldLink('Eggs')
+    ]);
+    assert.equal(sidebarEggs.status(),200);
+    await button.waitFor({state:'visible'});
+
     stage='Eggs acknowledged UI hatch';const hatch=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/eggs/hatch/'+hatchedId&&r.request().method()==='POST');
     await button.click();const reply=await hatch,body=await reply.json();assert.equal(reply.status(),200);assert.equal(body.isError,false);assert.equal(body.isSaved,true);assert.equal(body.result.isHatched,true);
     await page.waitForFunction(()=>document.getElementById('eggs-status').textContent==='Egg hatch saved.'&&document.querySelectorAll('#eggs-my-grid .egg-card--hatched').length===1);
