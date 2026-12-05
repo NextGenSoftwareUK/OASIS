@@ -2296,12 +2296,15 @@ async function main(){
     {name:'Owned Solana catalogue NFT',provider:'SolanaOASIS',value:3,id:crypto.randomUUID()},
     {name:'Owned Ethereum catalogue NFT',provider:'EthereumOASIS',value:7,id:crypto.randomUUID()}
    ];
-   for(const nft of fixtures){
+   const collectionKey=crypto.randomUUID();
+   const outside={name:'Owned standalone NFT',provider:'SolanaOASIS',value:3,id:crypto.randomUUID()};
+   const persisted=[fixtures[0],outside,fixtures[1]];
+   for(const nft of persisted){
     const operationId=crypto.randomUUID();
     const saved=await context.request.post(proxyOrigin+'/api/data/save-holon',{
      headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
      data:{holon:{id:nft.id,name:nft.name,description:'Owned NFT catalogue metadata',holonType:'Web4NFT',parentHolonId:account.avatar.id,
-      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Title:nft.name,MintedByAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value}})}},
+      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Title:nft.name,CollectionPublicKey:nft===outside?'':collectionKey,MintedByAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value}})}},
       saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[nft.id]:null}}
     });
     if(saved.status()!==200)stage='Native NFT catalogue metadata save HTTP '+saved.status();
@@ -2319,10 +2322,11 @@ async function main(){
     assert.equal(reply.status(),200);
     const raw=await reply.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
     assert.equal(body.isError,false);
-    for(const expected of fixtures){
+    for(const expected of persisted){
      const stored=body.result.find(item=>item.id===expected.id);
      assert.equal(stored?.onChainProvider?.name,expected.provider);
      assert.equal(stored?.title,expected.name);
+     assert.equal(stored?.collectionPublicKey||'',expected===outside?'':collectionKey);
     }
    };
    stage='Read both exact native NFT catalogue entries from the shipping popup';
@@ -2357,9 +2361,25 @@ async function main(){
    await grid.getByText(fixtures[0].name,{exact:true}).waitFor({state:'visible'});
    await nativeRead(()=>nft.locator('#nft-refresh-btn').click());
    for(const record of fixtures)await grid.getByText(record.name,{exact:true}).waitFor({state:'visible'});
+   stage='Group the persisted collection and open each exact member';
+   const group=nft.locator('#nft-group-by-collection');
+   await group.check();
+   const collection=grid.locator('[data-collection-key="'+collectionKey+'"]');
+   await collection.getByText('2 NFTs',{exact:true}).waitFor({state:'visible'});
+   await collection.click();
+   const expanded=grid.locator('[data-collection-expanded="'+collectionKey+'"]');
+   for(const record of fixtures){
+    await expanded.getByRole('button',{name:'View details for '+record.name,exact:true}).click();
+    await nft.getByRole('heading',{name:record.name,exact:true}).waitFor({state:'visible'});
+    await nft.locator('#nft-detail-back-btn').click();
+   }
+   await expanded.getByRole('button',{name:'← Back to Collections',exact:true}).click();
+   await expanded.waitFor({state:'hidden'});
+   await group.uncheck();
+   for(const record of persisted)await grid.getByText(record.name,{exact:true}).waitFor({state:'visible'});
    await page.keyboard.press('Escape');
    await nft.waitFor({state:'hidden'});
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftProviderControls',passed:true,stage:'Native NFT provider filter detail Back Refresh and Escape',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftProviderControls',passed:true,stage:'Native NFT provider filter, exact collection members, Back, Refresh and Escape',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: NFT Wallet filtered and refreshed real persisted owned NFT metadata.');
    return;
   }
