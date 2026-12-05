@@ -2079,3 +2079,10 @@ Rows not listed here need no account: they are local servers or chains still to 
 - Context: these providers implement CQL or native import in source, but they only run against a hosted service, so native CI acceptance needs a free or test account and API key: LanceDB Cloud, Zilliz, Snowflake, Redshift, Databricks, MotherDuck, Tigris, Vercel KV, Pinata, Cloudinary, ENS (mainnet RPC key), The Graph and Blockscout (API keys).
 - What you need to do: for any you want covered, create a free or test account and put its key in a GitHub Actions secret named `OASIS_<PROVIDER>_TEST_KEY` (never in git), then tell the COSMIC session the secret names.
 - Unblocks: native CQL cells for those providers on track 3.
+
+## Website audit: decisions needed (2026-12-04)
+
+- Status: open. Raised by the website audit session.
+- oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
+- WEB6 pricing page (Free 20/day, karma 1.1x-2.5x) disagrees with WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 a day, karma 1x-10x). See the karma multiplier note; confirm the code is the intended policy.
+- Not finished for lack of usage budget: full external-link crawl, console-error and mobile checks, typo pass, and the eight game sites. Resume from the remaining-plan note in the shared side-session notes folder.
