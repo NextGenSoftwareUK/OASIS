@@ -31,6 +31,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
     public static void AddReviewedNetworkReadSources(this IServiceCollection services, IConfiguration configuration, bool sandboxEnabled = false)
     {
 
+        if (configuration["CQL_MINIO_LOCAL_READER_PASSWORD"] is string minioSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(minioSecret, @"\A[0-9a-f]{48}\z") ||
+                !Guid.TryParseExact(configuration["CQL_MINIO_LOCAL_PROBE_ID"], "D", out var minioProbe) ||
+                minioProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned MinIO reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS.ForOwnedSandboxQueries(minioSecret, minioProbe)));
+        }
+
         if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
