@@ -335,6 +335,11 @@
       "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://docs.dune.com/api-reference"
+    },
+    {
+      "reason": "Dune runs SQL over public chain data keyed by addresses; its API reference has no user accounts or email fields, so an avatar cannot be found by email.",
+      "pattern": "^LoadAvatarByEmail(Async)?$",
+      "source": "https://docs.dune.com/api-reference"
     }
   ],
   "EASOASIS": [
@@ -404,6 +409,11 @@
     {
       "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
+      "source": "https://docs.reservoir.tools/reference/overview"
+    },
+    {
+      "reason": "Reservoir indexes NFT markets keyed by wallet address and token; its API reference has no user records or email fields, so an avatar cannot be found by email.",
+      "pattern": "^LoadAvatarByEmail(Async)?$",
       "source": "https://docs.reservoir.tools/reference/overview"
     }
   ],
