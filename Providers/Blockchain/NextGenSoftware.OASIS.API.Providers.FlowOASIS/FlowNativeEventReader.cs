@@ -121,7 +121,7 @@ public sealed class FlowNativeEventReader : INativeDataQueryProvider
                     ["cadencePayloadJson"] = payload.RootElement.GetRawText()
                 };
                 foreach (var field in eventValue.GetProperty("fields").EnumerateArray())
-                    fields.Add("cadence." + field.GetProperty("name").GetString(), CadenceValue(field.GetProperty("value")));
+                    fields.Add("cadence_" + field.GetProperty("name").GetString(), CadenceValue(field.GetProperty("value")));
                 records.Add((height, tx, index, new NativeRecord(settings.EventType, id + ":" + Number(index), fields)));
             }
         }

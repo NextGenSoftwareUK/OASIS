@@ -58,7 +58,7 @@ jobs:
           }
           trap cleanup EXIT
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends protobuf-compiler libclang-dev libssl-dev libglib2.0-dev
+          sudo apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev libclang-dev libssl-dev libglib2.0-dev
           rustup toolchain install 1.79.0 --profile minimal
           revision=2ba30639f63bdf0c2df1a02d4698467c94fb4f0f
           mkdir -p "$fixture/upstream"
