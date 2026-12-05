@@ -148,17 +148,20 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
     /// <summary>Runs parameterised SQL; returns null only when the datasource does not exist yet (nothing written).</summary>
     private async Task<JsonDocument> SqlAsync(string sql, IReadOnlyList<string> parameters, CancellationToken cancellationToken)
     {
-        var request = new JsonObject
-        {
-            ["query"] = sql, ["resultFormat"] = "object",
-            ["parameters"] = new JsonArray(parameters.Select(p => (JsonNode)new JsonObject { ["type"] = "VARCHAR", ["value"] = p }).ToArray())
-        };
-        using var response = await _http.PostAsync("druid/v2/sql", Json(request), cancellationToken);
+        using var request = CreateSqlRequest(sql, parameters);
+        using var response = await _http.PostAsync("druid/v2/sql", request, cancellationToken);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.IsSuccessStatusCode) return JsonDocument.Parse(text);
         if (text.Contains($"Object '{_datasource}' not found", StringComparison.Ordinal)) return null;
         throw new HttpRequestException($"Druid SQL returned {(int)response.StatusCode}: {text}");
     }
+
+    internal static StringContent CreateSqlRequest(string sql, IReadOnlyList<string> parameters) => Json(
+        new JsonObject
+        {
+            ["query"] = sql, ["resultFormat"] = "object",
+            ["parameters"] = new JsonArray(parameters.Select(p => (JsonNode)new JsonObject { ["type"] = "VARCHAR", ["value"] = p }).ToArray())
+        });
 
     private static string LikePrefix(string prefix)
         => prefix.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";

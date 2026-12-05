@@ -11,7 +11,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 - **The server's configured demo store:** send neither. This needs a Wizard avatar, or the sandbox (DNA `OASIS.Sandbox.Enabled`).
 - Importing is repeatable: re-running updates the same holons rather than creating duplicates.
 - Record caps come from DNA `OASIS.NativeImport` (sandbox, non-Wizard avatar, Wizard).
-- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), LocalFile (uploaded JSON file), NATS JetStream, Cloudflare D1, Cloudflare Workers KV, Nostr, Matrix, Deno KV, Memcached, Dapr, Ethereum contract logs, Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
+- Providers: MongoDB, SQLite, Neo4j, Azure Cosmos DB, SOLID, ActivityPub, IPFS, Solana, DuckDB (uploaded `.duckdb` file), LocalFile (uploaded JSON file), NATS JetStream, Cloudflare D1, Cloudflare Workers KV, Nostr, Matrix, Deno KV, Memcached, Dapr, Druid, Ethereum contract logs, Arweave (a wallet's transactions), CouchDB, Meilisearch, Solr, PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch, OpenSearch, Typesense, Qdrant, DynamoDB, Cassandra, ScyllaDB, Firebase Realtime Database, Supabase, MySQL/MariaDB/PlanetScale, InfluxDB, PocketBase, Turso, CockroachDB, S3-compatible storage, Valkey, KeyDB, Dragonfly, Garnet, Google Cloud Storage, Weaviate, SQL Server, Azure Blob Storage, Neon, Nile, Fly.io Postgres, Milvus, Zilliz Cloud, SurrealDB, Chroma, ClickHouse, AWS S3, AWS (DynamoDB), PouchDB, ArcadeDB, Tigris, Upstash, Pinecone, pgvector, Vercel KV, Litestream, QuestDB, BigQuery, RavenDB, Oracle Database, Couchbase. `GET /api/native-data/providers` lists them.
 
 ### Connection settings by provider
 
@@ -35,6 +35,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `DenoDeployOASIS` | `connectUrl`, `accessToken`, `prefixes` (comma-separated application key prefixes). |
 | `MemcachedOASIS` | TLS `endpoint` (`memcacheds://host:port`) and `keys` (up to 128 comma-separated application cache keys). |
 | `DaprOASIS` | `endpoint` (owning HTTPS sidecar), `storeName`, up to 128 comma-separated `keys`, and optional `apiToken`. |
+| `DruidOASIS` | `endpoint` (HTTPS Router), `datasource`, `keyColumn`, `startUtc`, `endUtc` and optional bearer `apiToken`. Use an interval of at most 31 days and 1,000 rows. |
 | `EthereumOASIS` | `rpcUrl`, `chainId`, `contract`, `fromBlock`, `toBlock` (decimal values for chain ID and block numbers). |
 | `ArweaveOASIS` | `gatewayUrl`, `owners` |
 | `ArangoDBOASIS` | `url`, `database`, `username`, `password`, optional `collections` |
