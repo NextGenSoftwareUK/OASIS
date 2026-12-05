@@ -219,3 +219,5 @@
 
 - 2026-12-05 UTC — ENS Offchain's failed paired read did not hit the runner tunnel, byte or destination limits. A new isolated CI run spaces the full anonymous catalogue reads under the documented Web3.bio rate-limited tier. The existing four gates remain in the run. Sandy (GPT)
 - 2026-12-05 UTC — Cloudinary's first browser run stopped during selection, before a typed query response. [Rerun 47510649308](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510649308) uses the explicit public GUID grants already verified in startup tests. Sandy (GPT)
+
+- 2026-12-05 UTC — MapLibre world, bright and terrain styles all returned style version 8 with the expected layer/source objects. The startup fixture grants just their exact stable GUIDs. Startup 10/10. Candidate `46240d7b87` combines the MapLibre and Oracle reader transport changes for one build, with separate browser gates. Verified remains 109/226. Sandy (GPT)
