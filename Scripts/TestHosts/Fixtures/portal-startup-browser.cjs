@@ -2710,6 +2710,26 @@ async function main(){
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
     await page.waitForURL(origin+'/portal.html');
+    stage='Dashboard OASIS AI shortcut opens the native model catalogue';
+    const [catalogue,subscription]=await Promise.all([
+     responseFor('GET','/v1/models'),
+     responseFor('GET','/api/subscription/subscriptions/me'),
+     page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click()
+    ]);
+    assert.equal(catalogue.status(),200);
+    assert.equal(subscription.status(),200);
+    const rawModels=await catalogue.json();
+    const modelList=rawModels.models||rawModels.result?.models;
+    assert.ok(Array.isArray(modelList));
+    const optionLabels=modelList.map(model=>model.name+' ('+(model.minPlanLabel??model.minPlan)+')');
+    await page.waitForFunction(labels=>{
+     const options=[...document.querySelectorAll('#ai-chat-model option')].map(option=>option.textContent);
+     return options.length===1&&options[0]==='No OpenServ chat models for this plan'||
+      options.length>0&&options.every(option=>labels.includes(option));
+    },optionLabels);
+    await modal.locator('#ai-modal-close-btn').click();
+    await modal.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
     assert.equal(adapterInvocations,1);
     assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_BROWSER_PROOF: Browser refreshed the owned adapter list and invoked the real WEB6 GraphQL sentiment API.');
