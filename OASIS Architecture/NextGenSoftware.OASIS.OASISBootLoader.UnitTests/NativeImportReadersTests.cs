@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
             var supported = NativeImportReaders.SupportedTypes;
-            Assert.Equal(137, supported.Count);
+            Assert.Equal(138, supported.Count);
             Assert.Equal(supported.Count, supported.Distinct().Count());
             foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void UnsupportedTypesGetNoReader()
         {
-            Assert.Null(NativeImportReaders.Create(ProviderType.GUNOASIS));
+            Assert.Null(NativeImportReaders.Create((ProviderType)int.MaxValue));
             Assert.Null(NativeImportReaders.Create(ProviderType.None));
         }
 
