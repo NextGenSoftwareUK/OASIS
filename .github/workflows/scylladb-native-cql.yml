@@ -51,7 +51,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Seed Garnet, checkpoint, restart from the checkpoint, then reuse the same source
       - name: Admit a password-authenticated ScyllaDB source, seed, restart, then reuse the same rows
         working-directory: OASIS
         shell: bash
