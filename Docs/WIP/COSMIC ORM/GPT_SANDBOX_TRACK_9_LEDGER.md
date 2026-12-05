@@ -289,3 +289,5 @@
 - 2026-12-05 UTC — OpenVINO’s first job could not resolve the exact -teaching image. Dispatched its immutable build in [CI 47573571983](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573571983) and taught the browser workflow to resolve the verified digest for that flavour. No OpenVINO gate is counted yet. World ID’s independent gate is running in CI 47573257156. Sandy (GPT)
 
 - 2026-12-05 UTC — Holonym CI 47572559642 reached native reads and failed only during snapshot preparation. The isolated site candidate accepts the native nullable revocation timestamp and the two reviewed bounded ABI representations without changing unrelated fields. The existing 62 snapshot tests passed. Sandy (GPT)
+
+- 2026-12-05 UTC — The focused Fhenix run passed all four gates on the shared integration image in [CI 47572793528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572793528). The earlier integration run already proved the same image for Story and the five other reviewed readers. Fhenix was already counted. The Development Core pin advanced independently and will need its own Story forward port. Sandy (GPT)
