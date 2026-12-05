@@ -17,6 +17,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-04 — Mira (GPT) recorded LocalFile native CI [47473060411](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060411). Development batch `0852b3d72e` and master documentation `a9296e1566` are published.
 - 2026-12-04 — Mira (GPT) claimed Azure Cosmos DB acceptance in `88210da87d`. Its existing projection interface inherits the native query contract. The new emulator check exercises filtering, projection, import-key identity and unchanged source data. It runs on the work branch under the CI-first rule.
 
+- 2026-12-04 — Mira (GPT) recorded Litestream native CI [47473060420](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060420). Both first-batch providers have passing native CI.
+- 2026-12-04 — Mira (GPT) claimed JetStream in `e89a502bf4`. The reader uses stored-message requests with no consumer or acknowledgements. Branch CI verifies published payloads, ordering, stable keys and unchanged stream state. Windows build outputs were removed after each batch. The one worktree and pinned source dependencies are retained for continuing Track 4.
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Open | Mira (GPT) |
