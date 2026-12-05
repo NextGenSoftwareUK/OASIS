@@ -405,18 +405,24 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if 'OracleObjectStorageOASIS' in requested:
+        owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a7'
+        keys = ['bds-livelabs/env.sh', 'bds-livelabs/download-all-hdfs-data.sh', 'bds-livelabs/download-all-objstore.sh']
+        # Stable OracleObjectStoragePublicMetadataQuerySource.LogicalId values for the reviewed metadata targets.
+        ids = ['56c93dcd-e6bb-8ae8-bddb-e590d7872239', 'e05df55b-39b7-8cb7-a46e-765dd2e1edec',
+               '0fa77a4c-c601-8676-9427-707d04cfe6e1']
+        catalogues.append(('OracleObjectStorageOASIS', None, None, ids, 30000, {}))
+        environment['CQL_ORACLE_OBJECT_STORAGE_QUERY_SOURCE_JSON'] = json.dumps(
+            {'owner': owner, 'keys': keys, 'probe': keys[0]}, separators=(',', ':'))
     if 'DaprOASIS' in requested:
         if dapr_plan is None:
             raise ValueError('Dapr requires its fresh native provisioning plan.')
         dapr_ids = [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')]
         catalogues.append(('DaprOASIS', None, None, dapr_ids, 30000, {}))
-        grants = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
-        grants['DaprOASIS'] = dapr_ids
         environment.update(OASIS_SANDBOX_DAPR='true', CQL_DAPR_QUERY_STORE='cosmic-teaching',
                            CQL_DAPR_QUERY_GRPC_ENDPOINT='http://127.0.0.1:54862/',
                            CQL_DAPR_QUERY_PROBE_ID=dapr_ids[0],
-                           CQL_DAPR_QUERY_SIDECAR_TOKEN=dapr_plan['sidecarToken'],
-                           CQL_PUBLIC_READ_CATALOGUES_JSON=json.dumps(grants, separators=(',', ':')))
+                           CQL_DAPR_QUERY_SIDECAR_TOKEN=dapr_plan['sidecarToken'])
     if 'ProofOfHumanityOASIS' in requested:
         owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a6'
         addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
@@ -445,9 +451,6 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ):
             raise ValueError('The owned NATS seed requires three canonical record GUIDs.')
         catalogues.append(('NATSJetStreamOASIS', None, None, nats_ids, 30000, {}))
-        grants = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
-        grants['NATSJetStreamOASIS'] = nats_ids
-        environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants, separators=(',', ':'))
         environment.update(OASIS_SANDBOX_NATS='true',
                            CQL_NATS_PUBLIC_SOURCE_USERNAME='cql_reader',
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
@@ -493,6 +496,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             environment[config_key] = json.dumps(dict(source, schema=1, sourceOwner=str(uuid4())), separators=(',', ':'))
         environment['CQL_HOSTED_QUERY_EXAMPLES__' + provider] = json.dumps(examples, separators=(',', ':'))
         browser_profiles.append({'provider': provider, 'metadataKey': metadata_key, 'keys': keys})
+    by_id = {profile['provider']: profile['keys'] for profile in browser_profiles if profile['metadataKey'] is None}
+    if by_id:
+        grants = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
+        environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(grants | by_id, separators=(',', ':'))
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
     return browser_profiles
 

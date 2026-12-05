@@ -59,7 +59,7 @@ class StartupProbeTests(unittest.TestCase):
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
                             'EigenLayerOASIS', 'FhenixOASIS', 'LayerZeroV2OASIS', 'StargateOASIS', 'deBridgeOASIS', 'ConnextOASIS', 'SynapseOASIS', 'ENSOffchainOASIS',
-                            'ProofOfHumanityOASIS', 'CloudinaryOASIS']
+                            'OracleObjectStorageOASIS', 'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -299,6 +299,14 @@ class StartupProbeTests(unittest.TestCase):
         registry_profile = profile_by_provider['ProofOfHumanityOASIS']
         self.assertIsNone(registry_profile['metadataKey'])
         self.assertEqual(3, len(set(registry_profile['keys'])))
+        oracle = json.loads(env['CQL_ORACLE_OBJECT_STORAGE_QUERY_SOURCE_JSON'])
+        self.assertEqual('bds-livelabs/env.sh', oracle['probe'])
+        self.assertEqual(3, len(set(oracle['keys'])))
+        oracle_profile = profile_by_provider['OracleObjectStorageOASIS']
+        self.assertIsNone(oracle_profile['metadataKey'])
+        grants = json.loads(env['CQL_PUBLIC_READ_CATALOGUES_JSON'])
+        for provider in ('CloudinaryOASIS', 'ProofOfHumanityOASIS', 'OracleObjectStorageOASIS'):
+            self.assertEqual(profile_by_provider[provider]['keys'], grants[provider])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
