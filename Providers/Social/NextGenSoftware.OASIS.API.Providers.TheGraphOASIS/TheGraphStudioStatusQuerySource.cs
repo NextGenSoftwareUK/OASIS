@@ -29,7 +29,7 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
     private static readonly Dictionary<string, Deployment> Reviewed = new(StringComparer.Ordinal)
     {
         [Probe] = new("1757874/adexto-arbitrum/v1.0.1", "QmYpYjRUayUUBmiJpciHa4zgE91fonUVhdEg2gaTehvMo9", "arbitrum-one"),
-        ["adexto-base"] = new("1757874/adexto-base/v1.0.1", "QmT1W8wYCgRoTSBaPrw8wtZJhv1avLxiQkNRXmvtqGCj9m", "base"),
+        ["legwork-base-sepolia"] = new("74763/legwork-base-sepolia/6653cb4", "QmQfhYXvMH7hTvtp3inckP2662USA9c5Nbd2gvFaKUiTcv", "base-sepolia"),
         ["klerosboard-gnosis"] = new("66145/klerosboard-gnosis/version/latest", "QmYaqJVD9qHhjiqrsywQqcQ2TimGRzfqQA8nBew1ZRvL2z", "gnosis")
     };
 
