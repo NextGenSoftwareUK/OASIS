@@ -53,6 +53,18 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
         }
 
         [Fact]
+        public async Task CreateAndRestoreAccountsFollowBip44()
+        {
+            var provider = new ConnextOASIS(Rest());
+            var restored = await provider.RestoreAccountAsync("test test test test test test test test test test test junk");
+            Assert.False(restored.IsError, restored.Message);
+            Assert.Equal("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", restored.Result.PublicKey);
+            var created = await provider.CreateAccountAsync();
+            Assert.False(created.IsError, created.Message);
+            Assert.Equal(created.Result.PublicKey, (await provider.RestoreAccountAsync(created.Result.SeedPhrase)).Result.PublicKey);
+        }
+
+        [Fact]
         public async Task SendTokenTransfersNativeCoinOnAnvil()
         {
             var rpc = Environment.GetEnvironmentVariable("OASIS_EVM_RPC");

@@ -292,8 +292,32 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
             var r = new OASISResult<IKeyPairAndWallet>(new NextGenSoftware.Utilities.KeyHelper.KeyPairAndWallet { PrivateKey = key.GetPrivateKey(), PublicKey = Convert.ToHexString(key.GetPubKey()).ToLowerInvariant(), WalletAddressLegacy = key.GetPublicAddress() }) { Message = "EVM secp256k1 key pair generated." };
             return Task.FromResult(r);
         }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        /// <summary>New BIP-39 (12 words) EVM account at m/44'/60'/0'/0/0 for the Connext origin chain; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string, string)>();
+            try
+            {
+                string words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+                var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey, words);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error creating account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+        /// <summary>Restores the EVM account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string)>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(seed)) { OASISErrorHandling.HandleError(ref r, "seedPhrase is required."); return Task.FromResult(r); }
+                var account = new Nethereum.HdWallet.Wallet(seed.Trim(), null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amt, string addr, string key) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amt, string addr) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string hash, System.Threading.CancellationToken token = default)
