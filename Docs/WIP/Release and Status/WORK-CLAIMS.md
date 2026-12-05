@@ -954,3 +954,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify ENS Offchain end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify the reviewed public names and exact original-owner private paired browser and replicas. Sandy (GPT) |
 
 | Qualify Dapr end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Provision the shipping Dapr and Garnet runtimes in owned CI, then verify native GUID queries, original-owner private pairing and replicas. Sandy (GPT) |
+| Verify Dashboard NFT GeoNFT Messages and Subscription entry controls | OPORTAL Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 10:33 UTC | IN PROGRESS. Run: Mike (GPT) native browser breadth session. Check distinct dashboard controls and exact native WEB4 reads. |
