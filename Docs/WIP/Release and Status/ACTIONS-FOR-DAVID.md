@@ -367,7 +367,10 @@ Upstash proxy does not send the `upstash-sync-token` header the provider require
 47477527934 on 5 December 2026, so only a real Upstash database can prove them; secrets `UPSTASH_CI_REST_URL`,
 `UPSTASH_CI_REST_TOKEN` for an empty test database). Discord uses the account already requested in HARNESS-PROVIDER-ACCOUNTS-2026-12-01 (`DISCORDOASIS_BOTTOKEN`,
 `DISCORDOASIS_GUILDID`); no separate ask. PLAN has no local server: its cells need a PLAN API test account
-(secrets `PLAN_CI_API_URL`, `PLAN_CI_API_KEY`).
+(secrets `PLAN_CI_API_URL`, `PLAN_CI_API_KEY`). BigQuery: the provider saves with a MERGE whose source is a
+one-row subquery (valid BigQuery), and the only emulator, goccy/bigquery-emulator 0.8.1, refuses it ("MERGE: source
+must be a single-table reference", CI run 47491832995 on 5 December 2026), so only a real BigQuery test project can
+prove its cells (secret `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for a project with an empty test dataset).
 
 What only you can do: the same as the entry above. For any you want proven, create a free/test account with a small
 throwaway store and add a scoped credential as a GitHub repository secret (never in chat or source); say which provider it

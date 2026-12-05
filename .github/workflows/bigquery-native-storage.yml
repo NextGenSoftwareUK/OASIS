@@ -1,17 +1,11 @@
 name: BigQuery native storage
 
 # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line)
-# for BigQueryOASIS against the BigQuery emulator (goccy/bigquery-emulator 0.6.6).
+# for BigQueryOASIS against the BigQuery emulator. Manual only: emulator 0.8.1 refuses the provider's MERGE save
+# ("source must be a single-table reference", run 47491832995), so BigQuery's track 5 cells need a hosted test project
+# (ACTIONS-FOR-DAVID, track 5 hosted-only entry).
 
 on:
-  push:
-    branches: [Development, work/hd-matrix-wiring]
-    paths:
-      - '.github/workflows/bigquery-native-storage.yml'
-      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS/**'
-      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests/**'
-      - 'Providers/Shared/TestSupport/**'
-      - 'Scripts/CI/chains/bigquery.sh'
   workflow_dispatch:
 
 permissions:
