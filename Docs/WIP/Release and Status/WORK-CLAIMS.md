@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the direct Games route and popup tabs filter and Refresh through native WEB5 | OPORTAL Games popup and deep link | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:41:48.359Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped Games and named game catalogue entries through native WEB5 | OPORTAL grouped World sidebar | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:37:46.535Z | IN PROGRESS. CI 47583573987 uses verifier c7797a7b42. |
 | Fix the NFT Wallet provider selector and verify refresh with owned native NFT metadata | OPORTAL NFT Wallet | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:28:53.975Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify remaining OAPPs popup tabs Refresh details launch guide and Escape | OPORTAL OAPPs popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:23:02.533Z | IN PROGRESS. Native WEB5 CI pending. CI 47582196236 uses verifier ed43442e34. |
