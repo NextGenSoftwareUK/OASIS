@@ -129,13 +129,13 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
 | Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
 | Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
-| PostgreSQL, TimescaleDB, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| PostgreSQL, TimescaleDB, Xata Core, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Neon, Nile, Fly.io Managed Postgres (`NeonOASIS`, `NileOASIS`, `FlyIOOASIS`) | The same settings and behaviour as PostgreSQL |
 | SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
 | SurrealDB | `url` (https origin), `namespace`, `database`, `username`, `password`, `tables` (optional). SurrealDB 2. A connection is required |
 | Chroma | `url` (https origin), `token`, `tenant`, `database`, `collections` (all optional but `url`). A connection is required |
 | ClickHouse | `url` (https origin of the HTTP interface), `database`, `username`, `password` (optional), `tables` (optional), `identity` (`auto`, `key`, `hash`). A connection is required |
-| PostgreSQL, TimescaleDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| PostgreSQL, TimescaleDB, Xata Core | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
 | Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
@@ -384,6 +384,7 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
 - Every read runs in a read-only, repeatable-read transaction. Views are not read.
 - CockroachDB uses the same reader (workflow `native-import-cockroach.yml`; its `int` is 64-bit).
+- Xata Core (`XataOASIS`) uses the PostgreSQL reader for branch SQL connections. Supply branch connection fields and use `verify-full` where the endpoint supports it. [Xata Core](https://xata.io/open-source/xata-core)
 - TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
 - `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
 - `NeonOASIS`, `NileOASIS` and `FlyIOOASIS` inherit this reader. They are tested against stock PostgreSQL; the hosted
