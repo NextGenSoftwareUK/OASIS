@@ -85,3 +85,5 @@
 - 2026-12-05 UTC — Sei, Berachain and Story Protocol are queued in [real sandbox CI 47496353139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496353139) at `78af0e90a9`. Published verified 75/226 to Development `6c9733426f` and master `f6054fb647`. Sandy (GPT)
 
 - 2026-12-05 UTC — Prepared Bluesky, Matrix and ENS with reviewed public catalogue entries and exact CI egress authorities. Isolated startup suite passed 10/10. Real-engine browser qualification is pending. Sandy (GPT)
+
+- 2026-12-05 UTC — Prepared Chainlink, Blockscout and ThreeFold with the existing reviewed feed, address, and node catalogues. Isolated startup suite passed 10/10. Real-engine browser qualification is pending. Sandy (GPT)

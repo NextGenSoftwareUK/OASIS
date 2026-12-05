@@ -198,6 +198,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                       'did:plc:oky5czdrnfjpqslsw2a5iclo']
     matrix_aliases = ['#matrix:matrix.org', '#synapse:matrix.org', '#element:matrix.org']
     ens_names = ['nick.eth', 'vitalik.eth', 'ur.integration-tests.eth']
+    chainlink_feeds = [
+        {'address': '0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419', 'name': 'ETH / USD', 'decimals': 8},
+        {'address': '0xf4030086522a5beea4988f8ca5b36dbc97bee88c', 'name': 'BTC / USD', 'decimals': 8},
+        {'address': '0x2c1d072e956affc0d435cb7ac38ef18d24d9127c', 'name': 'LINK / USD', 'decimals': 8},
+    ]
+    blockscout_addresses = ['0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+                            '0x6b175474e89094c44da98b954eedeac495271d0f',
+                            '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']
+    threefold_node_ids = ['1', '2', '3']
     bittensor_blocks = [
         '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
         '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
@@ -297,6 +306,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'apiUrl': 'https://matrix.org/', 'aliases': matrix_aliases}),
         ('ENSOASIS', 'CQL_ENS_PUBLIC_SOURCE_JSON', 'EnsName', ens_names, 30000,
          {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'names': ens_names}),
+        ('ChainLinkOASIS', 'CQL_CHAINLINK_PUBLIC_SOURCE_JSON', 'ChainLinkFeedAddress',
+         [feed['address'] for feed in chainlink_feeds], 30000,
+         {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'chainId': '0x1', 'feeds': chainlink_feeds}),
+        ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'BlockscoutAddress', blockscout_addresses, 30000,
+         {'apiUrl': 'https://eth.blockscout.com/api/v2/', 'addresses': blockscout_addresses}),
+        ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'ThreeFoldNodeId', threefold_node_ids, 30000,
+         {'apiUrl': 'https://gridproxy.grid.tf/', 'nodeIds': threefold_node_ids}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:

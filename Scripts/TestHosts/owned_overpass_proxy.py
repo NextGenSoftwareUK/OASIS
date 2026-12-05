@@ -46,6 +46,9 @@ class OwnedOverpassProxy:
             'BlueSkyOASIS': ('public.api.bsky.app:443',),
             'MatrixOASIS': ('matrix.org:443',),
             'ENSOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'ChainLinkOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'BlockscoutOASIS': ('eth.blockscout.com:443',),
+            'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')

@@ -53,7 +53,8 @@ class StartupProbeTests(unittest.TestCase):
                             'BlockStackOASIS', 'CelestiaOASIS', 'AkashOASIS',
                             'FilecoinOASIS', 'BittensorOASIS', 'EclipseOASIS', 'AbstractOASIS', 'ZkSyncOASIS',
                             'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS',
-                            'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS']
+                            'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS',
+                            'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -205,12 +206,21 @@ class StartupProbeTests(unittest.TestCase):
             ('BlueSkyOASIS', 'CQL_BLUESKY_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://public.api.bsky.app/', 'actors'),
             ('MatrixOASIS', 'CQL_MATRIX_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://matrix.org/', 'aliases'),
             ('ENSOASIS', 'CQL_ENS_PUBLIC_SOURCE_JSON', 'rpcUrl', 'https://ethereum-rpc.publicnode.com/', 'names'),
+            ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'apiUrl',
+             'https://eth.blockscout.com/api/v2/', 'addresses'),
+            ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://gridproxy.grid.tf/', 'nodeIds'),
         ):
             with self.subTest(provider=provider):
                 source = json.loads(env[config_key])
                 self.assertEqual(base_url, source[url_key])
                 self.assertEqual(3, len(set(source[keys_field])))
                 self.assertEqual(source[keys_field], profile_by_provider[provider]['keys'])
+        chainlink = json.loads(env['CQL_CHAINLINK_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://ethereum-rpc.publicnode.com/', chainlink['rpcUrl'])
+        self.assertEqual('0x1', chainlink['chainId'])
+        self.assertEqual([8, 8, 8], [feed['decimals'] for feed in chainlink['feeds']])
+        self.assertEqual([feed['address'] for feed in chainlink['feeds']],
+                         profile_by_provider['ChainLinkOASIS']['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))
