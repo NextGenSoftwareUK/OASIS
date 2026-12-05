@@ -46,7 +46,7 @@ class StartupProbeTests(unittest.TestCase):
         profiles = startup['configure_public_browser'](env)
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
-        source_providers = ['EOSIOOASIS', 'TONOASIS']
+        source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS']
         self.assertEqual(providers, admission['ordinaryProviders'])
         self.assertEqual(source_providers, admission['queryOnlyProviders'])
         self.assertEqual(source_providers, [profile['provider'] for profile in profiles])
@@ -59,6 +59,11 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(-239, ton['globalId'])
         self.assertEqual([102765318, 102765319, 102765320], [block['seqno'] for block in ton['blocks']])
         self.assertEqual([block['rootHash'] for block in ton['blocks']], profiles[1]['keys'])
+        hedera = json.loads(env['CQL_HEDERA_PUBLIC_SOURCE_JSON'])
+        self.assertEqual('https://mainnet.mirrornode.hedera.com/api/v1/', hedera['mirrorUrl'])
+        self.assertEqual('LatestIndexed', hedera['consistency'])
+        self.assertEqual(['0.0.2', '0.0.3', '0.0.98'], hedera['accounts'])
+        self.assertEqual(hedera['accounts'], profiles[2]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

@@ -93,7 +93,7 @@ def configure_sandbox_browser(environment, marker, neo_password):
 
 
 def configure_public_browser(environment):
-    """Enroll the reviewed read-only Vaulta account and TON header catalogues."""
+    """Enroll reviewed read-only Vaulta, TON and Hedera catalogues."""
     dna = json.loads(environment['OASIS_DNA_JSON'])
     # The native clients connect to the private gateway of this internal runner network.
     # The runner-owned proxy still restricts TLS to the exact public catalogue hosts.
@@ -101,6 +101,7 @@ def configure_public_browser(environment):
     environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
+    hedera_accounts = ['0.0.2', '0.0.3', '0.0.98']
     blocks = [
         {'seqno': 102765318, 'fileHash': 'fm6uQx6+r+QPcjvxtYiKq2RYdJ14If7BcskBcBGpFAY=',
          'rootHash': 'Y9wDd3pZpST/McLYMsPERk6s7WO6+p19kJ36oNcBOc8='},
@@ -110,14 +111,17 @@ def configure_public_browser(environment):
          'rootHash': 'Xhj82aH+7pa4qHMEe2NCR2/O0gzJy/nAL/VrYi0cLTU='},
     ]
     catalogues = [
-        ('EOSIOOASIS', 'CQL_EOSIO_PUBLIC_SOURCE_JSON', 'EOSIOAccountName', accounts,
+        ('EOSIOOASIS', 'CQL_EOSIO_PUBLIC_SOURCE_JSON', 'EOSIOAccountName', accounts, 30000,
          {'apiUrl': 'https://vaulta.greymass.com/', 'accounts': accounts,
           'chainId': 'aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906'}),
-        ('TONOASIS', 'CQL_TON_PUBLIC_SOURCE_JSON', 'TonBlockRootHash', [block['rootHash'] for block in blocks],
+        ('TONOASIS', 'CQL_TON_PUBLIC_SOURCE_JSON', 'TonBlockRootHash', [block['rootHash'] for block in blocks], 30000,
          {'restUrl': 'https://toncenter.com/api/v2/', 'globalId': -239, 'blocks': blocks}),
+        ('HashgraphOASIS', 'CQL_HEDERA_PUBLIC_SOURCE_JSON', 'HederaAccountId', hedera_accounts, 20000,
+         {'mirrorUrl': 'https://mainnet.mirrornode.hedera.com/api/v1/', 'network': 'mainnet',
+          'consistency': 'LatestIndexed', 'accounts': hedera_accounts}),
     ]
     browser_profiles = []
-    for provider, config_key, metadata_key, keys, source in catalogues:
+    for provider, config_key, metadata_key, keys, duration, source in catalogues:
         admission['queryOnlyProviders'].append(provider)
         admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
         examples = []
@@ -127,12 +131,12 @@ def configure_public_browser(environment):
                                       'operator': 'In', 'value': keys[:count]}]}
             examples.extend([
                 {'id': 'public-' + suffix, 'label': f'{provider} native records ({count})',
-                 'request': dict(selection, provider=provider, maximumDurationMilliseconds=30000)},
+                 'request': dict(selection, provider=provider, maximumDurationMilliseconds=duration)},
                 {'id': 'mongo-public-' + suffix, 'label': f'{provider} and private Mongo snapshots ({count})',
                  'operation': 'Federation',
                  'request': {'scope': 'Named', 'providers': ['MongoDBOASIS', provider], 'source': selection,
                              'identityMode': 'PreserveCopies', 'maximumProviderAttempts': 2,
-                             'maximumDurationMilliseconds': 30000, 'take': 25}},
+                             'maximumDurationMilliseconds': duration, 'take': 25}},
             ])
         environment[config_key] = json.dumps(dict(source, schema=1, sourceOwner=str(uuid4())), separators=(',', ':'))
         environment['CQL_HOSTED_QUERY_EXAMPLES__' + provider] = json.dumps(examples, separators=(',', ':'))
@@ -478,7 +482,7 @@ console.log(JSON.stringify(b));
                 ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')],
                 dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                      OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles)),
-                timeout=300 if public_browser else 150,
+                timeout=360 if public_browser else 150,
             )
             if browser.returncode:
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])

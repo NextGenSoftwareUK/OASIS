@@ -29,7 +29,7 @@ async function run(tls) {
   const publicProfiles = JSON.parse(process.env.OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES || '[]');
   assert.ok(Array.isArray(publicProfiles));
   assert.ok(publicProfiles.every(({ provider, metadataKey, keys }) =>
-    ['EOSIOOASIS', 'TONOASIS'].includes(provider) && typeof metadataKey === 'string'
+    ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS'].includes(provider) && typeof metadataKey === 'string'
     && Array.isArray(keys) && new Set(keys).size === 3 && keys.length === 3));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
 
