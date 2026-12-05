@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify grouped World Competition with actual WEB5 ranked data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.536Z | IN PROGRESS. Native CI pending. |
 | Verify grouped World OASIS AI with actual WEB6 catalogue data | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:51:14.311Z | IN PROGRESS. Native CI pending. |
 | Verify grouped World Celestial Map with a persisted native WEB5 space and body | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:50:06.474Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify grouped World Inventory with persisted native WEB4 and WEB5 items | OPORTAL grouped World navigation | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T22:50:06.246Z | IN PROGRESS. Native WEB5 CI pending. |
