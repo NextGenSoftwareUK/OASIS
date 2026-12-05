@@ -3997,6 +3997,23 @@ async function main(){
     await openSidebarLink(['World'],'Competition',popupGroup==='web5-grouped-competition');
     await competition.locator('#comp-type-sel').selectOption('EggCollection');
     await page.waitForFunction(()=>document.getElementById('comp-stat-rank').textContent==='#1'&&document.getElementById('comp-stat-tournaments').textContent==='1');
+    stage='Change Competition season and render the native monthly leaderboard';
+    const [monthly]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname==='/api/competition/leaderboard/EggCollection/Monthly'&&r.request().method()==='GET'),
+     competition.locator('#comp-season-sel').selectOption('Monthly')
+    ]);
+    assert.equal(monthly.status(),200);
+    const monthlyBody=await monthly.json();
+    assert.equal(monthlyBody.isError,false);
+    assert.ok(Array.isArray(monthlyBody.result));
+    if(monthlyBody.result.length){
+     await page.waitForFunction(count=>document.querySelectorAll('#comp-leaderboard-list .modal-item-row').length===count,monthlyBody.result.length);
+    }else await competition.getByText('No ranked entries for this competition and season.',{exact:true}).waitFor({state:'visible'});
+    stage='Dismiss Competition by Escape';
+    await page.keyboard.press('Escape');
+    await competition.waitFor({state:'hidden'});
+    await page.waitForURL(origin+'/portal.html');
+
 
    });
    await checkPopup('ProviderHealth','#provider-health-modal-close-btn',async()=>{
