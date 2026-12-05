@@ -64,7 +64,7 @@ def configure_sandbox_browser(environment, marker, neo_password):
     storage = oasis['StorageProviders']
     storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
-                             'Password': neo_password, 'ConnectionMode': 'External'}
+                             'Password': neo_password}
     hyperdrive = oasis['OASISHyperDriveConfig']
     for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
         hyperdrive[key] = stores
