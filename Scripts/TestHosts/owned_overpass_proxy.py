@@ -64,6 +64,8 @@ class OwnedOverpassProxy:
             'WorldIDOASIS': ('worldchain-mainnet.g.alchemy.com:443',),
             'ReclaimProtocolOASIS': ('mainnet.base.org:443', 'arb1.arbitrum.io:443', 'rpc-mainnet.matic.quiknode.pro:443'),
             'LivepeerOASIS': ('arb1.arbitrum.io:443',),
+            'PushProtocolOASIS': ('backend.epns.io:443',),
+            'DiscordOASIS': ('discord.com:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),

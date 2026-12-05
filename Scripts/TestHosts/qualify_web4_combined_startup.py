@@ -473,6 +473,18 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                'f5a03ab6-73db-8c44-b53e-f9d997aeb235')
         catalogues.append(('LivepeerOASIS', None, None, ids, 30000, {}))
         environment['CQL_LIVEPEER_ORCHESTRATOR_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000008'
+    if 'PushProtocolOASIS' in requested:
+        ids = ('38fce5ce-cfc5-896f-949e-50d032303890',
+               '3fc8ae23-4845-8008-9cec-ddc74e41bef0',
+               '07acd680-8ec7-8247-ad59-b4afd0e539b0')
+        catalogues.append(('PushProtocolOASIS', None, None, ids, 30000, {}))
+        environment['CQL_PUSH_PUBLIC_CHANNEL_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-000000000009'
+    if 'DiscordOASIS' in requested:
+        ids = ('0f049769-e041-82c3-ab6f-9eba46884b11',
+               '8a4d7e68-fdff-87b8-a0ff-ff53e8540086',
+               '083f2161-6029-8c4d-bae8-e0df04340ee7')
+        catalogues.append(('DiscordOASIS', None, None, ids, 30000, {}))
+        environment['CQL_DISCORD_PUBLIC_GUILD_QUERY_SOURCE_OWNER'] = 'b05b1234-1000-4000-8000-00000000000a'
     if 'TheSandboxOASIS' in requested:
         # Stable SandboxContractQuerySource.LogicalId values for land, sand and asset.
         ids = ('4fc4c4cf-2360-8925-bc0c-9d6c74006bf6',
