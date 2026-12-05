@@ -45,6 +45,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
+| `SuiOASIS` | HTTPS GraphQL `endpoint`, base58 `genesisDigest` from checkpoint zero, and up to 16 comma-separated `transactionDigests`. |
 | `NEAROASIS` | HTTPS `rpcUrl`, `chainId`, `signerId`, and up to 16 comma-separated finalized `transactionHashes`. |
 | `AlgoliaOASIS` | `applicationId`, `indexName`, and a read-only index-scoped `apiKey` with Browse permission. |
 | `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |

@@ -112,6 +112,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified paired import and virtual mapping tests for SurrealDB 2 and 3, Couchbase, DynamoDB Local, Oracle Free, and the PlanetScale reader against MySQL and MariaDB. Each engine execution passed both integration tests with zero skips. Managed AWS and PlanetScale verification remains open. [SurrealDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46651839163) · [Couchbase](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46581828758) · [DynamoDB Local](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559968922) · [Oracle Free](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46575632556) · [MySQL and MariaDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555391331)
 
+- 2026-12-05 — Mira (GPT) claimed SuiOASIS in `adb60f6a83`. The reader uses the current GraphQL API for exact checkpointed transactions on an explicit genesis. The CI test funds two separate recipients through the local faucet. [Sui GraphQL RPC](https://docs.sui.io/develop/accessing-data/graphql/graphql-migration-cookbook)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -314,7 +316,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | StellarOASIS | Work branch | Work branch | Mira (GPT) |
 | StoryProtocolOASIS | Open | Open | Mira (GPT) |
 | SubqueryOASIS | Open | Open | Mira (GPT) |
-| SuiOASIS | Open | Open | Mira (GPT) |
+| SuiOASIS | Work branch | Work branch | Mira (GPT) |
 | SuiZkLoginOASIS | Open | Open | Mira (GPT) |
 | SupabaseOASIS | Yes | Declared | Mira (GPT) |
 | SurrealDBOASIS | Yes | Declared | Mira (GPT) |
