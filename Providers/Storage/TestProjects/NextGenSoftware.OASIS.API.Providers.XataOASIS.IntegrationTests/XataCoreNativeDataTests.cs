@@ -47,11 +47,11 @@ public class XataCoreNativeDataTests
             Assert.AreEqual("people", sources.Result.Single().Name);
             var first = await reader.ReadNativeRecordsAsync("people", null!, 1, connection);
             Assert.IsFalse(first.IsError, first.Message);
-            Assert.AreEqual("1", first.Result.Records.Single().NativeKey);
+            Assert.AreEqual("[\"1\"]", first.Result.Records.Single().NativeKey);
             Assert.IsFalse(string.IsNullOrEmpty(first.Result.ContinuationToken));
             var second = await reader.ReadNativeRecordsAsync("people", first.Result.ContinuationToken!, 1, connection);
             Assert.IsFalse(second.IsError, second.Message);
-            Assert.AreEqual("2", second.Result.Records.Single().NativeKey);
+            Assert.AreEqual("[\"2\"]", second.Result.Records.Single().NativeKey);
             Assert.IsNull(second.Result.ContinuationToken);
             var projection = await reader.QueryNativeRecordsAsync("people", "active", true, ["name", "active"], 2, connection);
             Assert.IsFalse(projection.IsError, projection.Message);
