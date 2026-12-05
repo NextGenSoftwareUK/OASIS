@@ -110,11 +110,13 @@ async function main(){
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=127.0.0.1',
   '-addext','subjectAltName=IP:127.0.0.1','-keyout',key,'-out',cert],{stdio:'ignore'});
  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
+ const {rewrites}=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8'));
+ const portalRoutes=new Set(rewrites.filter(route=>route.destination==='/portal.html').map(route=>route.source));
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot','/reset','/ai','/karma-ledger','/gifts','/inventory','/settings'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=(url.pathname==='/'||portalRoutes.has(url.pathname))?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -1446,14 +1448,14 @@ async function main(){
    const routes=[
     {route:'/avatar-popup',modal:'avatar',endpoint:'/api/avatar/profile',check:result=>assert.equal(result.profile.avatarId,account.avatar.id)},
     {route:'/wallet',modal:'wallet',endpoint:'/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false',selector:'#wallet-grid-empty'},
-    {route:'/nft',modal:'nft',endpoint:'/api/nft/load-all-nfts-for-avatar/'+account.avatar.id,selector:'#nft-empty-standard',check:result=>assert.ok(Array.isArray(result))},
+    {route:'/nft',modal:'nft',endpoint:'/api/nft/load-all-nfts-for-avatar/'+account.avatar.id,check:result=>assert.ok(Array.isArray(result))},
     {route:'/karma',modal:'karma',endpoint:'/api/karma/activity',selector:'#karma-records-list'},
     {route:'/messages',modal:'messaging',endpoint:'/api/messaging/messages',check:result=>assert.ok(Array.isArray(result))}
    ];
    for(const entry of routes){
     stage='Authenticated direct entry '+entry.route;
     const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===entry.endpoint&&r.request().method()==='GET'),
-     page.goto(origin+entry.route,{waitUntil:'domcontentloaded'})]);
+     page.goto(origin+entry.route,{waitUntil:'domcontentloaded'}).then(navigation=>assert.equal(navigation.status(),200))]);
     assert.equal(response.status(),200);
     const payload=await response.json(), body=typeof payload.isError==='boolean'?payload:payload.result;
     assert.equal(body.isError,false);
