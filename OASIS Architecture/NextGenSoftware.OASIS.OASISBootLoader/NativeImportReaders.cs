@@ -162,6 +162,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ScrollOASIS => new EvmNativeLogReader(ProviderType.ScrollOASIS),
             ProviderType.MonadOASIS => new EvmNativeLogReader(ProviderType.MonadOASIS),
             ProviderType.RoninOASIS => new EvmNativeLogReader(ProviderType.RoninOASIS),
+            ProviderType.ArbitrumOASIS => new EvmNativeLogReader(ProviderType.ArbitrumOASIS),
+            ProviderType.AvalancheOASIS => new EvmNativeLogReader(ProviderType.AvalancheOASIS),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),
