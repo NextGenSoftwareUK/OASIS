@@ -16,6 +16,7 @@ using NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
 using NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS;
 using NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
 using NextGenSoftware.OASIS.API.Providers.CouchDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.PouchDBOASIS;
@@ -172,6 +173,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.BasechainOASIS => new EvmNativeLogReader(ProviderType.BasechainOASIS),
             ProviderType.MarqoOASIS => new MarqoNativeDataReader(),
             ProviderType.ConvexOASIS => new ConvexNativeDataReader(),
+            ProviderType.CosmosBlockChainOASIS => new CometBftNativeTransactionReader(ProviderType.CosmosBlockChainOASIS),
+            ProviderType.CelestiaOASIS => new CometBftNativeTransactionReader(ProviderType.CelestiaOASIS),
             ProviderType.LineaOASIS => new EvmNativeLogReader(ProviderType.LineaOASIS),
             ProviderType.PolygonOASIS => new EvmNativeLogReader(ProviderType.PolygonOASIS),
             ProviderType.BaseOASIS => new EvmNativeLogReader(ProviderType.BaseOASIS),
