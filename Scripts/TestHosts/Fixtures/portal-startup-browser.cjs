@@ -9,7 +9,14 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ const api6=process.env.OASIS_STARTUP_WEB6_URL?new URL(process.env.OASIS_STARTUP_WEB6_URL):null;
+ assert.equal(Boolean(api6),popupGroup==='ai-braid');
+ if(api6){assert.equal(api6.hostname,'127.0.0.1');assert.equal(api6.protocol,'http:');}
+ const braidTask='owned-'+require('node:crypto').randomUUID();
+ const braidPath='/v1/holonic-braid/graph/'+braidTask;
+ const braidRecord={mermaidDiagram:'flowchart TD\n  A[Input] --> B[Answer]',generatedByModel:'Owned portal CI'};
+ let braidWrites=0,braidReads=0;
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +27,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -97,7 +104,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://127.0.0.1');
    if(popupGroup==='web5-errors'&&url.pathname==='/owned-sdk-host'){res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><html><head><meta charset="utf-8"><script src="/assets/js/oasis-web5-sdk.js"></script></head><body></body></html>');return;}
-   const name=['/','/beamin','/subscription','/forgot'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
+   const name=['/','/beamin','/subscription','/forgot','/ai'].includes(url.pathname)?'portal.html':decodeURIComponent(url.pathname).replace(/^\//,'');
    let file=await fs.realpath(path.resolve(root,name));if((await fs.stat(file)).isDirectory())file=await fs.realpath(path.join(file,'index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(body);
   }catch{res.writeHead(404);res.end();}
@@ -110,11 +117,14 @@ async function main(){
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
  const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
+ const proxy6=api6?createProxy(api6):null;
  let browser,context;
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve));
   if(proxy5)await new Promise(resolve=>proxy5.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port,proxyOrigin='https://127.0.0.1:'+proxy.address().port;
+  if(proxy6)await new Promise(resolve=>proxy6.listen(0,'127.0.0.1',resolve));
+  const proxy6Origin=proxy6?'https://127.0.0.1:'+proxy6.address().port:null;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=popupGroup==='signup'?null:await createOwnedAvatar(api.href,readOwnedVerificationToken);
   function ownedEggNative(mode,id){
@@ -590,6 +600,23 @@ async function main(){
     }
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
+   if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
+    const method=request.method();
+    assert.equal(url.search,'');
+    if(url.pathname===braidPath){
+     assert.ok(['GET','POST','OPTIONS'].includes(method));
+     if(method!=='OPTIONS')assert.match(request.headers().authorization||'',/^Bearer /);
+     if(method==='POST'){
+      assert.equal(++braidWrites,1);
+      assert.deepEqual(request.postDataJSON(),braidRecord);
+     }
+     if(method==='GET')assert.equal(++braidReads,1);
+    }else{
+     assert.equal(url.pathname,'/v1/models');
+     assert.ok(['GET','OPTIONS'].includes(method));
+    }
+    return route.continue({url:proxy6Origin+url.pathname});
+   }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
     if(popupGroup==='web5-games-renewal'&&heldGames&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/games'){
      assert.equal(++gamesScopeReads,1,'One owned catalogue read while opening or renewing');
@@ -1046,6 +1073,52 @@ async function main(){
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual Security preference writes and readback while both node features stayed off.');
+   return;
+  }
+  if(popupGroup==='ai-braid'){
+   stage='Open signed-in AI popup and load owned WEB6 models';
+   const responseFor=(method,path)=>page.waitForResponse(response=>
+    new URL(response.url()).pathname===path&&response.request().method()===method);
+   const [models]=await Promise.all([responseFor('GET','/v1/models'),page.goto(origin+'/ai',{waitUntil:'domcontentloaded'})]);
+   assert.equal(models.status(),200);
+   const modal=page.locator('#ai-modal-block');
+   await modal.locator('.ai-tab[data-tab="braid"]').click();
+   const diagram=modal.locator('#ai-braid-graph'), author=modal.locator('#ai-braid-model');
+   const status=modal.locator('#ai-braid-status');
+   await modal.locator('#ai-braid-task-type').fill(braidTask);
+   await diagram.fill(braidRecord.mermaidDiagram);
+   await author.fill(braidRecord.generatedByModel);
+
+   stage='Save graph through owned WEB6';
+   const [saved]=await Promise.all([responseFor('POST',braidPath),modal.locator('#ai-braid-save-btn').click()]);
+   assert.equal(saved.status(),200);
+   const savedReply=await saved.json(), graph=savedReply.result;
+   assert.equal(savedReply.isError,false);
+   assert.match(graph.id,/^[0-9a-f-]{36}$/i);
+   assert.ok(Number.isInteger(graph.version)&&graph.version>0);
+   for(const [field,value] of Object.entries(braidRecord))assert.equal(graph[field],value);
+   await page.waitForFunction(id=>document.querySelector('#ai-braid-status').textContent.includes('Saved graph '+id),graph.id);
+   await status.waitFor({state:'visible'});
+
+   stage='Read the persisted graph through owned WEB6';
+   await diagram.fill('');
+   await author.fill('');
+   const [loaded]=await Promise.all([responseFor('GET',braidPath),modal.locator('#ai-braid-load-btn').click()]);
+   assert.equal(loaded.status(),200);
+   const loadedReply=await loaded.json(), persisted=loadedReply.result;
+   assert.equal(loadedReply.isError,false);
+   for(const field of ['id','version','mermaidDiagram','generatedByModel'])assert.equal(persisted[field],graph[field]);
+   await page.waitForFunction(id=>document.querySelector('#ai-braid-status').textContent.includes('Loaded graph '+id),graph.id);
+   await status.waitFor({state:'visible'});
+   assert.equal(await diagram.inputValue(),braidRecord.mermaidDiagram);
+   assert.equal(await author.inputValue(),braidRecord.generatedByModel);
+
+   stage='Close the AI popup';
+   await modal.locator('#ai-modal-close-btn').click();
+   await modal.waitFor({state:'hidden'});
+   assert.equal(braidWrites,1);assert.equal(braidReads,1);
+   assert.deepEqual(errors,[]);assert.deepEqual(otherServices,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonicBraid',passed:true,stage:'Browser graph save and persisted readback',closePassed:true}]));
    return;
   }
   if(popupGroup==='startup-timing'){
@@ -2527,6 +2600,7 @@ async function main(){
  }finally{
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
+  if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
   if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
