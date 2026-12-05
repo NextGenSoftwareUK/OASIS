@@ -547,6 +547,22 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'PouchDBOASIS' in requested:
+        actor = str(uuid4())
+        ids = [str(uuid4()) for _ in range(3)]
+        records = []
+        for index, record_id in enumerate(ids, start=1):
+            row = {'Id': record_id, 'CreatedByAvatarId': actor, 'Name': f'Native PouchDB teaching record {index}',
+                   'Description': 'Owned sandbox browser qualification', 'IsPublic': True,
+                   'MetaData': {'DemoSource': 'PouchDB browser qualification'}, 'Children': []}
+            raw = json.dumps(row, separators=(',', ':')).encode('ascii')
+            records.append({'id': record_id, 'sha256': sha256(raw).hexdigest(),
+                            'jsonBase64': b64encode(raw).decode('ascii')})
+        bundle = json.dumps({'schema': 1, 'actor': actor, 'database': 'oasis_holons', 'records': records},
+                            separators=(',', ':'))
+        catalogues.append(('PouchDBOASIS', None, None, ids, 30000, {}))
+        environment.update(OASIS_SANDBOX_POUCHDB='true', OASIS_SANDBOX_POUCHDB_BOOTSTRAP_JSON=bundle,
+                           CQL_POUCHDB_QUERY_SOURCE_DIGEST=sha256(bundle.encode('ascii')).hexdigest())
     if 'OrbitDBOASIS' in requested:
         if orbit_seed is None or len(orbit_seed['ids']) != 3:
             raise ValueError('OrbitDB browser qualification requires three verified indexed records.')
@@ -701,7 +717,7 @@ def main():
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
-    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS'))
+    external_providers = tuple(provider for provider in public_providers if provider not in ('NATSJetStreamOASIS', 'DaprOASIS', 'WakuOASIS', 'IntelOpenVINOOASIS', 'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS'))
     nats_seed = None
     dapr_plan = None
     if 'DaprOASIS' in public_providers:
@@ -1032,7 +1048,8 @@ def main():
                 del generated,wallet_dna
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
-            if not data_mount and (nats_seed is not None or dapr_plan is not None or waku_seed is not None):
+            if not data_mount and (nats_seed is not None or dapr_plan is not None or waku_seed is not None
+                                   or 'PouchDBOASIS' in public_providers):
                 volume = marker + '_native_catalogue'
                 docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
                 created.append(('volume', volume))
