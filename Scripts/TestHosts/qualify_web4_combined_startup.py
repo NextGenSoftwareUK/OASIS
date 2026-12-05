@@ -1218,6 +1218,14 @@ def seed_owned_dynamodb(docker, network, marker, created):
         stored = json.loads(request('get-item', '--table-name', 'OasisHolons',
                                     '--key', json.dumps(key), '--consistent-read').stdout)
         assert stored['Item'] == item
+    batch = json.loads(request('batch-get-item', '--return-consumed-capacity', 'INDEXES',
+                               '--request-items', json.dumps({'OasisHolons': {
+                                   'ConsistentRead': True, 'Keys': [{'id': {'S': identity}} for identity in ids],
+                               }})).stdout)
+    assert not batch.get('UnprocessedKeys')
+    assert sorted(row['id']['S'] for row in batch['Responses']['OasisHolons']) == sorted(ids)
+    capacity, = batch['ConsumedCapacity']
+    assert capacity['TableName'] == 'OasisHolons' and capacity['CapacityUnits'] > 0
     return ids
 
 
