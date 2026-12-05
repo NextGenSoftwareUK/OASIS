@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| FaunaOASIS Track 4 source scope and availability audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:30:08.340Z | IN PROGRESS |
 | MarqoOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:27:13.714Z | IN PROGRESS |
 | Web4 TRON native import and virtual mapping form | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:25:55.013Z | Verified on Web4 work branch c8af0effcb (2 focused tests passed) |
 | TRONOASIS native import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T06:16:05.202Z | IN PROGRESS |
