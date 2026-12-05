@@ -811,7 +811,7 @@ async function main(){
    return;
   }
   let page=await context.newPage();page.on('pageerror',()=>errors.push('page-error'));
-  if(popupGroup==='subscription-statement-links')page.setDefaultTimeout(15000);
+  if(['subscription-statement-links','mfa-restart','web4-direct-links','web5-records'].includes(popupGroup))page.setDefaultTimeout(12000);
   reportStatementStep('beam-in');
   page.on('response',async response=>{
    const url=new URL(response.url());if(!url.pathname.startsWith('/api/'))return;
@@ -4054,4 +4054,4 @@ main().catch(error=>{
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
   console.error('PORTAL_STARTUP_POPUP_FAILURE:'+JSON.stringify({name:caseName,stage,errorType:['AssertionError','TimeoutError','TypeError','Error'].includes(error.name)?error.name:'Error',sourceLine:Number(match[1])}));
- console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify(httpFacts));console.error('PORTAL_STARTUP_BROWSER_FAILURE stage='+stage+'; response bodies and credentials withheld.');process.exitCode=1;});
+ console.error('PORTAL_STARTUP_HTTP_FACTS:'+JSON.stringify(httpFacts.slice(-64)));console.error('PORTAL_STARTUP_BROWSER_FAILURE stage='+stage+'; response bodies and credentials withheld.');process.exitCode=1;});

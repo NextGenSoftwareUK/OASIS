@@ -464,13 +464,14 @@ console.log(JSON.stringify(b));
                 assert proof['grpc']['actualClient']=='Grpc.Net.Client' and proof['grpc']['actualSourceProto'] is True
                 (out/'map-search-contracts.json').write_text(json.dumps({'source':package['source'],'image':image,'portal':subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip(),'done':3,'total':3,'transports':proof,'hosted':False,'mcp':False},indent=2))
                 print('PORTAL_STARTUP_MAP_SEARCH_CONTRACTS:'+json.dumps(proof,separators=(',',':')),flush=True)
+            popup_limit=6 if popup_group == 'web5-records' else 3
             popup_proof=re.search(r'PORTAL_STARTUP_POPUP_OUTCOMES:(\[[^\n]*\])', browser.stdout)
             if popup_proof:
                 outcomes=json.loads(popup_proof.group(1))
-                assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
+                assert isinstance(outcomes,list) and 1 <= len(outcomes) <= popup_limit
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','DataChildren','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts','Inventory','NotificationsList','DashboardWeb4','SettingsPreferences','HeaderWeb4','Web4DirectLinks','HeaderSignOut','HeaderSearch','MfaRestart','RememberLogin','StandaloneAvatar','InlineReset','MessagingNotifications') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','SearchQuests','SearchCelestialBodies','SearchZomes','SearchAll','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','DataChildren','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts','Inventory','NotificationsList','DashboardWeb4','SettingsPreferences','HeaderWeb4','Web4DirectLinks','HeaderSignOut','HeaderSearch','MfaRestart','RememberLogin','StandaloneAvatar','InlineReset','MessagingNotifications') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()
@@ -492,7 +493,7 @@ console.log(JSON.stringify(b));
                     assert failure['errorType'] in ('AssertionError','TimeoutError','TypeError','Error')
                     assert isinstance(failure['sourceLine'],int) and 0<=failure['sourceLine']<=20000
                     failures.append(failure)
-                assert len(failures)<=3
+                assert len(failures)<=popup_limit
                 if failures:
                     (out/'portal-popup-failures.json').write_text(json.dumps(failures,indent=2))
                     print('PORTAL_STARTUP_POPUP_FAILURES:'+json.dumps(failures,separators=(',',':')),flush=True)
