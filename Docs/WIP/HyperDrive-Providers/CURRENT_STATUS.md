@@ -6,9 +6,17 @@
     (the official self-hosted docker-compose).
   - SOLID: the pod provisioning sent `Content-Type: application/json` on GETs, and Community Solid Server 7.1.8 answers 500
     ("Unexpected end of JSON input"). Reproduced in Docker; it now sends the header only on POSTs.
-  - OPEN: Holo Unity. Both tests pass and print the HyperDrive line, but the conductor port 65464 is still listening after
-    teardown, so the cleanup refuses to delete storage. The workflow has never passed on push; the cause is not found yet.
-  - Reruns of these three are pending; the matrix is regenerated once they finish.
+  - Convex now passes in CI.
+  - Later the same day (8e493a04cb to cf7724cdc8):
+    - SOLID: CSS 7 also refuses a pod for an account with no login method; CI registers a throwaway password login first.
+      The build then failed on HoloNET-ORM because the workflow never checked out the pinned HoloNET client; it does now.
+    - Holo Unity and Desktop: HoloOASIS created its admin client with HoloNET's defaults, which auto-start and auto-shut
+      down a conductor. A caller-owned URI now does neither. Both workflows now also rerun on HoloOASIS provider changes.
+    - Holo "iroh connect timed out" in get_links: the CI sandbox used Holochain's public dev bootstrap and an iroh canary
+      relay (60 s timeout). `test_holonet_live_release.ps1` now creates it with the memory transport and a closed loopback
+      bootstrap, so the test conductor never depends on the internet.
+    - BigQuery: the graph-write error now includes its root exception; the next run names the cause.
+  - OPEN: CI confirmation for SOLID, BigQuery, Holo Unity (including the teardown port) and Holo Desktop.
 
 - 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
   and 9384a8bcc7.
