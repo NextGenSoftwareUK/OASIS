@@ -1017,7 +1017,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Verify the Avatar popup editable profile fields save discard and Escape | OPORTAL Avatar popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:37 UTC | IN PROGRESS. CI 47572258279 on verifier 8ee6386840 and portal 2691e57 uses the Dashboard profile entry and reads back exact saved fields and native revisions. It retains the standalone checks.  CI 47572258279 completed the popup path and stopped during the later standalone load. CI 47572682284 qualifies the popup independently with the same write and readback checks. |
 
-| Verify Dashboard Quests entry and remaining Quest popup browse search refresh and dismissal controls | OPORTAL Quests and Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:40 UTC | IN PROGRESS. Verify the dashboard card and normal tab controls with an owned Quest stored through native WEB5.  CI 47572562540 on verifier 409f1475f2 exercises the Dashboard card and native Quest tabs, pagination-free refresh, search, detail and dismissal. |
+| Verify Dashboard Quests entry and remaining Quest popup browse search refresh and dismissal controls | OPORTAL Quests and Dashboard | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05 21:40 UTC | DONE c4c1d144e6. Native WEB4/WEB5 CI 47572562540 passed. Quest controls 13/14 and Dashboard 21/32. |
 
 | Requalify Fhenix on the shared WEB4 integration image | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Diagnose the repeat native 503 and qualify the shared image without changing the provider count. Sandy (GPT) |
 
