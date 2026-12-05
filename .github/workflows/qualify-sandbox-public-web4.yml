@@ -1,9 +1,9 @@
-name: Qualify Hedera and MongoDB over WEB4 HTTP
+name: Qualify public sources and private MongoDB copies over WEB4 HTTP
 on:
   push:
     branches: [work/sandy-track9]
     paths:
-      - '.github/workflows/qualify-hedera-web4.yml'
+      - '.github/workflows/qualify-sandbox-public-web4.yml'
   workflow_dispatch:
 
 permissions:
@@ -13,6 +13,14 @@ jobs:
   web4:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: Hedera
+            report: HederaPublicSourceCandidateCurrent
+          - provider: Eosio
+            report: EosioPublicSourceCurrent
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -46,8 +54,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --detach --name hedera-cql-mongo --publish 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
-          ready() { docker exec hedera-cql-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+          docker run --detach --name sandbox-public-cql-mongo --publish 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          ready() { docker exec sandbox-public-cql-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
           for attempt in {1..45}; do
             if ready 'db.adminCommand({ping:1})'; then break; fi
             sleep 1
@@ -58,43 +66,61 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Verify Hedera and private MongoDB copies through loopback WEB4 HTTP
+      - name: Verify public accounts and private MongoDB copies through loopback WEB4 HTTP
         working-directory: OASIS
         shell: bash
         env:
           COSMIC_REPLICA_REPAIR_NATIVE: owned-local-27029
+          PROVIDER: ${{ matrix.provider }}
+          REPORT_DIRECTORY: TestResults/${{ matrix.report }}
         run: |
           set -euo pipefail
-          mkdir -p LocalState/COSMIC/HostedHederaPublicSourceCurrent TestResults/HederaPublicSourceCandidateCurrent
-          jq -n --arg owner "$(cat /proc/sys/kernel/random/uuid)" '{
-            schema: 1, mirrorUrl: "https://mainnet.mirrornode.hedera.com/api/v1/",
-            network: "mainnet", consistency: "LatestIndexed",
-            accounts: ["0.0.2", "0.0.3", "0.0.98"], sourceOwner: $owner
-          }' > LocalState/COSMIC/HostedHederaPublicSourceCurrent/source.json
+          profile="LocalState/COSMIC/Hosted${PROVIDER}PublicSourceCurrent"
+          fixture="LocalState/COSMIC/${PROVIDER}MongoHttpCurrent"
+          mkdir -p "$profile" "$REPORT_DIRECTORY"
+          owner="$(cat /proc/sys/kernel/random/uuid)"
+          case "$PROVIDER" in
+            Hedera)
+              jq -n --arg owner "$owner" '{
+                schema: 1, mirrorUrl: "https://mainnet.mirrornode.hedera.com/api/v1/",
+                network: "mainnet", consistency: "LatestIndexed",
+                accounts: ["0.0.2", "0.0.3", "0.0.98"], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            Eosio)
+              jq -n --arg owner "$owner" '{
+                schema: 1, apiUrl: "https://vaulta.greymass.com/",
+                chainId: "aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906",
+                accounts: ["eosio", "eosio.token", "eosio.msig"], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            *) exit 1 ;;
+          esac
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false \
-            --filter 'FullyQualifiedName~CqlHederaMongoNativeTests.NativeHederaMetadataAndPrivateMongoCopiesProduceThreeTwoFiveFourOverHttp' \
-            --results-directory TestResults/HederaPublicSourceCandidateCurrent --logger 'trx;LogFileName=web4.trx'
-          python3 -B - <<'PY'
+            --filter "FullyQualifiedName~Cql${PROVIDER}MongoNativeTests.Native${PROVIDER}MetadataAndPrivateMongoCopiesProduceThreeTwoFiveFourOverHttp" \
+            --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+          python3 -B - "$REPORT_DIRECTORY/web4.trx" <<'PY'
+          import sys
           import xml.etree.ElementTree as ET
 
-          root = ET.parse("TestResults/HederaPublicSourceCandidateCurrent/web4.trx")
+          root = ET.parse(sys.argv[1])
           counters = root.find(".//{*}Counters")
           assert counters is not None and all(
               counters.get(key) == "1" for key in ("total", "executed", "passed")
           ), "Exactly one native test must execute and pass"
           PY
-          jq -e '.databaseAbsent == true' LocalState/COSMIC/HederaMongoHttpCurrent/fixture.cleaned.json
+          jq -e '.databaseAbsent == true' "$fixture/fixture.cleaned.json"
       - name: Remove owned ephemeral MongoDB replica
         if: always()
-        run: docker rm --force --volumes hedera-cql-mongo || ! docker container inspect hedera-cql-mongo >/dev/null 2>&1
+        run: docker rm --force --volumes sandbox-public-cql-mongo || ! docker container inspect sandbox-public-cql-mongo >/dev/null 2>&1
       - name: Retain compact qualification reports
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: hedera-web4-cql
+          name: ${{ matrix.provider }}-web4-cql
           path: |
-            OASIS/TestResults/HederaPublicSourceCandidateCurrent/web4.trx
-            OASIS/TestResults/HederaPublicSourceCandidateCurrent/hedera-mongo-native-summary.json
-            OASIS/LocalState/COSMIC/HederaMongoHttpCurrent/fixture.cleaned.json
+            OASIS/TestResults/${{ matrix.report }}/web4.trx
+            OASIS/TestResults/${{ matrix.report }}/*-mongo-native-summary.json
+            OASIS/LocalState/COSMIC/${{ matrix.provider }}MongoHttpCurrent/fixture.cleaned.json
           if-no-files-found: error
           retention-days: 30
