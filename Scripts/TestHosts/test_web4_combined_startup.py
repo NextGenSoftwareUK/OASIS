@@ -58,7 +58,7 @@ class StartupProbeTests(unittest.TestCase):
                             'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
                             'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS',
                             'MidenOASIS', 'EspressoSystemsOASIS', 'AxelarOASIS',
-                            'EigenLayerOASIS', 'FhenixOASIS', 'CloudinaryOASIS']
+                            'EigenLayerOASIS', 'FhenixOASIS', 'ProofOfHumanityOASIS', 'CloudinaryOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -263,6 +263,12 @@ class StartupProbeTests(unittest.TestCase):
         cloudinary_profile = profile_by_provider['CloudinaryOASIS']
         self.assertIsNone(cloudinary_profile['metadataKey'])
         self.assertEqual(3, len(set(cloudinary_profile['keys'])))
+        registry = json.loads(env['CQL_PROOF_OF_HUMANITY_QUERY_SOURCE_JSON'])
+        self.assertEqual([f'0x{value:040x}' for value in (1, 2, 3)], registry['addresses'])
+        self.assertEqual(registry['addresses'][0], registry['probe'])
+        registry_profile = profile_by_provider['ProofOfHumanityOASIS']
+        self.assertIsNone(registry_profile['metadataKey'])
+        self.assertEqual(3, len(set(registry_profile['keys'])))
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

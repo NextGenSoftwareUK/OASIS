@@ -362,6 +362,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          fhenix_chain_ids, 30000, {'chainIds': fhenix_chain_ids}),
     ]
     requested = set(selected_providers)
+    if 'ProofOfHumanityOASIS' in requested:
+        owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a6'
+        addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+        # Stable ProofOfHumanityRegistryQuerySource.LogicalId values for these public addresses.
+        ids = ['bbc9321d-9063-8416-883a-6fcc9b8494af', '7e6ab24d-49a1-89b7-bae4-5243f05f0085',
+               'cd9bbf9b-451e-83f0-a54a-607dc5556532']
+        catalogues.append(('ProofOfHumanityOASIS', None, None, ids, 30000, {}))
+        environment['CQL_PROOF_OF_HUMANITY_QUERY_SOURCE_JSON'] = json.dumps(
+            {'owner': owner, 'addresses': addresses, 'probe': addresses[0]}, separators=(',', ':'))
     if 'CloudinaryOASIS' in requested:
         owner = '76bc3a66-0d97-4ad3-96d6-55e69d9621a5'
         assets = ['sample.jpg', 'dog.jpg', 'kitten.jpg']
