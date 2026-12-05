@@ -175,6 +175,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.csproj" />
     <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.MatrixOASIS/NextGenSoftware.OASIS.API.Providers.MatrixOASIS.csproj" />
     <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/NextGenSoftware.OASIS.API.Providers.NostrOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.csproj" />

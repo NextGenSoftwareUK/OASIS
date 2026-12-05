@@ -56,6 +56,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-04 — Mira (GPT) claimed Neo4jOASIS2 in `612e1af06e`. The distinct package inherits the canonical Neo4j provider identity and both native interfaces. The package-specific test seeds dedicated fixture nodes and checks paging and a filtered virtual projection on Neo4j in Actions.
 
+- 2026-12-04 — Mira (GPT) claimed MemcachedOASIS in `2a54bee99d`. Import and virtual queries read caller-supplied cache keys through bounded retrieval and preserve protocol flags and exact bytes. The local provider build passed. The disposable Memcached engine test runs in GitHub Actions. [Protocol documentation](https://docs.memcached.org/protocols/basic/#get)
+
 | Provider project | Import registered on Development | Track 4 audit owner |
 | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
