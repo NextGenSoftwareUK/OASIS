@@ -56,5 +56,7 @@ jobs:
           trap 'status=$?; (( status != 0 )) && docker logs --tail 30 bigquery; docker rm -fv bigquery >/dev/null 2>&1; rm -f "$RUNNER_TEMP/bigquery.env"; exit $status' EXIT
           bash Scripts/CI/chains/bigquery.sh "$RUNNER_TEMP/bigquery.env"
           export BIGQUERY_EMULATOR_HOST=127.0.0.1:9050
+          # The HyperDrive test writes to its own dataset; the chain script only creates "app".
+          curl -fsS -X POST -H "Content-Type: application/json" -d '{"datasetReference":{"projectId":"demo","datasetId":"oasis_hyperdrive"}}' http://127.0.0.1:9050/bigquery/v2/projects/demo/datasets >/dev/null
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~BigQueryHyperDriveFeatureTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|BigQueryOASIS|' "$RUNNER_TEMP/test.log"
