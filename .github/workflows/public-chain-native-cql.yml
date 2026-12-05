@@ -17,6 +17,10 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AlgorandOASIS/AlgorandPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ElrondOASIS/ElrondPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/HederaPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS/CosmosPublic*.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
 
@@ -31,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -128,6 +132,23 @@ jobs:
               hashes = [rpc("chain_getBlockHash", [tip - n]) for n in (10, 11, 12)]
               config = dict(schema=1, rpcUrl=root, genesisHash="0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
                             blockHashes=hashes, sourceOwner=owner)
+          elif chain == "algorand":
+              algod, indexer = "https://mainnet-api.algonode.cloud/", "https://mainnet-idx.algonode.cloud/"
+              accounts = [a["address"] for a in get(indexer + "v2/accounts?limit=3&currency-greater-than=1000000&exclude=all")["accounts"]]
+              config = dict(schema=1, algodUrl=algod, indexerUrl=indexer, genesisId="mainnet-v1.0",
+                            genesisHash="wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=", consistency="Current", accounts=accounts, sourceOwner=owner)
+          elif chain == "elrond":
+              root = "https://api.multiversx.com/"
+              addresses = [a["address"] for a in get(root + "accounts?size=3&fields=address")]
+              config = dict(schema=1, apiUrl=root, chainId="1", consistency="LatestIndexed", addresses=addresses, sourceOwner=owner)
+          elif chain == "hedera":
+              root = "https://mainnet.mirrornode.hedera.com/api/v1/"
+              accounts = [a["account"] for a in get(root + "accounts?limit=3&account.id=gte:0.0.1000&order=asc")["accounts"]]
+              config = dict(schema=1, mirrorUrl=root, network="mainnet", consistency="LatestIndexed", accounts=accounts, sourceOwner=owner)
+          elif chain == "cosmos":
+              root = "https://cosmoshub.api.kjnodes.com/"
+              validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
+              config = dict(schema=1, restUrl=root, chainId="cosmoshub-4", addresses=[v["operator_address"] for v in validators], sourceOwner=owner)
           else:
               raise SystemExit("unknown chain " + chain)
           open(path, "w").write(json.dumps(config))
@@ -143,6 +164,10 @@ jobs:
             tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
+            algorand) project=$b.AlgorandOASIS.UnitTests; test=AlgorandPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            elrond) project=$b.ElrondOASIS.UnitTests; test=ElrondPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
           esac
           # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
