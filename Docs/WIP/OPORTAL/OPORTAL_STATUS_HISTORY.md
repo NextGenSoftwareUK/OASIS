@@ -1,5 +1,57 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-05 — isolated legacy World OASIS AI
+
+The OASIS AI link opened the AI popup from the legacy World submenu. The browser completed the native WEB6 model catalogue and WEB4 subscription reads, rendered the model picker and closed the popup. Progress 25/43 for this row and 1500/2290 overall (550 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_WORLD_OASIS_AI_2026-12-05.md)
+
+## 2026-12-05 — isolated Eggs navigation from Dashboard and legacy World
+
+The browser opened Eggs from the Dashboard and from the legacy World submenu, read the same egg persisted through native WEB4 discovery and closed each popup. Dashboard is 32/32 and the legacy sidebar is 24/43. Inventory is 1499/2290 (549 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_EGGS_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard OAPPs shortcut
+
+The Dashboard OAPPs shortcut opened My OAPPs and loaded the exact stored WEB5 catalogue identity and name. The browser then closed the popup. Progress 31/32 for this row and 1496/2290 overall (546 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_OAPPS_SHORTCUT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard competition rank card
+
+My Rank This Year opened Competition from the shipping Dashboard. The browser displayed the owned WEB5 rank and registered tournament and read the exact persisted registration back from the API. Progress 30/32 for this row and 1495/2290 overall (545 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_COMPETITION_RANK_CARD_2026-12-05.md)
+
+## 2026-12-05 — Quest popup location inventory reconciliation
+
+Quest details display the linked Geo hotspot ID and Handoff URI as text. The Map popup owns quest-location navigation and has its own inventory entries. Removing the earlier Quest popup annotation makes Quests 13/13 and the inventory 1494/2290 (544 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_QUEST_LOCATION_INVENTORY_RECONCILIATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard OASIS AI shortcut
+
+The Dashboard OASIS AI shortcut reopened the shipping AI popup, completed real WEB6 model catalogue and WEB4 subscription reads, rendered the resulting model picker and closed. Progress 29/32 for this row and 1494/2291 overall (544 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_OASIS_AI_SHORTCUT_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Network navigation
+
+The Wizard account expanded the legacy Network submenu and opened HyperDrive, Provider activity and ONODE. The browser loaded the WEB4 routing state, activity list and ONODE discovery response and closed each popup. Progress 22/43 for this row and 1493/2291 overall (543 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_SIDEBAR_NETWORK_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard Wizard network shortcuts
+
+The ONET and ONODE Dashboard shortcuts opened and closed under the isolated Wizard account required by these WEB4 routes. The browser checked the ONET network state and matched the ONODE selector to the API node list. Progress 28/32 for this row and 1489/2291 overall (539 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_WIZARD_NETWORK_SHORTCUTS_2026-12-05.md)
+
+## 2026-12-05 — isolated Avatar portrait
+
+The browser selected a PNG through the shipping Avatar popup file chooser, received a native WEB4 save acknowledgement, independently read the exact stored bytes, then reloaded and rendered the image from the API. Avatar is 15/15. The previous Edit profile label described the already counted fields, Save Changes and Discard. Inventory is 1487/2291 (537 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_PORTRAIT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard configuration shortcuts
+
+Settings opened Preferences and loaded native routing settings. HyperDrive opened the overview and completed native status and metrics reads. Clans opened the real WEB4 directory. The browser closed each surface. Progress 26/32 for this row and 1484/2292 overall (534 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_CONFIGURATION_SHORTCUTS_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard Map entries
+
+View Map and the Map shortcut both opened the Map popup. The browser compared the displayed visit and location counters with the native WEB4 response before closing each popup. Progress 23/32 for this row and 1481/2292 overall (531 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_MAP_ENTRIES_2026-12-05.md)
+
+## 2026-12-05 — isolated Global Search directory filters
+
+Celestial Bodies and All each returned the exact owned and persisted WEB5 identity in the shipping Global Search popup. Both closed successfully. The Zomes filter remains open. Progress 14/15 for this row and 1479/2292 overall (529 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_DIRECTORY_FILTERS_2026-12-05.md)
+
+## 2026-12-05 — isolated Avatar profile popup
+
+The Dashboard profile opened the authenticated Avatar popup. The browser discarded edits without sending a write, then saved all six fields and independently reopened the profile to read back the exact values and new native revisions. It closed by button and by Escape. Progress 12/16 for this row and 1477/2292 overall (527 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_PROFILE_POPUP_2026-12-05.md)
+
 ## 2026-12-05 — isolated Missions Escape
 
 The browser reopened Missions from the Dashboard card, verified the previously saved native WEB5 mission, pressed Escape and returned to the portal home. Progress 13/13 for this row and 1471/2292 overall (521 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MISSIONS_ESCAPE_2026-12-05.md)
