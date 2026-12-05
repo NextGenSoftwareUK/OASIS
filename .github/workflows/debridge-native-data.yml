@@ -1,4 +1,4 @@
-name: deBridge DLN native message import and virtual mapping
+name: deBridge DLN native order import and virtual mapping
 on:
   workflow_dispatch:
   push:
