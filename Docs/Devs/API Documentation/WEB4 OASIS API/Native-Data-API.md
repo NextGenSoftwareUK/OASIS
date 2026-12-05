@@ -54,6 +54,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `AlgorandOASIS` | Algorand Indexer `endpoint`, network `genesisId` and `genesisHash`, confirmed `fromRound` / `toRound`, optional `apiToken`. |
 | `ElrondOASIS` | MultiversX Gateway `endpoint`, `chainId` and up to 16 `transactionHashes`. Numeric token amounts are preserved as exact atomic strings. |
 | `StarknetOASIS` | Starknet `rpcUrl`, hexadecimal `chainId`, and up to 16 `transactionHashes`. Reads L1-settled receipts with typed block and event counts, plus exact atomic fee strings. [Starknet RPC specification](https://github.com/starkware-libs/starknet-specs/blob/master/api/starknet_api_openrpc.json) |
+| `PolkadotOASIS` and `BittensorOASIS` | HTTPS Substrate `rpcUrl`, `genesisHash`, and up to 32 finalized blocks via `fromBlock` and `toBlock`. Preserves native SCALE bytes and projects block, extrinsic index, format and encoded size. [Polkadot chain RPC](https://polkadot.js.org/docs/substrate/rpc/) · [Bittensor chain RPC](https://guides.learnbittensor.org/subtensor-api/rpc) |
 
 | `XRPLOASIS` | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated validated `transactionHashes`. |
 | `StellarOASIS` | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated Ledger `transactionHashes`. |
