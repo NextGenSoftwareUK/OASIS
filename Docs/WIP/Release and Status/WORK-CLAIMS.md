@@ -4,7 +4,7 @@ Every session, local or cloud, that works in the OASIS repo claims its work here
 
 ## Who is who
 
-Sign every claim row and claim commit with the agent's name and maker, "<Name> (Claude)" or "<Name> (GPT)", for example `claim: <item> - Mike (GPT) [skip ci]`. Current agents: Cosmo, Warp, Atlas and Tess (Claude); Mike (GPT, OPORTAL); Mira and Sandy (GPT, not started). The full table is in AGENTS.md, "Agent names", on Development.
+Sign every claim row and claim commit with the agent's name and maker, "<Name> (Claude)" or "<Name> (GPT)", for example `claim: <item> - Mike (GPT) [skip ci]`. Current agents: Cosmo, Warp, Atlas and Tess (Claude); Mike (GPT, OPORTAL); Mira (GPT, track 4) and Sandy (GPT, track 9). The full table is in AGENTS.md, "Agent names", on Development.
 
 ## How to claim
 
