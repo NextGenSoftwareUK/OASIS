@@ -1379,8 +1379,9 @@ async function main(){
     responseFor('/api/subscription/usage'),prefs.getByRole('button',{name:'Manage Notifications'}).click()
    ]);
    await verified(usage);
-   await settings.locator('#sub-tab-usage').waitFor({state:'visible'});
-   await settings.locator('#settings-modal-close-btn').click();
+   const subscription=page.locator('#subscription-modal-block');
+   await subscription.locator('#sub-tab-usage').waitFor({state:'visible'});
+   await subscription.locator('#subscription-close-btn').click();
    await page.waitForURL(origin+'/portal.html');
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsPreferences',passed:true,stage:'Preferences persistence and real routing and notifications links',closePassed:true}]));
