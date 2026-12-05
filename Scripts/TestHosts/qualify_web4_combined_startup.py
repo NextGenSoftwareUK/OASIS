@@ -132,7 +132,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -549,6 +549,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    if 'PostgreSQLOASIS' in requested:
+        if postgres_seed is None or len(postgres_seed['ids']) != 3:
+            raise ValueError('PostgreSQL browser qualification requires three verified native rows.')
+        catalogues.append(('PostgreSQLOASIS', None, None, postgres_seed['ids'], 30000, {}))
+        environment['CQL_POSTGRESQL_LOCAL_READER_PASSWORD'] = postgres_seed['password']
     if 'MarqoOASIS' in requested:
         if marqo_ids is None or len(marqo_ids) != 3:
             raise ValueError('Marqo browser qualification requires three verified native index documents.')
@@ -1105,14 +1110,16 @@ def seed_owned_arcade(docker, network, marker, created):
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_pgvector(docker, network, marker, created):
-    name = marker + '_pgvector'
-    database = 'oasis_pgvector'
+def seed_owned_postgres(docker, network, marker, created, *, vector):
+    provider = 'pgvector' if vector else 'postgres'
+    image = 'pgvector/pgvector:pg17' if vector else 'postgres:17'
+    name = marker + '_' + provider
+    database = 'oasis_' + provider
     password = secrets.token_hex(32)
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
-           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'pgvector',
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', provider,
            '--memory', '768m', '-e', 'POSTGRES_DB=' + database,
-           '-e', 'POSTGRES_PASSWORD=' + secrets.token_hex(32), 'pgvector/pgvector:pg17', timeout=180)
+           '-e', 'POSTGRES_PASSWORD=' + secrets.token_hex(32), image, timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -1122,30 +1129,45 @@ def seed_owned_pgvector(docker, network, marker, created):
     while docker('exec', name, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', database,
                  check=False, timeout=5).returncode:
         if time.monotonic() >= deadline:
-            raise RuntimeError('Owned pgvector engine was not ready.')
+            raise RuntimeError(f'Owned {provider} engine was not ready.')
         time.sleep(1)
     owner = str(uuid4())
     ids = [str(uuid4()) for _ in range(3)]
-    statements = [
-        'CREATE EXTENSION vector;',
-        'CREATE TABLE oasis_holons (id uuid PRIMARY KEY, doc jsonb NOT NULL, username text, email text, '
-        'parent_holon_id text, embedding vector(1536), updated_at timestamptz NOT NULL DEFAULT now());',
+    if vector:
+        document_column = 'doc'
+        statements = [
+            'CREATE EXTENSION vector;',
+            'CREATE TABLE oasis_holons (id uuid PRIMARY KEY, doc jsonb NOT NULL, username text, email text, '
+            'parent_holon_id text, embedding vector(1536), updated_at timestamptz NOT NULL DEFAULT now());',
+        ]
+    else:
+        document_column = 'data_json'
+        statements = [
+            'CREATE TABLE oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
+            'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
+            'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL);',
+        ]
+    statements.extend([
         "CREATE ROLE oasis_reader LOGIN PASSWORD '" + password + "';",
         'REVOKE CREATE ON SCHEMA public FROM PUBLIC;',
         'GRANT USAGE ON SCHEMA public TO oasis_reader;',
         'GRANT SELECT ON oasis_holons TO oasis_reader;',
-    ]
+    ])
     for index, record_id in enumerate(ids, start=1):
-        row = {'id': record_id, 'createdByAvatarId': owner, 'name': f'Owned pgvector record {index}',
-               'isPublic': True, 'metadata': {'DemoSource': 'Owned pgvector'}}
+        row = {'id': record_id, 'createdByAvatarId': owner, 'name': f'Owned {provider} record {index}',
+               'isPublic': True, 'metadata': {'DemoSource': f'Owned {provider}'}}
         doc = json.dumps(row, separators=(',', ':')).replace("'", "''")
-        statements.append(f"INSERT INTO oasis_holons(id, doc) VALUES ('{record_id}', '{doc}'::jsonb);")
-    statements.append("SELECT id FROM oasis_holons WHERE doc->>'isPublic' = 'true' ORDER BY id;")
+        statements.append(f"INSERT INTO oasis_holons(id, {document_column}) VALUES ('{record_id}', '{doc}');")
+    statements.extend([
+        'SET ROLE oasis_reader;',
+        "SELECT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE');",
+        f"SELECT id FROM oasis_holons WHERE {document_column}::jsonb->>'isPublic' = 'true' ORDER BY id;",
+    ])
     result = subprocess.run(['docker', 'exec', '-i', name, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
                              '-U', 'postgres', '-d', database], input='\n'.join(statements), text=True,
                             capture_output=True, timeout=35)
-    if result.returncode or result.stdout.splitlines() != sorted(ids):
-        raise RuntimeError('Owned pgvector schema and public item verification failed.')
+    if result.returncode or result.stdout.splitlines() != ['f', *sorted(ids)]:
+        raise RuntimeError(f'Owned {provider} catalogue or read-only role verification failed.')
     return {'ids': ids, 'password': password}
 
 
@@ -1472,20 +1494,21 @@ def main():
                         assert re.fullmatch(r'/orbitdb/z[1-9A-HJ-NP-Za-km-z]{40,80}', proof['address'])
                         orbit_seed = {'ids': ids[:3], 'address': proof['address']}
             dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
-            pgvector_seed = seed_owned_pgvector(docker, network, marker, created) if 'PgVectorOASIS' in public_providers else None
+            pgvector_seed = seed_owned_postgres(docker, network, marker, created, vector=True) if 'PgVectorOASIS' in public_providers else None
             arcade_seed = seed_owned_arcade(docker, network, marker, created) if 'ArcadeDBOASIS' in public_providers else None
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
             lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
+            postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
