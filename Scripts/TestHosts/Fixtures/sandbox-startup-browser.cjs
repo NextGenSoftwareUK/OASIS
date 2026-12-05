@@ -95,6 +95,7 @@ async function run() {
       const { isError, result } = await reply.json();
       assert.equal(isError, false, 'Owned demo session reported an error');
       assert.match(result.id, /^[0-9a-f-]{36}$/i);
+      assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
       return { context, page, avatarId: result.id };
     }
@@ -129,7 +130,7 @@ async function run() {
         assert.equal(reply.status(), 200, 'Owned session revocation failed');
         const payload = await reply.json();
         assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
-        assert.ok(!(await context.cookies(origin)).some(cookie => cookie.name === 'refreshToken'));
+        assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
       } finally {
         await context.close();
       }
