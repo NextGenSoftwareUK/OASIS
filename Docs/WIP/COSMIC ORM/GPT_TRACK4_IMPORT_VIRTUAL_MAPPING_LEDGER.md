@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 87/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Audited virtual query source coverage in the verified batch | 88/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Cited exclusions | 7/240 | Two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender API. |
-| Provider-level real-engine checks in these batches | 35/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
-| Earlier paired engine receipts reconciled | 32/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 67/240 | Thirty-five current-batch receipts and thirty-two earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 84/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar and NEAR to the audited baseline. |
+| Provider-level real-engine checks in these batches | 36/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
+| Providers with scoped engine evidence recorded | 70/240 | Thirty-six current-batch receipts and thirty-four earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 85/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR and Aptos to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -88,6 +88,10 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-05 — Mira (GPT) verified exact finalized NEAR writes on the local sandbox and Stellar Horizon transactions on the standalone quickstart network. Both provider integration tests passed with zero skips. Web4 provider forms were tested separately. [NEAR CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47484333762) · [Stellar CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485603451)
 
+- 2026-12-05 — Mira (GPT) verified exact committed Aptos transactions on the official CLI local testnet. The test published and initialized a Move package and exercised native paging, virtual projection and wrong-chain refusal with zero skips. [Aptos CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485726490)
+
+- 2026-12-05 — Mira (GPT) verified PostgreSQL and TimescaleDB import and virtual mapping through their actual engines. Both jobs passed the paired integration test with zero skips, including TimescaleDB hypertable reads. [PostgreSQL and TimescaleDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371)
+
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
 | AWSOASIS | Yes | Inherited | Mira (GPT) |
@@ -100,7 +104,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlgorandOASIS | Open | Open | Mira (GPT) |
 | AnkrOASIS | Open | Open | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
-| AptosOASIS | Open | Open | Mira (GPT) |
+| AptosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
 | ArbitrumOASIS | Open | Open | Mira (GPT) |
 | ArcadeDBOASIS | Yes | Declared | Mira (GPT) |
