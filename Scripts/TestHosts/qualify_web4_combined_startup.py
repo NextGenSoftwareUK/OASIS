@@ -115,6 +115,31 @@ def main():
     for kind,name in [('network',network),('container',mongo),('container',api)]: assert absent(kind,name)
     try:
         docker('network','create','--internal','--label','oasis.startup.owner='+marker,network);created.append(('network',network))
+        if sandbox_site:
+            neo = marker + '_neo'
+            neo_password = secrets.token_hex(24)
+            assert absent('container', neo)
+            docker('create', '--name', neo, '--label', 'oasis.startup.owner=' + marker,
+                   '--network', network, '--network-alias', 'neo4j', '--memory', '1200m',
+                   '-e', 'NEO4J_AUTH=neo4j/' + neo_password,
+                   '-e', 'NEO4J_server_memory_heap_initial__size=256m',
+                   '-e', 'NEO4J_server_memory_heap_max__size=512m',
+                   '-e', 'NEO4J_server_memory_pagecache_size=128m',
+                   'neo4j:5.26.0-community@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5',
+                   timeout=180)
+            created.append(('container', neo))
+            docker('start', neo)
+            neo_deadline = time.monotonic() + 90
+            while True:
+                ready = docker('exec', neo, 'cypher-shell', '-u', 'neo4j', '-p', neo_password,
+                               'RETURN 1', check=False, timeout=10)
+                if ready.returncode == 0:
+                    break
+                if docker('inspect', '--format', '{{.State.Running}}', neo).stdout.strip() != 'true':
+                    raise RuntimeError('Owned Neo4j exited before startup.')
+                if time.monotonic() >= neo_deadline:
+                    raise RuntimeError('Owned Neo4j readiness deadline.')
+                time.sleep(2)
         if isolated_catalogue:
             overpass = marker + '_overpass'
             assert absent('container', overpass)
@@ -180,19 +205,35 @@ def main():
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 sandbox_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
-                sandbox_dna['OASIS']['Sandbox']['Providers'] = 'MongoDBOASIS'
+                stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+                oasis = sandbox_dna['OASIS']
+                oasis['Sandbox']['Providers'] = ','.join(stores)
+                storage = oasis['StorageProviders']
+                storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
+                storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
+                                         'Password': neo_password, 'ConnectionMode': 'External'}
+                hyperdrive = oasis['OASISHyperDriveConfig']
+                for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
+                    hyperdrive[key] = stores
                 fixture_env['OASIS_DNA_JSON'] = json.dumps(sandbox_dna, separators=(',', ':'))
                 sandbox_admission = json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
+                sandbox_admission['ordinaryProviders'] = stores
                 query = sandbox_admission['routes'][0]['policy']
                 catalogue = query['pricingCatalogueVersion']
+                sandbox_admission['queryTariffs'] = [
+                    {'provider': provider, 'costUsd': 0, 'catalogueVersion': catalogue} for provider in stores
+                ]
                 sandbox_admission['storageTariffs'] = [
-                    {'provider': 'MongoDBOASIS', 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
+                    {'provider': provider, 'operation': operation, 'costUsd': 0, 'catalogueVersion': catalogue}
+                    for provider in stores
                     for operation in ('SaveHolon', 'LoadHolon', 'ReadConditionalHolonWriteOutcome', 'ReadHolonWritePreparation')
                 ]
-                sandbox_admission['routes'].append({
-                    'method': 'POST', 'path': '/api/data/save-holon',
-                    'policy': dict(query, meterCategory='api.request', maximumProviderAttempts=16),
-                })
+                sandbox_admission['routes'] += [
+                    {'method': 'POST', 'path': '/api/data/save-holon',
+                     'policy': dict(query, meterCategory='api.request', maximumProviderAttempts=16)},
+                    {'method': 'POST', 'path': '/api/data/query-cql/federation',
+                     'policy': dict(query, maximumProviderAttempts=3)},
+                ]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
@@ -376,7 +417,9 @@ console.log(JSON.stringify(b));
             if browser.returncode:
                 raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
             proof = json.loads(browser.stdout)
-            assert proof == {'originalOwnerRenderedPrivateRow': True, 'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
+            assert proof == {'originalOwnerRenderedPrivateRow': True, 'pairedPhysicalCopies': 3,
+                             'replicaProviders': ['Neo4jOASIS', 'SQLLiteDBOASIS'],
+                             'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
             site_source = subprocess.check_output(['git', '-C', sandbox_site, 'rev-parse', 'HEAD'], text=True).strip()
             assert re.fullmatch(r'[a-f0-9]{40}', site_source)
             (out / 'sandbox-browser.json').write_text(json.dumps({

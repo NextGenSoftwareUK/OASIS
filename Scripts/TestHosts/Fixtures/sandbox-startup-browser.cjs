@@ -99,15 +99,22 @@ async function run() {
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
       return { context, page, avatarId: result.id };
     }
-    async function read({ page }, id) {
+    const replicaProviders = ['Neo4jOASIS', 'SQLLiteDBOASIS'];
+    const allProviders = ['MongoDBOASIS', ...replicaProviders];
+    async function read({ page }, id, provider = 'MongoDBOASIS', paired = false) {
       await page.locator('[data-tab="cql"]').click();
       await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
-      await page.locator('#cql-provider').selectOption('MongoDBOASIS');
-      await page.locator('#cql-request').fill(JSON.stringify({
-        provider: 'MongoDBOASIS', orderBy: 'Id', take: 2,
-        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: [id] }]
-      }));
-      const query = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql'
+      await page.locator('#cql-provider').selectOption(provider);
+      const source = { orderBy: 'Id', take: 2,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: [id] }] };
+      const endpoint = paired ? '/api/data/query-cql/federation' : '/api/data/query-cql';
+      if (paired) await page.locator('#cql-preset').selectOption('federation');
+      const body = paired
+        ? { scope: 'Named', providers: allProviders, source, identityMode: 'PreserveCopies',
+          take: 3, maximumProviderAttempts: 3 }
+        : { provider, ...source };
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST');
       await page.locator('#cql-run').click();
       assert.equal((await query).status(), 200, 'Owned CQL request failed');
@@ -144,7 +151,7 @@ async function run() {
           operationId: crypto.randomUUID(),
           holon: { id, name, description: 'Owned browser qualification', isPublic: false },
           providerType: 'MongoDBOASIS', expectedRevisions: { [id]: null },
-          saveChildren: false, autoReplicationMode: 'OFF'
+          saveChildren: false, autoReplicationMode: 'ON', waitForAutoReplicationResult: true
         });
         const holon = response.result;
         return { id: holon?.id, ownerId: holon?.createdByAvatarId, isPublic: holon?.isPublic };
@@ -152,10 +159,22 @@ async function run() {
       assert.deepEqual(saved, { id, ownerId: owner.avatarId, isPublic: false });
       assert.deepEqual((await read(owner, id)).map(row => row.id), [id]);
       await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
+      for (const provider of replicaProviders) {
+        const [row] = await read(owner, id, provider);
+        assert.equal(row?.id, id);
+        assert.equal(row.name, title);
+      }
+      const paired = await read(owner, id, 'MongoDBOASIS', true);
+      assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
+      for (const item of paired) {
+        assert.equal(item.selected.row.id, id);
+        assert.equal(item.selected.row.name, title);
+      }
+      assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
       const visitor = await session();
       try {
         assert.notEqual(visitor.avatarId, owner.avatarId);
-        assert.deepEqual(await read(visitor, id), []);
+        assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
         assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
       } finally {
         await finish(visitor);
@@ -163,7 +182,8 @@ async function run() {
     } finally {
       await finish(owner);
     }
-    process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, foreignPrivateRows: 0,
+    process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
+      replicaProviders, foreignPrivateRows: 0,
       sandboxSessionsRevoked: 2 }) + '\n');
   } finally {
     try {
