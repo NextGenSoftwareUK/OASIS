@@ -1,7 +1,8 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
+from http.client import HTTPSConnection
 from uuid import uuid4
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
@@ -94,7 +95,37 @@ def configure_sandbox_browser(environment, marker, neo_password):
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
-def configure_public_browser(environment, selected_providers):
+def mastodon_public_status_ids():
+    """Select three current public statuses from the reviewed Mastodon account."""
+    def read(path):
+        with closing(HTTPSConnection('mastodon.social', timeout=15)) as client:
+            client.request('GET', path, headers={'Accept': 'application/json', 'User-Agent': 'OASIS-CQL-Sandbox-CI'})
+            with client.getresponse() as response:
+                if response.status != 200 or not response.headers.get('Content-Type', '').startswith('application/json'):
+                    raise RuntimeError('Mastodon catalogue read returned HTTP ' + str(response.status))
+                maximum = 256 * 1024
+                body = response.read(maximum + 1)
+                if len(body) > maximum:
+                    raise RuntimeError('Mastodon catalogue response exceeded its byte budget.')
+                return json.loads(body)
+
+    account = read('/api/v1/accounts/lookup?acct=Mastodon')
+    identity = account['id']
+    if not re.fullmatch(r'[0-9]{1,128}', identity) or account['acct'].casefold() != 'mastodon':
+        raise RuntimeError('Unexpected Mastodon catalogue account.')
+    statuses = read('/api/v1/accounts/' + identity + '/statuses?limit=3&exclude_replies=true&exclude_reblogs=true')
+    if not isinstance(statuses, list) or len(statuses) != 3 or not all(
+        row['visibility'] == 'public' and row['account']['id'] == identity and row['reblog'] is None
+        for row in statuses
+    ):
+        raise RuntimeError('Mastodon did not return three original public statuses for the reviewed account.')
+    ids = [row['id'] for row in statuses]
+    if len(set(ids)) != 3 or not all(re.fullmatch(r'[0-9]{1,128}', value) for value in ids):
+        raise RuntimeError('Mastodon did not return three distinct status identities.')
+    return ids
+
+
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=()):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -167,6 +198,7 @@ def configure_public_browser(environment, selected_providers):
         ('RadixOASIS', 'CQL_RADIX_PUBLIC_SOURCE_JSON', 'RadixResourceAddress', radix_resources, 30000,
          {'gatewayUrl': 'https://mainnet.radixdlt.com/', 'networkId': 1,
           'consistency': 'PerQueryLedgerState', 'resources': radix_resources}),
+        ('ActivityPubOASIS', None, 'MastodonStatusId', list(mastodon_ids), 30000, None),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
@@ -175,6 +207,14 @@ def configure_public_browser(environment, selected_providers):
     # The native clients connect to the private gateway of this internal runner network.
     # The runner-owned proxy still restricts TLS to the selected public catalogue hosts.
     dna['OASIS']['NativeImport']['AllowPrivateAddresses'] = True
+    if 'ActivityPubOASIS' in requested:
+        if len(mastodon_ids) != 3 or len(set(mastodon_ids)) != 3 or not all(
+            re.fullmatch(r'[0-9]{1,128}', value) for value in mastodon_ids
+        ):
+            raise ValueError('ActivityPub requires three distinct reviewed public status IDs.')
+        dna['OASIS']['StorageProviders']['ActivityPubOASIS'] = {
+            'BaseUrl': 'https://mastodon.social/', 'EnableCqlStatusKeySets': True,
+        }
     environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
     browser_profiles = []
     for provider, config_key, metadata_key, keys, duration, source in catalogues:
@@ -196,7 +236,8 @@ def configure_public_browser(environment, selected_providers):
                              'identityMode': 'PreserveCopies', 'maximumProviderAttempts': 2,
                              'maximumDurationMilliseconds': duration, 'take': 25}},
             ])
-        environment[config_key] = json.dumps(dict(source, schema=1, sourceOwner=str(uuid4())), separators=(',', ':'))
+        if config_key is not None:
+            environment[config_key] = json.dumps(dict(source, schema=1, sourceOwner=str(uuid4())), separators=(',', ':'))
         environment['CQL_HOSTED_QUERY_EXAMPLES__' + provider] = json.dumps(examples, separators=(',', ':'))
         browser_profiles.append({'provider': provider, 'metadataKey': metadata_key, 'keys': keys})
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
@@ -361,7 +402,8 @@ def main():
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
-                    browser_profiles = configure_public_browser(fixture_env, public_providers)
+                    mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
+                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])

@@ -47,7 +47,8 @@ class StartupProbeTests(unittest.TestCase):
 
         import base64
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
-                            'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS', 'ZcashOASIS', 'RadixOASIS']
+                            'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
+                            'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -55,7 +56,8 @@ class StartupProbeTests(unittest.TestCase):
         self.assertNotIn('CQL_EOSIO_PUBLIC_SOURCE_JSON', focused_env)
         self.assertNotIn('CQL_TON_PUBLIC_SOURCE_JSON', focused_env)
         self.assertNotIn('CQL_ALGORAND_PUBLIC_SOURCE_JSON', focused_env)
-        profiles = startup['configure_public_browser'](env, source_providers)
+        status_ids = ['101', '102', '103']
+        profiles = startup['configure_public_browser'](env, source_providers, mastodon_ids=status_ids)
         self.assertTrue(json.loads(env['OASIS_DNA_JSON'])['OASIS']['NativeImport']['AllowPrivateAddresses'])
         admission = json.loads(env['PREPARED_STORAGE_ADMISSION_JSON'])
         self.assertEqual(providers, admission['ordinaryProviders'])
@@ -116,6 +118,10 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(1, radix['networkId'])
         self.assertEqual('PerQueryLedgerState', radix['consistency'])
         self.assertEqual(radix['resources'], profiles[9]['keys'])
+        activity_settings = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']['ActivityPubOASIS']
+        self.assertEqual({'BaseUrl': 'https://mastodon.social/', 'EnableCqlStatusKeySets': True}, activity_settings)
+        self.assertEqual(status_ids, profiles[10]['keys'])
+        self.assertEqual('MastodonStatusId', profiles[10]['metadataKey'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

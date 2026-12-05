@@ -26,6 +26,7 @@ class OwnedOverpassProxy:
             'ArweaveOASIS': ('arweave.net',),
             'ZcashOASIS': ('api.zecblock.com',),
             'RadixOASIS': ('mainnet.radixdlt.com',),
+            'ActivityPubOASIS': ('mastodon.social',),
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
