@@ -929,3 +929,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Cloudinary end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify public demo image metadata, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
 
 | Qualify Proof of Humanity end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Verify both public mainnet registries, original-owner GUID snapshots and isolated replicas. Sandy (GPT) |
+| Verify Login modal Escape dismissal through the hosted portal | OPORTAL login | local: Mike (GPT) | OPORTAL-JS/dev | 2026-12-05 10:17 UTC | IN PROGRESS. Run: Mike (GPT) hosted Edge session. Verify the Escape dismissal control from signed-out /beamin. |
