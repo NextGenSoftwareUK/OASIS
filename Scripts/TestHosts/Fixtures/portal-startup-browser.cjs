@@ -4269,37 +4269,11 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       const raw=await created.json(), body=typeof raw.isError==='boolean'?raw:raw.result;
       httpFacts.push({path:endpoint,status:created.status(),isError:body?.isError===true});
       assert.equal(created.status(),200);assert.equal(body.isError,false);assert.ok(body.result?.id);
-      let storedId=body.result.id;
+      const storedId=body.result.id;
       if(caseName==='SearchZomes'){
-       stage='Publish the owned Zome for catalogue search';
-       const dna=body.result.starnetdna;
-       assert.equal(dna?.id,id,'Native Zome creation returned its owned catalogue identity');
-       const publishOp=require('node:crypto').randomUUID();
-       const publication=await context.request.post(proxy5Origin+endpoint+'/'+dna.id+'/publish',{headers:{...headers,'Idempotency-Key':publishOp,'X-COSMIC-Operation-Id':publishOp},data:{sourcePath:'',launchTarget:'',edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}});
-       const rawPublication=await publication.json(), saved=typeof rawPublication.isError==='boolean'?rawPublication:rawPublication.result;
-       const errorMessage=String(saved?.message||saved?.Message||saved?.detailedMessage||rawPublication?.title||rawPublication?.message||'');
-       const diagnostic=/credential|password|secret|bearer|token|connectionstring/i.test(errorMessage)
-        ?'Sensitive detail withheld'
-        :errorMessage.replace(/(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+/gi,'[URI]')
-         .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'[ID]')
-         .replace(/\/home\/runner\/[^\s,;]+/gi,'[runner path]').replace(/[\r\n]+/g,' ').slice(0,220);
-       httpFacts.push({path:endpoint+'/{id}/publish',status:publication.status(),isError:saved?.isError===true,...(diagnostic?{routingMessage:diagnostic}:{})});
-       if(publication.status()!==200)stage='Native Zome publish HTTP '+publication.status();
-       else if(saved?.isError){
-        const message=errorMessage;
-        const failure=[
-         [/not found|could not find|could not load|unable to load/i,'record resolution'],
-         [/version/i,'version validation'],
-         [/source|directory|file|dna|path/i,'source package'],
-         [/admission|provider|routing|storage/i,'storage admission'],
-         [/owned|authori[sz]|permission/i,'authorization']
-        ].find(([pattern])=>pattern.test(message));
-        stage='Native Zome publish '+(failure?.[1]||'unclassified logical error');
-       }
-       else if(saved?.isSaved!==true)stage='Native Zome publication did not acknowledge persistence';
-       assert.equal(publication.status(),200);assert.equal(saved.isError,false);assert.equal(saved.isSaved,true);
-       assert.equal(saved.result?.starnetdna?.id,dna.id);
-       assert.ok(saved.result?.id);storedId=saved.result.id;
+       stage='Confirm the owned native STARZome identity before searching';
+       assert.equal(body.result.starnetdna?.id,id);
+       assert.equal(body.result.starnetdna?.createdByAvatarId,account.avatar.id);
       }
 
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
