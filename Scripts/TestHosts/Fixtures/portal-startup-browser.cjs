@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-direct-utilities','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','eggs-populated','eggs-navigation','eggs-grouped-navigation','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-direct-utilities','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -3297,7 +3297,7 @@ async function main(){
    assert.equal(feed.result.length,paginate?12:3);assert.ok(feed.result.every(r=>r.avatarId===account.avatar.id&&r.provider==='MongoDBOASIS'&&Number.isFinite(Date.parse(r.date))));
    assert.equal(feed.result.filter(r=>r.isPositive===true).length,paginate?11:2);assert.equal(feed.result.filter(r=>r.isPositive===false).length,1);
   }
-  if(['eggs-navigation','eggs-grouped-navigation'].includes(popupGroup)){
+  if(['eggs-navigation','eggs-grouped-navigation','eggs-popup-controls'].includes(popupGroup)){
    stage='Persist an owned hatchable egg through native discovery';
    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const crypto=require('node:crypto');
@@ -3333,13 +3333,7 @@ async function main(){
     assert.ok(body.result.some(item=>item.id===egg.id&&item.avatarId===account.avatar.id));
     await modal.locator(selector).getByText(location.name,{exact:true}).waitFor({state:'visible'});
    };
-   for(const [entry,path,selector,open] of entries){
-    stage='Open the owned Egg from '+entry;
-    await readEggList(path,selector,open);
-    await modal.locator('#eggs-modal-close-btn').click();
-    await modal.waitFor({state:'hidden'});
-   }
-   if(!grouped){
+   if(popupGroup==='eggs-popup-controls'){
     const [,path,selector,open]=entries[0];
     stage='Open the saved Egg before switching popup tabs';
     await readEggList(path,selector,open);
@@ -3353,9 +3347,16 @@ async function main(){
     await page.keyboard.press('Escape');
     await modal.waitFor({state:'hidden'});
     await page.waitForURL(origin+'/portal.html');
+   }else{
+    for(const [entry,path,selector,open] of entries){
+     stage='Open the owned Egg from '+entry;
+     await readEggList(path,selector,open);
+     await modal.locator('#eggs-modal-close-btn').click();
+     await modal.waitFor({state:'hidden'});
+    }
    }
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'EggsNavigation',passed:true,stage:grouped?'Grouped My and All Eggs read the stored native Egg':'Dashboard and legacy World read the stored native Egg',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'EggsNavigation',passed:true,stage:popupGroup==='eggs-popup-controls'?'Eggs My and All tabs Refresh and Escape passed':grouped?'Grouped My and All Eggs read the stored native Egg':'Dashboard and legacy World read the stored native Egg',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard and legacy World Eggs links read the same persisted isolated egg.');
    return;
   }
@@ -5433,7 +5434,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'nft-provider-controls':'NftProviderControls','web5-game-links':'GameLinks','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'nft-provider-controls':'NftProviderControls','web5-game-links':'GameLinks','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory','web5-grouped-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI','ai-grouped-orchestrator':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName&&/^[A-Za-z0-9 /-]{1,80}$/.test(stage))
