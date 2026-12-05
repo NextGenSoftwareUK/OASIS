@@ -55,7 +55,8 @@ class StartupProbeTests(unittest.TestCase):
                             'SeiOASIS', 'BerachainOASIS', 'StoryProtocolOASIS',
                             'BlueSkyOASIS', 'MatrixOASIS', 'ENSOASIS',
                             'ChainLinkOASIS', 'BlockscoutOASIS', 'ThreeFoldOASIS',
-                            'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS']
+                            'NostrOASIS', 'ChainflipOASIS', 'RitualOASIS',
+                            'HyperlaneOASIS', 'QuestDBOASIS', 'WormholeOASIS']
         selected = ['TelosOASIS', 'StellarOASIS']
         focused_env = env.copy()
         focused = startup['configure_public_browser'](focused_env, selected)
@@ -228,6 +229,15 @@ class StartupProbeTests(unittest.TestCase):
         ritual = json.loads(env['CQL_RITUAL_PUBLIC_SOURCE_JSON'])
         self.assertEqual([1, 2, 3], ritual['heights'])
         self.assertEqual(['1', '2', '3'], profile_by_provider['RitualOASIS']['keys'])
+        for provider, config_key, keys_field in (
+            ('HyperlaneOASIS', 'CQL_HYPERLANE_PUBLIC_SOURCE_JSON', 'messageIds'),
+            ('QuestDBOASIS', 'CQL_QUESTDB_SYMBOL_SOURCE_JSON', 'symbols'),
+            ('WormholeOASIS', 'CQL_WORMHOLE_PUBLIC_SOURCE_JSON', 'messages'),
+        ):
+            with self.subTest(provider=provider):
+                source = json.loads(env[config_key])
+                self.assertEqual(3, len(source[keys_field]))
+                self.assertEqual(list(source[keys_field]), profile_by_provider[provider]['keys'])
         for block in ton['blocks']:
             for key in ('fileHash', 'rootHash'):
                 self.assertEqual(32, len(base64.b64decode(block[key], validate=True)))

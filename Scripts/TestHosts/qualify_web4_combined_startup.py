@@ -214,6 +214,17 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     ]
     chainflip_swap_ids = ['500000', '500001', '500002']
     ritual_heights = [1, 2, 3]
+    hyperlane_ids = [
+        '0x576afd006c7fadada3e2a8eb2548c0da8f876767ee509f72d75a6d0bb692d1cd',
+        '0xfefe0b635977c6f182dc834a1e4bbde8fdefe6b3e55ff5cbc0e9453d28a26685',
+        '0x76d17181a6930155b7d270a096c15a14b3721bd6d7fe933c752f3fab4e9f4412',
+    ]
+    questdb_symbols = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT']
+    wormhole_messages = {
+        '1/19671a08a9cef6f3a04314ed478fc332a4966f41ad3e6fea76933dede9c6cdfe/1019980': 'e04e351599167cc0ac3eea8646b17d2394f2aa6336da7e2bcedfbb7c3de55e26',
+        '1/19671a08a9cef6f3a04314ed478fc332a4966f41ad3e6fea76933dede9c6cdfe/1019979': '115f47d4b584e9dc0bc5a6773e8d4eca45c4e62ce8ad162e2eb6a83dfcd4aeb3',
+        '1/19671a08a9cef6f3a04314ed478fc332a4966f41ad3e6fea76933dede9c6cdfe/1019978': '2ed0eb62f20495fa2a9405d992958339ceae5c462dc2e1665b2e9488c1413bca',
+    }
     bittensor_blocks = [
         '0x0f4110f124542196f0a7a9dcfc5722b513c3db75d46c5bc04d0276db1719b243',
         '0x99782fe217285c58836d3acde394f0bdcb7ec06bc69feb8b5ad2a79f61b15fb8',
@@ -326,6 +337,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'apiUrl': 'https://chainflip-swap.chainflip.io/', 'swapIds': chainflip_swap_ids}),
         ('RitualOASIS', 'CQL_RITUAL_PUBLIC_SOURCE_JSON', 'RitualBlockHeight',
          [str(height) for height in ritual_heights], 30000, {'heights': ritual_heights}),
+        ('HyperlaneOASIS', 'CQL_HYPERLANE_PUBLIC_SOURCE_JSON', 'HyperlaneMessageId', hyperlane_ids, 30000,
+         {'apiUrl': 'https://explorer4.hasura.app/v1/graphql', 'messageIds': hyperlane_ids}),
+        ('QuestDBOASIS', 'CQL_QUESTDB_SYMBOL_SOURCE_JSON', 'QuestDbSymbol', questdb_symbols, 30000,
+         {'endpoint': 'https://demo.questdb.io/api/v1/sql/execute', 'dataset': 'questdb-demo-trades',
+          'symbols': questdb_symbols}),
+        ('WormholeOASIS', 'CQL_WORMHOLE_PUBLIC_SOURCE_JSON', 'WormholeOperationId', list(wormhole_messages), 30000,
+         {'apiUrl': 'https://api.wormholescan.io/', 'messages': wormhole_messages}),
     ]
     requested = set(selected_providers)
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
