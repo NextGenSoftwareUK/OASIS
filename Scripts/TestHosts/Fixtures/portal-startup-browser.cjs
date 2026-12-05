@@ -604,7 +604,7 @@ async function main(){
     }
     if(['wallet-create','wallet-controls','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
-     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false});ownedOperation=true;
+     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:popupGroup==='wallet-controls'});ownedOperation=true;
     }
     if(popupGroup==='clan-leave'&&request.method()==='DELETE'&&clanId&&url.pathname==='/api/clan/'+clanId+'/members/'+account.avatar.id){
      assert.equal(++clanMemberRemovals,1,'One explicit authenticated self leave');ownedOperation=true;
@@ -3449,7 +3449,7 @@ async function main(){
     await page.locator('#wallet-modal-block.is-selected').waitFor({state:'visible'});
     await page.locator('#wallet-create-btn').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
-    await page.locator('#wallet-create-default').uncheck();
+    await page.locator('#wallet-create-default').setChecked(popupGroup==='wallet-controls');
     const created=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'&&r.request().method()==='POST');
     await page.locator('#wallet-create-btn').click();
     const response=await created;assert.equal(response.status(),200);const body=await response.json();
@@ -3460,7 +3460,7 @@ async function main(){
     assert.equal(walletCreates,1);
     stage='Wallet independent persisted readback';
     const after=await readWallets();assert.equal(after.length,before.length+1);
-    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,false);
+    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,popupGroup==='wallet-controls');
     assert.equal(await page.locator('#wallet-grid .wallet-card-address').evaluateAll((nodes,address)=>nodes.some(n=>n.title===address),address),true);
     assert.equal(await page.locator('#wallet-stat-wallets').textContent(),String(after.length));
 
@@ -3475,6 +3475,37 @@ async function main(){
     await copy.click();
     await copy.filter({hasText:'Copied!'}).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
+    if(popupGroup==='wallet-controls'){
+     stage='Open Wallet Networks from the saved native wallet';
+     const modal=page.locator('#wallet-modal-block');
+     await modal.getByRole('button',{name:'Wallet Networks',exact:true}).click();
+     await modal.locator('#wallet-tab-chains').waitFor({state:'visible'});
+     await modal.locator('#wallet-chains-grid').getByText('Solana',{exact:false}).first().waitFor();
+
+     stage='Select the stored default wallet and fill the Transfer form';
+     await modal.getByRole('button',{name:'Transfer',exact:true}).click();
+     const form=modal.locator('#wallet-transfer-form');
+     await form.waitFor({state:'visible'});
+     const from=form.locator('#wallet-from-wallet');
+     await from.selectOption(address);
+     assert.equal(await from.inputValue(),address);
+     for(const [selector,value] of [
+      ['#wallet-to-address',address],
+      ['#wallet-amount','0.001'],
+      ['#wallet-memo','Owned portal transfer form verification']
+     ]){
+      const input=form.locator(selector);
+      await input.fill(value);
+      assert.equal(await input.inputValue(),value);
+     }
+     assert.ok(!reads.some(read=>/send-token|transfer-token/i.test(read.path)));
+     await modal.getByRole('button',{name:'My Wallets',exact:true}).click();
+     await modal.locator('#wallet-tab-wallets').waitFor({state:'visible'});
+     assert.ok(await modal.locator('.wallet-copy-btn[data-address="'+address+'"]').isVisible());
+     await page.keyboard.press('Escape');
+     await modal.waitFor({state:'hidden'});
+     await page.waitForURL(origin+'/portal.html');
+    }
    });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{
     stage='Map real stored location';
