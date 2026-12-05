@@ -273,7 +273,7 @@ async function main(){
    assert.equal(ack.acknowledged,true);
   }
   if(selectedPopups.length&&!['account-recovery','signup'].includes(popupGroup)){
-   stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
+   stage='explicit backend selection';assert.equal(!!api5,['web5-celestial','web5-competition','web5-records','web5-search','web5-missions','web5-depth','web5-errors','web5-diff','map-geo'].includes(popupGroup),'Explicit matching backend selection');if(!api5)ownedToken=await admitFree(account);
    if(['data-search','data-search-fields'].includes(popupGroup)||selectedPopups.includes('Messaging')||selectedPopups.includes('MessagingRead')||selectedPopups.includes('MessagingRealtime')||selectedPopups.includes('Chat')||selectedPopups.includes('DirectoryMessage')||selectedPopups.includes('Clan')||selectedPopups.includes('ClanMembership')||selectedPopups.includes('ClanLeave')||selectedPopups.includes('SocialGraph')){
     recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);recipientToken=await admitFree(recipient);
    }
