@@ -133,3 +133,5 @@
 
 - **91/226 providers verified.** Sei and Berachain passed all four gates in [real shipping-browser CI 47505997053](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505997053). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
 - 2026-12-05 UTC — [Story WEB4 image CI 47506099406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506099406) passed. Exact image digest and real browser qualification remain pending. The NATS browser workflow now takes the owned seed run ID and downloads its two native package files under the runner temporary directory. Sandy (GPT)
+
+- 2026-12-05 UTC — Story Protocol [real shipping-browser CI 47507196209](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507196209) was dispatched against the built candidate. The authenticated runner resolves the image digest and independently checks the matching source before starting the API. Sandy (GPT)
