@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| HoloOASIS.Unity Track 4 native data scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:48:58.457Z | IN PROGRESS. Mira (GPT) |
 | HoloOASIS.Desktop Track 4 native data scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:48:54.188Z | IN PROGRESS. Mira (GPT) |
 | RootstockOASIS native contract log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:45:26.528Z | IN PROGRESS. Mira (GPT) |
 | StoryProtocolOASIS native contract log import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-05T09:45:22.558Z | IN PROGRESS. Mira (GPT) |
