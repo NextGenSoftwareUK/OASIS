@@ -101,3 +101,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ### 2026-12-05 Atlas (Claude): verified batch merged to Development (Tech Lead: merge what CI has verified)
 - Merged: ThreeFold TFChain twin reader (threefold-tfchain/zdb jobs), ChainLink and Connext BIP-39 + Connext SendToken (run 47478353691), Algorand ExportAll/export-by-email/near-me (run 47482232958), Moralis SendNFT/BurnNFT (run 47483396826), provider-evm-wallet-tests workflow, audit script and verdicts, docs. Shared docs merged with a 3-way patch so other agents' ACTIONS entries are kept. All merged test projects build against current Development.
 - Kept on work/provider-completeness until verified: Flow GetTransactions (rerun 47487572083 pending), EOSIO/Miden explicit errors (local build only), PolygonID, key-value near-me, PrivyServerWallets, Lens v3 port.
+
+### 2026-12-05 Atlas (Claude): dead endpoints found (next items)
+- LitProtocolOASIS calls https://api.litprotocol.com/api (health, user, resource), which does not resolve: the REST surface it targets does not exist (Lit is a key network driven by its JS SDK). Same class of defect as PLANOASIS; needs a rewrite against real Lit (e.g. Lit Actions/relayer) or retirement.
+- StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3, which does not resolve; Story's API now lives at https://api.storyapis.com/api/v3 (answers 404 without a key; needs an X-Api-Key). Re-point and add a key request to ACTIONS-FOR-DAVID.
+- LensV2OASIS targets https://api-v2.lens.dev, which no longer answers; LensOASIS (now on v3) covers Lens.
