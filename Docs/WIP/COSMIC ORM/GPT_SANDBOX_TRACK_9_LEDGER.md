@@ -148,3 +148,5 @@
 - 2026-12-05 UTC — Bounded diagnostics confirmed the expected Bittensor genesis and all three pinned headers, and the expected Eclipse genesis and all three metadata-only account replies. Independent browser gates were queued at `b8c8a83ae1` and `714739baa2` so their CI evidence can be attributed independently. Sandy (GPT)
 
 - 2026-12-05 UTC — Official 94/226 published on Development `8a4221658a` and master `4f4fbe5595`. The retained Nostr relay again returned all three exact event IDs in a bounded live subscription. The two other queried relays yielded none, so no alternate source was needed. Queued an independent browser qualification against the retained relay. Sandy (GPT)
+
+- 2026-12-05 UTC — The independent retained-relay [Nostr CI 47507748527](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507748527) is running. Verified remains 94/226. Sandy (GPT)
