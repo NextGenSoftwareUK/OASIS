@@ -109,8 +109,10 @@ public class CosmosCqlBreadthNativeTests
                 Assert.AreEqual(page.Result.Records.Single(record => record.NativeKey == "c").NativeKey, row.NativeKey);
                 Assert.AreEqual("Coffee", row.Fields.Single().Value);
 
-                var unchanged = await items.ReadItemAsync<System.Text.Json.JsonElement>("c", new PartitionKey("c"));
-                Assert.IsTrue(unchanged.Resource.GetProperty("available").GetBoolean());
+                using var unchanged = await items.ReadItemStreamAsync("c", new PartitionKey("c"));
+                unchanged.EnsureSuccessStatusCode();
+                using var saved = await System.Text.Json.JsonDocument.ParseAsync(unchanged.Content);
+                Assert.IsTrue(saved.RootElement.GetProperty("available").GetBoolean());
             }
             finally
             {

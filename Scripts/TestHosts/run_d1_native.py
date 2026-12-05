@@ -50,7 +50,7 @@ def run(lifecycle_only=False,core_only=False,deletion_only=False,native_data_onl
     if sum((lifecycle_only,core_only,deletion_only))>1:raise ValueError('Select one explicit native scope.')
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Fresh owned fixture required.')
-    owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner};(owned/'owner.json').write_text(json.dumps(state))
+    owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner,'nativeDataOnly':native_data_only};(owned/'owner.json').write_text(json.dumps(state))
     env=dict(os.environ,TMPDIR=str(owned/'sdk-temp'),TMP=str(owned/'sdk-temp'),TEMP=str(owned/'sdk-temp'),OASIS_D1_OWNED=str(owned),OASIS_D1_CI_FIXTURE=str(owned),npm_config_cache=str(owned/'npm-cache'),DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     PHASE='official-package'
     (owned/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'miniflare':VERSION}}))
