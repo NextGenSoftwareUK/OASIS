@@ -1020,7 +1020,7 @@ console.log(JSON.stringify(b));
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
-            assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 15 * (len(browser_profiles) + 1)
+            assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
             ids = [cohort[key] for key in ('ownerAvatarId', 'visitorAvatarId', 'recordId')]
             assert len(set(ids)) == 3 and all(

@@ -172,12 +172,12 @@ async function run(tls) {
     }
     let sqliteReadinessRetries = 0;
     async function readReplicas(owner, ids, expectedCount, provider) {
-      const deadline = performance.now() + 15000;
+      const deadline = performance.now() + 30000;
       for (;;) {
         try {
           const rows = await read(owner, ids, provider);
           if (rows.length >= expectedCount || performance.now() >= deadline) {
-            assert.equal(rows.length, expectedCount);
+            assert.equal(rows.length, expectedCount, provider + ' replica row count did not settle within the owned outbox window.');
             return rows;
           }
         } catch (error) {

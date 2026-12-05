@@ -301,3 +301,5 @@
 - 2026-12-05 UTC — The native Urbit receipt from [CI 47571609623](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571609623) proves real Contacts and Mongo federation before and after native restart, preserved source and canonical projection, and removal of the owned database, container, network and pier. The original-owner shipping browser and exact SQLite/Neo4j gates remain open. Sandy (GPT)
 
 - **125/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [WorldIDOASIS CI 47573257156](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47573257156). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
+
+- 2026-12-05 UTC — The Sandbox rerun stopped before its provider gate because the shared replica read returned zero rows through the 15-second outbox window. The owned browser now allows 30 seconds for replica delivery, identifies the affected provider if the exact count never settles, and still verifies exact copy contents. Sandy (GPT)
