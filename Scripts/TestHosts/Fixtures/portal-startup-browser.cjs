@@ -3584,6 +3584,17 @@ async function main(){
    assert.equal(await month.inputValue(),'2025-12');
    await cap.fill(priorCap);
    await month.fill(priorMonth);
+   stage='Change and restore the app consent draft without submitting it';
+   const consent=detail.locator('#ap-consent');
+   assert.equal(await consent.isChecked(),false);
+   await consent.check();
+   assert.equal(await consent.isChecked(),true);
+   await consent.uncheck();
+   assert.equal(await consent.isChecked(),false);
+   const draftBilling=await account.call('confirm app billing consent was not submitted','GET',base+second+'/payg',undefined,ownedToken);
+   assert.equal(draftBilling.settings.enabled,true);
+   assert.equal(draftBilling.settings.pricingVersion,appSwitchFixture.seededTerms);
+   assert.equal(draftBilling.settings.monthlyCapUsd,5);
    stage='Turn off the exact app overage setting and read its native audit';
    const off=detail.locator('#ap-off');
    await off.waitFor({state:'visible'});
@@ -3634,7 +3645,7 @@ async function main(){
    assert.deepEqual(finalBilling.settings,reloaded.settings);
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:retrying?'Native app billing retry reused the request with no charge': 'Native app empty-month billing returned no charges',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:retrying?'Native app billing retry reused the request with no charge': 'Native app consent draft and empty-month billing verified',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
    return;
   }
