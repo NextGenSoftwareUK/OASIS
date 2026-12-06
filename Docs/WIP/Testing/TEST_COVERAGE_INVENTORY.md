@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 221/309 |
+| Unit test project | 223/309 |
 | Integration test project | 192/309 |
 | Test harness project | 198/309 |
 | All three | 174/309 |
@@ -23,7 +23,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 
 | Area | Components | Unit | Integration | Harness |
 |---|---|---|---|---|
-| Providers/Storage | 67 | 60/67 | 63/67 | 64/67 |
+| Providers/Storage | 67 | 62/67 | 63/67 | 64/67 |
 | Providers/Blockchain | 64 | 45/64 | 46/64 | 49/64 |
 | Providers/Network | 49 | 31/49 | 27/49 | 27/49 |
 | Providers/Cloud | 18 | 17/18 | 16/18 | 17/18 |
@@ -292,7 +292,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | 28 | - | - |
 | NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS` | 20 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.FastlyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS` | - | 1 | yes |
-| NextGenSoftware.OASIS.API.Providers.FlyIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS` | - | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.FlyIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS` | 5 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.GarnetOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.GarnetOASIS` | 9 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS` | 21 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.KeyDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS` | 9 | 6 | yes |
@@ -310,7 +310,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS` | 216 | 631 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2 | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | 1 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS` | - | 1 | - |
-| NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | - | 4 | yes |
+| NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | 5 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS` | 21 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.OracleDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS` | 73 | 112 | yes |
 | NextGenSoftware.OASIS.API.Providers.PgVectorOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS` | 5 | 7 | yes |
