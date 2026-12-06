@@ -2,6 +2,17 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
+
+Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
+
+Why: the 6 December crash stopped every agent and zeroed the shared git config and about 810 files in one worktree.
+
+Steps:
+1. Save your work, press Windows+R, run `mdsched.exe` and choose "Restart now and check for problems". It takes from 20 minutes to over an hour, and no agent can work during it.
+2. After the restart, tell the Tech Lead. The result is in Event Viewer, Windows Logs, System, source MemoryDiagnostics-Results.
+3. If it finds errors, the RAM needs reseating or replacing. If it finds none, run MemTest86 overnight, then check for BIOS and driver updates. If the BIOS has a memory overclock (XMP/EXPO) on, turn it off first.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
@@ -2074,15 +2085,15 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-6 December 2026, Mike (GPT). Verified inventory is 2329/2368. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+6 December 2026, Mike (GPT). Verified inventory is 2339/2372. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
 1. Provide the owned Sandbox personal and app overage fixtures for six remaining controls. Free activation, checkout resume, checkout cancellation and payment return passed using an existing spare dev avatar. [Hosted Stripe Sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
-2. Confirm the remaining public Developer Portal destinations. The live framework cards need actual framework deployments, the protected repositories need a public destination or access decision, and React needs its demo DNS restored. [Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+2. Confirm the remaining public Developer Portal destinations. The live framework cards need actual framework deployments, the protected repositories need a public destination or access decision, and React needs its demo DNS restored. [Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) The exact React app build also needs the npm component package to ship valid JavaScript and its assets and declare the WEB4 SDK.
 3. Provide the Founder activation and Settings recovery mailbox fixtures, and an approved default mail client for the three desktop drafts. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Settings reset](#oportal-settings-password-reset-email-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
-4. Identify the intended authenticated GraphQL browser entry point and WEB10 session authority. Five dev hosts require operation identity on the IDE document. WEB10 refused the current dev authority. [GraphQL evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
-5. Identify the named HyperDrive cache-capable release, the approved Solana metadata persistence profile, and an existing Devnet collection fixture. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage) [Collection fixture](#oportal-nft-devnet-catalogue-fixture)
-6. Provide approved WEB6 image-generation configuration and test limits. Both hosted chat submission controls passed within the spare Bronze avatar’s included allowance. [WEB6 image generation](#oportal-web6-chat-and-image-acceptance)
-7. Restore the separate OASIS IDE VS Code Marketplace listing. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
+4. Compare the effective WEB10 Development avatar-login authority policy with the approved WEB4 Development provider binding. The authorized session declares MongoDBOASIS and native admission uses AutoFailOverProvidersForAvatarLogin. The shipping GraphQL client verifies WEB5–WEB9. WEB10 returns ACCESS_SESSION_AUTHORITY_NOT_ADMITTED for the current dev session. [GraphQL evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+5. Identify the named HyperDrive cache-capable release, the approved Solana metadata persistence profile. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
+6. Confirm one WEB6 image-generation test route and its provider budget. The pinned source lists StabilityAI Stable Image Core and OpenAI GPT Image 1. Both are metered, and the hosted published catalogue controls the actual reservation. Both hosted chat submission controls passed within the spare Bronze avatar’s included allowance. [WEB6 image generation](#oportal-web6-chat-and-image-acceptance)
+7. Provide the OASIS IDE VS Code extension source and publisher access, or a confirmed replacement Marketplace listing for that extension. The accessible IDE repository is the desktop package, and the exact Marketplace and Open VSX entries return 404. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
@@ -2334,7 +2345,7 @@ Closed 6 December 2026, Mike (GPT). The canonical public explorer rendered the e
 
 ## OPORTAL NFT Devnet catalogue fixture
 
-Open 6 December 2026, Mike (GPT). Provide an existing owned dev NFT record with a populated Solana Devnet collection address that can be independently read from Devnet. The existing catalogue has no populated collection addresses. Owner Wallet was verified separately from finalized holdings. An existing collection fixture avoids a new mint for this read-only verification. [Hosted NFT evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+Closed 6 December 2026, Mike (GPT). The spare dev avatar had a populated WEB4 Collection field. The exact portal link reached the real OASIS Founders Collection mint on Solana Devnet. [Hosted NFT evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
 
 ## OPORTAL NFT on-chain metadata storage
 

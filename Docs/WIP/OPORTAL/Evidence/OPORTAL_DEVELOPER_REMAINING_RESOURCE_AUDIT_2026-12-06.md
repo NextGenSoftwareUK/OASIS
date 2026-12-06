@@ -3,8 +3,8 @@
 | Developer Portal area | Verified / listed |
 | --- | ---: |
 | Framework component matrix | 814/814 |
-| Other Developer Portal controls | 309/345 |
-| Total | 1144/1159 |
+| Other Developer Portal controls | 339/349 |
+| Total | 1153/1163 |
 
 The framework matrix includes 592 distinct framework-source destinations, 114 component-name controls and 108 additional framework controls that share destinations. All have accepted browser receipts. [Visible resource audit](OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md) [Shared framework receipts](OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Component-name receipts](OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md)
 
@@ -14,10 +14,10 @@ The final sweep verified fourteen exact developer-facing documentation actions t
 
 | Open group | Count | Exact controls |
 | --- | ---: | --- |
-| Authenticated GraphQL destinations | 6 | [WEB 5 STAR GraphQL LIVE](https://api.starnet.oasisomniverse.one/graphql) · [WEB 6 AI GraphQL LIVE](https://api.web6.oasisomniverse.one/graphql) · [WEB 7 GraphQL LIVE](https://api.web7.oasisomniverse.one/graphql) · [WEB 8 GraphQL LIVE](https://api.web8.oasisomniverse.one/graphql) · [WEB 9 GraphQL LIVE](https://api.web9.oasisomniverse.one/graphql) · [WEB 10 GraphQL LIVE](https://api.web10.oasisomniverse.one/graphql) |
+| Authenticated GraphQL browser flow | 1 | WEB10 session authority |
 | Source repositories awaiting public access or a replacement | 3 | [OPORTAL-JS GitHub](https://github.com/NextGenSoftwareUK/OPORTAL-JS) · [STARNET GitHub](https://github.com/NextGenSoftwareUK/STARNET) · [📁 OPORTAL-JS Repo](https://github.com/NextGenSoftwareUK/OPORTAL-JS) |
 | Public site DNS or canonical alias | 2 | [OPORTAL-React LIVE](https://react.oportal.oasisomniverse.one) · [⚛️ React Portal LIVE](https://react.oportal.oasisomniverse.one) |
-| Companion LIVE deployment or label | 3 | [🅰️ Angular — GHN LIVE](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) · [💚 Vue — NoahsArk LIVE](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue) · [🔥 Svelte — JLA LIVE](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) |
+| Companion live deployments | 3 | [🅰️ Angular — GHN SOURCE](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) · [💚 Vue — NoahsArk SOURCE](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue) · [🔥 Svelte — JLA SOURCE](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) |
 | Desktop Contact draft | 1 | CONTACT (mailto:enquiries@nextgenworld.co.uk) |
 
 [GraphQL results](OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [OpenSea hosted results](OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md) [Owner actions](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md)
@@ -25,3 +25,9 @@ The final sweep verified fourteen exact developer-facing documentation actions t
 The main OASIS directory still advertises the historical paths. OPORTAL now serves the fourteen legacy archives locally. [Verified downloads](OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The pinned STAR code contains the SDK sources. The manifest-named SSO pack, Python, both Rust crates and both Unity packages returned HTTP 404 from the public registries checked. The public STAR ODK runtime release lists CLI installers and runtime archives rather than standalone SDK assets. [Official OASIS directory](https://www.oasisomniverse.one/) [STAR ODK runtime release](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-ODK-Runtime-v4.2.0)
 
 Source follow-up. The exact Angular, Vue and Svelte repositories are all accessible through Git. The Angular README documents a localhost development server. None of the three default branches has a Vercel or Netlify deployment file or a GitHub Actions deployment workflow. These sources identify the clients but do not supply a public endpoint for the LIVE controls.
+
+Hosted OPORTAL dev `deee7cf31d` renders SOURCE on the three companion repository cards. The exact links resolve to their public GitHub repositories. The live deployments still need verified destinations.
+
+React deployment build follow-up. A clean checkout of the exact OPORTAL-React app at `0ffcf0a7d40c` installed its dependencies, then Vite failed on JSX distributed in `ProviderDropdown.js` in the published React component package. A narrowly scoped transform progressed to an undeclared `@oasisomniverse/web4-api` import. Adding official SDK version `2.2.0` progressed to a missing `../../assets/images/dummy-logo.svg` import in the same package. Both trials were disposable and the exact React app built no deployable output. The two LIVE cards still require a successful app build and the canonical alias.
+
+The upstream React library at `ffa9902` declares version 1.3.0 and the WEB4 SDK, and contains the SVG in Git. Its npm files list still includes only `src/components`, so a normal package omits the tracked `src/assets`. A disposable repack including real assets together with an app JSX transform cleared those errors, then exposed a mismatched named `StarField` export. The owner action remains a passing published package and exact deployed app.
