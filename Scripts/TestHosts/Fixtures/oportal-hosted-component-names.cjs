@@ -436,7 +436,7 @@ assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
 const componentLinks = componentBatches[batch];
 
 async function run() {
-  const browser = await chromium.launch({channel:'chrome',headless:true});
+  const browser = await chromium.launch({channel:process.platform==='win32'?'msedge':'chrome',headless:true});
   const results = [];
   const destinations = new Set(componentLinks.map(([,url])=>url));
   let stage='open hosted route';
