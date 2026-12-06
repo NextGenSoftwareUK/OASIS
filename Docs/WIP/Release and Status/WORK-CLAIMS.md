@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify all six HyperDrive My routing fields with native saved readback | OPORTAL HyperDrive popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:50 UTC | IN PROGRESS. Native WEB4 CI run pending. Existing single-field save 46529929822 retained. |
 | Verify Developer Portal npm package page rendering in a regular hosted browser | OPORTAL Developer Portal | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-06T00:39:04.409Z | DONE hosted. Edge rendered 14/14 npm package Readmes; 26 Developer Portal and seven landing controls have matching prior browser navigation. Docs staged cd82d739c7. |
 | Verify ONODE operator tabs logs refresh live updates and HyperDrive handoff | OPORTAL ONODE popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:36:55.988Z | IN PROGRESS. Native WEB4 Wizard CI pending. |
 | Verify Settings retention days and Refresh sign-in records through native WEB4 | OPORTAL Settings Security | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:32:44.576Z | IN PROGRESS. Native WEB4 CI pending. |
