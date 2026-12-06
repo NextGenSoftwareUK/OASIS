@@ -46,6 +46,26 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
         }
 
+        if (configuration["CQL_KEYDB_LOCAL_READER_PASSWORD"] is string keydbSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(keydbSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_KEYDB_LOCAL_PROBE_ID"], "D", out var keydbProbe) ||
+                keydbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned KeyDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.KeyDBOASIS.ForOwnedSandboxQueries(keydbSecret, keydbProbe)));
+        }
+
+        if (configuration["CQL_DRAGONFLY_LOCAL_READER_PASSWORD"] is string dragonflySecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(dragonflySecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_DRAGONFLY_LOCAL_PROBE_ID"], "D", out var dragonflyProbe) ||
+                dragonflyProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Dragonfly reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.DragonflyOASIS.ForOwnedSandboxQueries(dragonflySecret, dragonflyProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
