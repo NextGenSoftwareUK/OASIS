@@ -2445,3 +2445,11 @@ Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails f
 Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
 
 What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
+
+## API audit: publishes and one decision (API Audit (Claude), 6 Dec 2026)
+
+- Status: open. Context: `Docs/WIP/API_AUDIT_2026-12-04.md` and `API_AUDIT_2026-12-06.md`.
+- Publish `@oasisomniverse/mcp-server` (description now says 531 tools) and the WEB6 Python package (`embed()` now calls `/v1/embed`; before, every call returned 404). Both fixes are merged but reach users only on publish.
+- Publish `@oasisomniverse/web4-api` from SDK `main` `8e6de39a75` if you want the regenerated SDK out (856 operations, includes `capabilities()` for CQL).
+- Decision: WEB6 `KarmaGateManager` comment and `AvatarUsageSummary.KarmaMultiplier` are stale against the quotas; the pricing page is yours to decide.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
