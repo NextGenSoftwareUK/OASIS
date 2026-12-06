@@ -1172,7 +1172,8 @@ async function main(){
     }
     if(popupGroup==='map-places'&&request.method()==='POST'&&url.pathname==='/api/places/observe'){
      assert.ok(expectedPlaceObservation,'Only an explicit owned visit intent');assert.deepEqual(request.postDataJSON(),expectedPlaceObservation);
-     assert.ok(++placeObservationCount<=3,'Bounded enter departure return sequence');
+     const maximum=process.env.OASIS_STARTUP_PLACES_OLDER==='true'?101:3;
+     assert.ok(++placeObservationCount<=maximum,'Bounded native visit sequence');
      const headers=request.headers();assert.match(headers['idempotency-key'],/^[0-9a-f-]{36}$/i);assert.equal(headers['x-cosmic-operation-id'],headers['idempotency-key']);ownedOperation=true;
     }
     if(['onet','onet-peer-controls'].includes(popupGroup)&&request.method()==='POST'&&url.pathname.startsWith('/api/v1/onet/')){
@@ -6338,6 +6339,22 @@ async function main(){
    stage='Other app real return observation';const second=await observe('Shared Places CI',point.latitude,point.longitude);
    assert.equal(second.oApp,'Shared Places CI');assert.equal(second.placeId,point.id);assert.equal(second.karma,50);assert.equal(second.firstVisit,false);mapVisitIds.push(second.id);
    assert.equal(placeObservationCount,3);assert.equal(new Set(mapVisitIds).size,2);
+   if(process.env.OASIS_STARTUP_PLACES_OLDER==='true'){
+    stage='Record the remaining actual native Place Visits on the owned fixture';
+    for(let index=2;index<51;index++){
+     const left=await observe('Shared Places CI',point.latitude+0.02,point.longitude);
+     assert.ok(left==null);
+     const returned=await observe('Shared Places CI',point.latitude,point.longitude);
+     assert.ok(returned?.id);
+     mapVisitIds.push(returned.id);
+    }
+    assert.equal(placeObservationCount,101);
+    assert.equal(new Set(mapVisitIds).size,51);
+    const oldest=await page.evaluate(()=>window.oasisClient.places.visits({offset:50,limit:50}));
+    assert.equal(oldest.isError,false);
+    assert.deepEqual(oldest.result.items.map(row=>row.id),[first.id]);
+   }else{
+
    stage='Cross app native visit readback';const visits=await page.evaluate(()=>window.oasisClient.places.visits({offset:0,limit:50}));
    assert.equal(visits.isError,false);assert.equal(visits.result.total,2);assert.deepEqual(visits.result.items.map(row=>row.oApp).sort(),['Our World','Shared Places CI']);
    assert.deepEqual(visits.result.items.map(row=>row.id).sort(),mapVisitIds.slice().sort());
@@ -6351,6 +6368,7 @@ async function main(){
     const entries=audit.result.filter(entry=>entry.karmaSourceDesc?.endsWith(marker));
     assert.equal(entries.length,1);assert.equal(entries[0].karma,amount);
     assert.equal(entries[0].karmaSourceTitle,label+' \u2014 Places');assert.equal(entries[0].totalKarma,mapKarmaBefore+total);
+   }
    }
   }
   if(popupGroup==='web5-depth'){
@@ -7479,6 +7497,30 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
    await checkPopup('MapPlaces','#map-close-btn',async()=>{
     stage='Map actual cross app place visits';await page.locator('#dashboard button.dash-panel-link').filter({hasText:'View Map'}).click();
     await page.locator('#map-modal-block [data-tab="places"]').click();
+    if(process.env.OASIS_STARTUP_PLACES_OLDER==='true'){
+     stage='Load the exact oldest native Place Visit from the normal next-page button';
+     const more=page.getByRole('button',{name:'Load older place visits',exact:true});
+     await more.waitFor({state:'visible'});
+     const rows=page.locator('#map-places-list .map-history-row');
+     assert.equal(await rows.count(),50);
+     assert.equal(await rows.filter({hasText:'Our World'}).count(),0);
+     const [older]=await Promise.all([
+      page.waitForResponse(r=>{
+       const url=new URL(r.url());
+       return r.request().method()==='GET'&&url.pathname==='/api/places/visits'&&url.searchParams.get('offset')==='50';
+      }),
+      more.click()
+     ]);
+     assert.equal(older.status(),200);
+     const envelope=await older.json();
+     assert.equal(envelope.isError,false);
+     assert.deepEqual(envelope.result.items.map(row=>row.id),[mapVisitIds[0]]);
+     await rows.filter({hasText:'Our World'}).waitFor({state:'visible'});
+     assert.equal(await rows.count(),51);
+     await more.waitFor({state:'hidden'});
+     return;
+    }
+
     await page.waitForFunction(()=>{const s=document.getElementById('map-places-list')?.textContent||'';return s.includes('Our World')&&s.includes('Shared Places CI');});
     const rows=page.locator('#map-places-list .map-history-row');assert.equal(await rows.count(),2);
     const text=await page.locator('#map-places-list').textContent();assert.ok(text.includes(mapPlaceId));assert.ok(text.includes('100 karma'));assert.ok(text.includes('50 karma'));

@@ -155,7 +155,8 @@ def main():
     if popup_group in ('ai-chat-models', 'ai-chat-consent', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch'):
         # WEB6 Orchestrator API image from source 29d88273608a0f99491d43a4c19577c117f0ce58 (CI run 47489540642).
         web6_digest = 'sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
-    isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
+    places_older = popup_group == 'map-places-history-older'
+    isolated_catalogue = places_graphql or places_mcp or places_older or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
     if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'portal-shared-mobile', 'nft-provider-controls', 'nft-sale-explorer', 'nft-place-controls', 'nft-transfer-native', 'nft-transfer-wallet-native', 'nft-mint-native', 'nft-mint-address-native', 'nft-mint-avatar-native', 'nft-mint-collection-native', 'nft-mint-external-native', 'nft-mint-onchain-admission', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'web4-onode-lifecycle', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-account-actions', 'settings-account-tabs', 'developer-subscription-handoff', 'settings-sessions', 'settings-mfa', 'settings-mfa-retry', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'wallet-native-transfer', 'wallet-native-history', 'wallet-native-assets', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-visit-history-older', 'map-search', 'map-renderer', 'map-visibility', 'map-use-location', 'map-geonft-marker', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-warning-preferences', 'subscription-app-switch', 'subscription-list-retry', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-chat-models', 'ai-chat-consent', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch', 'startup-timing', 'admin-renewal', 'admin-read-tabs', 'admin-usage-owner', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'map-routes-page', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'hyperdrive-app-storage', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
@@ -240,7 +241,7 @@ def main():
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if popup_group in ('admin-usage-owner','admin-app-account'):
                 fixture_env['OASIS_POOLED_APP_QUOTAS']='true'
-            if popup_group in ('gifts','karma-ledger','chat-controls','map-routes-page','map-visit-history-older'):
+            if places_older or popup_group in ('gifts','karma-ledger','chat-controls','map-routes-page','map-visit-history-older'):
                 # The seeded browser groups combine dozens of native writes and reads from one runner IP.
                 seeded_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 rate=seeded_dna['OASIS']['Security'].setdefault('RateLimiting',{})
@@ -573,6 +574,8 @@ console.log(JSON.stringify(b));
                     OASIS_STARTUP_ONET_PEER_ADDRESS=peer_ip+':38470',OASIS_STARTUP_ONET_PRIMARY_ADDRESS=private_ip+':38470')
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
+            if places_older:
+                browser_env['OASIS_STARTUP_PLACES_OLDER']='true'
             if popup_group == 'ai-reasoning-dispatch':
                 runner=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
                 model_dir=(runner/'oportal-reasoning-model').resolve(strict=True)
@@ -663,7 +666,7 @@ console.log(JSON.stringify(b));
                 web5_environment.pop('OASIS_DNA_JSON', None)
                 web5_process=processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_environment))
                 browser_env['OASIS_STARTUP_WEB5_URL']=web5_process.url
-            browser_timeout=240 if popup_group in ('nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','web4-onode-lifecycle','map-visit-history-older') else 150
+            browser_timeout=240 if places_older or popup_group in ('nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','web4-onode-lifecycle','map-visit-history-older') else 150
             browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env, timeout=browser_timeout)
             billing_proof = {
                 'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
