@@ -22,6 +22,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/HederaPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS/CosmosPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/RadixPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
 
@@ -36,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -163,6 +165,8 @@ jobs:
                             resources=["resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd",
                                        "resource_rdx1t580qxc7upat7lww4l2c4jckacafjeudxj5wpjrrct0p3e82sq4y75",
                                        "resource_rdx1th88qcj5syl9ghka2g9l7tw497vy5x6zaatyvgfkwcfe8n9jt2npww"])
+          elif chain == "eosio":
+              config = dict(schema=1, apiUrl="https://eos.greymass.com/", chainId="aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906", accounts=["eosio", "eosio.token", "eosio.msig"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -187,6 +191,7 @@ jobs:
             hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
             radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
           esac
           # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
           # TronGrid rejects anonymous shared-runner IPs; the repository secret (if set) is passed to the TRON job only.
