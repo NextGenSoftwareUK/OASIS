@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'SolrOASIS' in requested:
+        if solr_seed is None or len(solr_seed['ids']) != 3:
+            raise ValueError('An exact owned Solr catalogue is required.')
+        catalogues.append(('SolrOASIS', None, None, solr_seed['ids'], 30000, {}))
+        environment['CQL_SOLR_LOCAL_READER_PASSWORD'] = solr_seed['password']
+        environment['CQL_SOLR_LOCAL_PROBE_ID'] = solr_seed['ids'][0]
     if 'QdrantOASIS' in requested:
         if qdrant_seed is None or len(qdrant_seed['ids']) != 3:
             raise ValueError('An exact owned Qdrant catalogue is required.')
@@ -1187,6 +1193,109 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_solr(docker, network, marker, created, directory):
+    from urllib.parse import urlencode
+
+    image = 'docker.io/library/solr@sha256:0586be344eeb1eb5682e0bd1260001e004219ed3bd788d6e0d3620502c057f1c'
+    name = marker + '_solr'
+    work = Path(directory) / 'solr'
+    work.mkdir(mode=0o700)
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+
+    def credential(password):
+        salt = secrets.token_bytes(32)
+        digest = sha256(sha256(salt + password.encode()).digest()).digest()
+        return b64encode(digest).decode() + ' ' + b64encode(salt).decode()
+
+    security = work / 'security.json'
+    security.write_text(json.dumps({
+        'authentication': {'class': 'solr.BasicAuthPlugin', 'blockUnknown': True,
+            'credentials': {'oasiswriter': credential(writer), 'oasisreader': credential(reader)}},
+        'authorization': {'class': 'solr.RuleBasedAuthorizationPlugin',
+            'user-role': {'oasiswriter': 'writer', 'oasisreader': 'reader'},
+            'permissions': [{'name': 'owned-real-time-get', 'collection': 'oasis_holons',
+                'path': '/get', 'method': 'GET', 'role': ['reader', 'writer']},
+                {'name': 'all', 'role': 'writer'}]}}), encoding='utf-8')
+    config = work / 'solrconfig.xml'
+    config.write_text('''<config>
+        <luceneMatchVersion>LATEST</luceneMatchVersion>
+        <directoryFactory name="DirectoryFactory" class="solr.NRTCachingDirectoryFactory"/>
+        <schemaFactory class="ClassicIndexSchemaFactory"/>
+        <updateHandler class="solr.DirectUpdateHandler2"><updateLog/></updateHandler>
+        <requestHandler name="/get" class="solr.SearchHandler">
+          <lst name="defaults"><str name="omitHeader">false</str></lst>
+          <arr name="components"><str>get</str></arr>
+        </requestHandler>
+        <searchComponent name="get" class="solr.RealTimeGetComponent"/>
+    </config>''', encoding='utf-8')
+    schema = work / 'managed-schema.xml'
+    schema.write_text('''<schema name="oasis-owned-cql" version="1.7">
+        <uniqueKey>id</uniqueKey>
+        <fieldType name="string" class="solr.StrField"/>
+        <fieldType name="plong" class="solr.LongPointField"/>
+        <field name="id" type="string" indexed="true" stored="true" docValues="false" multiValued="false"/>
+        <field name="data_json" type="string" indexed="false" stored="true" docValues="false" multiValued="false"/>
+        <field name="_version_" type="plong" indexed="false" stored="false" docValues="true" multiValued="false"/>
+    </schema>''', encoding='utf-8')
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'solr', '--memory', '1024m', '-e', 'SOLR_HEAP=384m',
+           '--mount', f'type=bind,src={security},dst=/var/solr/data/security.json,readonly',
+           image, 'solr-foreground', '--user-managed', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, username, password, body=None, expected=200):
+        token = b64encode((username + ':' + password).encode()).decode()
+        headers = {'Authorization': 'Basic ' + token, 'Content-Type': 'application/json'}
+        with closing(HTTPConnection(str(address), 8983, timeout=20)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status != expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned Solr operation {method} returned HTTP {response.status}.')
+                return json.loads(content) if expected == 200 else None
+
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            assert request('GET', '/solr/admin/info/system?wt=json', 'oasiswriter', writer)['mode'] == 'std'
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+    for core in ('oasis_holons', 'oasis_other'):
+        folder = '/var/solr/data/' + core
+        docker('exec', name, 'mkdir', '-p', folder)
+        docker('exec', name, 'cp', '-r', '/opt/solr/server/solr/configsets/_default/conf', folder + '/conf')
+        for file in (config, schema):
+            docker('cp', str(file), name + ':' + folder + '/conf/' + file.name)
+        query = urlencode({'action': 'CREATE', 'name': core, 'instanceDir': core,
+                           'config': config.name, 'schema': schema.name, 'wt': 'json'})
+        assert request('GET', '/solr/admin/cores?' + query, 'oasiswriter', writer)['responseHeader']['status'] == 0
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    records = []
+    for index, identity in enumerate(ids):
+        row = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
+               'Name': f'Owned Solr record {index + 1}', 'MetaData': {'DemoSource': 'Owned Solr'}}
+        records.append({'id': identity, 'data_json': json.dumps(row)})
+    update = '/solr/oasis_holons/update?commit=true&wt=json'
+    assert request('POST', update, 'oasiswriter', writer, records)['responseHeader']['status'] == 0
+    request('POST', update, 'oasisreader', reader, records[:1], expected=403)
+    request('GET', '/solr/oasis_other/get?' + urlencode({'id': ids[0]}), 'oasisreader', reader, expected=403)
+    query = urlencode({'ids': ','.join(ids), 'fl': 'id,data_json,_version_', 'wt': 'json', 'omitHeader': 'false'})
+    result = request('GET', '/solr/oasis_holons/get?' + query, 'oasisreader', reader)
+    assert result['responseHeader']['status'] == 0 and result['response']['numFound'] == 3
+    assert sorted(doc['id'] for doc in result['response']['docs'] if doc['_version_'] > 0) == sorted(ids)
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_qdrant(docker, network, marker, created):
@@ -2291,7 +2400,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2495,6 +2604,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
             qdrant_seed = seed_owned_qdrant(docker, network, marker, created) if 'QdrantOASIS' in public_providers else None
             typesense_seed = seed_owned_typesense(docker, network, marker, created) if 'TypesenseOASIS' in public_providers else None
             meilisearch_seed = seed_owned_meilisearch(docker, network, marker, created) if 'MeilisearchOASIS' in public_providers else None
@@ -2509,7 +2619,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
