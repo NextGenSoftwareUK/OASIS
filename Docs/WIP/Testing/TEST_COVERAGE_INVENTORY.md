@@ -8,11 +8,13 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 273/290 |
+| Unit test project | 276/290 |
 | Integration test project | 204/290 |
 | Test harness project | 200/290 |
 | All three | 189/290 |
 | Line coverage | CI gate live (`Scripts/CI/coverage-baseline.json`; first baseline lines 9.53%, branches 11.40% over 17 unit projects) |
+
+Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <git modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Tests that live in a differently named project are mapped explicitly in `Scripts/Testing/test-project-map.json` (each entry says why).
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
@@ -27,8 +29,8 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Blockchain | 64 | 63/64 | 50/64 | 49/64 |
 | Providers/Network | 49 | 49/49 | 35/49 | 29/49 |
 | Providers/Cloud | 18 | 18/18 | 17/18 | 18/18 |
-| OASIS Architecture | 14 | 12/14 | 5/14 | 6/14 |
-| Providers/Other | 13 | 12/13 | 9/13 | 11/13 |
+| OASIS Architecture | 14 | 13/14 | 5/14 | 6/14 |
+| Providers/Other | 13 | 13/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 6/10 | 3/10 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
@@ -37,7 +39,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/AI | 3 | 3/3 | 0/3 | 0/3 |
 | Scripts | 3 | 2/3 | 0/3 | 0/3 |
 | Tools | 3 | 3/3 | 0/3 | 0/3 |
-| Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
+| Native EndPoint | 2 | 1/2 | 0/2 | 1/2 |
 | OASIS Omniverse | 2 | 0/2 | 0/2 | 0/2 |
 | ONODE | 2 | 2/2 | 2/2 | 2/2 |
 | WEB10 | 2 | 2/2 | 0/2 | 0/2 |
@@ -61,7 +63,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | Spectre.Console.Testing | `External Libs/Spectre.Console/Spectre.Console.Testing` | - | - | - |
 | Spectre.Console | `External Libs/Spectre.Console/Spectre.Console` | 450 | - | - |
 | NextGenSoftware.Holochain.HoloNET.ORM | `HoloNET-ORM` | - | - | - |
-| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
+| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | 66 | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
 | NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 2742 | - | yes |
@@ -72,7 +74,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.Edge.Messaging | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging` | 14 | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync.Ble | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble` | - | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 17 | - | - |
-| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | - | - | - |
+| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | 66 | - | - |
 | NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | - | - |
 | NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | 9 | - | - |
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 14 | 10 | yes |
@@ -233,7 +235,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS` | 7 | - | - |
 | NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Core.Apollo.Server | `Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server` | 2 | - | yes |
-| NextGenSoftware.OASIS.API.Core.ARC.Membrane | `Providers/Other/NextGenSoftware.OASIS.API.Core.ARC.Membrane` | - | - | yes |
+| NextGenSoftware.OASIS.API.Core.ARC.Membrane | `Providers/Other/NextGenSoftware.OASIS.API.Core.ARC.Membrane` | 1 | - | yes |
 | NextGenSoftware.OASIS.API.Providers.CargoOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS` | 7 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.DaprOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.DaprOASIS` | 1 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.GUNOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS` | 7 | 2 | yes |
