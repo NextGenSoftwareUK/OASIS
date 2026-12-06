@@ -424,6 +424,7 @@ async function run() {
         const target=new URL(expected);
         await destination.waitForURL(next=>batch===38&&next.hostname==='discord.com'&&next.pathname==='/invite/q9gMKU6'||
           batch===37&&['t.me','telegram.me'].includes(next.hostname)&&/^\/(?:s\/)?oasisweb4chat\/?$/i.test(next.pathname)||
+          batch===42&&next.hostname==='www.facebook.com'&&next.pathname.replace(/\/$/,'').toLowerCase()==='/ourworldthegame'||
           next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&next.pathname===target.pathname&&next.hash===target.hash);
         assert.equal(await destination.evaluate(()=>window.opener===null),true);
         if(batch===19)await destination.locator('#flightmap').waitFor({state:'attached'});
