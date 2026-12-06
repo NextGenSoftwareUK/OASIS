@@ -1763,7 +1763,7 @@ async function main(){
    await designer.locator('#holon-designer-modal-close-btn').click();
    await designer.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonDesignerDirect',passed:true,stage:'Direct Designer edited, exported and read back exact schema bytes and opened publishing guidance',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HolonDesignerDirect',passed:true,stage:'Direct Designer exported exact schema bytes and opened the publishing guide',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Holon Designer exported its exact browser-generated schema after native sign-in.');
    return;
   }
@@ -2431,7 +2431,7 @@ async function main(){
    for(const record of persisted)await grid.getByText(record.name,{exact:true}).waitFor({state:'visible'});
    await page.keyboard.press('Escape');
    await nft.waitFor({state:'hidden'});
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftProviderControls',passed:true,stage:'Native NFT provider filter, exact collection members, Back, Refresh and Escape',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftProviderControls',passed:true,stage:'Native NFT provider and exact collection controls passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: NFT Wallet filtered and refreshed real persisted owned NFT metadata.');
    return;
   }
@@ -3679,7 +3679,7 @@ async function main(){
    await modal.locator('#games-close-btn').click();
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GamesControls',passed:true,stage:'Direct Games and its catalogue filter, all three native tabs, Refresh and Close passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GamesControls',passed:true,stage:'Native Games route filter tabs Refresh and Close passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Games controls rendered the real WEB5 catalogue, library and cross-game quests.');
    return;
   }
@@ -3707,7 +3707,7 @@ async function main(){
     await modal.waitFor({state:'hidden'});
    }
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GameLinks',passed:true,stage:grouped?'Grouped World and Game links rendered the native WEB5 catalogue with their exact filters':'Both legacy Game links rendered the native WEB5 catalogue',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GameLinks',passed:true,stage:grouped?'Grouped Game links rendered native WEB5 results with exact filters':'Both legacy Game links rendered the native WEB5 catalogue',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Game links rendered the exact native WEB5 catalogue result.');
    return;
   }
