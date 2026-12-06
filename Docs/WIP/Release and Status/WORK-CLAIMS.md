@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the remaining OAPP Launcher search browse refresh guide and Escape actions | OPORTAL OAPP Launcher popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:07:53.297Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify Social Graph Refresh and Load more messages with persisted contacts | OPORTAL Social Graph popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:06:31.878Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify Activity Feed pause and Escape alongside the native populated controls | OPORTAL Activity Feed popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:04:46.610Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify Founder activation and resend through an approved isolated mail fixture | OPORTAL Founder activation | local: Mike (GPT) | OASIS Development; OPORTAL-JS/dev | 2026-12-06T00:04:01.765Z | IN PROGRESS. Checking approved Founder test target and controlled mailbox custody. |
