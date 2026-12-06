@@ -357,11 +357,11 @@ async function run() {
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
         const embed=player&&url.pathname.startsWith('/embed/');
-        const media=url.hostname.endsWith('.googlevideo.com')||url.hostname.endsWith('.ytimg.com');
+        const media=url.hostname.endsWith('.googlevideo.com')||url.hostname.endsWith('.ytimg.com')||url.hostname.endsWith('.gstatic.com');
         const chosenEmbed=embed&&destinations.has(url.href);
         const playerCode=player&&!embed&&(url.pathname.startsWith('/s/player/')||url.pathname.startsWith('/youtubei/'));
         const playerData=playerCode&&url.pathname==='/youtubei/v1/player';
-        if(request.method()==='GET'&&(chosenEmbed||playerCode||media)||request.method()==='POST'&&playerData)return route.continue();
+        if(request.method()==='GET'&&(chosenEmbed||playerCode||media)||['OPTIONS','POST'].includes(request.method())&&playerData)return route.continue();
       }
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX) ? route.continue() : route.abort();
     });
@@ -373,13 +373,15 @@ async function run() {
       await modal.waitFor({state:'visible',timeout:20000});
       stage='play the exact signed-out embedded Developer Portal demos';
       for(const [name,expected] of componentLinks){
-        let phase='frame';
+        let phase='frame',frame;
         try{
-          const tag=modal.locator('iframe[title='+JSON.stringify(name)+']');
+          const css='iframe[title='+JSON.stringify(name)+']';
+          const tag=modal.locator(css);
           assert.equal(await tag.count(),1);
           assert.equal(await tag.getAttribute('src'),expected);
           await tag.scrollIntoViewIfNeeded({timeout:12000});
-          const frame=await (await tag.elementHandle()).contentFrame();
+          await modal.frameLocator(css).locator('body').waitFor({state:'attached',timeout:12000});
+          frame=await (await tag.elementHandle()).contentFrame();
           assert.ok(frame);
           phase='play';
           await frame.locator('.ytp-large-play-button').click({timeout:15000});
@@ -389,7 +391,20 @@ async function run() {
           await frame.locator('.ytp-play-button').click({timeout:8500});
           await frame.waitForFunction(()=>document.querySelector('video')?.paused===true,null,{timeout:7500});
           results.push({name,url:expected,passed:true});
-        }catch(error){results.push({name,url:expected,phase,passed:false,errorType:error.name});}
+        }catch(error){
+          let reason='unclassified';
+          if(frame)try{
+            reason=await frame.evaluate(()=>{
+              const text=document.body?.textContent||'';
+              if(/sign in to confirm|unusual traffic/i.test(text))return 'provider verification required';
+              if(/error 153|configuration error/i.test(text))return 'embedded player configuration error';
+              if(/video unavailable|watch on youtube/i.test(text))return 'provider reported unavailable';
+              if(document.querySelector('.ytp-large-play-button'))return 'standard play button rendered';
+              return document.querySelector('#movie_player')?'player rendered without play button':'player did not render';
+            });
+          }catch(_){}
+          results.push({name,url:expected,phase,reason,passed:false,errorType:error.name});
+        }
       }
       assert.ok(results.every(result=>result.passed),'Every selected real demo must play and pause');
       return;
