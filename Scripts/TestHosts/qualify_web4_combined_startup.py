@@ -2525,11 +2525,11 @@ exec runuser -u postgres -- postgres -D /var/lib/oasis-fly/data -c listen_addres
 """)
     name = marker + '_fly_postgres'
     image = 'docker.io/flyio/postgres-flex@sha256:864a803e5717c2968424d44c658707870528dba6a41fe92a3cf8585899a68931'
-    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.scope=web4-sandbox',
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.startup.owner=' + marker,
            '--network', network, '--network-alias', host, '--memory', '3g', '--cpus', '2',
            '--mount', f'type=bind,src={work},dst=/owned,readonly',
            '--entrypoint', '/bin/bash', image, '/owned/init-postgres.sh')
-    created.append(name)
+    created.append(('container', name))
     docker('start', name)
     package = json.loads(docker('inspect', name).stdout)[0]['Config']['Labels']
     if package.get('fly.pg-manager') != 'repmgr' or package.get('fly.pg-version') != '17.7':
@@ -2565,9 +2565,9 @@ def seed_owned_nile(docker, network, marker, created):
     image = 'ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
     admin = '00000000-0000-0000-0000-000000000000'
     password = secrets.token_hex(32)
-    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.scope=web4-sandbox',
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.startup.owner=' + marker,
            '--network', network, '--network-alias', 'nile-owned', '--memory', '3g', '--cpus', '2', image)
-    created.append(name)
+    created.append(('container', name))
     docker('start', name)
 
     def sql(statement, user=admin, secret='password'):
@@ -2591,11 +2591,11 @@ def seed_owned_fauna(docker, network, marker, created, directory):
     work = Path(directory) / 'fauna'
     work.mkdir()
     image = 'docker.io/fauna/faunadb@sha256:9de237ee088382be20fe9a740f447ddae4632fb5c5b031035d923b14b11a31c3'
-    labels = ['--label', 'oasis.scope=web4-sandbox', '--label', 'owner=sandy-gpt']
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
     engine = marker + '_fauna_engine'
     docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'fauna-engine',
            '--memory', '6g', image)
-    created.append(engine)
+    created.append(('container', engine))
     docker('start', engine)
     state = json.loads(docker('inspect', engine).stdout)[0]
     address = state['NetworkSettings']['Networks'][network]['IPAddress']
@@ -2683,7 +2683,7 @@ def seed_owned_fauna(docker, network, marker, created, directory):
     docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
            '--mount', f'type=bind,src={tls},dst=/owned,readonly',
            '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
-    created.append(proxy)
+    created.append(('container', proxy))
     docker('start', proxy)
     return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
@@ -2691,7 +2691,7 @@ def seed_owned_fauna(docker, network, marker, created, directory):
 def seed_owned_netlify_blobs(docker, network, marker, created, directory, source):
     work = Path(directory) / 'netlify-blobs'
     work.mkdir()
-    labels = ['--label', 'oasis.scope=web4-sandbox', '--label', 'owner=sandy-gpt']
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
     runner = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
     image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
     (work / 'package.json').write_text(json.dumps({'private': True, 'type': 'module',
@@ -2702,7 +2702,7 @@ def seed_owned_netlify_blobs(docker, network, marker, created, directory, source
     installer = marker + '_netlify_install'
     docker('create', '--name', installer, *labels, *runner, '--network', 'bridge',
            '--env', 'npm_config_cache=/owned/npm-cache', image, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund')
-    created.append(installer)
+    created.append(('container', installer))
     docker('start', '-a', installer, timeout=180)
     locked = json.loads((work / 'package-lock.json').read_text())['packages']['node_modules/@netlify/blobs']
     if (locked.get('version'), locked.get('integrity')) != ('11.1.12',
@@ -2734,7 +2734,7 @@ for (const record of records) {
     docker('create', '--name', runtime, *labels, *runner, '--network', network, '--network-alias', host,
            '--env', 'OASIS_NETLIFY_OWNED=/owned', '--env', f'OASIS_NETLIFY_NATIVE_TOKEN={writer}',
            image, 'node', '/owned/server.mjs')
-    created.append(runtime)
+    created.append(('container', runtime))
     docker('start', runtime)
     expiry = time.monotonic() + 30
     while not (work / 'server-ready.json').exists():
@@ -2760,7 +2760,7 @@ for (const record of records) {
     docker('create', '--name', proxy, *labels, '--network', f'container:{runtime}',
            '--mount', f'type=bind,src={tls},dst=/owned,readonly',
            '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
-    created.append(proxy)
+    created.append(('container', proxy))
     docker('start', proxy)
     state = json.loads(docker('inspect', runtime).stdout)[0]
     address = state['NetworkSettings']['Networks'][network]['IPAddress']
