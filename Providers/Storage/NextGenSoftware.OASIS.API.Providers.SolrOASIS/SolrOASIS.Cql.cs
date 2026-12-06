@@ -17,6 +17,49 @@ namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS;
 
 public partial class SolrOASIS : ICosmicQueryStorageProvider
 {
+    public static SolrOASIS ForOwnedSandboxQueries(string key, Guid probeId)
+        => new OwnedSandboxReadSource(key, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, Guid probeId) :
+        SolrOASIS(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }),
+            "http://solr:8983", "oasisreader", key), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{_host}/solr/oasis_holons/get?id={probeId:D}&wt=json&omitHeader=false");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
+                ValidateNativeStatus(document.RootElement);
+                var point = document.RootElement.GetProperty("doc");
+                var row = point.ValueKind == JsonValueKind.Object ? DecodeDocument<Holon>(point) : null;
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native Solr teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Solr query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.SolrOASIS;
     public CosmicQueryCapabilities QueryCapabilities => SolrCqlCompiler.Capabilities;
 
