@@ -31,7 +31,7 @@ The Developer Portal is **1123/1159** and Subscription is **55/66**. Their remai
 | --- | ---: | --- |
 | Landing | 2 | Standalone OGEditor SDK package and the OASIS IDE Marketplace listing |
 | Founder activation | 4 | Authorized isolated activation journey and mailbox readback |
-| Sidebar menus | 2 | Our World in each menu, coordinated through the existing claim |
+| Sidebar menus | 2 | Our World in each menu, coordinated through the existing claim. The archived populated-catalogue run has a startup and cleanup artifact. The available artifact contains no populated browser readback. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46588721533) |
 | AI | 3 | Chat Send, Enter submit and Generate Image with approved provider usage |
 | Developer Portal | 36 | [Exact SDK, GraphQL, repository, release, framework app and mail controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
