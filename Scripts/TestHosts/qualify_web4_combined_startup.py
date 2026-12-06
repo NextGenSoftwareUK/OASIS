@@ -3013,13 +3013,26 @@ def seed_owned_wide_column(docker, network, marker, created, provider):
         if time.monotonic() >= deadline:
             raise RuntimeError('The fresh CQL administrator credential was not admitted.')
         time.sleep(1)
-    context = "CREATE KEYSPACE oasis WITH replication = {'class':'SimpleStrategy','replication_factor':1};"
-    context += " CREATE TABLE oasis.oasis_holons (id uuid PRIMARY KEY, is_deleted boolean, data_json text);"
-    context += " CREATE TABLE oasis.oasis_other (id uuid PRIMARY KEY);"
-    context += " CREATE ROLE oasis_reader WITH PASSWORD = '" + reader + "' AND LOGIN = true;"
-    context += " GRANT SELECT ON TABLE oasis.oasis_holons TO oasis_reader;"
-    if cql(context, admin).returncode:
-        raise RuntimeError('The owned CQL schema or table-scoped role was not provisioned.')
+    replication = "{'class':'SimpleStrategy','replication_factor':1}"
+    if is_scylla:
+        topology = cql('SELECT JSON data_center FROM system.local;', admin)
+        matches = re.findall(r'"data_center"s*:s*"([A-Za-z0-9_-]{1,40})"', topology.stdout)
+        if topology.returncode or len(matches) != 1:
+            raise RuntimeError('The owned ScyllaDB datacenter was not identified.')
+        replication = "{'class':'NetworkTopologyStrategy','" + matches[0] + "':1}"
+    schema = [
+        ('keyspace', f'CREATE KEYSPACE oasis WITH replication = {replication};'),
+        ('catalogue', 'CREATE TABLE oasis.oasis_holons (id uuid PRIMARY KEY, is_deleted boolean, data_json text);'),
+        ('outside table', 'CREATE TABLE oasis.oasis_other (id uuid PRIMARY KEY);'),
+        ('reader role', "CREATE ROLE oasis_reader WITH PASSWORD = '" + reader + "' AND LOGIN = true;"),
+        ('reader grant', 'GRANT SELECT ON TABLE oasis.oasis_holons TO oasis_reader;'),
+    ]
+    for stage, statement in schema:
+        change = cql(statement, admin)
+        if change.returncode:
+            categories = re.findall(r'[A-Za-z]+(?:Exception|Error)|InvalidRequest|Unauthorized',
+                                    change.stderr + change.stdout, re.IGNORECASE)
+            raise RuntimeError(f'The owned CQL {stage} failed (exit {change.returncode}; {categories[:8]}).')
 
     ids = [str(uuid4()) for _ in range(3)]
     actor = str(uuid4())
