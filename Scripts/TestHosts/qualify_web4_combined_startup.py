@@ -872,7 +872,8 @@ def seed_owned_pinot(docker, network, marker, created, directory):
     image = 'docker.io/apachepinot/pinot@sha256:922d95a946546b377e9e7a8c208e138bdc91c904d2d6397a89a64a6593c03915'
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'pinot',
-           '--memory', '5g', '--cpus', '2', image, 'QuickStart', '-type', 'EMPTY', timeout=180)
+           '--memory', '5g', '--cpus', '2',
+           '-e', 'JAVA_OPTS=-Xms256m -Xmx768m -XX:ActiveProcessorCount=2', image, 'QuickStart', '-type', 'EMPTY', timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -898,6 +899,8 @@ def seed_owned_pinot(docker, network, marker, created, directory):
                 if ready():
                     return
             except (OSError, HTTPException, ValueError, RuntimeError):
+                if docker('inspect', '--format', '{{.State.Running}}', name).stdout.strip() != 'true':
+                    raise RuntimeError('The owned Pinot engine exited before readiness.')
                 if time.monotonic() >= deadline:
                     raise
             if time.monotonic() >= deadline:
@@ -956,20 +959,32 @@ def seed_owned_druid(docker, network, marker, created, directory):
                   '2c26c6983c107a51cd6e1c386d0f80e363b244ab2b3515d237fc9b25e64269'):
         raise RuntimeError('The native Apache Druid distribution did not match its source digest.')
 
-    image = 'eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de'
+    tools = Path(directory) / 'druid-launcher'
+    tools.mkdir(mode=0o700)
+    image = name + '-launcher:owned'
+    (tools / 'Dockerfile').write_text("""FROM eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de AS jdk
+FROM docker.io/library/python@sha256:d1f53c761efb83cc3c238a8ee02e85384c7482f2b282fcbc817e5a38e3d55cd7
+COPY --from=jdk /opt/java/openjdk /opt/java/openjdk
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH=/opt/java/openjdk/bin:$PATH
+RUN java -version && python3 --version && perl -e 'use strict; use warnings'
+""", encoding='utf-8')
+    docker('build', '--no-cache', '--force-rm', '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '-t', image, str(tools), timeout=240)
+    created.append(('image', image))
     launch = """
 set -euo pipefail
 mkdir /tmp/druid-owned
 tar -xzf /opt/owned-druid.tar.gz -C /tmp/druid-owned
 cd /tmp/druid-owned/apache-druid-39.0.0
 for setting in druid.coordinator.period=PT2S druid.manager.segments.pollDuration=PT2S druid.coordinator.startDelay=PT2S; do
-  echo "$setting" >> conf/druid/auto/coordinator-overlord/runtime.properties
+  echo "$setting" >> conf/druid/single-server/nano-quickstart/coordinator-overlord/runtime.properties
 done
-exec bin/start-druid -m 6g
+exec bin/start-nano-quickstart
 """
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'druid',
-           '--memory', '8g', '--cpus', '2',
+           '--memory', '5g', '--cpus', '2', '--user', f'{os.getuid()}:{os.getgid()}',
            '--mount', f'type=bind,src={archive},dst=/opt/owned-druid.tar.gz,readonly',
            '--entrypoint', '/bin/bash', image, '-c', launch, timeout=180)
     created.append(('container', name))
@@ -997,6 +1012,8 @@ exec bin/start-druid -m 6g
                 if check():
                     return
             except (OSError, HTTPException, RuntimeError, ValueError):
+                if docker('inspect', '--format', '{{.State.Running}}', name).stdout.strip() != 'true':
+                    raise RuntimeError('The owned Druid engine exited before readiness.')
                 if time.monotonic() >= end:
                     raise
             if time.monotonic() >= end:
@@ -3770,7 +3787,7 @@ print(JSON.stringify(facts));
             (out/'process.log').write_text('\n'.join(safe)[-32768:])
         for kind,name in reversed(created):
             state=json.loads(docker(kind,'inspect',name).stdout)[0]
-            labels=state['Config']['Labels'] if kind=='container' else state['Labels'];assert labels['oasis.startup.owner']==marker
+            labels=state['Config']['Labels'] if kind in ('container', 'image') else state['Labels'];assert labels['oasis.startup.owner']==marker
             if kind=='container':
                 if state['State']['Running']: docker('stop','--time','20',name,timeout=30)
                 volumes=[mount['Name'] for mount in state.get('Mounts',[]) if mount['Type']=='volume']
