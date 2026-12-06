@@ -1976,7 +1976,7 @@ def seed_owned_duckdb(docker, marker, created, directory):
             options.append('-readonly')
         docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
                '--network', 'none', '--user', f'{os.getuid()}:{os.getgid()}',
-               '--mount', f'type=bind,src={work},dst=/source{mode}', image,
+               '--mount', f'type=bind,src={work},dst=/source{mode}', '--entrypoint', '/duckdb', image,
                *options, '/source/source.duckdb', '-c', statement, timeout=120)
         created.append(('container', name))
         return docker('start', '-a', name, check=False, timeout=35)
