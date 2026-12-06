@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'ElasticsearchOASIS' in requested:
+        if elasticsearch_seed is None or len(elasticsearch_seed['ids']) != 3:
+            raise ValueError('An exact owned Elasticsearch catalogue is required.')
+        catalogues.append(('ElasticsearchOASIS', None, None, elasticsearch_seed['ids'], 30000, {}))
+        environment['CQL_ELASTICSEARCH_LOCAL_READER_PASSWORD'] = elasticsearch_seed['password']
+        environment['CQL_ELASTICSEARCH_LOCAL_PROBE_ID'] = elasticsearch_seed['ids'][0]
     if 'SurrealDBOASIS' in requested:
         if surrealdb_seed is None or len(surrealdb_seed['ids']) != 3:
             raise ValueError('An exact owned SurrealDB catalogue is required.')
@@ -1247,6 +1253,66 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_elasticsearch(docker, network, marker, created):
+    image = 'docker.elastic.co/elasticsearch/elasticsearch@sha256:13b4a40bb095774f5fda635e45fd5677cc6a26565e42b24997b0c72b88e75984'
+    name = marker + '_elasticsearch'
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'elasticsearch', '--memory', '1400m',
+           '-e', 'discovery.type=single-node', '-e', 'xpack.security.enabled=true',
+           '-e', 'xpack.security.autoconfiguration.enabled=false', '-e', 'xpack.security.http.ssl.enabled=false',
+           '-e', 'ELASTIC_PASSWORD=' + writer, '-e', 'ES_JAVA_OPTS=-Xms512m -Xmx512m', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, user, password, body=None, expected=(200,)):
+        auth = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
+        headers = {'Authorization': auth, 'Content-Type': 'application/json'}
+        with closing(HTTPConnection(str(address), 9200, timeout=14)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status not in expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned Elasticsearch operation {method} returned HTTP {response.status}.')
+                return json.loads(content)
+
+    deadline = time.monotonic() + 65
+    while True:
+        try:
+            assert request('GET', '/', 'elastic', writer)['version']['number'] == '9.5.5'
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+    for index in ('oasis-holons', 'oasis-other'):
+        assert request('PUT', '/' + index, 'elastic', writer, {'settings': {'number_of_replicas': 0}})['acknowledged']
+    role = {'cluster': [], 'indices': [{'names': ['oasis-holons'], 'privileges': ['read']}]}
+    assert request('PUT', '/_security/role/oasis_reader', 'elastic', writer, role)['role']['created']
+    assert request('PUT', '/_security/user/oasis_reader', 'elastic', writer,
+                   {'password': reader, 'roles': ['oasis_reader']})['created']
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    for index, identity in enumerate(ids):
+        row = {'Id': identity, 'Name': f'Owned Elasticsearch record {index + 1}',
+               'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False}
+        result = request('PUT', '/oasis-holons/_doc/' + identity, 'elastic', writer,
+                         {'dataJson': json.dumps(row), 'isDeleted': False}, expected=(201,))
+        assert result['result'] == 'created'
+    marker_id = str(uuid4())
+    request('PUT', '/oasis-holons/_doc/' + marker_id, 'oasis_reader', reader,
+            {'isDeleted': False}, expected=(403,))
+    request('POST', '/oasis-other/_mget', 'oasis_reader', reader, {'ids': ids}, expected=(403,))
+    docs = request('POST', '/oasis-holons/_mget', 'oasis_reader', reader, {'ids': ids})['docs']
+    assert sorted(doc['_id'] for doc in docs if doc['found'] and doc['_version'] > 0) == sorted(ids)
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_surrealdb(docker, network, marker, created, directory, api_image, source):
@@ -2623,7 +2689,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2827,6 +2893,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
             surrealdb_seed = seed_owned_surrealdb(docker, network, marker, created, tmp, image, root) if 'SurrealDBOASIS' in public_providers else None
             chroma_seed = seed_owned_chroma(docker, network, marker, created, tmp, root) if 'ChromaOASIS' in public_providers else None
             solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
@@ -2844,7 +2911,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
