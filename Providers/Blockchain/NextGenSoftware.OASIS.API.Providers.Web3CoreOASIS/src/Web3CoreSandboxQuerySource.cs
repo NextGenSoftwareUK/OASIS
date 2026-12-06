@@ -49,7 +49,7 @@ public sealed class Web3CoreSandboxQuerySource : OASISProvider, ICosmicQueryStor
         ProviderDescription = "Read-only exact teaching Holons from the deployed Web3Core storage contract.";
         ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage);
         lookup = client.Eth.GetContract(Web3CoreOASISBaseProviderHelper.Abi, address)
-            .GetFunction(Web3CoreOASISHelper.GetHolonByIdFuncName);
+            .GetFunction("lookupHolon");
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 3, catalogue.ToHashSet());
     }
 
