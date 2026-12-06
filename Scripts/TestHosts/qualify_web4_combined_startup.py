@@ -2149,7 +2149,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     deadline = time.monotonic() + 85
     while True:
         try:
-            if int(direct('eth_blockNumber', []), 16) >= 3:
+            if int(direct('eth_blockNumber', []), 16) >= 4:
                 break
         except (OSError, TimeoutError):
             pass
@@ -2159,7 +2159,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
                                (logs.stderr + logs.stdout)[-2400:])
         time.sleep(1)
     expected = []
-    for height in range(1, 4):
+    # Begin after the first block so every selected block has an ordinary native parent hash.
+    for height in range(2, 5):
         row = direct('eth_getBlockByNumber', [hex(height), False])
         if int(row['number'], 16) != height or re.fullmatch(r'0x[0-9a-f]{64}', row['hash']) is None:
             raise RuntimeError('The native Loom block identity differs from the exact requested key.')
@@ -2491,7 +2492,7 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
         return urlencode({'key': 'oasis-teaching/' + identifier})
 
     allowed = ''.join('  "' + selection(identifier) + '" 1;\n' for identifier in records[:3])
-    config.write_text('map $args $oasis_ceramic_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_ceramic_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name ceramic-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /kv {\n'
@@ -2567,7 +2568,9 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
                     "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
     if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
-        raise RuntimeError(f'The {provider} read-only postgresql session did not return the exact public catalogue.')
+        states = re.findall(r'(?m)^(?:ERROR|FATAL):[ ]+([0-9A-Z]{5}):', actual.stderr)
+        raise RuntimeError(f'The {provider} read-only PostgreSQL session did not return the exact public catalogue '
+                           f'(exit {actual.returncode}, SQLSTATE {states}, rows {len(actual.stdout.splitlines())}).')
     for forbidden in ('DELETE FROM public.oasis_holons;', 'SELECT value FROM public.oasis_owner_only;'):
         denied = reader(forbidden)
         if not denied.returncode or '42501' not in denied.stderr:
@@ -2662,7 +2665,7 @@ collection OASISHolons {
     reader = secrets.token_hex(32)
     allowed = ''.join(f'  "{route}/{identifier}" 1;\n' for identifier in ids[:3])
     config = tls / 'owned.conf'
-    config.write_text('map $request_uri $oasis_polybase_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $request_uri $oasis_polybase_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name polybase-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location / {\n'
@@ -2861,14 +2864,17 @@ def seed_owned_fly_postgres(docker, network, marker, created, directory):
     work = Path(directory) / 'fly-postgres'
     work.mkdir()
     tls, ca = owned_fixture_tls(work, host)
+    info = json.loads(docker('network', 'inspect', network).stdout)[0]
+    subnet = ipaddress.IPv4Network(info['IPAM']['Config'][0]['Subnet'])
     start = work / 'init-postgres.sh'
-    start.write_text("""#!/bin/bash
+    start.write_text(f"""#!/bin/bash
 set -euo pipefail
 test -x /usr/lib/postgresql/17/bin/repmgr || command -v repmgr >/dev/null
 install -d -m 0700 -o postgres -g postgres /var/lib/oasis-fly
 install -m 0600 -o postgres -g postgres /owned/tls/server.key /var/lib/oasis-fly/server.key
 install -m 0644 -o postgres -g postgres /owned/tls/server.pem /var/lib/oasis-fly/server.crt
 runuser -u postgres -- initdb -D /var/lib/oasis-fly/data --auth-local=peer --auth-host=scram-sha-256
+printf '%s\n' 'hostssl oasis_fly oasis_reader {subnet} scram-sha-256' >> /var/lib/oasis-fly/data/pg_hba.conf
 exec runuser -u postgres -- postgres -D /var/lib/oasis-fly/data -c listen_addresses=0.0.0.0 \\
     -c ssl=on -c ssl_cert_file=/var/lib/oasis-fly/server.crt -c ssl_key_file=/var/lib/oasis-fly/server.key
 """)
@@ -3102,7 +3108,7 @@ for (const record of records) {
     tls, ca = owned_fixture_tls(work, host)
     allowed = ''.join(f'  "{prefix}{identifier}" 1;\n' for identifier in ids[:3])
     config = tls / 'owned.conf'
-    config.write_text('map $request_uri $oasis_netlify_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $request_uri $oasis_netlify_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name netlify-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location / {\n'
@@ -3260,7 +3266,7 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     allowed = ''.join('  "' + selection(identifier) + '" 1;\n' for identifier in ids[:3])
-    config.write_text('map $args $oasis_fastly_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_fastly_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name fastly-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /kv {\n'
@@ -3453,7 +3459,7 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     selectors = ''.join('  "namespace=oasis&ids=oasis-teaching%2F' + identifier + '" 1;\n' for identifier in ids[:3])
-    config.write_text('map $args $oasis_exact_vector {\n  default 0;\n' + selectors + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_exact_vector {\n  default 0;\n' + selectors + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name pinecone-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /vectors/fetch {\n'
