@@ -1359,7 +1359,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Cloudflare Workers KV end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47614395606](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614395606). Sandy (GPT) |
 
-| Qualify Fastly end to end with the owned Viceroy KV sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Fastly end to end with the owned Viceroy KV sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47617222170](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617222170). Sandy (GPT) |
 
 | Qualify Ceramic end to end with the owned ceramic-one sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616821813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616821813). Sandy (GPT) |
 
@@ -1371,7 +1371,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Lens end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47614411519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614411519). Sandy (GPT) |
 
-| Qualify Netlify Blobs official filesystem runtime end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Netlify Blobs official filesystem runtime end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47617219813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617219813). Sandy (GPT) |
 
 | Qualify official local Fauna end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
