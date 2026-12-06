@@ -391,6 +391,20 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var web3Contract = configuration["CQL_WEB3CORE_OWNED_CONTRACT"];
+        var web3Digest = configuration["CQL_WEB3CORE_OWNED_BYTECODE_SHA256"];
+        var web3Ids = configuration["CQL_WEB3CORE_OWNED_IDS"];
+        if (web3Contract != null || web3Digest != null || web3Ids != null)
+        {
+            if (!sandboxEnabled || web3Contract == null || web3Digest == null || web3Ids == null)
+                throw new InvalidOperationException("The Web3Core reader requires its owned contract and bounded catalogue.");
+            var ids = web3Ids.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Web3Core reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.Web3CoreOASIS.Web3CoreSandboxQuerySource(web3Contract, web3Digest, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var onionOrigin = configuration["CQL_ONION_OWNED_ORIGIN"];
         var onionReader = configuration["CQL_ONION_OWNED_READ_TOKEN"];
         var onionKey = configuration["CQL_ONION_OWNED_RECORD_KEY"];
