@@ -2,6 +2,11 @@ name: Qualify owned Xata native platform
 
 on:
   workflow_dispatch:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - '.github/workflows/qualify-web4-xata-native.yml'
+      - 'Scripts/TestHosts/qualify_xata_owned_oss.py'
 
 permissions:
   contents: read
