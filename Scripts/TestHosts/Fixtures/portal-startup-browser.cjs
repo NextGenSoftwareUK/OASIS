@@ -716,6 +716,8 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
+   if(popupGroup==='settings-preferences'&&request.method()==='GET'&&request.isNavigationRequest()&&
+     url.origin==='https://www.nextgenworld.co.uk'&&url.pathname==='/')return route.continue();
    if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial','web5-grouped-records','holon-designer-direct','web5-depth'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
       publicDocuments.some(([,link])=>{
        const target=new URL(link);
@@ -3406,6 +3408,18 @@ async function main(){
     assert.equal(body.isError,false);
    };
 
+   stage='Open the exact NextGen Software company page from native Settings';
+   await openPrefs();
+   await settings.locator('[data-tab="account"]').click();
+   const company=settings.getByRole('link',{name:'NextGen Software',exact:true});
+   assert.equal(await company.getAttribute('href'),'https://www.nextgenworld.co.uk/');
+   const [companyPage]=await Promise.all([page.waitForEvent('popup'),company.click()]);
+   try{
+    await companyPage.waitForLoadState('domcontentloaded',{timeout:20000});
+    assert.equal(companyPage.url(),'https://www.nextgenworld.co.uk/');
+    assert.match(await companyPage.title(),/nextgens*software/i);
+    assert.equal(await companyPage.evaluate(()=>window.opener===null),true);
+   }finally{await companyPage.close();}
    stage='Apply the new layout and menu display choices';
    await openPrefs();
    const layout=await change('settings-ux-new');
