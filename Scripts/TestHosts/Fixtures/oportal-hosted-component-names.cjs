@@ -357,7 +357,69 @@ const componentBatches = [
   [['YOUTUBE (LEGACY)','https://www.youtube.com/channel/UC0_O4RwdY3lq1m3-K-njUxA']],
   [['YOUTUBE OASIS','https://www.youtube.com/@WEB4OASIS']],
   [['YOUTUBE OUR WORLD','https://www.youtube.com/@ourworld-the-game']],
-  [['FACEBOOK','https://www.facebook.com/ourworldthegame']]
+  [['FACEBOOK','https://www.facebook.com/ourworldthegame']],
+  [
+    [
+      "OPORTAL-React GitHub",
+      "https://github.com/NextGenSoftwareUK/OPORTAL-React"
+    ],
+    [
+      "OASIS JS UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-JS-UI-Component-Library"
+    ],
+    [
+      "OASIS React UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library"
+    ],
+    [
+      "OASIS Angular UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library"
+    ],
+    [
+      "OASIS Vue UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library"
+    ]
+  ],
+  [
+    [
+      "OASIS Svelte UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library"
+    ],
+    [
+      "OASIS Next.js UI Component Library GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library"
+    ],
+    [
+      "Global Healing Network (Angular) GitHub",
+      "https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular"
+    ],
+    [
+      "Noah's Ark Animal Rescue Network (Vue) GitHub",
+      "https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue"
+    ],
+    [
+      "Justice League Academy (Svelte) GitHub",
+      "https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte"
+    ]
+  ],
+  [
+    [
+      "Technology Summary & Use Cases",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_TECHNOLOGY_SUMMARY_AND_USE_CASES.md"
+    ],
+    [
+      "OASIS Whitepaper",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/THE_OASIS_COMPREHENSIVE_WHITEPAPER.md"
+    ],
+    [
+      "OASIS MCP Server (WEB6) documentation",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md"
+    ],
+    [
+      "STAR CLI / ODK Runtime v4.2.0",
+      "https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-ODK-Runtime-v4.2.0"
+    ]
+  ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -395,6 +457,37 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    if([43,44,45].includes(batch)){
+      stage='open the hosted Developer resource lists';
+      const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
+      assert.equal(response.status(),200);
+      const modal=page.locator('#dev-portal-modal-block');
+      await modal.waitFor({state:'visible'});
+      for(const [name,expected] of componentLinks){
+        stage='open the exact Developer resource list link';
+        const link=modal.getByRole('link',{name,exact:true}).and(modal.locator('a[href='+JSON.stringify(expected)+']'));
+        let destination;
+        try{
+          [destination]=await Promise.all([page.waitForEvent('popup',{timeout:15000}),link.click({timeout:15000})]);
+          await destination.waitForURL(expected,{waitUntil:'domcontentloaded',timeout:15000});
+          const target=new URL(expected);
+          assert.equal(await destination.evaluate(()=>window.opener===null),true);
+          const path=decodeURIComponent(target.pathname);
+          if(path.includes('/releases/tag/')){
+            await destination.getByRole('heading',{name:'STAR ODK Runtime v4.2.0',exact:true}).first().waitFor({state:'visible'});
+          }else{
+            const titlePart=path.includes('/blob/')?path.split('/').at(-1):path.slice(1);
+            await destination.waitForFunction(part=>document.title.toLowerCase().includes(part.toLowerCase())&&
+              !document.title.includes('Page not found'),titlePart,{timeout:15000});
+          }
+          results.push({name,url:expected,passed:true});
+        }catch(error){
+          results.push({name,url:expected,passed:false,errorType:error.name});
+          throw error;
+        }finally{if(destination)await destination.close();}
+      }
+      return;
+    }
     if(batch===34){
       stage='Dismiss the loaded Developer Portal with Escape';
       const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
