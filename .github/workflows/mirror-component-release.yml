@@ -57,12 +57,16 @@ jobs:
             oide)
               repo=NextGenSoftwareUK/OIDE
               title="OASIS IDE"
+              summary="Standalone OASIS development editor with Git tools, STAR CLI terminals, and OASIS MCP integration."
+              install="Use the Windows installer, Linux AppImage, or macOS Apple Silicon disk image for your platform. Configure your OASIS services after launching."
               patterns=("OASIS.IDE.Setup.$VERSION.exe" "OASIS.IDE-$VERSION.AppImage"
                         "OASIS.IDE-$VERSION-"'*.dmg')
               ;;
             hyperdrive_client)
               repo=NextGenSoftwareUK/OASIS-HyperDrive-Client
               title="HyperDrive Client"
+              summary="Standalone client for OASIS HyperDrive, restored from the canonical client build."
+              install="Choose the Windows, Linux, or macOS binary for your operating system and CPU. On Linux and macOS, make it executable before launching."
               patterns=('OasisHyperDriveClient-win-x64.exe' 'OasisHyperDriveClient-linux-x64'
                         'OasisHyperDriveClient-osx-x64' 'OasisHyperDriveClient-osx-arm64')
               ;;
@@ -83,7 +87,7 @@ jobs:
             mv ../SHA256SUMS .
           )
           prerelease=$(gh release view "v$VERSION" --repo "$repo" --json isPrerelease --jq .isPrerelease)
-          printf 'title=%s\nprerelease=%s\n' "$title" "$prerelease" >> "$GITHUB_OUTPUT"
+          printf 'title=%s\nprerelease=%s\nsummary=%s\ninstall=%s\n' "$title" "$prerelease" "$summary" "$install" >> "$GITHUB_OUTPUT"
           cat assets/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish versioned assets without replacing an existing release
@@ -95,6 +99,8 @@ jobs:
           COMPONENT: ${{ inputs.component }}
           TITLE: ${{ steps.source.outputs.title }}
           PRERELEASE: ${{ steps.source.outputs.prerelease }}
+          SUMMARY: ${{ steps.source.outputs.summary }}
+          INSTALL: ${{ steps.source.outputs.install }}
         run: |
           set -euo pipefail
           tag="${COMPONENT//_/-}-v$VERSION"
@@ -107,7 +113,15 @@ jobs:
           fi
           args=()
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
+          {
+            printf '## %s v%s\n\n%s\n\n' "$TITLE" "$VERSION" "$SUMMARY"
+            printf '### Downloads\n\n'
+            for file in assets/*; do
+              [[ "$file" == assets/SHA256SUMS ]] || printf -- '- `%s`\n' "${file##*/}"
+            done
+            printf '\n%s\n\nCompare the selected download against `SHA256SUMS` before installing.\n' "$INSTALL"
+          } > release-notes.md
           gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
             --latest=false "${args[@]}" \
             --title "$TITLE v$VERSION" \
-            --notes "Installer assets from the canonical $TITLE v$VERSION build. Verify downloads using SHA256SUMS."
+            --notes-file release-notes.md

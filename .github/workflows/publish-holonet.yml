@@ -210,12 +210,15 @@ jobs:
           }
           # Notes: this version's CHANGELOG section.
           $log = Get-Content holochain-client-csharp/CHANGELOG.md -Raw
-          $m = [regex]::Match($log, "(?ms)^## v$([regex]::Escape($version))b.*?(?=^## v)")
-          $notes = if ($m.Success) { $m.Value } else { "HoloNET $version" }
-          $notes += "`n`nFull history: https://github.com/$repo/blob/main/CHANGELOG.md"
-          Set-Content release-notes.md $notes
+          $pattern = '(?ms)^## v' + [regex]::Escape($version) + '(?=[ \t\r\n]|$).*?(?=^## v|\z)'
+          $m = [regex]::Match($log, $pattern)
+          $notes = if ($m.Success) { $m.Value.Trim() } else { $null }
+
           gh release view $env:TAG --repo $repo 2>$null
           if ($LASTEXITCODE -ne 0) {
+            if (-not $notes) { throw "Missing changelog section for HoloNET $version." }
+            $notes += "`n`n[Full release history](https://github.com/$repo/blob/main/CHANGELOG.md)"
+            Set-Content release-notes.md $notes
             git -C holochain-client-csharp tag $env:TAG 2>$null
             gh release create $env:TAG --repo $repo --target (git -C holochain-client-csharp rev-parse HEAD) --title "HoloNET $version" --notes-file release-notes.md
           }
