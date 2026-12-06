@@ -235,7 +235,7 @@ jobs:
       - name: Start a local nwaku node
         run: |
           docker run -d --name nwaku --network host wakuorg/nwaku:v0.34.0 \
-            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true \
+            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true --store=true \
             --cluster-id=0 --num-shards-in-network=1 --shard=0 --tcp-port=60123 --metrics-server=false --nat=extip:127.0.0.1 --rln-relay=false --discv5-discovery=false --max-connections=5
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8645/debug/v1/info && break; sleep 2; done
           docker logs nwaku | tail -5
