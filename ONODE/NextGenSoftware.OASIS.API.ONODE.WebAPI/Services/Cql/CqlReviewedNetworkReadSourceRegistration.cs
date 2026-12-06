@@ -363,6 +363,63 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        if (configuration["CQL_SAFE_SANDBOX_CATALOGUE_OWNER"] is string safeOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(safeOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a Safe catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.SafeOASIS.SafeIndexingQuerySource(
+                    owner, ["base", "arb1", "oeth"], "base")));
+        }
+
+        if (configuration["CQL_TENDERLY_SANDBOX_PUBLIC_SOURCE_JSON"] is string tenderlySource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Tenderly public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.TenderlyPolygonAccountMetadataSource.FromJson(tenderlySource)));
+        }
+
+        if (configuration["CQL_AWS_S3_SANDBOX_CATALOGUE_OWNER"] is string awsS3Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(awsS3Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a public AWS S3 catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AwsS3PublicMetadataSource.ForReviewedNoaaCatalogue(owner)));
+        }
+
+        if (configuration["CQL_COUCHBASE_LOCAL_READER_PASSWORD"] is string couchbaseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(couchbaseKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COUCHBASE_LOCAL_PROBE_ID"], "D", out var couchbaseProbe) ||
+                couchbaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Couchbase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.CouchbaseOASIS.ForOwnedSandboxQueries(couchbaseKey, couchbaseProbe)));
+        }
+
+        if (configuration["CQL_D1_SANDBOX_CATALOGUE_OWNER"] is string d1Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(d1Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a D1 Worker catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.D1WorkerSymbolQuerySource.ForOwnedSandbox(owner)));
+        }
+
+        if (configuration["CQL_APPWRITE_LOCAL_DOCUMENT_READER"] is string appwriteReader)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(appwriteReader, @"\A[A-Za-z0-9_-]{32,512}\z") ||
+                !Guid.TryParseExact(configuration["CQL_APPWRITE_LOCAL_PROBE"], "D", out var appwriteProbe) ||
+                appwriteProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Appwrite reader and probe are required.");
+            const string appwriteClientKey = "cql-appwrite-owned-reader";
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(appwriteClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler
+                    { AllowAutoRedirect = false, UseProxy = false, UseCookies = false }));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.AppwriteOASIS.AppwriteOASIS.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
