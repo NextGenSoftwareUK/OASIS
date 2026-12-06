@@ -680,6 +680,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_TELEGRAM_POST_OWNER=str(uuid4()),
                            CQL_TELEGRAM_POST_IDS=','.join(telegram_post_ids))
 
+    if 'zkPassOASIS' in requested:
+        zkpass_attestation_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('zkPassOASIS', None, None, zkpass_attestation_ids, 45000, {}))
+        environment.update(CQL_ZKPASS_ATTESTATION_OWNER=str(uuid4()),
+                           CQL_ZKPASS_ATTESTATION_IDS=','.join(zkpass_attestation_ids))
+
     if 'ChainlinkFunctionsOASIS' in requested:
         functions_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 45000, {}))
