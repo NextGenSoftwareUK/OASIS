@@ -443,6 +443,10 @@ const componentBatches = [
     ["Best Practices","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS-BEST-PRACTICES.md"],
     ["Contributing","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CONTRIBUTING.md"],
     ["Code of Conduct","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CODE_OF_CONDUCT.md"]
+  ],
+  [
+    ["🏗️ Architecture","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_ARCHITECTURE_OVERVIEW.md"],
+    ["🔬 Use Cases","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_TECHNOLOGY_SUMMARY_AND_USE_CASES.md"]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -483,7 +487,7 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile||openSeaAsset) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([43,44,45,50,51].includes(batch)){
+    if([43,44,45,50,51,52].includes(batch)){
       stage='open the hosted Developer resource lists';
       const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       assert.equal(response.status(),200);
