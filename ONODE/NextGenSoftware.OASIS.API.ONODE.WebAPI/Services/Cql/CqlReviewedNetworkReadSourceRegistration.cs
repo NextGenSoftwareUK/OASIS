@@ -90,6 +90,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_ELASTICSEARCH_LOCAL_READER_PASSWORD"] is string elasticsearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(elasticsearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ELASTICSEARCH_LOCAL_PROBE_ID"], "D", out var elasticsearchProbe) ||
+                elasticsearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Elasticsearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.ElasticsearchOASIS.ForOwnedSandboxQueries(elasticsearchKey, elasticsearchProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
