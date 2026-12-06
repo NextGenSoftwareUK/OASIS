@@ -765,6 +765,8 @@ print(JSON.stringify(facts));
             processes.close()
         except Exception as cause:
             shutdown_error=type(cause).__name__
+        if web5_process and popup_group == 'web5-search' and os.environ.get('OASIS_OPORTAL_ZOME_DIAGNOSTIC') == '1':
+            (out/'web5-zome-diagnostics.json').write_text(json.dumps(web5_process.zome_diagnostics))
         if catalogue_proxy:
             (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
         if ('container',api) in created:

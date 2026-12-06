@@ -94,6 +94,7 @@ class OwnedWeb5Process:
         self.process = None
         self.reader = None
         self.graceful_exit = None
+        self.zome_diagnostics = []
         self.dna_path = self.directory / 'OASIS_DNA.json'
         if self.dna_path.is_symlink():
             raise ValueError('Owned DNA output must not be a symlink.')
@@ -109,6 +110,12 @@ class OwnedWeb5Process:
             def read_port():
                 # Drain logs without printing or retaining DNA, credentials or response contents.
                 for line in self.process.stdout:
+                    if self.environment.get('OASIS_OPORTAL_ZOME_DIAGNOSTIC') == '1' and len(self.zome_diagnostics) < 20:
+                        diagnostic = re.fullmatch(
+                            r'OPORTAL_ZOME_HYDRATION:(InvalidDataException|JsonSerializationException|TargetInvocationException|ArgumentException|OtherException):(STARZomeDNAJSON|STARNETDNA|ZomeType|ZomeId|Zome|Unknown)',
+                            line.strip())
+                        if diagnostic:
+                            self.zome_diagnostics.append({'exceptionClass': diagnostic[1], 'field': diagnostic[2]})
                     match = re.search(r'Now listening on: http://[^\s]+:([0-9]+)', line)
                     if match:
                         self.port = int(match.group(1))
