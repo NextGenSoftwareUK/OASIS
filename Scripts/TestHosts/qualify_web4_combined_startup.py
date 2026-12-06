@@ -1180,7 +1180,48 @@ seed().then(ids => console.log(JSON.stringify(ids))).catch(error => {
     created.append(('container', name))
     ids = json.loads(docker('start', '-a', name, timeout=65).stdout)
     assert len(ids) == len(set(ids)) == 3 and all(str(UUID(key_id)) == key_id for key_id in ids)
-    return {'ids': ids, 'mount': f'type=bind,src={dataset},dst=/run/oasis-lance,readonly'}
+    probe = marker + '_lance_read_probe'
+    # Match the application image's bridge, runtime user and read-only mount before browser startup.
+    probe_script = r"""
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const ids = process.argv.slice(1);
+const inputs = [
+  { id: 1, operation: 'init', args: { directory: '/run/oasis-lance', table: 'oasis_records_v2', readOnly: true } },
+  { id: 2, operation: 'verify', args: {} },
+  ...ids.map((id, index) => ({ id: index + 3, operation: 'get', args: { key: 'oasis/holon/' + id.replaceAll('-', '') } })),
+  { id: ids.length + 3, operation: 'put', args: {} },
+];
+const prefix = '@@OASIS-LANCE@@';
+const result = spawnSync('node', ['/app/LanceDbSdkBridge/worker.mjs'], {
+    input: inputs.map(input => JSON.stringify(input)).join('\n') + '\n',
+    timeout: 20000, encoding: 'utf8', maxBuffer: 256 * 1024,
+});
+assert.equal(result.status, 0, 'The packaged read-only LanceDB worker did not exit cleanly.');
+const frames = result.stdout.split('\n').filter(line => line.startsWith(prefix))
+    .map(line => JSON.parse(line.slice(prefix.length)));
+assert.equal(frames.length, inputs.length, 'The packaged LanceDB worker omitted a reply.');
+for (const [index, frame] of frames.entries()) {
+    assert.equal(frame.id, inputs[index].id);
+    if (index === frames.length - 1) {
+        assert.equal(frame.ok, false, 'The read-only LanceDB worker admitted a write.');
+    } else {
+        assert.equal(frame.ok, true, 'LanceDB ' + inputs[index].operation + ' failed: ' + frame.errorType);
+        if (index > 1) assert.equal(JSON.parse(frame.result).id, ids[index - 2]);
+    }
+}
+console.log('LanceDB packaged read-only point reads verified.');
+"""
+    readonly_mount = f'type=bind,src={dataset},dst=/run/oasis-lance,readonly'
+    docker('create', '--name', probe, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', 'none', '--mount', readonly_mount,
+           '--entrypoint', 'node', image, '-e', probe_script, *ids)
+    created.append(('container', probe))
+    verified = docker('start', '-a', probe, check=False, timeout=35)
+    if verified.returncode:
+        raise RuntimeError('The owned LanceDB read-only bridge failed: ' + verified.stderr[-1800:])
+    assert 'LanceDB packaged read-only point reads verified.' in verified.stdout
+    return {'ids': ids, 'mount': readonly_mount}
 
 
 def build_owned_api_seed(docker, marker, created, work, api_image, project, references, reference_option):
