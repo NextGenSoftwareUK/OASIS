@@ -90,7 +90,7 @@ jobs:
         if: inputs.publish
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           VERSION: ${{ inputs.version }}
           COMPONENT: ${{ inputs.component }}
           TITLE: ${{ steps.source.outputs.title }}
@@ -101,6 +101,6 @@ jobs:
           args=()
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
           gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
-            --target "$GITHUB_SHA" --latest=false "${args[@]}" \
+            --latest=false "${args[@]}" \
             --title "$TITLE v$VERSION" \
             --notes "Installer assets from the canonical $TITLE v$VERSION build. Verify downloads using SHA256SUMS."

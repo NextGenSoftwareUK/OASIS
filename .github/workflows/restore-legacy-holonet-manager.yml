@@ -46,9 +46,9 @@ jobs:
       - name: Publish the original Windows MSI
         if: inputs.publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           gh release create holonet-manager-v3.1.0 dist/HoloNET-Manager-v3.1.0.msi dist/SHA256SUMS \
-            --repo NextGenSoftwareUK/OASIS --target "$GITHUB_SHA" --latest=false \
+            --repo NextGenSoftwareUK/OASIS --latest=false \
             --title 'HoloNET Manager v3.1.0' \
             --notes 'Restored original Windows MSI for the legacy HoloNET Manager v3.1.0 release. Verify the download against SHA256SUMS.'
