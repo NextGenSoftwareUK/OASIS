@@ -57,7 +57,8 @@ jobs:
             oide)
               repo=NextGenSoftwareUK/OIDE
               title="OASIS IDE"
-              patterns=('OASIS-IDE-Setup-*.exe' 'OASIS-IDE-*.AppImage' 'OASIS-IDE-*.dmg')
+              patterns=("OASIS.IDE.Setup.$VERSION.exe" "OASIS.IDE-$VERSION.AppImage"
+                        "OASIS.IDE-$VERSION-"'*.dmg')
               ;;
             hyperdrive_client)
               repo=NextGenSoftwareUK/OASIS-HyperDrive-Client
