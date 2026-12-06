@@ -129,6 +129,37 @@ public class CqlTextCompilerTests
     }
 
     [Fact]
+    public void LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape()
+    {
+        const string sources = """
+            [{ "provider":"XataOASIS", "available":true, "queryOnly":true, "examples":[
+                { "id":"public-records", "operation":"Rows", "request":{ "provider":"XataOASIS",
+                    "orderBy":"None", "includeMetadata":true, "take":25,
+                    "filters":[{ "field":"Id", "scalar":"Guid", "operator":"In", "value":[
+                        "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] }] } } ] }]
+            """;
+        var text = compiler.ExampleTexts(sources)["XataOASIS/public-records"];
+        text.Should().StartWith("SELECT * FROM XataOASIS WHERE Id IN (");
+        var compiled = compiler.Compile(text, sourcesJson: sources);
+        compiled.Path.Should().Be("data/query-cql");
+        compiled.Body.GetProperty("orderBy").GetString().Should().Be("None");
+        var filter = compiled.Body.GetProperty("filters")[0];
+        filter.GetProperty("scalar").GetString().Should().Be("Guid");
+        filter.GetProperty("value").GetArrayLength().Should().Be(2);
+        compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
+        compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
+            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+
+        Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
+        unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        Action sorted = () => compiler.Compile(text.Replace(" LIMIT", " ORDER BY Id LIMIT"), sourcesJson: sources);
+        sorted.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        var offline = sources.Replace("\"available\":true", "\"available\":false");
+        compiler.ExampleTexts(offline).Should().BeEmpty();
+        compiler.SystemPrompt(offline, "XataOASIS").Should().BeNull();
+    }
+
+    [Fact]
     public void SystemPromptNarrowsToAMappingProviderAndExampleTextsAreOptional()
     {
         const string sources = "[{\"provider\":\"MongoDBOASIS\",\"available\":true},{\"provider\":\"Neo4jOASIS\",\"available\":true}]";

@@ -1,0 +1,65 @@
+name: Qualify hosted bounded identity CQL text
+
+on:
+  push:
+    branches: [work/sandy-track9-text-discovery]
+    paths:
+      - '.github/workflows/qualify-cql-bounded-identity-text.yml'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/*.js'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlTextCompiler.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlTextCompilerTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned build dependencies
+        id: dependencies
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Run the real embedded SQL and Ask engine
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          results=$(mktemp -d "$RUNNER_TEMP/sandy-cql-text.XXXXXXXX")
+          trap 'rm -rf -- "$results"' EXIT
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false --artifacts-path "$results/build" \
+            --filter 'FullyQualifiedName~LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape|FullyQualifiedName~SystemPromptListsOnlyReadySources|FullyQualifiedName~SystemPromptNarrowsToAMappingProviderAndExampleTextsAreOptional' \
+            --results-directory "$results" --logger 'trx;LogFileName=bounded-text.trx'
+          python3 -B - "$results/bounded-text.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          counts = ET.parse(sys.argv[1]).find('.//{*}Counters').attrib
+          assert all(counts[key] == '3' for key in ('total', 'executed', 'passed')), counts
+          PY
