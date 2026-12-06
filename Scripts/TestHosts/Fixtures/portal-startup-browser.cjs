@@ -1767,6 +1767,11 @@ async function main(){
    await keyField.press('Control+c');
    assert.ok(await page.evaluate(async expected=>await navigator.clipboard.readText()===expected,ownedKey),'Clipboard should match the issued key');
    await page.evaluate(()=>navigator.clipboard.writeText(''));
+   stage='Clear the just issued key through its own visible button';
+   await modal.getByRole('button',{name:'Clear key from this view',exact:true}).click();
+   await modal.locator('#admin-account-secret').waitFor({state:'hidden'});
+   assert.ok((await keyField.inputValue()).length===0);
+   assert.equal(await modal.locator('#admin-account-key-app').textContent(),'');
    await modal.locator('[data-admin-tab="analytics"]').click();
    await modal.locator('#admin-account-secret').waitFor({state:'hidden'});
    assert.ok((await keyField.inputValue()).length===0,'Leaving App Accounts must clear the one-time key');
