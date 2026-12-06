@@ -117,7 +117,20 @@ jobs:
           test -s OGEditor-SDK-win-x64.zip
           test -s OGEditor-SDK-linux-x64.zip
           sha256sum -- OGEditor-SDK-*.zip "${managed[0]}" > SHA256SUMS
+          cat > release-notes.md <<EOF
+          ## OGEditor SDK v$version Alpha
+
+          The OGEditor SDK is a library for integrating OASIS map and asset workflows into external editors. This release includes a native C interface for Windows and Linux and a managed .NET Standard package.
+
+          ### Downloads
+          - \`OGEditor-SDK-win-x64.zip\` for the Windows x64 library and matching C header.
+          - \`OGEditor-SDK-linux-x64.zip\` for the Linux x64 library and matching C header.
+          - \`OGEditorSDK.$version.nupkg\` for managed .NET integrations.
+
+          Verify the selected asset against \`SHA256SUMS\`. The native ZIPs include the matching source commit and license.
+          [Exact source](https://github.com/NextGenSoftwareUK/UltimateDoomBuilder/tree/$SOURCE)
+          EOF
           gh release create "ogeditor-sdk-v$version" OGEditor-SDK-*.zip "${managed[0]}" SHA256SUMS \
             --repo NextGenSoftwareUK/OASIS --latest=false --prerelease \
             --title "OGEditor SDK v$version Alpha" \
-            --notes "Native SDK binaries and matching C header, plus the managed NuGet package. [Exact source](https://github.com/NextGenSoftwareUK/UltimateDoomBuilder/tree/$SOURCE)."
+            --notes-file release-notes.md
