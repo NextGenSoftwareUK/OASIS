@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Core.Serialization;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using Temporalio.Client;
@@ -37,6 +43,84 @@ namespace NextGenSoftware.OASIS.API.Providers.TemporalOASIS
         private readonly string _taskQueue;
         private readonly SemaphoreSlim _connectLock = new(1, 1);
         private ITemporalClient _client;
+
+        public static TemporalOASIS ForOwnedSandboxQueries(IReadOnlyDictionary<Guid, Guid> runs, Guid owner)
+            => new OwnedSandboxReadSource(runs, owner);
+
+        private sealed class OwnedSandboxReadSource : TemporalOASIS, ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
+        {
+            private const string Queue = "oasis-sandbox";
+            private const string Workflow = "OasisSandboxFixture";
+            private readonly Dictionary<Guid, Guid> runs;
+            private readonly Guid owner;
+            private readonly BoundedPublicKeyValueQuery query;
+
+            internal OwnedSandboxReadSource(IReadOnlyDictionary<Guid, Guid> runs, Guid owner)
+                : base("temporal:7233", "default", Queue)
+            {
+                if (owner == Guid.Empty || runs is not { Count: 3 } ||
+                    runs.Any(run => run.Key == Guid.Empty || run.Value == Guid.Empty) ||
+                    runs.Values.Distinct().Count() != runs.Count)
+                    throw new ArgumentException("The owned Temporal source requires three exact workflow and run IDs.");
+                this.runs = new(runs);
+                this.owner = owner;
+                query = new(QueryProviderType, ReadRecordAsync, 3, this.runs.Keys.ToHashSet());
+            }
+
+            public ProviderType QueryProviderType => Core.Enums.ProviderType.TemporalOASIS;
+            public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+            public bool IsQuerySourceActivated => IsProviderActivated;
+            public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+                query.AdmitsPublicIdentityLookup(plan);
+
+            public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
+
+            public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+            {
+                IsProviderActivated = false;
+                var result = await query.VerifyProbeAsync(runs.Keys.First(), cancellationToken);
+                IsProviderActivated = !result.IsError && result.Result;
+                return result;
+            }
+
+            public Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
+                CosmicQueryPlan<T> plan, int maximumResults = 100, CancellationToken cancellationToken = default)
+                where T : IHolon
+                => query.ExecuteAsync(plan, maximumResults, IsProviderActivated, false, cancellationToken);
+
+            private async Task<string> ReadRecordAsync(Guid id, CancellationToken cancellationToken)
+            {
+                if (!runs.TryGetValue(id, out var runId))
+                    throw new InvalidDataException("The native workflow is outside the owned catalogue.");
+
+                var client = await ClientAsync().WaitAsync(cancellationToken);
+                var description = await client.GetWorkflowHandle(id.ToString("D"), runId.ToString("D"))
+                    .DescribeAsync(new WorkflowDescribeOptions
+                    {
+                        Rpc = new RpcOptions { CancellationToken = cancellationToken, Timeout = TimeSpan.FromSeconds(5) }
+                    });
+                var observed = ToInfo(description);
+                if (observed.WorkflowId != id.ToString("D") || observed.RunId != runId.ToString("D") ||
+                    observed.WorkflowType != Workflow || observed.TaskQueue != Queue)
+                    throw new InvalidDataException("Temporal returned a different workflow execution.");
+
+                var row = new Holon
+                {
+                    Id = id,
+                    CreatedByAvatarId = owner,
+                    Name = $"Temporal {observed.WorkflowType} workflow",
+                    IsPublic = true,
+                    MetaData = new Dictionary<string, object>
+                    {
+                        ["TemporalWorkflowId"] = observed.WorkflowId,
+                        ["TemporalRunId"] = observed.RunId,
+                        ["TemporalWorkflowType"] = observed.WorkflowType,
+                        ["TemporalStatus"] = observed.Status
+                    }
+                };
+                return StoredRecordJson.Serialize<IHolon>(row);
+            }
+        }
 
         /// <param name="host">Frontend address, e.g. localhost:7233 or {namespace}.{account}.tmprl.cloud:7233.</param>
         /// <param name="ns">Temporal namespace.</param>

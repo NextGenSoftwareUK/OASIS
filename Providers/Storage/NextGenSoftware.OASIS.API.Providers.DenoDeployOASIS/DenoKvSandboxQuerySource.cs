@@ -43,6 +43,8 @@ public sealed class DenoKvSandboxQuerySource : OASISProvider, ICosmicQueryStorag
     public ProviderType QueryProviderType => Core.Enums.ProviderType.DenoDeployOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(plan);
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {
