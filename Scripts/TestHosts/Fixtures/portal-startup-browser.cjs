@@ -371,7 +371,7 @@ async function main(){
    assert.match(explicit,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
    assert.notEqual(explicit,saved.walletAddress);
    assert.ok(saved.walletAddress!==key&&explicit!==key);
-   mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,
+   mintFixture={chain,program,writes:0,title:'Owned NFT '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,
     recipients:popupGroup==='nft-mint-native'
      ? [{method:'none',address:saved.walletAddress}]
      : [{method:'address',address:explicit}]};
