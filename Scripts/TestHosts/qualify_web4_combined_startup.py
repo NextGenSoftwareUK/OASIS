@@ -550,12 +550,12 @@ console.log(JSON.stringify(b));
                 ollama=marker+'_ollama'
                 docker('image','inspect',ollama_image,timeout=10)
                 docker('create','--name',ollama,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',
-                    '--network','container:'+api,'--memory','2g','--cpus','2',
+                    '--network','container:'+api,'--memory','4g','--cpus','2',
                     '--mount',f'type=bind,source={model_dir},target=/root/.ollama',
                     '--env','OLLAMA_HOST=0.0.0.0:11434','--env','OLLAMA_NUM_PARALLEL=1',
                     '--env','OLLAMA_MAX_LOADED_MODELS=1','--env','CUDA_VISIBLE_DEVICES=-1',ollama_image)
                 created.append(('container',ollama));docker('start',ollama)
-                probe="fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(1200)}).then(r=>r.json()).then(b=>process.exit(b.models?.some(m=>m.name==='smollm2:135m'&&m.digest.replace(/^sha256:/,'')==='9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907')?0:1)).catch(()=>process.exit(1))"
+                probe="fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(1200)}).then(r=>r.json()).then(b=>process.exit(b.models?.some(m=>m.name==='llama3.2:latest'&&m.digest.replace(/^sha256:/,'')==='a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72')?0:1)).catch(()=>process.exit(1))"
                 deadline=time.monotonic()+30
                 while docker('exec',api,'node','-e',probe,check=False,timeout=5).returncode!=0:
                     if time.monotonic()>=deadline:

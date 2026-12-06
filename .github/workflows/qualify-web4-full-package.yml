@@ -383,8 +383,8 @@ jobs:
           docker pull "$image"
           docker run -d --name "$name" --label owner=mike-gpt --memory 2g --cpus 2 --mount "type=bind,source=$model,target=/root/.ollama" "$image"
           for attempt in {1..20}; do if docker exec "$name" ollama list >/dev/null; then break; fi; sleep 1; done
-          docker exec "$name" ollama pull smollm2:135m
-          printf '%s  %s\n' 9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907 "$model/models/manifests/registry.ollama.ai/library/smollm2/135m" | sha256sum --check
+          docker exec "$name" ollama pull llama3.2:latest
+          printf '%s  %s\n' a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72 "$model/models/manifests/registry.ollama.ai/library/llama3.2/latest" | sha256sum --check
       - name: Verify combined API and native startup on isolated fresh data
         if: inputs.combined_startup
         env:

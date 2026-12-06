@@ -267,19 +267,19 @@ async function main(){
   }
   if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
   if(popupGroup==='ai-reasoning-dispatch'){
-   stage='Grant the isolated reasoning avatar a native Bronze plan without Stripe';
+   stage='Grant the isolated reasoning avatar a native Enterprise plan without Stripe';
    const wizard=await createOwnedAvatar(api.href,readOwnedVerificationToken);
    await prepareOwnedWizard(wizard,'/api/subscription/admin/invoices');
    const admin=await wizard.call('fixture Wizard sign-in','POST','/api/avatar/authenticate',{username:wizard.username,password:wizard.password},undefined,true);
    const grant=await wizard.call('grant isolated inference plan','POST','/api/subscription/admin/plan-grant',{
-    userId:account.avatar.id,planId:'bronze',reason:'Owned isolated Ollama browser fixture',expiresAtUtc:new Date(Date.now()+86400000).toISOString()
+    userId:account.avatar.id,planId:'enterprise',reason:'Owned isolated Ollama browser fixture',expiresAtUtc:new Date(Date.now()+86400000).toISOString()
    },admin.jwtToken);
    assert.equal(grant.userId,account.avatar.id);
-   assert.equal(grant.planId,'bronze');assert.equal(grant.status,'active');assert.ok(!grant.stripeSubscriptionId);
+   assert.equal(grant.planId,'enterprise');assert.equal(grant.status,'active');assert.ok(!grant.stripeSubscriptionId);
    const signed=await account.call('reasoning fixture sign-in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
    ownedToken=signed.jwtToken;
    const subs=await account.call('native granted reasoning plan','GET','/api/subscription/subscriptions/me',undefined,ownedToken);
-   assert.ok(subs.some(row=>row.planId==='bronze'&&row.status==='active'));
+   assert.ok(subs.some(row=>row.planId==='enterprise'&&row.status==='active'));
   }
   let ownedLifecycle;
   if(popupGroup==='web4-onode-lifecycle'){
@@ -3799,7 +3799,7 @@ async function main(){
     const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
     const nativeModels=await models.json(),catalogue=nativeModels.models||nativeModels.result?.models;
     const actualDispatch=popupGroup==='ai-reasoning-dispatch';
-    const model=actualDispatch?{id:'smollm2:135m'}:catalogue.find(item=>typeof item.id==='string'&&item.id);
+    const model=actualDispatch?catalogue.find(item=>item.id==='llama3.2'):catalogue.find(item=>typeof item.id==='string'&&item.id);
     assert.ok(model);
     const name='Owned portal reasoning agent '+process.env.GITHUB_RUN_ID;
     const agent={agentName:name,provider:actualDispatch?'Ollama':'OpenServ',model:model.id};
@@ -3827,7 +3827,7 @@ async function main(){
     assert.equal(await modalAgent.inputValue(),saved.result.id);
     if(actualDispatch){
      stage='Dispatch the portal task to the owned isolated Ollama model';
-     const problem='Return one practical step to organise books on a shelf.';
+     const problem='In one short sentence, give a practical step to organise books on a shelf.';
      const taskType='oportal-ci-books';
      await modal.locator('#ai-rn-task').fill(problem);
      await modal.locator('#ai-rn-task-type').fill(taskType);
