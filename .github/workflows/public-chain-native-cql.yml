@@ -171,6 +171,16 @@ jobs:
                                        "resource_rdx1th88qcj5syl9ghka2g9l7tw497vy5x6zaatyvgfkwcfe8n9jt2npww"])
           elif chain == "eosio":
               config = dict(schema=1, apiUrl="https://eos.greymass.com/", chainId="aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906", accounts=["eosio", "eosio.token", "eosio.msig"], sourceOwner=owner)
+          elif chain == "ton":
+              import time
+              root = "https://toncenter.com/api/v2/"
+              head = get(root + "getMasterchainInfo")["result"]["last"]["seqno"]
+              blocks = []
+              for n in (5000, 5001, 5002):
+                  time.sleep(2)  # the anonymous TON Center limit is one request per second
+                  ident = get(root + "getBlockHeader?workchain=-1&shard=-9223372036854775808&seqno=%d" % (head - n))["result"]["id"]
+                  blocks.append(dict(seqno=ident["seqno"], rootHash=ident["root_hash"], fileHash=ident["file_hash"]))
+              config = dict(schema=1, restUrl=root, globalId=-239, blocks=blocks, sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
