@@ -372,6 +372,13 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AztecFinalizedBlockQuerySource(owner)));
         }
 
+        if (configuration["CQL_FARCASTER_CAST_CATALOGUE_OWNER"] is string farcasterOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(farcasterOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Farcaster public casts require sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new FarcasterCastQuerySource(owner)));
+        }
+
         if (configuration["CQL_LOOM_BASECHAIN_OWNED_HEADERS"] is string loomHeaders)
         {
             if (!sandboxEnabled || loomHeaders.Length > 2048 ||
