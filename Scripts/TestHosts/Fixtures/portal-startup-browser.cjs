@@ -5030,7 +5030,28 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.ok((await page.locator('#onet-nodes-list').textContent()).includes('No nodes found'));
     await page.locator('#onet-modal-block [data-tab="topology"]').click();
     await page.waitForFunction(()=>{try{const t=JSON.parse(document.getElementById('onet-topology').textContent);return Array.isArray(t.nodes)&&Array.isArray(t.connections);}catch{return false;}});
-    await page.locator('#onet-modal-block [data-tab="actions"]').click();
+    const network=page.locator('#onet-modal-block');
+    stage='Use ONET Overview to refresh the native network status';
+    await network.getByRole('button',{name:'Overview',exact:true}).click();
+    await network.locator('#onet-tab-overview').waitFor({state:'visible'});
+    const [statusRefresh]=await Promise.all([
+     page.waitForResponse(response=>new URL(response.url()).pathname==='/api/v1/onet/network/status'),
+     network.locator('#onet-refresh-btn').click()
+    ]);
+    assert.equal(statusRefresh.status(),200);
+    const refreshResult=await statusRefresh.json();
+    assert.equal(refreshResult.isError,false);assert.equal(refreshResult.result.isRunning,false);
+    await network.getByRole('button',{name:'Actions',exact:true}).click();
+    await network.locator('#onet-tab-actions').waitFor({state:'visible'});
+    stage='Enter owned ONET peer details and a broadcast message';
+    for(const [field,value] of [
+     ['#onet-peer-id','owned-isolated-peer'],['#onet-peer-address','127.0.0.1:60001'],
+     ['textarea[placeholder="Enter message to broadcast to the ONET…"]','Owned native ONET verification']
+    ]){
+     const input=network.locator(field);
+     await input.fill(value);
+     assert.equal(await input.inputValue(),value);
+    }
     stage='ONET real local start';await page.locator('#onet-start-btn').click();
     await page.waitForFunction(()=>document.getElementById('onet-modal-status').textContent==='Start successful.'&&document.getElementById('onet-status-label').textContent==='ONLINE');
     const started=await context.request.get(proxyOrigin+'/api/v1/onet/network/status',{headers:{Authorization:'Bearer '+ownedToken}});
@@ -5040,6 +5061,9 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const stopped=await context.request.get(proxyOrigin+'/api/v1/onet/network/status',{headers:{Authorization:'Bearer '+ownedToken}});
     assert.equal(stopped.status(),200);const off=await stopped.json();assert.equal(off.isError,false);assert.equal(off.result.isRunning,false);
     assert.deepEqual(onetWrites,{'/api/v1/onet/network/start':1,'/api/v1/onet/network/stop':1});
+    stage='Dismiss the stopped native ONET network view with Escape';
+    await page.keyboard.press('Escape');
+    await network.waitFor({state:'hidden'});
    });
    await checkPopup('HolonDiff','#holon-diff-modal-close-btn',async()=>{
     stage='Open direct Holon Diff and load the native published versions';
