@@ -72,6 +72,7 @@ class OwnedOverpassProxy:
             'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
             'RoninOASIS': ('api.roninchain.com:443',),
             'AztecOASIS': ('aztec-mainnet.drpc.org:443',),
+            'FarcasterOASIS': ('haatz.quilibrium.com:443',),
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'SafeOASIS': ('api.safe.global:443',),
             'PinataOASIS': ('gateway.pinata.cloud:443',),
@@ -123,7 +124,7 @@ class OwnedOverpassProxy:
         connections_per_destination = 12
         if 'RoninOASIS' in public_providers:
             connections_per_destination = 96
-        elif 'AztecOASIS' in public_providers:
+        elif {'AztecOASIS', 'FarcasterOASIS'}.intersection(public_providers):
             connections_per_destination = 36
         self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90

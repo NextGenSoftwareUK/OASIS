@@ -615,6 +615,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         aztec_ids = ['2292b1f1-0069-b433-619b-128600dd787a', '0ab9ffd9-0816-a399-0323-24f690486a59', '187eb252-7ed9-f8af-3c59-5724adc9bafc']
         catalogues.append(('AztecOASIS', None, None, aztec_ids, 30000, {}))
 
+    if 'FarcasterOASIS' in requested:
+        environment['CQL_FARCASTER_CAST_CATALOGUE_OWNER'] = str(uuid4())
+        farcaster_ids = ['950781f5-e58c-3b78-b991-967923770646', 'bae283c3-b38b-9651-3e17-dd728b2e5407', '07c60594-cf75-9934-ae6e-13d66227aafa']
+        catalogues.append(('FarcasterOASIS', None, None, farcaster_ids, 30000, {}))
+
     if 'BasechainOASIS' in requested:
         if basechain_seed is None or len(basechain_seed['records']) != 3:
             raise RuntimeError('Loom Basechain requires the exact owned native headers.')
