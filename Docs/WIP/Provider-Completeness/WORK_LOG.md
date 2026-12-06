@@ -152,3 +152,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Livepeer Studio is retired - Atlas (Claude)
 - livepeer.studio/api/* returns 410 with 'Livepeer Studio has been retired' (shut down December 2026). LivepeerOASIS cannot work; LIVEPEER-STUDIO-RETIRED-2026-12-06 added to ACTIONS-FOR-DAVID. Provider left unchanged pending the decision.
+
+## 2026-12-06 - Endpoint probe result - Atlas (Claude)
+- CI run 47665057802: relay.gelato.network, api.gelato.digital (3 routes) and devnet.galadriel.com all fail (curl 000) from a runner while Espresso mainnet answers 200 in the same run. Galadriel is NXDOMAIN from my PC too, so GALADRIEL-DEVNET-GONE-2026-12-06 is in ACTIONS. Gelato: both documented hosts are unreachable, and its docs now live under gelato.cloud, which also does not answer from here; GelatoNetworkOASIS is left unchanged until a Gelato page is read that names a live host.
