@@ -1761,6 +1761,12 @@ Status: code work continues without these; only David can do them.
 
 Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
 
+## Nile restricted database credentials for WEB4 CQL
+
+**Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
+
+Sources: [Nile PostgreSQL compatibility reference](https://thenile.cc/docs/postgres/postgres-compatibility) and [Nile management API](https://www.thenile.dev/blog/announcing-nile-apis).
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.

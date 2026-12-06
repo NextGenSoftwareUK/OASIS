@@ -566,3 +566,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **164/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [ConvexOASIS CI 47615354520](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47615354520). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
 
 - 2026-12-06 UTC — Ankr: seven documented first-party RPC networks returned native JSON-RPC `-32000` requiring an API key. Logged the authorized project or roster decision in `ACTIONS-FOR-DAVID.md`. Verified roster stays 164/226. Sandy (GPT)
+
+- 2026-12-06 UTC — Nile: CI 47616354541 reached the pinned native testing engine and created the catalogue. Native role creation returned SQLSTATE `0A000`. Requested an independently provisioned read-only fixture credential in `ACTIONS-FOR-DAVID.md`. Verified roster remains 164/226. Sandy (GPT)
