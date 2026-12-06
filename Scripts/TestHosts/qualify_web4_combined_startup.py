@@ -4511,8 +4511,8 @@ def seed_owned_solr(docker, network, marker, created, directory):
     ids = [str(uuid4()) for _ in range(3)]
     records = []
     for index, identity in enumerate(ids):
-        row = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
-               'Name': f'Owned Solr record {index + 1}', 'MetaData': {'DemoSource': 'Owned Solr'}}
+        row = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+               'name': f'Owned Solr record {index + 1}', 'metaData': {'DemoSource': 'Owned Solr'}}
         records.append({'id': identity, 'data_json': json.dumps(row)})
     update = '/solr/oasis_holons/update?commit=true&wt=json'
     assert request('POST', update, 'oasiswriter', writer, records)['responseHeader']['status'] == 0
@@ -4522,6 +4522,10 @@ def seed_owned_solr(docker, network, marker, created, directory):
     result = request('GET', '/solr/oasis_holons/get?' + query, 'oasisreader', reader)
     assert result['responseHeader']['status'] == 0 and result['response']['numFound'] == 3
     assert sorted(doc['id'] for doc in result['response']['docs'] if doc['_version_'] > 0) == sorted(ids)
+    point = request('GET', '/solr/oasis_holons/get?' + urlencode({'id': ids[0], 'wt': 'json',
+                    'omitHeader': 'false'}), 'oasisreader', reader)
+    if point['responseHeader']['status'] != 0 or json.loads(point['doc']['data_json'])['id'] != ids[0]:
+        raise RuntimeError('The Solr native activation point did not return the exact stored Holon.')
     return {'ids': ids, 'password': reader}
 
 
