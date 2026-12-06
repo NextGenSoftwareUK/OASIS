@@ -205,7 +205,7 @@ jobs:
               tip = int(get("https://rest.axelar.posthuman.digital/cosmos/base/tendermint/v1beta1/blocks/latest")["block"]["header"]["height"])
               config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
           elif chain == "fhenix":
-              config = dict(schema=1, chainIds=["1", "11155111", "84532"], sourceOwner=owner)
+              config = dict(schema=1, chainIds=["1", "11155111", "84532"], endpoints={"1": "https://ethereum-rpc.publicnode.com"}, sourceOwner=owner)
           elif chain == "eigenlayer":
               # Three operators registered with the EigenLayer DelegationManager, listed from its OperatorRegistered events.
               logs = get("https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=19000000&toBlock=latest&address=0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A&topic0=0x8e8485583a2310d41f7c82b9427d0bd49bad74bb9cff9d3402a29d8f9b28a0e2")["result"]
