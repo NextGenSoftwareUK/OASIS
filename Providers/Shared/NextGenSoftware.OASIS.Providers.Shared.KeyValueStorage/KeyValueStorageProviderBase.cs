@@ -55,7 +55,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         private string AvatarDetailKey(Guid id) => RecordKey("avatardetail",id);
         private string UsernameKey(string username) => $"{KeyPrefix}avatar-username/{Encode(username)}";
         private string EmailKey(string email) => $"{KeyPrefix}avatar-email/{Encode(email)}";
-        private string HolonKey(Guid id) => RecordKey("holon",id);
+        protected string HolonKey(Guid id) => RecordKey("holon",id);
         private string ParentPrefix(Guid parentId) => $"{KeyPrefix}holon-parent/{parentId:N}/";
         private string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
         // Versions live outside the record prefixes so listing avatars or holons never returns old versions.
