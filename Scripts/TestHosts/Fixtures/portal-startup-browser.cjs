@@ -895,6 +895,10 @@ async function main(){
     if(request.method()!=='GET'&&request.method()!=='OPTIONS'){otherServices.push('unadmitted WEB5 mutation');return route.abort();}
     return route.continue({url:proxy5Origin+url.pathname+url.search});
    }
+   if(popupGroup==='web5-games-controls'&&url.origin==='https://starnet.oasisomniverse.one'){
+    if(request.method()==='GET'&&request.isNavigationRequest()&&url.pathname==='/')return route.continue();
+    return route.abort();
+   }
    if(popupGroup==='map-renderer'&&url.origin==='https://unpkg.com'&&['/maplibre-gl@6.19.0/dist/maplibre-gl.mjs','/maplibre-gl@6.19.0/dist/maplibre-gl.css','/maplibre-gl@6.19.0/dist/maplibre-gl-worker.mjs'].includes(url.pathname))return route.continue();
    if(url.origin===origin||['data:','blob:'].includes(url.protocol)||['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.continue();
    otherServices.push(request.method()+' '+url.origin+url.pathname);return route.abort();
@@ -3766,10 +3770,60 @@ async function main(){
    const assertStatus=async (shown,total,kind)=>{
     await page.waitForFunction(expected=>document.getElementById('games-filter-status')?.textContent===expected,'Showing '+shown+' of '+total+' '+kind+'.');
    };
+   stage='Create one owned game through native WEB5';
+   const token=await page.evaluate(()=>window.starClient.http.tokenStore.getToken());
+   const uuid=require('node:crypto').randomUUID;
+   const name='Owned Games launch '+uuid();
+   const sourcePath=path.join(owned,'owned-games-launch');
+   await fs.mkdir(sourcePath);
+   const operationHeaders=()=>{
+    const operation=uuid();
+    return {Authorization:'Bearer '+token,'Idempotency-Key':operation,'X-COSMIC-Operation-Id':operation};
+   };
+   const created=await context.request.post(proxy5Origin+'/api/games',{
+    headers:operationHeaders(),data:{name,description:'Owned Games detail and launch acceptance',holonType:'Game',gameType:0}
+   });
+   assert.equal(created.status(),200);
+   const saved=await created.json();
+   assert.equal(saved.isError,false);
+   const gameId=saved.result.starnetdna.id;
+   assert.match(gameId,/^[0-9a-f-]{36}$/i);
+   const launchTarget=origin+'/index.html';
+   stage='Publish the exact launch target on the owned native Game';
+   const published=await context.request.post(proxy5Origin+'/api/games/'+gameId+'/publish',{
+    headers:operationHeaders(),data:{sourcePath,launchTarget,edit:false,registerOnSTARNET:true,generateBinary:false,uploadToCloud:false}
+   });
+   assert.equal(published.status(),200);
+   const completion=await published.json();
+   assert.equal(completion.isError,false);
+   assert.equal(completion.result.starnetdna.launchTarget,launchTarget);
    stage='Read direct Games route and its native catalogue';
    const catalogue=await read('/api/games',()=>visitSignedInRoute('/games'));
    await modal.waitFor({state:'visible'});
    await assertStatus(catalogue.length,catalogue.length,'games');
+   const row=catalogue.find(game=>game.starnetdna?.id===gameId);
+   assert.ok(row);
+   assert.equal(row.starnetdna.launchTarget,launchTarget);
+   const card=modal.locator('#games-tab-all article').filter({has:page.getByText(name,{exact:true})});
+   const disclosure=card.getByText('View game details',{exact:true});
+   stage='Open and close the native saved game details';
+   await disclosure.click();
+   await card.getByText(row.id,{exact:true}).first().waitFor({state:'visible'});
+   await card.getByText(launchTarget,{exact:true}).waitFor({state:'visible'});
+   await disclosure.click();
+   await card.getByText(launchTarget,{exact:true}).waitFor({state:'hidden'});
+   stage='Launch the exact saved game URL in a new tab';
+   const [launchTab]=await Promise.all([page.waitForEvent('popup'),card.getByRole('link',{name:'Open game',exact:true}).click()]);
+   await launchTab.waitForURL(launchTarget);
+   await launchTab.waitForLoadState('domcontentloaded');
+   assert.equal(launchTab.url(),launchTarget);
+   assert.ok(await launchTab.title());
+   await launchTab.close();
+   stage='Read the hosted publishing guide opened from Games';
+   const [guide]=await Promise.all([page.waitForEvent('popup'),modal.getByRole('link',{name:'Publish a game with STARNET',exact:true}).click()]);
+   await guide.waitForURL('https://starnet.oasisomniverse.one/#cli');
+   await guide.locator('#cli').waitFor({state:'visible'});
+   await guide.close();
    stage='Filter the active native Games list';
    await filter.fill('unmatched-'+require('node:crypto').randomUUID());
    await assertStatus(0,catalogue.length,'games');
@@ -3790,7 +3844,7 @@ async function main(){
    await modal.locator('#games-close-btn').click();
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GamesControls',passed:true,stage:'Native Games route filter tabs Refresh and Close passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'GamesControls',passed:true,stage:'Native Games route filter tabs Refresh details launch guide and Close passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Games controls rendered the real WEB5 catalogue, library and cross-game quests.');
    return;
   }
