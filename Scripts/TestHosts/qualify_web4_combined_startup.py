@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'ClickHouseOASIS' in requested:
+        if clickhouse_seed is None or len(clickhouse_seed['ids']) != 3:
+            raise RuntimeError('Owned ClickHouse catalogue is required.')
+        catalogues.append(('ClickHouseOASIS', None, None, clickhouse_seed['ids'], 30000, {}))
+        environment['CQL_CLICKHOUSE_LOCAL_READER_PASSWORD'] = clickhouse_seed['password']
+        environment['CQL_CLICKHOUSE_LOCAL_PROBE_ID'] = clickhouse_seed['ids'][0]
     if 'CockroachDBOASIS' in requested:
         if cockroach_seed is None or len(cockroach_seed['ids']) != 3:
             raise RuntimeError('Owned CockroachDB catalogue is required.')
@@ -1443,6 +1449,67 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_clickhouse(docker, network, marker, created):
+    image = 'docker.io/clickhouse/clickhouse-server@sha256:b627d7a9bc0e0c1bac26cdbe9d2fc6316faa29c5d8a174f28f5abd57d0fa6ba2'
+    name = marker + '_clickhouse'
+    admin_password = secrets.token_hex(32)
+    reader_password = secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'clickhouse',
+           '--memory', '1536m', '--cpus', '2', '--ulimit', 'nofile=262144:262144',
+           '-e', 'CLICKHOUSE_USER=oasis_admin', '-e', 'CLICKHOUSE_PASSWORD=' + admin_password,
+           '-e', 'CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+
+    def sql(statement, *, reader=False):
+        user = 'oasis_reader' if reader else 'oasis_admin'
+        password = reader_password if reader else admin_password
+        return subprocess.run(['docker', 'exec', '-i', name, 'clickhouse-client', '--host', '127.0.0.1',
+                               '--user', user, '--password', password, '--multiquery', '--format', 'TSVRaw'],
+                              input=statement, text=True, capture_output=True, timeout=20)
+
+    deadline = time.monotonic() + 75
+    while sql('SELECT 1;').returncode:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned ClickHouse engine was not ready.')
+        time.sleep(1)
+    ids = [str(uuid4()) for _ in range(3)]
+    owner = str(uuid4())
+    steps = [
+        'CREATE DATABASE oasis;',
+        'CREATE TABLE oasis.holons (id UUID, parent_holon_id UUID, holon_type String, '
+        'is_deleted UInt8, data_json String, _version UInt64 DEFAULT toUnixTimestamp64Milli(now64())) '
+        'ENGINE = ReplacingMergeTree(_version) ORDER BY id;',
+        'CREATE TABLE oasis.outside_catalogue (id UUID) ENGINE = MergeTree ORDER BY id;',
+        "CREATE USER oasis_reader IDENTIFIED WITH sha256_password BY '" + reader_password + "' SETTINGS readonly = 2;",
+        'GRANT SELECT ON oasis.holons TO oasis_reader;',
+    ]
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': record_id, 'CreatedByAvatarId': owner, 'Name': f'Owned ClickHouse record {index}',
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned ClickHouse'}}
+        data = json.dumps(row, separators=(',', ':'))
+        steps.append(f"INSERT INTO oasis.holons (id, is_deleted, data_json) VALUES ('{record_id}', 0, '{data}');")
+    if sql('\n'.join(steps)).returncode:
+        raise RuntimeError('Owned ClickHouse catalogue or reader setup failed.')
+    read = sql("SELECT toString(id) FROM oasis.holons FINAL WHERE JSONExtractBool(data_json,'IsPublic') ORDER BY id "
+               "SETTINGS max_execution_time=15, max_result_rows=101, result_overflow_mode='throw';", reader=True)
+    if read.returncode or sorted(read.stdout.splitlines()) != sorted(ids):
+        raise RuntimeError('Owned ClickHouse reader could not recover the exact native catalogue.')
+    for statement in [
+        f"INSERT INTO oasis.holons (id, is_deleted, data_json) VALUES ('{ids[0]}', 0, '{{}}');",
+        'SELECT id FROM oasis.outside_catalogue;',
+    ]:
+        denied = sql(statement, reader=True)
+        if denied.returncode == 0 or not re.search(r'ACCESS_DENIED|READONLY', denied.stderr):
+            raise RuntimeError('Owned ClickHouse reader needs native permission-denied evidence.')
+    return {'ids': ids, 'password': reader_password}
 
 
 def seed_owned_cockroach(docker, network, marker, created, directory):
@@ -3482,7 +3549,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3689,6 +3756,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
             cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
             sqlserver_seed = seed_owned_sqlserver(docker, network, marker, created) if 'SQLServerDBOASIS' in public_providers else None
             duckdb_seed = seed_owned_duckdb(docker, marker, created, tmp) if 'DuckDBOASIS' in public_providers else None
@@ -3719,7 +3787,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
