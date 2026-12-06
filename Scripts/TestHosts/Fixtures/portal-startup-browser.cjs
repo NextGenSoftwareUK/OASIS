@@ -4971,6 +4971,12 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        stage='Native Wallet '+label+' HTTP '+response.status();
        assert.equal(response.status(),200);
        const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+       if(body.isError){
+        const message=String(body.message||'').toLowerCase();
+        const reason=['not found','no address','not owned','no public key','not supported','rpc','balance','token accounts','provider','timed out'].find(text=>message.includes(text));
+        const code=typeof body.errorCode==='string'&&/^[A-Z][A-Z0-9_]{2,50}$/.test(body.errorCode)?body.errorCode:'';
+        stage += ' '+(code||reason||'unclassified native error');
+       }
        assert.equal(body.isError,false);
        return body.result;
       };
