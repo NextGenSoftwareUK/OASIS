@@ -3123,6 +3123,10 @@ async function main(){
       await panel.waitFor({state:'hidden'});
       assert.equal(nftNative.transfers,0);
       await nft.locator('#nft-detail-send-btn').click();
+      await panel.locator('#nft-detail-send-close-btn').click();
+      await panel.waitFor({state:'hidden'});
+      assert.equal(nftNative.transfers,0);
+      await nft.locator('#nft-detail-send-btn').click();
      }else{
       await panel.locator('#nft-detail-send-by-avatar-btn').click();
       await panel.locator('#nft-detail-send-avatar-username').fill(nftNative.username);
@@ -3144,7 +3148,7 @@ async function main(){
      await nft.locator('#nft-detail-back-btn').click();
     }
     assert.equal(nftNative.transfers,2);
-    await nft.locator('#nft-close-btn').click();
+    await nft.locator('#nft-modal-close-btn').click();
     await nft.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftTransferNative',passed:true,stage:'Two exact native NFT transfers reached both the wallet and username recipient',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL delivered two owned tokens across private Agave and read back the finalized accounts.');
