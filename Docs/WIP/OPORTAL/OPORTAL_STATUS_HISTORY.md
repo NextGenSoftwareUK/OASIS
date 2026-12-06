@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — CI passed on the current portal dev commit
+
+Portal dev `e1c70be` passed [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128522), [Mobile apps](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128474) and [OPORTAL e2e](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128454). Workflow summaries confirm suite completion. Breadth stays at 2301/2368 pending action-level evidence for the remaining controls. David confirmed hosted dev uses an Atlas database separate from live. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — AI consent notice opens hosted billing settings
+
+The real dev WEB6 Chat request returned the overage-consent notice. Open billing settings opened the signed-in Subscription Usage tab and loaded the existing allowance and consent status. No consent was accepted. AI is 36/39 and inventory is 2301/2368. [Hosted AI evidence](Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md)
+
+## 2026-12-06 — landing release proof reconciled
+
+The OASIS IDE Marketplace link still returns 404 and was already open. The earlier landing ecosystem receipt had credited the reachable ODOOM Editor page as the OGEditor SDK. The archive inspection proved the SDK contents absent, so that landing credit was removed. Landing is 106/108 and inventory is 2300/2368. [Download evidence](Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md)
+
+## 2026-12-06 — official public WEB4 and WEB5 SDK package links verified
+
+Portal dev 5b16f14 repaired both JavaScript SDK controls. Each hosted dev click opened its exact public npm package and showed installation instructions. The registry confirmed both versioned download tarballs. Developer Portal is 1123/1159 and inventory is 2301/2368. [Device evidence](Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md)
+
+## 2026-12-06 — NFT Owner Wallet verified from finalized holdings
+
+The shipping NFT detail read native WEB4 wallet balances, identified the wallet holding the exact mint, and opened its Devnet transaction history. Official Solana RPC confirmed one finalized token account holding the mint. NFT is 83/85 and inventory is 2299/2368. [Hosted NFT evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## 2026-12-06 — hosted NFT links open the correct Solana network
+
+Portal dev 0de2be5 corrected the Devnet links for dev WEB4. Mint Tx and Send Tx rendered the exact finalized records, and Token Address rendered the expected mint. NFT is 82/85 and inventory is 2298/2368. [Hosted browser evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
 ## 2026-12-06 — sandbox cancellation and renewal restored
 
 Stripe Sandbox scheduled cancellation at period end. WEB4 My Subscription changed from Renews to Ends. Stripe renewal then undid the change and WEB4 reread Bronze active and Renews. Stripe and the browser displayed different calendar days for the same cycle boundary. Subscription is 55/66 and inventory is 2295/2368. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
