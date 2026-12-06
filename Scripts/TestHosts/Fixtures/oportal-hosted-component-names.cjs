@@ -286,6 +286,18 @@ const componentBatches = [
     ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NavBar.svelte",5,"Svelte"],
     ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/NavBar.tsx",6,"Next.js"],
     ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/NavBar.tsx",6,"Next.js"]
+  ],
+  [
+    ["📄 OASIS API Docs","https://docs.oasisomniverse.one",null,"Quick Links",0],
+    ["📄 OASIS API Docs","https://docs.oasisomniverse.one",null,"Training & Dev Guides",1],
+    ["Environment Setup","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DEVELOPMENT_ENVIRONMENT_SETUP.md",null,"Quick Start",0],
+    ["Environment Setup","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DEVELOPMENT_ENVIRONMENT_SETUP.md",null,"Dev Guides",1],
+    ["Architecture Overview","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_ARCHITECTURE_OVERVIEW.md",null,"Quick Start",0],
+    ["Architecture Overview","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_ARCHITECTURE_OVERVIEW.md",null,"Dev Guides",1],
+    ["Provider Dev Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_Provider_Development_Guide.md",null,"Dev Guides",0],
+    ["Provider Dev Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_Provider_Development_Guide.md",null,"OASIS Managers",1],
+    ["DNA System Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DNA_SYSTEM_GUIDE.md",null,"Dev Guides",0],
+    ["DNA System Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DNA_SYSTEM_GUIDE.md",null,"OASIS Managers",1]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -305,7 +317,8 @@ async function run() {
       const portalAsset = url.origin===portal && !url.pathname.startsWith('/api/');
       const githubPublic = url.origin==='https://github.com' && destinations.has(url.origin+url.pathname);
       const githubStatic = url.origin==='https://github.githubassets.com';
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic) ? route.continue() : route.abort();
+      const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     const response = await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
@@ -318,12 +331,14 @@ async function run() {
     await matrix.waitFor({state:'visible',timeout:20000});
     assert.equal(await matrix.count(),1);
     stage='open the exact visible component-name links';
-    for (const [name, expected, column, framework] of componentLinks) {
+    for (const [name, expected, column, framework, occurrence] of componentLinks) {
       let destination;
       try {
         const row = matrix.locator('tbody tr').filter({has:page.getByText(name,{exact:true})});
         if(column!=null)assert.equal(await row.count(),1);
-        const link = column==null ? matrix.getByRole('link',{name,exact:true}) : row.locator('td').nth(column).getByRole('link');
+        const repeated = opened.getByRole('link',{name,exact:true});
+        if(occurrence!=null)assert.equal(await repeated.count(),2);
+        const link = occurrence!=null ? repeated.nth(occurrence) : column==null ? matrix.getByRole('link',{name,exact:true}) : row.locator('td').nth(column).getByRole('link');
         assert.equal(await link.count(),1);
         assert.equal(await link.getAttribute('href'),expected);
         assert.equal(await link.getAttribute('target'),'_blank');
@@ -331,9 +346,14 @@ async function run() {
         const [popup] = await Promise.all([page.waitForEvent('popup',{timeout:12000}),link.click({timeout:12000})]);
         destination = popup;
         await popup.waitForLoadState('domcontentloaded',{timeout:20000});
-        assert.equal(popup.url(),expected);
-        const filename = expected.split('/').at(-1);
-        await popup.waitForFunction(file=>document.title.includes(file)&&!document.title.includes('Page not found'),filename,{timeout:14000});
+        if(expected==='https://docs.oasisomniverse.one'){
+          assert.equal(new URL(popup.url()).origin,expected);
+          await popup.waitForFunction(()=>/OASIS/i.test(document.title)&&!/page not found/i.test(document.title),null,{timeout:14000});
+        }else{
+          assert.equal(popup.url(),expected);
+          const filename=expected.split('/').at(-1);
+          await popup.waitForFunction(file=>document.title.includes(file)&&!document.title.includes('Page not found'),filename,{timeout:14000});
+        }
         assert.equal(await popup.evaluate(()=>window.opener===null),true);
         results.push({name,url:expected,framework,pageTitle:await popup.title(),passed:true});
       } catch(error) {
