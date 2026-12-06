@@ -2020,7 +2020,7 @@ async function main(){
    await panel.locator('#subscription-admin-close').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage:'Native subscriptions, usage and audit appended the exact owned tail records',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage:'Native admin lists appended all three exact owned tail records',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: native Subscription Admin paging passed for all three owned persisted lists.');
    return;
   }
@@ -5079,7 +5079,7 @@ async function main(){
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 catalogue, image controls and exact retained Chat and Image drafts passed',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 catalogue and both exact AI drafts passed',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: the WEB6 Chat picker matched the real catalogue and current subscriber tier.');
     return;
    }
