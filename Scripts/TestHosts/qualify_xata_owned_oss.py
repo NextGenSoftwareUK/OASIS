@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
+import tempfile
 import time
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -97,18 +98,47 @@ def accept_main_branch(token, branches, branch):
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
     namespace = clusters[0]['metadata']['namespace']
-    forwarding = subprocess.Popen(['kubectl', '-n', namespace, 'port-forward', 'service/' + branch + '-rw',
-                                   '--address', '127.0.0.1', '15439:5432'],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        accept_reader(credentials, forwarding)
-    finally:
-        forwarding.terminate()
+    with tempfile.TemporaryFile(mode='w+t') as transport_events:
+        forwarding = subprocess.Popen(['kubectl', '-n', namespace, 'port-forward', 'service/' + branch + '-rw',
+                                       '--address', '127.0.0.1', '--pod-running-timeout=2m', '15439:5432'],
+                                      stdout=transport_events, stderr=subprocess.STDOUT)
         try:
-            forwarding.wait(timeout=8)
-        except subprocess.TimeoutExpired:
-            forwarding.kill()
-            forwarding.wait(timeout=5)
+            accept_reader(credentials, forwarding)
+        except NativeSqlReadinessError:
+            transport_events.seek(0)
+            events = transport_events.read(8192).lower()
+            ready = 'forwarding from 127.0.0.1:15439' in events
+            linked = 'handling connection for 15439' in events
+            print(f'Xata port-forward diagnostics: listening={ready}, forwarded_request={linked}, '
+                  f'process_exit={forwarding.poll()}', flush=True)
+            raise
+        finally:
+            forwarding.terminate()
+            try:
+                forwarding.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                forwarding.kill()
+                forwarding.wait(timeout=5)
+
+
+class NativeSqlReadinessError(RuntimeError):
+    pass
+
+
+def sql_readiness_category(stderr):
+    message = stderr.lower()
+    for detail, category in (
+        ('password authentication failed', 'authentication'),
+        ('database "', 'database'),
+        ('no pg_hba.conf entry', 'host_access'),
+        ('ssl', 'tls'),
+        ('connection refused', 'connection_refused'),
+        ('timeout expired', 'timeout'),
+        ('server closed the connection', 'connection_closed'),
+    ):
+        if detail in message:
+            return category
+    return 'other'
 
 
 def accept_reader(credentials, forwarding):
@@ -123,9 +153,15 @@ def accept_reader(credentials, forwarding):
         return command(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', statement], env=session)
 
     deadline = time.monotonic() + 45
-    while sql('SELECT current_database();').stdout.strip() != credentials['dbname']:
+    while True:
+        check = sql('SELECT current_database();')
+        if check.returncode == 0:
+            if check.stdout.strip() != credentials['dbname']:
+                raise NativeSqlReadinessError('Xata answered for an unexpected native database.')
+            break
         if time.monotonic() >= deadline or forwarding.poll() is not None:
-            raise RuntimeError('Native PostgreSQL did not answer on the exact Xata data branch.')
+            category = sql_readiness_category(check.stderr)
+            raise NativeSqlReadinessError(f'Xata PostgreSQL readiness failed: {category}.')
         time.sleep(1)
     ids = sorted(str(uuid4()) for _ in range(3))
     values = ','.join(f"('{key}', true)" for key in ids) + f",('{uuid4()}', false)"
