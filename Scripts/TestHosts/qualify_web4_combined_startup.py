@@ -1239,6 +1239,51 @@ console.log('LanceDB packaged read-only point reads verified.');
     if verified.returncode:
         raise RuntimeError('The owned LanceDB read-only bridge failed: ' + verified.stderr[-1800:])
     assert 'LanceDB packaged read-only point reads verified.' in verified.stdout
+    work = Path(directory) / 'lance-managed'
+    work.mkdir(mode=0o700)
+    project = work / 'LanceSdkProbe.csproj'
+    project.write_text("""<Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+      <ItemGroup><Reference Include="$(LanceSeedReferences)/*.dll" Private="false" /></ItemGroup>
+    </Project>""", encoding='utf-8')
+    (work / 'Program.cs').write_text("""
+using System;
+using System.Linq;
+using System.Threading;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
+using var provider = LanceDBOASIS.ForOwnedSandboxQueries();
+using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+var result = await ((ICosmicReadOnlyQueryActivation)provider).ActivateQuerySourceAsync(deadline.Token);
+if (result.IsError || !result.Result)
+{
+    var error = result.Exception;
+    const string prefix = "Official LanceDB SDK ";
+    Console.Error.WriteLine("LanceDB activation " + (error?.GetType().Name ?? "missing") + " " + result.ErrorCode);
+    if (error?.Message is string message && message.StartsWith(prefix, StringComparison.Ordinal) &&
+        message.Length <= 150 && message.All(character => char.IsAsciiLetterOrDigit(character) ||
+            character == ' ' || character == '_' || character == '(' || character == ')' || character == '.'))
+        Console.Error.WriteLine(message);
+    return 1;
+}
+Console.WriteLine("Packaged .NET LanceDB query activation verified.");
+return 0;
+""", encoding='utf-8')
+    built = build_owned_api_seed(docker, marker, created, work, image, project,
+        ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
+         'NextGenSoftware.OASIS.Providers.LanceDBOASIS'), 'LanceSeedReferences')
+    managed = marker + '_lance_managed_probe'
+    api_name = 'NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', managed, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', 'none', '--mount', readonly_mount, '--entrypoint', 'dotnet', image,
+           'exec', '--runtimeconfig', '/app/' + api_name + '.runtimeconfig.json',
+           '--depsfile', '/app/' + api_name + '.deps.json', '/app/LanceSdkProbe.dll')
+    created.append(('container', managed))
+    docker('cp', str(built / 'LanceSdkProbe.dll'), managed + ':/app/LanceSdkProbe.dll')
+    result = docker('start', '-a', managed, check=False, timeout=35)
+    if result.returncode:
+        raise RuntimeError('The packaged .NET LanceDB activation failed: ' + result.stderr[-1400:])
+    assert 'Packaged .NET LanceDB query activation verified.' in result.stdout
     return {'ids': ids, 'mount': readonly_mount}
 
 
