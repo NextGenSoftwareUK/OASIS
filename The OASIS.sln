@@ -2225,6 +2225,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.IntegrationTests", "Providers\Other\TestProjects\NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.IntegrationTests\NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.IntegrationTests.csproj", "{FB46FD03-BC0E-46E9-BCE8-75FF97006FD9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.IntegrationTests", "Providers\Cloud\TestProjects\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.IntegrationTests\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.IntegrationTests.csproj", "{78749A2C-0030-400F-8D75-EF828D7110CE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.TestHarness", "Providers\Cloud\TestProjects\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.TestHarness\NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS.TestHarness.csproj", "{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15302,6 +15306,42 @@ Global
 		{FB46FD03-BC0E-46E9-BCE8-75FF97006FD9}.Release|x64.Build.0 = Release|Any CPU
 		{FB46FD03-BC0E-46E9-BCE8-75FF97006FD9}.Release|x86.ActiveCfg = Release|Any CPU
 		{FB46FD03-BC0E-46E9-BCE8-75FF97006FD9}.Release|x86.Build.0 = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|x64.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Debug|x86.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|Any CPU.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|Any CPU.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|x64.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|x64.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|x86.ActiveCfg = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Linux|x86.Build.0 = Debug|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|x64.ActiveCfg = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|x64.Build.0 = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|x86.ActiveCfg = Release|Any CPU
+		{78749A2C-0030-400F-8D75-EF828D7110CE}.Release|x86.Build.0 = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|x64.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Debug|x86.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|Any CPU.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|x64.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|x64.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|x86.ActiveCfg = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Linux|x86.Build.0 = Debug|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|x64.ActiveCfg = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|x64.Build.0 = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|x86.ActiveCfg = Release|Any CPU
+		{2BE95BA9-13AC-4A7B-BB2D-03DEA41422EC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
