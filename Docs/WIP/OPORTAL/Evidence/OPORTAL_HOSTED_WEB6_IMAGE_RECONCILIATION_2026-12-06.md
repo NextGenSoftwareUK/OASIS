@@ -19,3 +19,5 @@ The live read returned `web6-model-catalogue-2026-10-14-launch-v3`, which matche
 The bundled v14 catalogue has 494 token-model rows and 10 unit rows, while the active launch-v3 has 123 token-model rows and no unit rates. All 123 live provider/model entries appear in v14, and one has a different price or plan. A scoped dev catalogue version can retain the live token-model rows and add the existing bundled Stability image unit. The catalogue owner can select the publication scope. No catalogue was validated or published as part of this check.
 
 The hosted portal runtime limits Stability to 1024×1024 and exposes 1024×1024, 1536×1024, and 1024×1536 for GPT Image 1.5. The OpenAI adapter validates a separate image unit key for each selected size at medium quality. Any approved OpenAI dev price needs to cover the exact sizes made available.
+
+After the hosted WEB10 query passed, the authorized WEB6 dev catalogue read at 19:25 UTC still returned launch-v3 with zero unit prices. Stability image generation was not retried.
