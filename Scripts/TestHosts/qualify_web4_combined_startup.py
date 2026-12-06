@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'OpenSearchOASIS' in requested:
+        if opensearch_seed is None or len(opensearch_seed['ids']) != 3:
+            raise ValueError('An exact owned OpenSearch catalogue is required.')
+        catalogues.append(('OpenSearchOASIS', None, None, opensearch_seed['ids'], 30000, {}))
+        environment['CQL_OPENSEARCH_LOCAL_READER_PASSWORD'] = opensearch_seed['password']
+        environment['CQL_OPENSEARCH_LOCAL_PROBE_ID'] = opensearch_seed['ids'][0]
+        environment['CQL_OPENSEARCH_LOCAL_CERT_SHA256'] = opensearch_seed['certificateSha256']
     if 'ArangoDBOASIS' in requested:
         if arangodb_seed is None or len(arangodb_seed['ids']) != 3:
             raise ValueError('An exact owned ArangoDB catalogue is required.')
@@ -1387,6 +1394,88 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_opensearch(docker, network, marker, created):
+    import ssl
+
+    image = 'docker.io/opensearchproject/opensearch@sha256:5c20af6b5cb472a74ba99f663bee3dd03afbeced14b3897b220a87fc75278445'
+    name = marker + '_opensearch'
+    admin, reader = 'Owned0@-' + secrets.token_hex(28), secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'opensearch', '--memory', '1400m',
+           '-e', 'discovery.type=single-node', '-e', 'OPENSEARCH_INITIAL_ADMIN_PASSWORD=' + admin,
+           '-e', 'OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    deadline = time.monotonic() + 70
+    while True:
+        certificate = docker('exec', name, 'cat', '/usr/share/opensearch/config/esnode.pem', check=False)
+        if certificate.returncode == 0:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned OpenSearch node certificate did not become available.')
+        time.sleep(0.5)
+    expected_pin = sha256(ssl.PEM_cert_to_DER_cert(certificate.stdout.strip())).hexdigest()
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+
+    def request(method, route, user, password, body=None, expected=(200,)):
+        auth = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
+        headers = {'Authorization': auth, 'Content-Type': 'application/json'}
+        with closing(HTTPSConnection(str(address), 9200, context=context, timeout=10)) as connection:
+            connection.connect()
+            assert sha256(connection.sock.getpeercert(binary_form=True)).hexdigest() == expected_pin
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status not in expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned OpenSearch operation {method} returned HTTP {response.status}.')
+                return response.status, json.loads(content)
+
+    deadline = time.monotonic() + 70
+    while True:
+        try:
+            status, engine = request('GET', '/', 'admin', admin, expected=(200, 503))
+            if status == 200:
+                assert engine['version']['distribution'] == 'opensearch'
+                break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned OpenSearch node did not reach readiness.')
+        time.sleep(0.5)
+    for index in ('oasis_holons', 'oasis_other'):
+        assert request('PUT', '/' + index, 'admin', admin, {'settings': {'number_of_replicas': 0}})[1]['acknowledged']
+    security = '/_plugins/_security/api/'
+    request('PUT', security + 'roles/oasis_reader', 'admin', admin, {
+        'cluster_permissions': [], 'index_permissions': [
+            {'index_patterns': ['oasis_holons'], 'allowed_actions': ['read']}], 'tenant_permissions': []},
+        expected=(200, 201))
+    request('PUT', security + 'internalusers/oasisreader', 'admin', admin,
+            {'password': reader}, expected=(200, 201))
+    request('PUT', security + 'rolesmapping/oasis_reader', 'admin', admin,
+            {'users': ['oasisreader']}, expected=(200, 201))
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    for index, identity in enumerate(ids):
+        row = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+               'name': f'Owned OpenSearch record {index + 1}'}
+        assert request('PUT', '/oasis_holons/_doc/' + identity, 'admin', admin, row, (201,))[1]['result'] == 'created'
+    request('PUT', '/oasis_holons/_doc/' + str(uuid4()), 'oasisreader', reader, {}, (403,))
+    status, forbidden = request('POST', '/oasis_other/_mget', 'oasisreader', reader, {'ids': ids}, (200, 403))
+    assert status == 403 or len(forbidden['docs']) == 3 and all(doc.get('error') for doc in forbidden['docs'])
+    _, found = request('POST', '/oasis_holons/_mget', 'oasisreader', reader, {'ids': ids})
+    assert sorted(doc['_id'] for doc in found['docs'] if doc['found'] and doc['_version'] > 0) == sorted(ids)
+    return {'ids': ids, 'password': reader, 'certificateSha256': expected_pin}
 
 
 def seed_owned_arangodb(docker, network, marker, created):
@@ -3050,7 +3139,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3254,6 +3343,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            opensearch_seed = seed_owned_opensearch(docker, network, marker, created) if 'OpenSearchOASIS' in public_providers else None
             arangodb_seed = seed_owned_arangodb(docker, network, marker, created) if 'ArangoDBOASIS' in public_providers else None
             couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
             timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
@@ -3276,7 +3366,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
