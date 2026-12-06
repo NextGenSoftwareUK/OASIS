@@ -1,5 +1,17 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — subscriber Plans coverage reconciliation
+
+The carried Plans read receipt covered the active Free subscription, which already has its own credit. The published-price catalogue remains open. Subscription is 46/66 and the inventory is 2274/2368. [Exact remaining subscriber controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal reference sweep and exact remaining controls
+
+Both hosted CI batches passed all fourteen exact documentation controls. Reconciliation gives 814/814 for the framework matrix and 299/345 for other Developer controls. Developer Portal is 1113/1159 and overall inventory is 2275/2368. The audit lists the 46 remaining Developer controls and their current gates. [Accepted reference receipts](Evidence/OPORTAL_HOSTED_DEVELOPER_QUICK_DOCUMENTATION_2026-12-06.md) [Exact remaining controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — hosted Windows OpenSea handoff remains open
+
+Windows GitHub Actions reached the exact public collection URL and timed out waiting for the collection identity. The passing workstation Windows browser result remains separate. Inventory stays 2268/2368. [Windows hosted evidence](Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
+
 ## 2026-12-06 — Developer Portal Ecosystem illustration inventory
 
 The Ecosystem illustration has no link or click handler. The ten interactive infographic links retain their own hosted receipts. Developer Portal is 1106/1159 and inventory is 2268/2368. [Interactive infographic evidence](Evidence/OPORTAL_HOSTED_RESOURCES_2026-12-04.md)

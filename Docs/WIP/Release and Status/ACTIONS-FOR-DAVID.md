@@ -2300,7 +2300,7 @@ Open 2026-12-06, Mike (GPT). Provide an isolated WEB4 email-delivery configurati
 
 ## OPORTAL Subscription test-mode Stripe fixture
 
-Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe test-mode credentials, corresponding test Price IDs and a test webhook configuration for the portal checkout, billing, and invoice paths. Supply credential material through the existing secret store. The fixture must use its own accounting and avatar stores outside shared Atlas. The native Free and no-checkout flows already have receipts. Test-mode checkout and payment cases are awaiting this fixture, including Resume original checkout and Cancel unfinished checkout after WEB4 confirms the original checkout is open. [Continuation controls](../OPORTAL/Evidence/OPORTAL_UNFINISHED_CHECKOUT_CONTROLS_2026-12-06.md)
+Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe test-mode credentials, corresponding test Price IDs and a test webhook configuration for the portal checkout, billing, and invoice paths. Supply credential material through the existing secret store. The fixture must use its own accounting and avatar stores outside shared Atlas. The native Free and no-checkout flows already have receipts. Test-mode checkout and payment cases are awaiting this fixture, including Resume original checkout and Cancel unfinished checkout after WEB4 confirms the original checkout is open. [Exact subscriber coverage](../OPORTAL/Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) [Continuation controls](../OPORTAL/Evidence/OPORTAL_UNFINISHED_CHECKOUT_CONTROLS_2026-12-06.md)
 
 ## OPORTAL WEB6 chat and image acceptance
 
@@ -2308,7 +2308,7 @@ Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configu
 
 ## OPORTAL hosted OpenSea collection handoff
 
-Open 2026-12-06, Mike (GPT). The signed-out shipping Developer Portal opened the exact public OpenSea collection URL in its new browser tab. GitHub Actions Chromium loaded the document but the collection name never became visible. Muted Windows Edge subsequently rendered the exact collection name after the portal click. The hosted Chromium follow-up reached the same route and still timed out at the expected collection title. Confirm whether the Windows browser proof is sufficient for this public link, or provide a runner path that can render the public identity. [Hosted follow-up CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620591589) [Windows preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_RESOURCE_BROWSER_PREFLIGHT_2026-12-06.md)
+Open 2026-12-06, Mike (GPT). The signed-out shipping Developer Portal opened the exact public OpenSea collection URL in its new browser tab. GitHub Actions Chromium loaded the document but the collection name never became visible. Muted Windows Edge subsequently rendered the exact collection name after the portal click. Both hosted Linux Chromium and hosted Windows Edge reached the same route and timed out at the expected collection title. Confirm whether the Windows browser proof is sufficient for this public link, or provide a runner path that can render the public identity. [Hosted Windows and Linux evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md) [Windows preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_RESOURCE_BROWSER_PREFLIGHT_2026-12-06.md)
 
 ## OPORTAL NFT explorer and desktop email handoffs
 
