@@ -65,6 +65,12 @@ async function main(){
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
  let expectedPlaceObservation=null,placeObservationCount=0,mapPlaceId=null,mapKarmaBefore=null;const mapVisitIds=[];
+ const hyperDrivePreferences={
+  autoFailoverEnabled:false,autoFailoverProviders:'MongoDBOASIS',
+  autoReplicationEnabled:false,autoReplicationProviders:'MongoDBOASIS',
+  autoLoadBalancingEnabled:false,loadBalancingProviders:'MongoDBOASIS'
+ };
+ let hyperDriveWrites=0;
  const onetWrites={};
  let diffIdentity;const diffStoredIds=[],diffSealReads=[];
  let migrationRootId,migrationChildId;const migrationReads={MongoDBOASIS:0,SQLLiteDBOASIS:0};let migrationCopies=0;
@@ -535,6 +541,11 @@ async function main(){
      }
     }
     let ownedOperation=false;
+    if(popupGroup==='hyperdrive-refresh' && request.method()==='PUT' && url.pathname.toLowerCase()==='/api/settings/hyperdrive-settings'){
+     assert.equal(++hyperDriveWrites,1);
+     assert.deepEqual(request.postDataJSON(),hyperDrivePreferences);
+     ownedOperation=true;
+    }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
      if(request.method()==='GET'&&path==='/api/subscription/overages/prices'){
@@ -5812,6 +5823,35 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      await page.locator('#hd-settings-form').waitFor({state:'visible'});
      assert.equal(reads.filter(path=>path===settingsPath).length,previousSettings+1);
      assert.equal(reads.filter(path=>overviewPaths.has(path)).length,previousOverview);
+     stage='Save all six owned HyperDrive routing preferences';
+     const form=page.locator('#hd-settings-form');
+     const fields=Object.entries(hyperDrivePreferences);
+     for(const [name,value] of fields){
+      const control=form.locator('[name="'+name+'"]');
+      if(typeof value==='boolean') await control.selectOption(String(value));
+      else await control.fill(value);
+     }
+     const [saved,verified]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='PUT'&&pathOf(r.request())===settingsPath),
+      page.waitForResponse(r=>r.request().method()==='GET'&&pathOf(r.request())===settingsPath),
+      form.getByRole('button',{name:'Save routing preferences',exact:true}).click()
+     ]);
+     const responseResult=async response=>{
+      assert.equal(response.status(),200);
+      const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+      assert.equal(body.isError,false);
+      return body.result;
+     };
+     assert.equal(await responseResult(saved),true);
+     stage='Verify HyperDrive overrides from native independent readback';
+     const persisted=await responseResult(verified);
+     for(const [name,value] of fields){
+      const actual=persisted.avatarOverrides[name];
+      assert.equal(Array.isArray(actual)?actual.join(', '):actual,value);
+     }
+     await page.locator('#hd-settings-feedback').getByText('Routing preferences saved.',{exact:true}).waitFor();
+     assert.equal(hyperDriveWrites,1);
+     for(const [name,value] of fields) assert.equal(await form.locator('[name="'+name+'"]').inputValue(),String(value));
      stage='HyperDrive tab-specific controls';
      await tab('deliveries').click();
      assert.equal(await page.locator('#hd-refresh-btn').isHidden(),true);
