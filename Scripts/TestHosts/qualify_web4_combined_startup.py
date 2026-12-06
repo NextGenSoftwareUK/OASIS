@@ -671,36 +671,42 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     for provider, prefix in (('AlgoliaOASIS', 'CQL_ALGOLIA_DEMO'), ('GoldskyOASIS', 'CQL_GOLDSKY_TAIKO')):
         if provider in requested:
             ids = [str(uuid4()) for _ in range(3)]
-            catalogues.append((provider, None, None, ids, 45000, {}))
+            catalogues.append((provider, None, None, ids, 30000, {}))
             environment.update({prefix + '_OWNER': str(uuid4()), prefix + '_IDS': ','.join(ids)})
+
+    if 'LoomOASIS' in requested:
+        loom_video_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('LoomOASIS', None, None, loom_video_ids, 30000, {}))
+        environment.update(CQL_LOOM_PUBLIC_VIDEO_OWNER=str(uuid4()),
+                           CQL_LOOM_PUBLIC_VIDEO_IDS=','.join(loom_video_ids))
 
     if 'AlchemyOASIS' in requested:
         alchemy_token_ids = [str(uuid4()) for _ in range(3)]
-        catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 45000, {}))
+        catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 30000, {}))
         environment.update(CQL_ALCHEMY_NFT_OWNER=str(uuid4()),
                            CQL_ALCHEMY_NFT_IDS=','.join(alchemy_token_ids))
 
     if 'SuiZkLoginOASIS' in requested:
         zklogin_issuer_ids = [str(uuid4()) for _ in range(3)]
-        catalogues.append(('SuiZkLoginOASIS', None, None, zklogin_issuer_ids, 45000, {}))
+        catalogues.append(('SuiZkLoginOASIS', None, None, zklogin_issuer_ids, 30000, {}))
         environment.update(CQL_SUI_ZKLOGIN_OWNER=str(uuid4()),
                            CQL_SUI_ZKLOGIN_IDS=','.join(zklogin_issuer_ids))
 
     if 'TelegramOASIS' in requested:
         telegram_post_ids = [str(uuid4()) for _ in range(3)]
-        catalogues.append(('TelegramOASIS', None, None, telegram_post_ids, 45000, {}))
+        catalogues.append(('TelegramOASIS', None, None, telegram_post_ids, 30000, {}))
         environment.update(CQL_TELEGRAM_POST_OWNER=str(uuid4()),
                            CQL_TELEGRAM_POST_IDS=','.join(telegram_post_ids))
 
     if 'zkPassOASIS' in requested:
         zkpass_attestation_ids = [str(uuid4()) for _ in range(3)]
-        catalogues.append(('zkPassOASIS', None, None, zkpass_attestation_ids, 45000, {}))
+        catalogues.append(('zkPassOASIS', None, None, zkpass_attestation_ids, 30000, {}))
         environment.update(CQL_ZKPASS_ATTESTATION_OWNER=str(uuid4()),
                            CQL_ZKPASS_ATTESTATION_IDS=','.join(zkpass_attestation_ids))
 
     if 'ChainlinkFunctionsOASIS' in requested:
         functions_ids = [str(uuid4()) for _ in range(3)]
-        catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 45000, {}))
+        catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 30000, {}))
         environment.update(CQL_CHAINLINK_FUNCTIONS_OWNER=str(uuid4()),
                            CQL_CHAINLINK_FUNCTIONS_IDS=','.join(functions_ids))
 
@@ -715,7 +721,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     if 'OnionOASIS' in requested:
         if onion_seed is None or len(onion_seed['ids']) != 3:
             raise RuntimeError('Onion requires the exact native Tor catalogue.')
-        catalogues.append(('OnionOASIS', None, None, onion_seed['ids'], 45000, {}))
+        catalogues.append(('OnionOASIS', None, None, onion_seed['ids'], 30000, {}))
         environment.update(CQL_ONION_OWNED_ORIGIN=onion_seed['origin'],
                            CQL_ONION_OWNED_READ_TOKEN=onion_seed['token'],
                            CQL_ONION_OWNED_RECORD_KEY=onion_seed['key'],
@@ -2184,7 +2190,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     paths = []
-    for height in range(1, 4):
+    for identity in expected:
+        height = identity['height']
         payload = json.dumps({'jsonrpc': '2.0', 'id': height, 'method': 'eth_getBlockByNumber',
                               'params': [hex(height), False]}, separators=(',', ':'))
         paths.append(f'  location = /headers/{height} {{\n'
@@ -2217,7 +2224,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         return (int(status), body) if result.returncode == 0 else (None, '')
 
     deadline = time.monotonic() + 22
-    while request(1)[0] != 200:
+    while request(expected[0]['height'])[0] != 200:
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned Loom Basechain header gateway did not become ready.')
         time.sleep(1)
@@ -2227,7 +2234,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         result = envelope.get('result', {})
         if envelope.get('id') != identity['height'] or result.get('hash') != identity['hash']:
             raise RuntimeError('The Loom Basechain reader did not reach the pinned native header.')
-    if request(4)[0] != 404 or request(1, method='POST')[0] != 405:
+    if request(1)[0] != 404 or request(5)[0] != 404 or request(expected[0]['height'], method='POST')[0] != 405:
         raise RuntimeError('The owned Loom Basechain gateway admitted an outside read or arbitrary RPC method.')
     return {'records': expected, 'owner': str(uuid4()), 'ca': ca}
 
@@ -2747,7 +2754,8 @@ def seed_owned_web3core(docker, network, marker, created, directory, source):
     (work / 'records.json').write_text(json.dumps({'records': records}))
     image = 'node:22-bookworm@sha256:01b8b70140312dbece7b4b0a802eee55558165fbc2086ca3fd4dce66a5401c38'
     labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
-    mount = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
+    mount = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned',
+             '--user', f'{os.getuid()}:{os.getgid()}']
     npm = marker + '_web3core_npm'
     docker('create', '--name', npm, *labels, '--network', 'bridge', *mount, '--env', 'npm_config_cache=/owned/npm-cache',
            image, 'npm', 'ci', '--no-audit', '--no-fund')
@@ -2755,7 +2763,7 @@ def seed_owned_web3core(docker, network, marker, created, directory, source):
     docker('start', '-a', npm, timeout=210)
     chain = marker + '_web3core_chain'
     docker('create', '--name', chain, *labels, '--network', network, '--network-alias', 'web3core-owned', *mount,
-           image, 'node', '/owned/run.cjs')
+           '--env', 'HOME=/owned', '--env', 'XDG_CONFIG_HOME=/owned/config', image, 'node', '/owned/run.cjs')
     created.append(('container', chain))
     docker('start', chain)
     ready = work / 'ready.json'
@@ -2844,6 +2852,7 @@ wait -n
 """
     runtime = marker + '_onion'
     docker('create', '--name', runtime, *labels, '--network', network, '--network-alias', 'onion-owned',
+           '--user', f'{os.getuid()}:{os.getgid()}', '--env', 'HOME=/owned',
            '--mount', f'type=bind,src={work},dst=/owned', '--env', f'OASIS_ORBITDB_STORAGE_TOKEN={writer}',
            '--env', f'OASIS_ONION_READER={reader}', '--env', f'OASIS_ONION_KEY={base64.b64encode(key).decode()}',
            '--entrypoint', '/bin/bash', image, '-c', launch)
