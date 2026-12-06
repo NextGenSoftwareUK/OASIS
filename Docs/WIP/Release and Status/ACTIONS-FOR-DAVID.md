@@ -2,6 +2,17 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
+
+Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
+
+Why: the 6 December crash stopped every agent and zeroed the shared git config and about 810 files in one worktree.
+
+Steps:
+1. Save your work, press Windows+R, run `mdsched.exe` and choose "Restart now and check for problems". It takes from 20 minutes to over an hour, and no agent can work during it.
+2. After the restart, tell the Tech Lead. The result is in Event Viewer, Windows Logs, System, source MemoryDiagnostics-Results.
+3. If it finds errors, the RAM needs reseating or replacing. If it finds none, run MemTest86 overnight, then check for BIOS and driver updates. If the BIOS has a memory overclock (XMP/EXPO) on, turn it off first.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
