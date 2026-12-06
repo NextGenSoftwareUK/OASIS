@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — original HoloNET Manager MSI restored
+
+The hosted Developer Portal started the exact published v3.1.0 MSI download. Independent public readback matched the original checksum. Developer Portal is 1138/1159 and breadth is 2316/2368. [Hosted download](Evidence/OPORTAL_HOSTED_HOLONET_MANAGER_DOWNLOAD_2026-12-06.md)
+
+## 2026-12-06 — fourteen legacy SDK downloads verified
+
+All fourteen shipping Developer Portal buttons started a download and each ZIP matched the corresponding archive from the pinned STAR source. Developer Portal is 1137/1159 and breadth is 2315/2368. [Hosted downloads](Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md)
+
 ## 2026-12-06 — CI passed on the current portal dev commit
 
 Portal dev `e1c70be` passed [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128522), [Mobile apps](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128474) and [OPORTAL e2e](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128454). Workflow summaries confirm suite completion. Breadth stays at 2301/2368 pending action-level evidence for the remaining controls. David confirmed hosted dev uses an Atlas database separate from live. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
