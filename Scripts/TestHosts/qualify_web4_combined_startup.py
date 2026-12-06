@@ -608,6 +608,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'PinataOASIS' in requested:
+        environment['CQL_PINATA_PUBLIC_BLOCK_QUERY_SOURCE_OWNER'] = 'ab798e60-bc72-4428-ad80-e06303a53f2a'
+        # PinataPublicBlockQuerySource.LogicalId for the reviewed root and its two blocks.
+        pinata_ids = ['2b679dcb-9d4a-8343-a0db-fccd2bc75c6e', 'c36a0728-50ff-8483-881d-b99a34111a36', '33340bfc-4869-8705-846f-62297e8c2258']
+        catalogues.append(('PinataOASIS', None, None, pinata_ids, 60000, {}))
     if 'SafeOASIS' in requested:
         environment['CQL_SAFE_SANDBOX_CATALOGUE_OWNER'] = '271c19b8-7c3d-4ee6-bf03-851171c2b126'
         # SafeIndexingQuerySource.LogicalId for base, arb1 and oeth, in that order.

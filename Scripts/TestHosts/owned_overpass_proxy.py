@@ -72,6 +72,7 @@ class OwnedOverpassProxy:
             'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
             'RoninOASIS': ('api.roninchain.com:443',),
             'SafeOASIS': ('api.safe.global:443',),
+            'PinataOASIS': ('gateway.pinata.cloud:443',),
             'ImmutableZkEVMOASIS': ('rpc.immutable.com:443',),
             'CosmosBlockChainOASIS': ('cosmoshub.api.kjnodes.com:443',),
             'PolkadotOASIS': ('rpc.polkadot.io:443',),
