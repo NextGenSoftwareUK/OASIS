@@ -1,0 +1,559 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const https = require('node:https');
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+const { once } = require('node:events');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const { randomUUID } = require('node:crypto');
+const { setTimeout: delay } = require('node:timers/promises');
+
+const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
+const forwardedHeaders = ['accept', 'authorization', 'content-type', 'cookie', 'idempotency-key', 'origin'];
+
+async function run(tls) {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const api = new URL(process.env.OASIS_STARTUP_API_URL);
+  assert.equal(api.protocol, 'http:');
+  assert.equal(api.hostname, '127.0.0.1');
+  assert.ok(api.port);
+  assert.equal(api.href, api.origin + '/');
+  const siteRoot = await fs.realpath(process.env.OASIS_SANDBOX_SITE_ROOT);
+  const runtime = await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
+  const { chromium } = require(path.join(runtime, 'node_modules/playwright-core'));
+  const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
+  assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
+  const publicProfiles = JSON.parse(process.env.OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES || '[]');
+  assert.ok(Array.isArray(publicProfiles));
+  assert.ok(publicProfiles.every(({ provider, metadataKey, keys }) =>
+    typeof provider === 'string' && /^[A-Za-z][A-Za-z0-9]{0,63}OASIS$/.test(provider)
+    && Array.isArray(keys) && new Set(keys).size === 3 && keys.length === 3
+    && (metadataKey === null
+      ? keys.every(key => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(key))
+      : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
+  assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
+
+  const identityTextProvider = process.env.OASIS_SANDBOX_BROWSER_GUID_TEXT_PROVIDER;
+  assert.ok(!identityTextProvider || publicProfiles.some(profile =>
+    profile.provider === identityTextProvider && profile.metadataKey === null), 'Select an owned GUID text profile');
+
+  const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
+  const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
+  assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
+  assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
+  let origin;
+  const expectedPosts = {
+    '/api/sandbox/session': 2,
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)),
+    '/api/avatar/revoke-token': 2
+  };
+  const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
+  const server = https.createServer(tls, async (request, response) => {
+    try {
+      const url = new URL(request.url, origin);
+      assert.equal(url.origin, origin);
+      if (url.pathname.startsWith('/api/')) {
+        const headers = new Headers();
+        for (const name of forwardedHeaders) {
+          if (typeof request.headers[name] === 'string') headers.set(name, request.headers[name]);
+        }
+        headers.set('x-forwarded-proto', 'https');
+        const method = request.method;
+        if (method === 'POST' && Object.hasOwn(expectedPosts, url.pathname)) {
+          observedPosts[url.pathname]++;
+          assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
+        }
+        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
+        if (method !== 'GET' && method !== 'HEAD') {
+          options.body = Readable.toWeb(request);
+          options.duplex = 'half';
+        }
+        const upstream = await fetch(new URL(url.pathname + url.search, api), options);
+        assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
+        response.statusCode = upstream.status;
+        for (const name of ['content-type', 'x-oasis-operation-id']) {
+          if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
+        }
+        const cookies = upstream.headers.getSetCookie();
+        if (cookies.length) response.setHeader('set-cookie', cookies);
+        if (upstream.body) await pipeline(Readable.fromWeb(upstream.body), response);
+        else response.end();
+        return;
+      }
+      if (url.pathname === '/web4-sandbox.html') {
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.end(html.replaceAll(developmentOrigin, origin));
+        return;
+      }
+      if (/^\/[a-zA-Z0-9_-]+\.js$/.test(url.pathname)) {
+        const file = await fs.realpath(path.join(siteRoot, url.pathname.slice(1)));
+        assert.equal(path.dirname(file), siteRoot);
+        response.setHeader('content-type', 'application/javascript; charset=utf-8');
+        response.end(await fs.readFile(file));
+        return;
+      }
+      response.writeHead(404).end();
+    } catch {
+      if (!response.headersSent) response.writeHead(502);
+      response.end();
+    }
+  });
+
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = 'https://127.0.0.1:' + server.address().port;
+  const title = 'Owned CQL ' + randomUUID();
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    async function session() {
+      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true });
+      await context.route('**/*', route => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.goto(origin + '/web4-sandbox.html');
+      const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
+        && response.request().method() === 'POST');
+      await page.locator('#demo-btn').click();
+      const reply = await issued;
+      assert.equal(reply.status(), 200, 'Owned demo session was not issued');
+      const { isError, result } = await reply.json();
+      assert.equal(isError, false, 'Owned demo session reported an error');
+      assert.match(result.id, /^[0-9a-f-]{36}$/i);
+      assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken' && cookie.secure && cookie.httpOnly));
+      await page.locator('#signout-btn').waitFor({ state: 'visible' });
+      return { context, page, avatarId: result.id };
+    }
+    const replicaProviders = ['Neo4jOASIS', 'SQLLiteDBOASIS'];
+    const allProviders = ['MongoDBOASIS', ...replicaProviders];
+    function cqlFailure(endpoint, status, code) {
+      const safeCode = typeof code === 'string' && /^[A-Z0-9_]{3,80}$/.test(code) ? code : null;
+      const error = new Error('Owned CQL ' + endpoint + ' returned HTTP ' + status + (safeCode ? ' ' + safeCode : ''));
+      error.cqlFailure = { status, code: safeCode };
+      return error;
+    }
+    async function queryRows(page, endpoint) {
+      const query = page.waitForResponse(response => response.url() === origin + endpoint
+        && response.request().method() === 'POST', { timeout: 45000 });
+      await page.locator('#cql-run').click();
+      const reply = await query;
+      if (reply.status() !== 200) {
+        const body = await reply.json().catch(() => null);
+        throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      }
+      const operation = await reply.headerValue('x-oasis-operation-id');
+      assert.match(operation ?? '', /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
+        'The shipping usage ledger did not acknowledge the CQL operation');
+      await page.waitForFunction(() => {
+        const run = document.querySelector('#cql-run');
+        return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
+      });
+      const response = JSON.parse(await page.locator('#cql-response').textContent());
+      const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
+      if (result.isError !== false) throw cqlFailure(endpoint, reply.status(), result.errorCode);
+      assert.ok(Array.isArray(result.result?.rows), 'Owned CQL response did not contain rows');
+      const rows = result.result.rows;
+      const renderedIds = await page.locator('#cql-results tbody tr td:nth-child(5)').allTextContents();
+      assert.deepEqual(renderedIds, rows.map(row => (row.selected?.row ?? row).id),
+        'The browser did not render the exact CQL row identities');
+      return rows;
+    }
+    async function read({ page }, id, provider = 'MongoDBOASIS', paired = false) {
+      await page.locator('[data-tab="cql"]').click();
+      await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
+      await page.locator('#cql-provider').selectOption(provider);
+      const ids = Array.isArray(id) ? id : [id];
+      const source = { orderBy: 'Id', take: Math.max(2, ids.length), includeMetadata: true,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: ids }] };
+      const endpoint = paired ? '/api/data/query-cql/federation' : '/api/data/query-cql';
+      if (paired) await page.locator('#cql-preset').selectOption('federation');
+      const body = paired
+        ? { scope: 'Named', providers: allProviders, source, identityMode: 'PreserveCopies',
+          take: Math.max(3, ids.length * allProviders.length), maximumProviderAttempts: 3 }
+        : { provider, ...source };
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      return queryRows(page, endpoint);
+    }
+    let sqliteReadinessRetries = 0;
+    async function readReplicas(owner, ids, expectedCount, provider) {
+      const deadline = performance.now() + 30000;
+      for (;;) {
+        try {
+          const rows = await read(owner, ids, provider);
+          if (rows.length >= expectedCount || performance.now() >= deadline) {
+            assert.equal(rows.length, expectedCount, provider + ' replica row count did not settle within the owned outbox window.');
+            return rows;
+          }
+        } catch (error) {
+          const failure = error.cqlFailure;
+          // During outbox delivery, SQLite can refuse a read before the replica is available.
+          if (provider !== 'SQLLiteDBOASIS' || failure?.status !== 503 ||
+              failure.code !== 'CQL_QUERY_FAILED' || performance.now() >= deadline) throw error;
+          sqliteReadinessRetries++;
+        }
+        await delay(1000);
+      }
+    }
+
+    function assertPublicKeys(rows, profile, count) {
+      const keys = rows.map(row => profile.metadataKey === null ? row.id : row.metadata?.[profile.metadataKey]).sort();
+      assert.deepEqual(keys, profile.keys.slice(0, count).sort());
+    }
+    async function publicRows({ page }, profile, suffix, paired) {
+      // Space complete catalogue reads on the anonymous Web3.bio profile tier.
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
+      await page.locator('#cql-provider').selectOption(profile.provider);
+      await page.locator('#cql-preset').selectOption('host:' + (paired ? 'mongo-' : '') + 'public-' + suffix);
+      return queryRows(page, '/api/data/query-cql' + (paired ? '/federation' : ''));
+    }
+    function picked(rows, provider) {
+      return rows.map(item => item.selected).filter(item => item.provider === provider).map(item => item.row);
+    }
+    async function prepareSnapshots(page, expected) {
+      await page.locator('#cql-prepare').click();
+      await page.waitForFunction(message => {
+        const note = document.querySelector('#cql-note');
+        return note.textContent.startsWith(message) || note.classList.contains('err');
+      }, expected, { timeout: 60000 });
+      const note = await page.locator('#cql-note').textContent();
+      if (!note.startsWith(expected)) {
+        const detail = note.replace(/[A-Za-z0-9_-]{24,}(?:\.[A-Za-z0-9_-]{12,})*/g, '[redacted]');
+        throw new Error('Browser snapshot preparation failed: ' + detail.slice(0, 220));
+      }
+    }
+
+    async function verifyPublicIdentityText(owner, profile) {
+      const { page } = owner;
+      await page.locator('#cql-preset').selectOption('host:public-records');
+      await page.locator('#cql-load-text-example').click();
+      const sql = await page.locator('#cql-text').inputValue();
+      assert.ok(sql.startsWith('SELECT * FROM ' + profile.provider + ' WHERE Id IN ('));
+      const listed = await page.evaluate(provider =>
+        window.cqlPlayground.availableQuestionProviders().includes(provider), profile.provider);
+      assert.equal(listed, true, 'Ask must consume the same provider catalogue as SQL');
+      await page.evaluate(query => window.cqlPlayground.loadText(query), sql);
+      assert.match(await page.locator('#cql-endpoint').textContent(), /POST \/api\/data\/query-cql$/);
+      assertPublicKeys(await queryRows(page, '/api/data/query-cql'), profile, 3);
+
+      const request = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST');
+      const payload = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
+      const response = await request;
+      if (response.status() !== 200) throw cqlFailure('/api/data/query-cql/sql', response.status(), payload?.errorCode);
+      assert.equal(payload.isError, false);
+      assertPublicKeys(payload.result.rows, profile, 3);
+      return { sqlRows: payload.result.rows.length, listedInAsk: listed };
+    }
+
+    async function preparePublicCopies(owner, profile, markStage) {
+      const { page } = owner;
+      markStage('native');
+      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
+      let textProof;
+      if (identityTextProvider === profile.provider) {
+        markStage('native-sql');
+        textProof = await verifyPublicIdentityText(owner, profile);
+      }
+      await page.locator('#cql-preset').selectOption('host:mongo-public-records');
+      markStage('preparation');
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
+      await prepareSnapshots(page, '2 saved · 0 already prepared.');
+      markStage('pairing');
+      const byId = profile.metadataKey === null;
+      const all = byId ? await queryRows(page, '/api/data/query-cql/federation')
+        : await publicRows(owner, profile, 'records', true);
+      let subset;
+      if (byId) {
+        await page.locator('#cql-preset').selectOption('host:mongo-public-subset');
+        await prepareSnapshots(page, '0 saved · 2 already prepared.');
+        subset = await queryRows(page, '/api/data/query-cql/federation');
+        await page.locator('#cql-preset').selectOption('host:mongo-public-records');
+      } else {
+        subset = await publicRows(owner, profile, 'subset', true);
+      }
+      assert.equal(all.length, 5);
+      assert.equal(subset.length, 4);
+      assertPublicKeys(picked(all, profile.provider), profile, 3);
+      assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const copyFacts = rows => rows.map(row => ({
+        id: row.id, name: row.name, description: row.description, version: row.version,
+        ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+      })).sort((a, b) => a.id.localeCompare(b.id));
+      const copies = copyFacts(picked(all, 'MongoDBOASIS'));
+      assert.equal(copies.length, 2);
+      assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
+      const ids = copies.map(row => row.id);
+      assert.equal(new Set(ids).size, 2);
+      assert.ok(copies.every(row => /^[a-f0-9-]{36}$/i.test(row.id) && row.version === 1));
+      if (profile.provider === 'ActivityPubOASIS')
+        assert.ok(copies.every(row => Number.isSafeInteger(row.repliesCount) && row.repliesCount >= 0));
+      markStage('repeat-preparation');
+      if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
+      await prepareSnapshots(page, '0 saved · 2 already prepared.');
+      markStage('replicas');
+      for (const provider of replicaProviders) {
+        assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
+      }
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, ...textProof };
+    }
+    async function waitForUrbitOwner(owner) {
+      const state = await fs.realpath(urbitState);
+      const temp = await fs.realpath(process.env.RUNNER_TEMP);
+      assert.equal(path.dirname(state), temp);
+      const ownerFile = path.join(state, 'owner.tmp');
+      await fs.writeFile(ownerFile, JSON.stringify({ ownerId: owner.avatarId }), { flag: 'wx', mode: 0o600 });
+      await fs.rename(ownerFile, path.join(state, 'owner.json'));
+      const deadline = performance.now() + 120000;
+      do {
+        const text = await fs.readFile(path.join(state, 'ready.json'), 'utf8').catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return null;
+        });
+        if (text) {
+          const ready = JSON.parse(text);
+          assert.equal(ready.ownerId, owner.avatarId, 'Reconfigured Urbit must preserve the signed-in owner');
+          assert.ok(Array.isArray(ready.ids) && ready.ids.length === 3 && new Set(ready.ids).size === 3 &&
+            ready.ids.every(id => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)));
+          await owner.page.evaluate(() => window.cqlPlayground.syncAuth());
+          return ready.ids;
+        }
+        await delay(500);
+      } while (performance.now() < deadline);
+      throw new Error('Owned Urbit API did not acknowledge its private source configuration.');
+    }
+
+    async function privateUrbitRows({ page }, ids, paired = false) {
+      const provider = 'UrbitOASIS';
+      await page.locator('[data-tab="cql"]').click();
+      await page.waitForFunction(() => !document.querySelector('#cql-run').disabled);
+      await page.locator('#cql-provider').selectOption('MongoDBOASIS');
+      const source = { orderBy: 'None', take: 25, includeMetadata: true,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'In', value: ids }] };
+      if (paired) await page.locator('#cql-preset').selectOption('federation');
+      await page.locator('#cql-request').fill(JSON.stringify(paired
+        ? { scope: 'Named', providers: ['MongoDBOASIS', provider], source, identityMode: 'PreserveCopies',
+          take: 25, maximumProviderAttempts: 2 }
+        : { provider, ...source }));
+      return queryRows(page, paired ? '/api/data/query-cql/federation' : '/api/data/query-cql');
+    }
+
+    async function verifyPrivateUrbit(owner, visitor, nativeIds) {
+      const provider = 'UrbitOASIS';
+      const shape = rows => rows.map(row => ({
+        id: row.id, name: row.name, isPublic: row.isPublic, owner: row.createdByAvatarId,
+        metadata: Object.fromEntries(Object.entries(row.metadata ?? {}).filter(([key]) => /^(UrbitBookPageId|Contact(Nickname|Bio|Status)|Overlay(Nickname|Bio|Status))$/.test(key)))
+      })).sort((a, b) => a.id.localeCompare(b.id));
+      const full = shape(await privateUrbitRows(owner, nativeIds));
+      const subset = shape(await privateUrbitRows(owner, nativeIds.slice(0, 2)));
+      assert.deepEqual(full.map(row => row.id), [...nativeIds].sort());
+      assert.deepEqual(subset, full.filter(row => nativeIds.slice(0, 2).includes(row.id)));
+      assert.ok(full.every(row => row.owner === owner.avatarId && row.isPublic === false));
+      for (const row of full) {
+        assert.ok(/^0v[1-3]$/.test(row.metadata.UrbitBookPageId));
+        assert.match(row.metadata.OverlayNickname, /^COSMIC synthetic page [1-3]$/);
+      }
+      const copies = subset.map(row => ({ ...row, id: randomUUID() }));
+      for (const copy of copies) {
+        const saved = await owner.page.evaluate(async row => {
+          const result = await call('POST', 'data/save-holon', {
+            operationId: crypto.randomUUID(),
+            holon: { id: row.id, name: row.name, isPublic: false, metaData: row.metadata },
+            providerType: 'MongoDBOASIS', expectedRevisions: { [row.id]: null }, saveChildren: false,
+            autoReplicationMode: 'ON', waitForAutoReplicationResult: true
+          });
+          return { isSaved: result.isSaved, id: result.result?.id, owner: result.result?.createdByAvatarId };
+        }, copy);
+        assert.deepEqual(saved, { isSaved: true, id: copy.id, owner: owner.avatarId });
+      }
+      const ids = copies.map(row => row.id).sort();
+      const expectedCopies = copies.sort((a, b) => a.id.localeCompare(b.id));
+      for (const [keys, expectedNative] of [[nativeIds, full], [nativeIds.slice(0, 2), subset]]) {
+        const paired = await privateUrbitRows(owner, [...keys, ...ids], true);
+        assert.equal(paired.length, expectedNative.length + 2);
+        assert.deepEqual(shape(picked(paired, provider)), expectedNative);
+        assert.deepEqual(shape(picked(paired, 'MongoDBOASIS')), expectedCopies);
+      }
+      for (const replica of replicaProviders)
+        assert.deepEqual(shape(await readReplicas(owner, ids, 2, replica)), expectedCopies);
+      await assert.rejects(privateUrbitRows(visitor, nativeIds), error =>
+        error.cqlFailure?.status === 403 && error.cqlFailure.code === 'CQL_ACCESS_FORBIDDEN');
+      for (const store of allProviders) assert.deepEqual(await read(visitor, ids, store), []);
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
+        foreignNativeDenied: true, ownerSessionReused: true };
+    }
+
+    async function finish({ context, page }) {
+      try {
+        const revoked = page.waitForResponse(response => response.url() === origin + '/api/avatar/revoke-token'
+          && response.request().method() === 'POST');
+        await page.locator('#signout-btn').click();
+        const reply = await revoked;
+        assert.equal(reply.status(), 200, 'Owned session revocation failed');
+        const payload = await reply.json();
+        assert.equal(payload.result?.isError, false, 'Owned revocation reported an error');
+        assert.ok(!(await context.cookies()).some(cookie => cookie.name === 'refreshToken'));
+      } finally {
+        await context.close();
+      }
+    }
+
+    const owner = await session();
+    let urbitIds;
+    let privateUrbit;
+    let coreStorage;
+    const id = randomUUID();
+    let visitorId;
+    let version;
+    const publicSources = {};
+    const publicFailures = [];
+    const failedPublicStages = {};
+    const failedPublicQueries = {};
+    async function savePrivateRecord(id, name) {
+      const saved = await owner.page.evaluate(async ({ id, name }) => {
+        const response = await call('POST', 'data/save-holon', {
+          operationId: crypto.randomUUID(),
+          holon: { id, name, description: 'Owned browser qualification', isPublic: false },
+          providerType: 'MongoDBOASIS', expectedRevisions: { [id]: null },
+          saveChildren: false, autoReplicationMode: 'ON', waitForAutoReplicationResult: true
+        });
+        const holon = response.result;
+        return { saved: response.isSaved, id: holon?.id, ownerId: holon?.createdByAvatarId,
+          isPublic: holon?.isPublic, version: holon?.version };
+      }, { id, name });
+      assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
+      return saved;
+    }
+    try {
+      if (urbitState) urbitIds = await waitForUrbitOwner(owner);
+      const saved = await savePrivateRecord(id, title);
+      version = saved.version;
+      function exactCopy(row) {
+        assert.equal(row?.id, id);
+        assert.equal(row.name, title);
+        assert.equal(row.description, 'Owned browser qualification');
+        assert.equal(row.version, saved.version);
+      }
+      const sourceRows = await read(owner, id);
+      assert.equal(sourceRows.length, 1);
+      exactCopy(sourceRows[0]);
+      await owner.page.locator('#cql-results').getByText(title, { exact: true }).waitFor();
+      for (const provider of replicaProviders) {
+        const rows = await readReplicas(owner, id, 1, provider);
+        exactCopy(rows[0]);
+      }
+      const paired = await read(owner, id, 'MongoDBOASIS', true);
+      assert.deepEqual(paired.map(item => item.selected.provider).sort(), [...allProviders].sort());
+      for (const item of paired) exactCopy(item.selected.row);
+      assert.equal(await owner.page.locator('#cql-results').getByText(title, { exact: true }).count(), 3);
+      assert.equal(observedPosts['/api/data/save-holon'], 1);
+      const visitor = await session();
+      visitorId = visitor.avatarId;
+      try {
+        assert.notEqual(visitor.avatarId, owner.avatarId);
+        assert.deepEqual(await read(visitor, id, 'MongoDBOASIS', true), []);
+        assert.equal(await visitor.page.locator('#cql-results').getByText(title, { exact: true }).count(), 0);
+        if (urbitIds) privateUrbit = await verifyPrivateUrbit(owner, visitor, urbitIds);
+        if (coreStores) {
+          const cohort = new Map([[id, title], [randomUUID(), title + ' second'], [randomUUID(), title + ' third']]);
+          for (const [record, name] of [...cohort].slice(1)) await savePrivateRecord(record, name);
+          const ids = [...cohort.keys()];
+          const subset = ids.slice(0, 2);
+          function exactRows(rows, expected) {
+            assert.deepEqual(rows.map(row => row.id).sort(), [...expected].sort());
+            for (const row of rows) {
+              assert.equal(row.name, cohort.get(row.id));
+              assert.equal(row.description, 'Owned browser qualification');
+              assert.equal(row.version, 1);
+            }
+          }
+          for (const provider of allProviders) {
+            exactRows(await readReplicas(owner, ids, 3, provider), ids);
+            exactRows(await read(owner, subset, provider), subset);
+            assert.deepEqual(await readReplicas(visitor, ids, 0, provider), []);
+          }
+          for (const selected of [ids, subset]) {
+            const physical = await read(owner, selected, 'MongoDBOASIS', true);
+            assert.equal(physical.length, selected.length * allProviders.length);
+            for (const provider of allProviders) {
+              exactRows(physical.map(row => row.selected).filter(row => row.provider === provider)
+                .map(row => row.row), selected);
+            }
+          }
+          assert.deepEqual(await read(visitor, ids, 'MongoDBOASIS', true), []);
+          coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
+            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0 };
+        }
+        for (const profile of publicProfiles) {
+          const before = observedPosts['/api/data/save-holon'];
+          let stage = 'native';
+          try {
+            const result = await preparePublicCopies(owner, profile, current => { stage = current; });
+            stage = 'privacy';
+            const foreign = await publicRows(visitor, profile, 'records', true);
+            assert.equal(foreign.length, 3);
+            assertPublicKeys(picked(foreign, profile.provider), profile, 3);
+            assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
+            for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
+            assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
+            publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+          } catch (error) {
+            publicFailures.push(profile.provider);
+            failedPublicStages[profile.provider] = stage;
+            if (error.cqlFailure) failedPublicQueries[profile.provider] = error.cqlFailure;
+            process.stderr.write(profile.provider + ': ' + String(error.stack || error).slice(0, 650) + '\n');
+          }
+        }
+      } finally {
+        await finish(visitor);
+      }
+    } finally {
+      await finish(owner);
+    }
+    assert.equal(observedPosts['/api/sandbox/session'], 2);
+    assert.equal(observedPosts['/api/avatar/revoke-token'], 2);
+    if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
+    process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
+      replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
+      publicSources, ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
+      failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
+      cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
+    if (publicFailures.length) {
+      throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
+    }
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      server.closeAllConnections();
+      server.close();
+      await once(server, 'close');
+    }
+  }
+}
+
+async function qualify() {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const temp = await fs.realpath(process.env.RUNNER_TEMP);
+  const directory = await fs.mkdtemp(path.join(temp, 'oasis-sandbox-tls-'));
+  try {
+    const key = path.join(directory, 'loopback.key');
+    const cert = path.join(directory, 'loopback.crt');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+      '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
+      '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    await run({ key: await fs.readFile(key), cert: await fs.readFile(cert) });
+  } finally {
+    await fs.rm(directory, { recursive: true });
+  }
+}
+
+qualify().catch(error => {
+  process.stderr.write((error.stack || String(error)) + '\n');
+  process.exitCode = 1;
+});
