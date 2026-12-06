@@ -608,6 +608,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'SafeOASIS' in requested:
+        environment['CQL_SAFE_SANDBOX_CATALOGUE_OWNER'] = '271c19b8-7c3d-4ee6-bf03-851171c2b126'
+        # SafeIndexingQuerySource.LogicalId for base, arb1 and oeth, in that order.
+        safe_ids = ['7eaceab9-4720-8db5-9606-89b61bdc8822', '637b39be-5f56-8889-8a34-3a8a5d2caa2a', 'f6f59b60-d424-8897-91b2-27c238479e29']
+        catalogues.append(('SafeOASIS', None, None, safe_ids, 60000, {}))
     if 'SupabaseOASIS' in requested:
         if supabase_seed is None or len(supabase_seed['ids']) != 3:
             raise RuntimeError('Owned Supabase catalogue is required.')
