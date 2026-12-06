@@ -96,8 +96,7 @@ def accept_main_branch(token, branches, branch):
     clusters = json.loads(found.stdout)['items']
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
-    namespace = clusters[0]['metadata']['namespace']
-    accept_reader(credentials, branch)
+    accept_reader(credentials, branch, clusters[0])
 
 
 class NativeSqlReadinessError(RuntimeError):
@@ -120,7 +119,22 @@ def sql_readiness_category(stderr):
     return 'other'
 
 
-def accept_reader(credentials, branch):
+def diagnose_branch_login(credentials, cluster):
+    namespace = resource_id(cluster['metadata']['namespace'])
+    primary = resource_id(cluster['status']['currentPrimary'])
+    # Compare the public gateway result with the very same login against the owned primary.
+    # Pass the credential over stdin so it is absent from process arguments and logs.
+    result = subprocess.run(
+        ['kubectl', '-n', namespace, 'exec', '-i', primary, '-c', 'postgres', '--',
+         'sh', '-ec', 'IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -XqAt -h 127.0.0.1 "$@"',
+         'psql', '-U', credentials['username'], '-d', credentials['dbname'], '-c', 'SELECT current_database()'],
+        input=credentials['password'] + '\n', text=True, capture_output=True, timeout=25)
+    if not result.returncode and result.stdout.strip() == credentials['dbname']:
+        return 'accepted'
+    return sql_readiness_category(result.stderr)
+
+
+def accept_reader(credentials, branch, cluster):
     password = secrets.token_hex(32)
     print('::add-mask::' + password, flush=True)
     advertised = credentials.get('hostname', '')
@@ -146,7 +160,8 @@ def accept_reader(credentials, branch):
             break
         if time.monotonic() >= deadline:
             category = sql_readiness_category(check.stderr)
-            raise NativeSqlReadinessError(f'Xata PostgreSQL readiness failed: {category}.')
+            direct = diagnose_branch_login(credentials, cluster)
+            raise NativeSqlReadinessError(f'Xata PostgreSQL readiness failed: gateway={category}, primary={direct}.')
         time.sleep(1)
     ids = sorted(str(uuid4()) for _ in range(3))
     values = ','.join(f"('{key}', true)" for key in ids) + f",('{uuid4()}', false)"
