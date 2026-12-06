@@ -75,6 +75,7 @@ class OwnedOverpassProxy:
             'FarcasterOASIS': ('haatz.quilibrium.com:443',),
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'LensOASIS': ('rpc.lens.xyz:443',),
+            'GitcoinPassportOASIS': ('mainnet.base.org:443',),
             'TelegramOASIS': ('t.me:443',),
             'SuiZkLoginOASIS': ('graphql.mainnet.sui.io:443',),
             'AlchemyOASIS': ('eth-mainnet.g.alchemy.com:443',),
