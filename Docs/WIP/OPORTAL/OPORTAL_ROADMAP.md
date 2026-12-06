@@ -124,7 +124,7 @@ The release checklist below remains **19/24**.
 | `assets/components/modals/wallet.html` | 23/23 | Open wallet · ✕ · My Wallets · Portfolio · Transfer · Wallet Networks · ↻ · Set as default Solana wallet · Create Solana Wallet · input Recipient wallet address… · input 0.00 · select wallet-from-wallet · input Optional memo… · Send SOL · Read wallet list · Select wallet · Confirm SOL transfer · Read balance · View transactions · Dismiss by Escape · Copy wallet address · Load older transactions · Show more tokens |
 | Deep links | 48/48 | `/avatar` · `/wallet` · `/nft` · `/karma` · `/messages` · `/search` · `/settings` · `/map` · `/data` · `/hyperdrive` · `/onet` · `/onode` · `/developer` · `/devportal` · `/subscription` · `/admin` · `/oapps` · `/quests` · `/missions` · `/provider-migration` · `/ai` · `/eggs` · `/files` · `/competition` · `/clan` · `/gifts` · `/games` · `/inventory` · `/celestial-map` · `/social-graph` · `/oapp-map` · `/karma-ledger` · `/chain-explorer` · `/holon-designer` · `/holon-diff` · `/oapp-launcher` · `/activity-feed` · `/holon-browser` · `/global-search` · `/provider-health` · `/beamin` · `/signin` · `/login` · `/signup` · `/forgot` · `/reset` · `/avatar-popup` · `/provider-benchmark` |
 | Shared portal controls | 7/7 | Open and close account menu · Open and close mobile navigation · Dismiss signed-in Usage warning · Close by Escape · Close by backdrop · Browser Back · Browser Forward |
-| **Total** | **1788/2247** | |
+| **Total** | **2342/2372** | |
 
 [Native ONET peers and ONODE panels](Evidence/OPORTAL_ISOLATED_ONET_PEERS_AND_ONODE_PANELS_2026-12-06.md) cover signed broadcast, peer connection changes and the API-managed panels.
 
