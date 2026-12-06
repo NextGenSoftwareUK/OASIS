@@ -387,9 +387,10 @@ def main():
                     wallet_validator=owned_solana_wallet(processes,ipam['Gateway'])
                 # Ephemeral, unfunded Ed25519 node identity; no external chain/network operation.
                 signer=marker+'_wallet_signer'
+                docker('create','--name',signer,'--label','oasis.startup.owner='+marker,
+                    '--network','none','--entrypoint','node',image,'-e',"const {generateKeyPairSync}=require('node:crypto');\nconst {privateKey,publicKey}=generateKeyPairSync('ed25519');\nconst secret=privateKey.export({format:'jwk'}),pub=publicKey.export({format:'jwk'});\nfunction base58(bytes){\n const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';\n let n=BigInt('0x'+bytes.toString('hex')),out='';\n while(n){out=alphabet[Number(n%58n)]+out;n/=58n;}\n for(const b of bytes){if(b!==0)break;out='1'+out;}return out;\n}\nconst seed=Buffer.from(secret.d,'base64url'),key=Buffer.from(pub.x,'base64url');\nif(seed.length!==32||key.length!==32)throw Error('Unexpected Ed25519 key format');\nconsole.log(JSON.stringify({privateKey:base58(Buffer.concat([seed,key])),publicKey:base58(key)}));")
                 created.append(('container',signer))
-                generated=json.loads(docker('run','--rm','--name',signer,'--label','oasis.startup.owner='+marker,
-                    '--network','none','--entrypoint','node',image,'-e',"const {generateKeyPairSync}=require('node:crypto');\nconst {privateKey,publicKey}=generateKeyPairSync('ed25519');\nconst secret=privateKey.export({format:'jwk'}),pub=publicKey.export({format:'jwk'});\nfunction base58(bytes){\n const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';\n let n=BigInt('0x'+bytes.toString('hex')),out='';\n while(n){out=alphabet[Number(n%58n)]+out;n/=58n;}\n for(const b of bytes){if(b!==0)break;out='1'+out;}return out;\n}\nconst seed=Buffer.from(secret.d,'base64url'),key=Buffer.from(pub.x,'base64url');\nif(seed.length!==32||key.length!==32)throw Error('Unexpected Ed25519 key format');\nconsole.log(JSON.stringify({privateKey:base58(Buffer.concat([seed,key])),publicKey:base58(key)}));").stdout)
+                generated=json.loads(docker('start','--attach',signer).stdout)
                 assert set(generated)=={'privateKey','publicKey'}
                 assert all(re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,88}',v) for v in generated.values())
                 wallet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
