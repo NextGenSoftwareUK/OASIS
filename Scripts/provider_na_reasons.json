@@ -429,6 +429,11 @@
   ],
   "QuickNodeOASIS": [
     {
+      "reason": "QuickNode endpoints serve the chain's JSON-RPC methods plus its own qn_ helper methods (qn_fetchNFTCollectionDetails, qn_getBlockFromTimestamp, qn_getBlockWithReceipts, qn_getTokenMetadataByContractAddress, qn_resolveENS, qn_sendRawTransactionWithWebhook). None of them stores or looks up a user, avatar or email, and an address has no OASIS Guid, so avatar load, save, delete and export by Guid or email have no endpoint to call. Holon save and delete are left open because a holon can be written as a signed transaction.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync)$",
+      "source": "https://www.quicknode.com/docs/ethereum (method catalog read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://www.quicknode.com/docs/ethereum"
