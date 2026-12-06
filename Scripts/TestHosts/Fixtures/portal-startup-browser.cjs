@@ -3654,8 +3654,8 @@ async function main(){
     await form.locator('#nft-mint-desc').fill('Owned OPORTAL native Metaplex mint');
     await form.locator('#nft-mint-image-url').fill(image);
     await form.locator('#nft-mint-thumbnail-url').fill(image);
-    await form.locator('#nft-mint-price').fill('0');
-    await form.locator('#nft-mint-discount').fill('0');
+    await form.locator('#nft-mint-price').fill('7.25');
+    await form.locator('#nft-mint-discount').fill('1.5');
     await form.locator('#nft-mint-memo').fill('Owned no payment NFT');
     await form.locator('#nft-mint-quantity').fill('1');
     await form.locator('#nft-mint-on-chain-provider').selectOption('SolanaOASIS');
@@ -3696,6 +3696,13 @@ async function main(){
     const persisted=(await checked(catalogue)).find(row=>row.id===record.id);
     assert.equal(persisted.title,title);
     assert.equal(persisted.imageUrl,image);
+    assert.equal(persisted.thumbnailUrl,image);
+    assert.equal(persisted.description,'Owned OPORTAL native Metaplex mint');
+    assert.equal(persisted.symbol,'OWNED');
+    assert.equal(persisted.price,7.25);
+    assert.equal(persisted.discount,1.5);
+    assert.equal(persisted.memoText,'Owned no payment NFT');
+    assert.equal(persisted.isForSale,false);
     assert.equal(persisted.mintedByAvatarId,account.avatar.id);
     assert.equal((persisted.web3NFTs||persisted.web3Nfts)?.[0]?.nftTokenAddress,address);
     await nft.getByRole('button',{name:'View details for '+title,exact:true}).click();
@@ -3703,7 +3710,7 @@ async function main(){
     if(popupGroup==='nft-mint-address-native'){
      stage='Copy all four exact native mint and delivery records shown in NFT Details';
      for(const [label,expected] of [['Mint Tx',transaction],['Send Tx',delivery],['Token Address',address],['Owner Wallet',recipient.address]]){
-      const row=nft.locator('.nft-detail-row').filter({has:nft.locator('.nft-detail-row-label').getByText(label,{exact:true})});
+      const row=nft.locator('.nft-detail-row').filter({has:page.locator('.nft-detail-row-label').getByText(label,{exact:true})});
       await row.getByRole('button',{name:'Copy',exact:true}).click();
       await page.waitForFunction(async exact=>await navigator.clipboard.readText()===exact,expected);
      }
@@ -3866,7 +3873,7 @@ async function main(){
     await nft.getByRole('heading',{name:record.name,exact:true}).waitFor({state:'visible'});
     if(popupGroup==='nft-provider-controls'){
      stage='Copy the exact persisted native collection address';
-     const row=nft.locator('.nft-detail-row').filter({has:nft.locator('.nft-detail-row-label').getByText('Collection',{exact:true})});
+     const row=nft.locator('.nft-detail-row').filter({has:page.locator('.nft-detail-row-label').getByText('Collection',{exact:true})});
      await row.getByRole('button',{name:'Copy',exact:true}).click();
      await page.waitForFunction(async exact=>await navigator.clipboard.readText()===exact,collectionKey);
      await page.evaluate(()=>navigator.clipboard.writeText(''));
