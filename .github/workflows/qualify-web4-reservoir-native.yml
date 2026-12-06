@@ -47,7 +47,7 @@ jobs:
             rm -f -- "$rabbit_plugin" "$RUNNER_TEMP/reservoir-native.log"
           }
           trap cleanup EXIT
-          curl --fail --silent --show-error --location --proto '=https' \            https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/download/v3.13.0/rabbitmq_delayed_message_exchange-3.13.0.ez \            --output "$rabbit_plugin"
+          curl --fail --silent --show-error --location --proto '=https' --output "$rabbit_plugin" 'https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/download/v3.13.0/rabbitmq_delayed_message_exchange-3.13.0.ez'
           echo "3479180df03fa830fd59ccf638a60eee8f0e8261524a8616685522d7b8d9a9ee  $rabbit_plugin" | sha256sum --check --status
           dc build indexer rabbit
           if ! dc up -d postgres redis rabbit chain indexer; then
