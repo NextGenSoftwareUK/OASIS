@@ -20,7 +20,7 @@ public partial class OpenSearchOASIS : ICosmicQueryStorageProvider
     public static OpenSearchOASIS ForOwnedSandboxQueries(string key, string certificateHash, Guid probeId)
         => new OwnedSandboxReadSource(key, certificateHash, probeId);
 
-    private sealed class OwnedSandboxReadSource(string key, Guid probeId) :
+    private sealed class OwnedSandboxReadSource(string key, string certificateHash, Guid probeId) :
         OpenSearchOASIS(CreateClient(certificateHash), "https://opensearch:9200", "oasisreader", key), ICosmicReadOnlyQueryActivation, IDisposable
     {
         public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
