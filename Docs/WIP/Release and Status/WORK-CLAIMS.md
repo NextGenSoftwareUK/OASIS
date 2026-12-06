@@ -1468,3 +1468,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Resolve the owned Privy identity teaching app for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. Authorized native teaching credentials or project identities are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
 | Resolve the owned Privy Server Wallets teaching app for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. Authorized native teaching credentials or project identities are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
+
+| Qualify public Tigris native object metadata in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify three publisher-authorized public objects on native Tigris storage. Sandy (GPT) |
