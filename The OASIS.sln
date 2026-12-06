@@ -2196,6 +2196,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.Provi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.Providers.Shared.Maps.TestHarness", "Providers\Shared\NextGenSoftware.OASIS.Providers.Shared.Maps.TestHarness\NextGenSoftware.OASIS.Providers.Shared.Maps.TestHarness.csproj", "{3705BC45-F533-4ED6-BB92-B6E1AF2E9E4F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests", "Providers\Other\TestProjects\NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests\NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj", "{4A41ED18-ECD2-402A-91A4-093A6D7C574A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -13515,6 +13517,24 @@ Global
 		{3705BC45-F533-4ED6-BB92-B6E1AF2E9E4F}.Release|x64.Build.0 = Release|Any CPU
 		{3705BC45-F533-4ED6-BB92-B6E1AF2E9E4F}.Release|x86.ActiveCfg = Release|Any CPU
 		{3705BC45-F533-4ED6-BB92-B6E1AF2E9E4F}.Release|x86.Build.0 = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|x64.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Debug|x86.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|Any CPU.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|x64.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|x64.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|x86.ActiveCfg = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Linux|x86.Build.0 = Debug|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|x64.ActiveCfg = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|x64.Build.0 = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|x86.ActiveCfg = Release|Any CPU
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -14466,6 +14486,7 @@ Global
 		{43A346CB-CE91-415C-A312-BCE14EBA62C4} = {28253D06-0CBD-4C5B-B4E0-7D7F04256521}
 		{A75E2FEA-9382-4BC2-A34A-504433D59F96} = {76C64794-89AC-62A0-3737-3CA42E9E5635}
 		{3705BC45-F533-4ED6-BB92-B6E1AF2E9E4F} = {76C64794-89AC-62A0-3737-3CA42E9E5635}
+		{4A41ED18-ECD2-402A-91A4-093A6D7C574A} = {9593046B-AAEE-C0B1-CBCA-8C57F2B7DC07}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {5D3FB15A-71BF-4A92-B497-C6A29E6A486C}
