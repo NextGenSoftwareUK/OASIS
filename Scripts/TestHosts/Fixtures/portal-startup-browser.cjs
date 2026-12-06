@@ -594,7 +594,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(['map-renderer','map-visibility'].includes(popupGroup)?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','admin-app-account','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-game-links','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform','header-grouped-sign-out','web5-grouped-inventory','web5-grouped-celestial','ai-grouped-orchestrator','web5-grouped-competition'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
@@ -735,8 +735,14 @@ async function main(){
       assert.equal(url.pathname,endpoint);
       assert.equal(body.appId,ownedAdminApp);
       assert.equal(body.planId,'enterprise');
+     }else if(appAccountWrites===2){
+      assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
+      assert.deepEqual(body,{planId:'gold',pooledQuota:true,perUserPlanId:'bronze',reason:'Owned isolated app account edit'});
+     }else if(appAccountWrites===3){
+      assert.equal(url.pathname,endpoint+'/'+ownedAdminApp+'/rotate-key');
+      assert.deepEqual(body,{reason:'Owned isolated app key rotation'});
      }else{
-      assert.equal(appAccountWrites,2);
+      assert.equal(appAccountWrites,4);
       assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
       assert.equal(body.status,'disabled');
      }
@@ -1713,6 +1719,68 @@ async function main(){
    assert.ok(!JSON.stringify(list).includes(ownedKey),'The account list must never return the issued fixture key');
    assert.equal(list.result.filter(row=>row.appId===ownedAdminApp&&row.status==='active').length,1);
    await modal.locator('#admin-appaccounts tbody tr').filter({hasText:ownedAdminApp}).waitFor({state:'visible'});
+   const mutate=async(path, action)=>{
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='POST'),action()
+    ]);
+    const body=await response.json();
+    assert.equal(response.status(),200);
+    assert.equal(body.isError,false);
+    return body.result;
+   };
+   const refreshAccounts=async()=>{
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='GET'),
+     modal.locator('#admin-accounts-refresh').click()
+    ]);
+    const body=await response.json();
+    assert.equal(response.status(),200);
+    assert.equal(body.isError,false);
+    return body.result;
+   };
+   const appPath=endpoint+'/'+ownedAdminApp;
+   const submit=()=>modal.locator('#admin-account-submit').click();
+   stage='Edit the owned app plan quota and verify the independently refreshed account';
+   await modal.locator('#admin-account-action').selectOption('update');
+   await modal.locator('#admin-account-plan').selectOption('gold');
+   await modal.locator('#admin-account-pooled').selectOption('true');
+   await modal.locator('#admin-account-user-plan').selectOption('bronze');
+   await modal.locator('#admin-account-reason').fill('Owned isolated app account edit');
+   assert.equal((await mutate(appPath,submit)).appId,ownedAdminApp);
+   const refreshed=(await refreshAccounts()).find(row=>row.appId===ownedAdminApp);
+   assert.deepEqual([refreshed.planId,refreshed.pooledQuota,refreshed.perUserPlanId],['gold',true,'bronze']);
+   stage='Rotate the native app key and copy it through the shipping one-time field';
+   await modal.locator('#admin-account-action').selectOption('rotate');
+   await modal.locator('#admin-account-reason').fill('Owned isolated app key rotation');
+   const rotated=await mutate(appPath+'/rotate-key',submit);
+   assert.equal(rotated.account.appId,ownedAdminApp);
+   const newKey=rotated.apiKey;
+   assert.ok(typeof newKey==='string'&&newKey.startsWith('oak_')&&newKey!==ownedKey);
+   await modal.locator('#admin-account-secret').waitFor({state:'visible'});
+   assert.ok(await keyField.inputValue()===newKey);
+   await keyField.focus();
+   await keyField.press('Control+a');
+   await keyField.press('Control+c');
+   assert.ok(await page.evaluate(async expected=>await navigator.clipboard.readText()===expected,newKey),'Clipboard must match the rotated key');
+   await page.evaluate(()=>navigator.clipboard.writeText(''));
+   await modal.locator('#admin-account-key-dismiss').click();
+   await modal.locator('#admin-account-secret').waitFor({state:'hidden'});
+   assert.ok((await keyField.inputValue()).length===0);
+   stage='Independently authenticate the rotated app key and reject its retired predecessor';
+   const bearer=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const query=async key=>{
+    const id=require('node:crypto').randomUUID();
+    return context.request.post(proxyOrigin+'/api/data/query-cql',{
+     headers:{Authorization:'Bearer '+bearer,'X-OASIS-App-Id':ownedAdminApp,'X-OASIS-App-Key':key,'Idempotency-Key':id,'X-COSMIC-Operation-Id':id},
+     data:{provider:'MongoDBOASIS',take:1}
+    });
+   };
+   const retired=await query(ownedKey);
+   assert.ok([400,401,403].includes(retired.status()),'The retired app key must be rejected');
+   const accepted=await query(newKey);
+   assert.equal(accepted.status(),200);
+   assert.equal((await accepted.json()).isError,false);
+   assert.equal(accepted.headers()['x-oasis-usage-settlement'],'settled');
    stage='Disable the same app and independently read the durable status';
    await modal.locator('#admin-account-action').selectOption('update');
    await modal.locator('#admin-account-id').fill(ownedAdminApp);
@@ -1734,11 +1802,11 @@ async function main(){
    const check=await verified.json();
    assert.equal(verified.status(),200);assert.equal(check.isError,false);
    assert.equal(check.result.filter(row=>row.appId===ownedAdminApp&&row.status==='disabled').length,1);
-   assert.ok(!JSON.stringify(check).includes(ownedKey));assert.equal(appAccountWrites,2);
+   assert.ok(!JSON.stringify(check).includes(ownedKey));assert.equal(appAccountWrites,4);
    await modal.locator('#subscription-admin-close').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminAppAccount',passed:true,stage,closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app account creation, one-time key handling, and durable disable passed.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app account creation, edit, key rotation, clipboard, native key readback and durable disable passed.');
    return;
   }
   if(popupGroup==='admin-read-tabs'){
