@@ -1,5 +1,41 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — NFT mint delivery defaults
+
+OPORTAL dev `a4e50c12acb66feb74a92d4c7bdc0ae49c23060b` now sends the signed-in avatar ID for My default wallet and includes only the selected recipient. The dev alias serves the updated form and script. A private native Mint run exposed a separate Solana delivery request that passed the mint address in the legacy source field. The corrected packaged candidate is building in CI. NFT Wallet remains 22/79 pending native mint and delivery readback.
+
+## 2026-12-06 — native Map Stats tab
+
+The Stats tab refreshed the native WEB4 aggregate. Both rendered counts matched an independent authenticated read and the popup closed through its standard control. Map is 48/63 and the inventory is 2077/2327 (851 isolated and 1226 hosted). [Native Map Stats evidence](Evidence/OPORTAL_ISOLATED_MAP_STATS_TAB_2026-12-06.md)
+
+## 2026-12-06 — signed-in Usage warning inventory
+
+The native Usage warning has its own Dismiss control. The guest beta banner remains credited in the header row. Shared controls are 6/7 and the inventory is 2076/2327 (850 isolated and 1226 hosted) while native verification runs. [Shared control audit](Evidence/OPORTAL_SHARED_CONTROL_INVENTORY_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native Direct Messages composer and conversation list
+
+The browser used the direct recipient and message fields, started a direct conversation, submitted it, and read the exact saved message from the recipient account. At mobile width it used Back to conversations and reopened the same thread. Four new controls bring Messaging to 23/26 and the inventory to 2076/2326 (850 isolated and 1226 hosted). [Direct Messaging evidence](Evidence/OPORTAL_ISOLATED_DIRECT_MESSAGING_COMPOSER_2026-12-06.md)
+
+## 2026-12-06 — native subscriber Usage read and opt-out
+
+Mapped the native Usage response and Disable future overages to existing isolated browser CI. The opt-out persisted on an independent WEB4 read. Subscription is 20/39 and the inventory is 2072/2324 (846 isolated and 1226 hosted). [Subscriber Usage evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_USAGE_READ_AND_OPT_OUT_2026-12-06.md)
+
+## 2026-12-06 — HyperDrive visible routing and delivery controls
+
+The shipping HyperDrive popup is 25/30. The six routing fields, Save routing preferences and Load scope already represent their form actions. Delivery rows show detail directly in the Sync deliveries list. The inventory is 2070/2324 (844 isolated and 1226 hosted). [HyperDrive control audit](Evidence/OPORTAL_HYPERDRIVE_VISIBLE_CONTROLS_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — signed-out landing social links
+
+Hosted CI attempted the three exact X profile links. Each browser check timed out before the public account identity was verified. The landing page remains 104/108. The owner action requests the preferred anonymous destinations. [Browser evidence](Evidence/OPORTAL_HOSTED_LANDING_X_PROFILES_2026-12-06.md)
+
+## 2026-12-06 — public Developer Portal GitHub resources
+
+The hosted browser opened all seven exact public documentation and source links. Developer Portal is 1047/1145 and inventory is 2070/2328 (844 isolated and 1226 hosted). The STARNET repository and SDK destinations still await the publishing decision in ACTIONS-FOR-DAVID.md. [Hosted GitHub resources](Evidence/OPORTAL_HOSTED_PUBLIC_GITHUB_RESOURCES_2026-12-06.md)
+
+## 2026-12-06 — shared control inventory audit
+
+The signed-in account menu qualified through native WEB4 CI. Shared controls are 6/6. Sign out, warning dismissal, menu style and browser confirmations are listed with their actual surfaces. The inventory is 2063/2328 (844 isolated and 1219 hosted). [Shared control audit](Evidence/OPORTAL_SHARED_CONTROL_INVENTORY_AUDIT_2026-12-06.md)
+
 ## 2026-12-06 — repeated hosted resource links
 
 All ten controls across the five repeated Developer Portal link labels opened the exact destination. Five previously uncredited controls bring Developer Portal to 1040/1145. The inventory is 2062/2333 (843 isolated and 1219 hosted). [Repeated resource links](Evidence/OPORTAL_HOSTED_REPEATED_RESOURCE_LINKS_2026-12-06.md)
