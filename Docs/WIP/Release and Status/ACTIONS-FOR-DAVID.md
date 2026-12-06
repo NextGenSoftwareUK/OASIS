@@ -2470,3 +2470,13 @@ What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or 
 - Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
 - Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
 - Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
+
+## TEST-HARNESS-ORACLE-OCI-2026-12-06 - Oracle Cloud account for the OracleObjectStorage harness (Tess (Claude))
+
+- Status: open (2026-12-06). OracleObjectStorageOASIS uses the native OCI SDK (`ObjectStorageClient`), not the S3 API, and no OCI emulator exists, so a throwaway local engine is not possible. Its harness exits 2 until real OCI settings are present.
+- Steps: create (or give me) an Oracle Cloud Always Free tenancy, one Object Storage bucket reserved for tests, and an API key. Add GitHub repository secrets `OASIS_OCI_CONFIG_FILE_CONTENT` (an OCI config file), `OASIS_OCI_NAMESPACE`, `OASIS_OCI_BUCKET`, `OASIS_OCI_STORAGEKEY_HEX` (64 hex characters). Then I wire the harness into a workflow.
+- Reason: the harness has to run against a real Object Storage service to count as run (no mocks).
+
+## TEST-HARNESS-HOLO-CONDUCTOR-2026-12-06 - HoloOASIS Desktop, Unity and Edge integration and harness runs need the CI conductor (Tess (Claude))
+
+- Status: agent-owned, no action from David. The new per-variant projects build, and their harnesses exit 2 without `OASIS_HOLO_ADMIN_URI`. They run only in the CI job that starts the local Holochain conductor (`Scripts/CI/chains/holo.sh`); I will add them to that job next.
