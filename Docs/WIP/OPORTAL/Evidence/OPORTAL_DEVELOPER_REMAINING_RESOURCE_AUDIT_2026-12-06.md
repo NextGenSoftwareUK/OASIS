@@ -35,3 +35,19 @@ The upstream React library at `ffa9902` declares version 1.3.0 and the WEB4 SDK,
 React import contract follow-up. The exact app imports 33 public component names. The 1.3.0 source package exports 20 of those names after the StarField, NavBar and ProviderDropdown fixes. Ten missing names have direct implementation files. SideNav, AvatarProfile and KarmaPanel have no matching implementation by name in either repo. The existing Sidebar, Avatar and Karma components have different prop contracts. The app passes only config, while the source implementations require sidebar state and callbacks or popup state and callbacks. A simple alias would not preserve behavior. The exact build reaches app import validation and fails on SideNav. No production bundle was generated.
 
 The hosted portal at `ec500b1c` labels the three private sources RESTRICTED. Each exact card opened GitHub sign-in with the intended repository return target. Authorized GitHub API reads confirmed that OPORTAL-JS and STARNET remain private and permitted for the authorized account. An authenticated browser read-through remains open.
+
+The real npm tarballs for React SDK 1.0.0, 1.1.0 and 1.2.0 exposed 20 of the exact app’s 33 imported component names in each public entry point. Selecting an earlier published version cannot supply the 13 missing imports. The React live actions still need a compatible package and deployment.
+
+## Exact companion production builds
+
+Each build used its committed npm lockfile and exact public client source. These are compilation results, separate from hosted browser acceptance.
+
+| Companion | Source | Result |
+| --- | --- | --- |
+| Global Healing Network Angular | `47e1601b4abf` | Build emitted the entry HTML. Existing SCSS budget warnings. |
+| Noah’s Ark Vue | `53edb34f29e2` | Build stopped at vue-tsc 1.8.27 against locked TypeScript 5.9.3. No entry HTML. |
+| Justice League Academy Svelte | `a5e1a6336cd3` | Build emitted HTML, but the plugin reported undefined rendered components including StarField and NavBar, although the source imports both. It also reported missing verbatimModuleSyntax. Hosted readiness still needs validation. |
+
+All owned checkouts, package caches and build outputs were removed. The three live deployment checks remain open.
+
+Disposable correction checks also emitted production entry HTML for both remaining clients. Svelte used TypeScript verbatimModuleSyntax and no longer reported undefined components, with an existing accessibility warning remaining. Vue used vue-tsc 3.4.0 with TypeScript 5.9.3, read the avatar ID from the SDK login session, and read the numeric karma result from the response envelope. A separate authorized dev WEB4 read confirmed the numeric result shape. No companion source branch or deployment was changed.
