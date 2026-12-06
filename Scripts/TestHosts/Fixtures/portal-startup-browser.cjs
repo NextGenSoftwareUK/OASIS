@@ -2433,7 +2433,7 @@ async function main(){
    await reset.getByText('Email Sent ✓',{exact:true}).waitFor({state:'visible'});
    assert.equal(recoveryRequests.forgot,1);
    stage='Open the native My Subscriptions handoff and check the authenticated list';
-   await openTab('account');
+   await openTab('security');
    const [subscriptions]=await Promise.all([
     responseFor('GET','/api/subscription/subscriptions/me'),
     settings.getByRole('button',{name:'Manage subscriptions and unfinished checkouts',exact:true}).click()
@@ -2443,7 +2443,7 @@ async function main(){
    const payload=await subscriptions.json();
    assert.ok(Array.isArray(payload)||Array.isArray(payload.result));
    stage='Open the native Usage handoff and render the real request summary';
-   await openTab('account');
+   await openTab('security');
    const [usage]=await Promise.all([
     responseFor('GET','/api/subscription/usage'),
     settings.getByRole('button',{name:'Review usage and invoices',exact:true}).click()
