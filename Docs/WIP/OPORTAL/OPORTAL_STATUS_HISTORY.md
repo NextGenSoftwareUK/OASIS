@@ -1,5 +1,17 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — five hosted GraphQL browser flows verified
+
+The Developer Portal now opens the authenticated query form on each of the six cards. WEB5–WEB9 returned the queried root. WEB10 rejects the current dev session. The signed-out Beam In handoff passed after requiring the explicit active portal session. Breadth is 2339/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+## 2026-12-06 — hosted NFT collection explorer verified
+
+A spare dev avatar had a populated Collection field on a real WEB4 NFT record. The exact link opened the OASIS Founders Collection mint on Solana Devnet. NFT Wallet is 84/85 and breadth is 2330/2368. [Hosted NFT evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## 2026-12-06 — framework source labels verified on hosted dev
+
+Angular, Vue and Svelte companion cards now say SOURCE and point to the original public repositories. The three live deployment checks stay open. Breadth remains 2329/2368. [Developer Portal evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
 ## 2026-12-06 — hosted WEB6 chat Send and Enter verified
 
 Both controls returned replies from real WEB6 on the spare Bronze dev avatar. Subscription Usage recorded two included requests. AI is 38/39 and breadth is 2329/2368. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md)

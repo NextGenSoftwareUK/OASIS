@@ -19,3 +19,15 @@ The WEB4 Nitro client rendered its document, schema and operation controls. The 
 The owner-authorized dev session was sent only to the configured dev endpoints. The read-only document GET and a minimal read-only GraphQL POST returned HTTP 400 and IDEMPOTENCY_KEY_REQUIRED on WEB5, WEB6, WEB7, WEB8 and WEB9. Dev WEB10 returned HTTP 401 and ACCESS_SESSION_AUTHORITY_NOT_ADMITTED on both. No request supplied an idempotency key or executed a billable operation. Browser navigation to a raw service endpoint cannot supply the required authenticated client headers. The six public controls remain open pending an approved authenticated client entry point or equivalent live browser flow.
 
 The native WEB4 subscription adapter tests classify even a GET of WEB5 `/graphql` as provider-capable traffic that requires billing admission. For the hosted retest, use the supported authenticated browser entry point with its required operation identity and an approved billing context. The raw document URL remains insufficient to open that browser flow.
+
+## Authenticated operation identity follow-up on 6 December
+
+A single read-only schema root query per host used a spare Bronze dev session and a distinct normal operation UUID. STARNET and WEB6 through WEB9 each returned HTTP 200 with the GraphQL Query root. WEB10 returned HTTP 401 and ACCESS_SESSION_AUTHORITY_NOT_ADMITTED. The browser origin was accepted on the responses. No production endpoint received the dev session. These are hosted API results. The six shipping Developer Portal controls still need a browser client that sends the session and operation identity.
+
+## Shipping Developer Portal browser follow-up
+
+Portal dev `a9ed40fab2` opens an authenticated query form for each of the six cards and targets the matching configured dev endpoint. The hosted browser edited the query and JSON variables, then ran a read-only query using a Boolean directive and read back `Query` on WEB5–WEB9. WEB10 displayed HTTP 401 and ACCESS_SESSION_AUTHORITY_NOT_ADMITTED. This credits five repaired cards and three new verified controls. The signed-out Beam In handoff is covered in the following check. No live-production bearer was used.
+
+On portal dev `0852b95` an unsigned-in page opened the WEB5 card, disabled Run and opened the actual Beam In form through the visible link. The spare authorized avatar signed in normally and all five dev queries returned the real Query root again. WEB10 validates the JWT and passes its session authority to the native avatar session loader. The deployed loader rejects the available authority.
+
+WEB10 admission diagnosis. The fresh authorized WEB4 dev session contains the provider label `MongoDBOASIS`. The pinned Core validates its admission using the native provider manager’s avatar-login failover list, documented as `AutoFailOverProvidersForAvatarLogin`. Compare the effective WEB10 Development setting and provider binding against the approved dev WEB4 authority. A saved DNA value alone cannot prove effective runtime policy. No credentials, session identifiers or database connection values were retained.
