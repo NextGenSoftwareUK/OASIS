@@ -3707,6 +3707,24 @@ async function main(){
     assert.equal((persisted.web3NFTs||persisted.web3Nfts)?.[0]?.nftTokenAddress,address);
     await nft.getByRole('button',{name:'View details for '+title,exact:true}).click();
     await nft.getByRole('heading',{name:title,exact:true}).waitFor({state:'visible'});
+    if(popupGroup==='nft-mint-native'){
+     stage='Open NFT Details View JSON and read its exact authorized native file';
+     const savedToken=(persisted.web3NFTs||persisted.web3Nfts)?.[0];
+     const fileId=savedToken.jsonMetaDataURLHolonId||savedToken.jSONMetaDataURLHolonId||savedToken.JSONMetaDataURLHolonId;
+     assert.match(fileId,/^[a-f0-9-]{36}$/);
+     const [file]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/data/load-file/'+fileId),
+      nft.getByRole('button',{name:'View JSON',exact:true}).click()
+     ]);
+     assert.equal(file.status(),200);
+     const fileBytes=await checked(file);
+     const savedJson=JSON.parse(Buffer.from(fileBytes,typeof fileBytes==='string'?'base64':undefined).toString('utf8'));
+     assert.equal(savedJson.name,title);
+     assert.equal(savedJson.image,image);
+     const displayed=nft.locator('#nft-detail-json-content');
+     await displayed.getByText(title,{exact:false}).waitFor({state:'visible'});
+     assert.deepEqual(JSON.parse(await displayed.textContent()),savedJson);
+    }
     if(popupGroup==='nft-mint-address-native'){
      stage='Copy all four exact native mint and delivery records shown in NFT Details';
      for(const [label,expected] of [['Mint Tx',transaction],['Send Tx',delivery],['Token Address',address],['Owner Wallet',recipient.address]]){
