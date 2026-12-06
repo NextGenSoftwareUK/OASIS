@@ -5131,6 +5131,33 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.equal(refreshed.status(),200);
     const body=await refreshed.json();assert.equal(body.isError,false);
     assert.deepEqual(body.result.map(item=>item.id),raw.result.map(item=>item.id));
+    const graph=page.locator('#oapp-map-modal-block');
+    await graph.locator('#oapp-map-filter').clear();
+    const root=body.result.find(app=>app.id===catalogueAppId);
+    const child=root.children.find(item=>item.parentHolonId===root.id);
+    assert.ok(child);
+    stage='Select exact native root and child records in the dependency graph';
+    const detail=graph.locator('#oapp-map-detail-content');
+    for(const [record,other] of [[root,child],[child,root]]){
+     const node=graph.getByRole('button',{name:'Show details for '+record.name,exact:true});
+     await node.focus();await node.press('Enter');
+     const view=JSON.parse(await detail.textContent());
+     assert.equal(view.id,record.id);assert.ok(view.relatedRecordIds.includes(other.id));
+    }
+    stage='Pan zoom and reset the populated native OAPP dependency graph';
+    const svg=graph.locator('#oapp-map-svg');
+    const box=await svg.boundingBox();
+    assert.ok(box);
+    const x=box.x+box.width-52,y=box.y+box.height-52;
+    await page.mouse.move(x,y);await page.mouse.down();
+    await page.mouse.move(x+22,y+14,{steps:3});await page.mouse.up();
+    await page.waitForFunction(()=>document.querySelector('#oapp-map-svg > g')?.getAttribute('transform')==='translate(22,14) scale(1)');
+    await page.mouse.wheel(0,-120);
+    await page.waitForFunction(()=>document.querySelector('#oapp-map-svg > g')?.getAttribute('transform')==='translate(22,14) scale(1.18)');
+    await graph.locator('#oapp-map-reset-btn').click();
+    await page.waitForFunction(()=>document.querySelector('#oapp-map-svg > g')?.getAttribute('transform')==='translate(0,0) scale(1)');
+    stage='Dismiss the populated native OAPP Map with Escape';
+    await page.keyboard.press('Escape');await graph.waitFor({state:'hidden'});
    });
    await checkPopup('Launcher','#oapp-launcher-modal-close-btn',async()=>{
     stage='OAPP launcher shallow catalogue';const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'),page.evaluate(()=>window.openOappLauncherModal())]);
