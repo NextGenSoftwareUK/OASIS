@@ -574,3 +574,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **169/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [NeonOASIS CI 47616907448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616907448). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
 
 - 2026-12-06 UTC — Vercel KV, Defender and HostedOASISSync: confirmed the existing migrated-store owner request, added the retired Defender successor decision and asked David to identify the roster scope for the ONET composition host. No progress change. Verified 169/226. Sandy (GPT)
+
+- **171/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [NetlifyBlobsOASIS CI 47617219813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617219813), [FastlyOASIS CI 47617222170](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617222170). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
