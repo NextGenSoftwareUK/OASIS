@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -58,7 +58,7 @@ async function main(){
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
  const groupedRecords=popupGroup==='web5-grouped-records';
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-graph-direct'?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -75,7 +75,8 @@ async function main(){
  let clanId,clanCreates=0,clanUpdates=0,clanMembers=0,clanDeletes=0;
  const clanName='Owned portal clan '+process.env.GITHUB_RUN_ID;
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
- let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,expectedPanelMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
+ let earlierContact;
+  let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,expectedPanelMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
  const fileDisplayName='owned-portal-display.txt';
  let fileId,fileUploads=0,fileDeletes=0;
@@ -335,6 +336,16 @@ async function main(){
   let giftId, giftWrites=0;
   const giftHolonId=popupGroup==='gifts'?require('node:crypto').randomUUID():null;
   let ownedLogoutToken, ownedLogoutPosts=0;
+  if(popupGroup==='social-graph-pages'){
+   stage='Persist two owned contacts across the native message page boundary';
+   earlierContact=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   const oldToken=await admitFree(earlierContact);
+   const send='/api/messaging/send-message-to-avatar/'+account.avatar.id;
+   assert.equal(await earlierContact.call('owned first graph message','POST',send,'Owned earlier social message',oldToken),true);
+   for(let index=0;index<50;index++){
+    assert.equal(await recipient.call('owned recent graph message','POST',send,'Owned recent social message '+index,recipientToken),true);
+   }
+  }
   if(['social-activity','social-graph-direct'].includes(popupGroup)){
    assert.equal(await recipient.call('owned social contact','POST','/api/messaging/send-message-to-avatar/'+account.avatar.id,messageText,recipientToken),true);
   }
@@ -5032,7 +5043,40 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const contact=page.locator('#social-graph-svg [data-contact-id="'+recipient.avatar.id.toLowerCase()+'"]');
     await contact.waitFor({state:'visible'});
     assert.equal(await page.locator('#social-graph-svg circle').count(),2);
-    assert.equal(await page.locator('#social-graph-more-btn').isVisible(),false);
+    const more=page.locator('#social-graph-more-btn');
+    if(popupGroup==='social-graph-pages'){
+     stage='Load the exact second persisted contact from native message offset 50';
+     const earlier=page.locator('#social-graph-svg [data-contact-id="'+earlierContact.avatar.id.toLowerCase()+'"]');
+     const read=async(offset,action)=>{
+      const [response]=await Promise.all([
+       page.waitForResponse(reply=>{
+        const url=new URL(reply.url());
+        return url.pathname==='/api/messaging/messages'&&url.searchParams.get('offset')===String(offset)&&url.searchParams.get('limit')==='50';
+       }),
+       action()
+      ]);
+      assert.equal(response.status(),200);
+      const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+      assert.equal(body.isError,false);
+      return body.result;
+     };
+     await earlier.waitFor({state:'hidden'});
+     const next=await read(50,()=>more.click());
+     assert.deepEqual(next.map(message=>message.fromAvatarId),[earlierContact.avatar.id]);
+     await earlier.waitFor({state:'visible'});
+     await contact.waitFor({state:'visible'});
+     await more.waitFor({state:'hidden'});
+     stage='Refresh the graph from native message offset 0 and close with Escape';
+     const refreshed=await read(0,()=>page.locator('#social-graph-refresh-btn').click());
+     assert.equal(refreshed.length,50);
+     assert.ok(refreshed.every(message=>message.fromAvatarId===recipient.avatar.id));
+     await earlier.waitFor({state:'hidden'});
+     await contact.waitFor({state:'visible'});
+     await page.keyboard.press('Escape');
+     await page.locator('#social-graph-modal-block').waitFor({state:'hidden'});
+     return;
+    }
+    assert.equal(await more.isVisible(),false);
     if(popupGroup==='social-graph-direct')return;
     stage='Social graph composer handoff';await contact.focus();await contact.press('Enter');
     const messaging=page.locator('#messaging-modal-block');
