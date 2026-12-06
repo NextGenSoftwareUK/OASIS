@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -610,6 +610,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'PlanetScaleOASIS' in requested:
+        if vitess_seed is None or len(vitess_seed['ids']) != 3:
+            raise RuntimeError('PlanetScale requires the exact owned Vitess catalogue.')
+        catalogues.append(('PlanetScaleOASIS', None, None, vitess_seed['ids'], 30000, {}))
+        environment['CQL_PLANETSCALE_QUERY_CONNECTION_STRING'] = (
+            'Server=vitess-owned;Port=15306;Database=oasis;User ID=oasis_reader;Password=' +
+            vitess_seed['reader'] + ';SslMode=VerifyFull;SslCa=/run/oasis-vitess-ca.pem;')
+        environment['CQL_PLANETSCALE_QUERY_PROBE_ID'] = vitess_seed['ids'][0]
+
     if 'ConvexOASIS' in requested:
         if convex_seed is None or len(convex_seed['ids']) != 3:
             raise RuntimeError('Owned Convex requires the exact native action catalogue.')
@@ -1923,6 +1932,109 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_vitess(docker, network, marker, created, directory, source):
+    work = Path(directory) / 'vitess'
+    work.mkdir(mode=0o700)
+    host = 'vitess-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(4)]
+    reader, admin = (secrets.token_hex(24) for _ in range(2))
+    for password in (reader, admin):
+        print('::add-mask::' + password, flush=True)
+    (tls / 'users.json').write_text(json.dumps({
+        'oasis_reader': [{'UserData': 'oasis_reader', 'Password': reader}],
+        'oasis_admin': [{'UserData': 'oasis_admin', 'Password': admin}],
+    }))
+    (tls / 'acl.json').write_text(json.dumps({'table_groups': [
+        {'name': 'public_catalogue', 'table_names_or_prefixes': ['oasis_holons'],
+         'readers': ['oasis_reader', 'oasis_admin'], 'writers': ['oasis_admin'], 'admins': ['oasis_admin']},
+        {'name': 'other_catalogue', 'table_names_or_prefixes': ['outside_holons'],
+         'readers': ['oasis_admin'], 'writers': ['oasis_admin'], 'admins': ['oasis_admin']},
+    ]}))
+    (tls / 'vschema.json').write_text(json.dumps(
+        {'sharded': False, 'tables': {'oasis_holons': {}, 'outside_holons': {}}}))
+    seed = ['CREATE TABLE oasis_holons (id CHAR(36) PRIMARY KEY, is_deleted BOOLEAN NOT NULL, data_json LONGTEXT NOT NULL);',
+            'CREATE TABLE outside_holons (id CHAR(36) PRIMARY KEY);']
+    for index, identifier in enumerate(ids):
+        document = json.dumps({'id': identifier, 'name': f'Vitess teaching holon {index}', 'holonType': 0,
+                               'createdByAvatarId': owner, 'isPublic': True})
+        seed.append(f"INSERT INTO oasis_holons VALUES ('{identifier}', {int(index == 3)}, '{document}');")
+    seed.append(f"INSERT INTO outside_holons VALUES ('{ids[0]}');")
+    (tls / 'seed.sql').write_text('\n'.join(seed) + '\n')
+    (tls / 'ca.pem').write_bytes(ca.read_bytes())
+    for username, password in [('oasis_admin', admin), ('oasis_reader', reader), ('oasis_bad', secrets.token_hex(24))]:
+        (tls / (username + '.cnf')).write_text('[client]\nuser=' + username + '\npassword=' + password + '\n')
+    # The pinned image runs as its own Vitess user. The isolated container has no host ports.
+    for file in tls.iterdir():
+        file.chmod(0o644)
+    bootstrap = source / 'Scripts/TestHosts/Fixtures/VitessSandbox/start.sh'
+    topo = marker + '_vitess_topo'
+    etcd_image = 'registry.k8s.io/etcd@sha256:d58c035df557080a27387d687092e3fc2b64c6d0e3162dc51453a115f847d121'
+    docker('create', '--name', topo, *labels, '--network', network, '--network-alias', 'vitess-topo',
+           '--memory', '250m', '--cpus', '1', '--entrypoint', '/usr/local/bin/etcd', etcd_image,
+           '--listen-client-urls=http://0.0.0.0:2379', '--advertise-client-urls=http://vitess-topo:2379',
+           '--data-dir=/tmp/oasis-topology', timeout=180)
+    created.append(('container', topo))
+    docker('start', topo)
+    db = marker + '_vitess_engine'
+    volume = marker + '_vitess_data'
+    docker('volume', 'create', *labels, volume)
+    created.append(('volume', volume))
+    image = 'docker.io/vitess/lite@sha256:53c31c34d7a67e8460af92f77cb360068fee28ef436f4883dfd9a03b657f8976'
+    docker('create', '--name', db, *labels, '--network', network, '--network-alias', host,
+           '--memory', '2300m', '--cpus', '2', '--mount', f'type=volume,src={volume},dst=/vt/vtdataroot',
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={bootstrap},dst=/fixture/start.sh,readonly',
+           '--entrypoint', '/bin/bash', image, '/fixture/start.sh', timeout=180)
+    created.append(('container', db))
+    docker('start', db)
+    state = json.loads(docker('inspect', db).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('Vitess data plane must run only on the owned network.')
+
+    def sql(query, user='oasis_reader'):
+        return docker('exec', db, 'mysql', '--defaults-extra-file=/owned/' + user + '.cnf',
+                      '--protocol=TCP', '--host=' + host, '--port=15306',
+                      '--ssl-mode=VERIFY_IDENTITY', '--ssl-ca=/owned/ca.pem', '--connect-timeout=3',
+                      '--batch', '--skip-column-names', '--database=oasis', '--execute=' + query,
+                      check=False, timeout=12)
+
+    exact_read = 'SELECT id FROM oasis_holons WHERE is_deleted=0 ORDER BY id;'
+    deadline = time.monotonic() + 135
+    while True:
+        result = sql(exact_read)
+        if result.returncode == 0:
+            if result.stdout.splitlines() != sorted(ids[:3]):
+                raise RuntimeError('Vitess returned a different native catalogue.')
+            break
+        if time.monotonic() >= deadline:
+            status = docker('inspect', '--format={{.State.Status}}', db, check=False).stdout.strip()
+            logs = docker('logs', '--tail', '18', db, check=False)
+            details = (logs.stdout + logs.stderr + result.stderr)[-3500:]
+            for password in (reader, admin):
+                details = details.replace(password, '[redacted]')
+            raise RuntimeError(f'Owned VTGate did not admit a verified native read (state {status}).\n{details}')
+        time.sleep(1)
+    if 'Vitess' not in sql('SELECT VERSION();').stdout:
+        raise RuntimeError('The PlanetScale fixture did not resolve to native VTGate.')
+    scope = sql('SELECT id FROM outside_holons;', user='oasis_admin')
+    if scope.returncode or scope.stdout.strip() != ids[0]:
+        raise RuntimeError('Vitess owner could not verify the outside-scope row.')
+    for candidate in (sql('SELECT id FROM outside_holons;'),
+                      sql(f"DELETE FROM oasis_holons WHERE id='{ids[0]}';")):
+        if candidate.returncode == 0 or 'table acl' not in candidate.stderr.lower():
+            raise RuntimeError('Vitess tablet did not enforce native table and write permissions.')
+    invalid = sql(exact_read, user='oasis_bad')
+    if invalid.returncode == 0 or 'access denied' not in invalid.stderr.lower():
+        raise RuntimeError('VTGate did not reject the unprovisioned login.')
+    after = sql(exact_read, user='oasis_admin')
+    if after.returncode or after.stdout.splitlines() != sorted(ids[:3]):
+        raise RuntimeError('Vitess catalogue changed after the rejected mutation.')
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
 def seed_owned_convex(docker, network, marker, created, directory, source):
@@ -5098,7 +5210,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -5305,6 +5417,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            vitess_seed = seed_owned_vitess(docker, network, marker, created, tmp, root) if 'PlanetScaleOASIS' in public_providers else None
+            vitess_mount = [] if vitess_seed is None else [
+                '--mount', f"type=bind,src={vitess_seed['ca']},dst=/run/oasis-vitess-ca.pem,readonly"]
             convex_seed = seed_owned_convex(docker, network, marker, created, tmp, root) if 'ConvexOASIS' in public_providers else None
             convex_mount = [] if convex_seed is None else [
                 '--mount', f"type=bind,src={convex_seed['ca']},dst=/run/oasis-convex-ca.pem,readonly"]
@@ -5369,7 +5484,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -5537,7 +5652,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
