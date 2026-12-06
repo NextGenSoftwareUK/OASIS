@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -58,7 +58,7 @@ async function main(){
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
  const groupedRecords=popupGroup==='web5-grouped-records';
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -366,7 +366,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls','wallet-native-portfolio'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-game-links','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform','header-grouped-sign-out','web5-grouped-inventory','web5-grouped-celestial','ai-grouped-orchestrator','web5-grouped-competition'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
@@ -690,9 +690,9 @@ async function main(){
     if(popupGroup==='eggs-populated'&&request.method()==='POST'&&eggHatchId&&url.pathname==='/api/eggs/hatch/'+eggHatchId){
      assert.equal(++eggHatches,1,'One explicit owned UI hatch');assert.equal(request.postData(),null);ownedOperation=true;
     }
-    if(['wallet-create','wallet-controls','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
+    if(['wallet-create','wallet-controls','wallet-native-portfolio','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
-     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:popupGroup==='wallet-controls'});ownedOperation=true;
+     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:['wallet-controls','wallet-native-portfolio'].includes(popupGroup)});ownedOperation=true;
     }
     if(popupGroup==='clan-leave'&&request.method()==='DELETE'&&clanId&&url.pathname==='/api/clan/'+clanId+'/members/'+account.avatar.id){
      assert.equal(++clanMemberRemovals,1,'One explicit authenticated self leave');ownedOperation=true;
@@ -4842,7 +4842,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await page.locator('#wallet-modal-block.is-selected').waitFor({state:'visible'});
     await page.locator('#wallet-create-btn').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
-    await page.locator('#wallet-create-default').setChecked(popupGroup==='wallet-controls');
+    await page.locator('#wallet-create-default').setChecked(['wallet-controls','wallet-native-portfolio'].includes(popupGroup));
     const created=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'&&r.request().method()==='POST');
     await page.locator('#wallet-create-btn').click();
     const response=await created;assert.equal(response.status(),200);const body=await response.json();
@@ -4853,7 +4853,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.equal(walletCreates,1);
     stage='Wallet independent persisted readback';
     const after=await readWallets();assert.equal(after.length,before.length+1);
-    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,popupGroup==='wallet-controls');
+    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,['wallet-controls','wallet-native-portfolio'].includes(popupGroup));
     assert.equal(await page.locator('#wallet-grid .wallet-card-address').evaluateAll((nodes,address)=>nodes.some(n=>n.title===address),address),true);
     assert.equal(await page.locator('#wallet-stat-wallets').textContent(),String(after.length));
 
@@ -4868,56 +4868,60 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await copy.click();
     await copy.filter({hasText:'Copied!'}).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
-    if(popupGroup==='wallet-controls'){
-     stage='Persist a second unfunded native wallet for portfolio selection';
-     const secondWrite=await context.request.post(proxyOrigin+'/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
-      headers:{...headers,'Idempotency-Key':require('node:crypto').randomUUID()},
-      data:{name:'Owned secondary portfolio wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false}
-     });
-     assert.equal(secondWrite.status(),200);
-     const secondBody=await secondWrite.json();
-     assert.equal(secondBody.isError,false);
-     const second=secondBody.result;
-     const defaultId=stored.walletId||stored.id,secondId=second.walletId||second.id;
-     assert.ok(defaultId&&secondId&&defaultId!==secondId);
+    if(['wallet-controls','wallet-native-portfolio'].includes(popupGroup)){
      const walletBlock=page.locator('#wallet-modal-block');
-     const [reread]=await Promise.all([
-      page.waitForResponse(r=>new URL(r.url()).pathname===walletsPath&&r.request().method()==='GET'),
-      walletBlock.locator('#wallet-refresh-btn').click()
-     ]);
-     assert.equal(reread.status(),200);
-     await walletBlock.locator('.wallet-copy-btn[data-address="'+second.walletAddress+'"]').waitFor({state:'visible'});
-     const walletPrefix='/api/wallet/avatar/'+account.avatar.id;
-     const read=async paths=>Promise.all(paths.map(path=>page.waitForResponse(response=>new URL(response.url()).pathname===path)));
-     const result=async(response,label)=>{
-      stage='Native Wallet '+label+' HTTP '+response.status();
-      assert.equal(response.status(),200);
-      const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
-      assert.equal(body.isError,false);
-      return body.result;
-     };
-     const walletPaths=id=>[walletPrefix+'/wallet/'+id+'/tokens',walletPrefix+'/wallet/'+id+'/analytics'];
-     stage='Open Portfolio and read default native token and finalized activity lists';
-     const [defaultReplies]=await Promise.all([
-      read([walletPrefix+'/portfolio/value',...walletPaths(defaultId)]),
-      walletBlock.getByRole('button',{name:'Portfolio',exact:true}).click()
-     ]);
-     const value=await result(defaultReplies[0],'portfolio value');
-     const tokens=await result(defaultReplies[1],'tokens');
-     const activity=await result(defaultReplies[2],'history');
-     const select=walletBlock.locator('#wallet-portfolio-selector select');
-     assert.equal(await select.inputValue(),defaultId);
-     assert.ok(value&&typeof value==='object');
-     assert.deepEqual(tokens,[]);
-     assert.deepEqual(activity.recentActivity,[]);
-     await walletBlock.getByText('No tokens found.',{exact:true}).waitFor({state:'visible'});
-     await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
-     stage='Select the second stored wallet and load its distinct native results';
-     const [otherReplies]=await Promise.all([read(walletPaths(secondId)),select.selectOption(secondId)]);
-     assert.equal(await select.inputValue(),secondId);
-     assert.deepEqual(await result(otherReplies[0],'second wallet tokens'),[]);
-     assert.deepEqual((await result(otherReplies[1],'second wallet history')).recentActivity,[]);
-     await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
+     if(popupGroup==='wallet-native-portfolio'){
+      stage='Persist a second unfunded native wallet for portfolio selection';
+      const secondWrite=await context.request.post(proxyOrigin+'/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
+       headers:{...headers,'Idempotency-Key':require('node:crypto').randomUUID()},
+       data:{name:'Owned secondary portfolio wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false}
+      });
+      assert.equal(secondWrite.status(),200);
+      const secondBody=await secondWrite.json();
+      assert.equal(secondBody.isError,false);
+      const second=secondBody.result;
+      const defaultId=stored.walletId||stored.id,secondId=second.walletId||second.id;
+      assert.ok(defaultId&&secondId&&defaultId!==secondId);
+      const [reread]=await Promise.all([
+       page.waitForResponse(r=>new URL(r.url()).pathname===walletsPath&&r.request().method()==='GET'),
+       walletBlock.locator('#wallet-refresh-btn').click()
+      ]);
+      assert.equal(reread.status(),200);
+      await walletBlock.locator('.wallet-copy-btn[data-address="'+second.walletAddress+'"]').waitFor({state:'visible'});
+      const walletPrefix='/api/wallet/avatar/'+account.avatar.id;
+      const read=async paths=>Promise.all(paths.map(path=>page.waitForResponse(response=>new URL(response.url()).pathname===path)));
+      const result=async(response,label)=>{
+       stage='Native Wallet '+label+' HTTP '+response.status();
+       assert.equal(response.status(),200);
+       const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+       assert.equal(body.isError,false);
+       return body.result;
+      };
+      const walletPaths=id=>[walletPrefix+'/wallet/'+id+'/tokens',walletPrefix+'/wallet/'+id+'/analytics'];
+      stage='Open Portfolio and read default native token and finalized activity lists';
+      const [defaultReplies]=await Promise.all([
+       read([walletPrefix+'/portfolio/value',...walletPaths(defaultId)]),
+       walletBlock.getByRole('button',{name:'Portfolio',exact:true}).click()
+      ]);
+      const value=await result(defaultReplies[0],'portfolio value');
+      const tokens=await result(defaultReplies[1],'tokens');
+      const activity=await result(defaultReplies[2],'history');
+      const select=walletBlock.locator('#wallet-portfolio-selector select');
+      assert.equal(await select.inputValue(),defaultId);
+      assert.equal(value.currency,'USD');
+      assert.equal(value.complete,false);
+      assert.ok(value.unpricedWallets>=2);
+      assert.deepEqual(tokens.map(asset=>[asset.symbol,asset.rawAmount]),[['SOL','0']]);
+      assert.deepEqual(activity.recentActivity,[]);
+      await walletBlock.locator('#wallet-tokens-grid').getByText('SOL',{exact:true}).waitFor({state:'visible'});
+      await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
+      stage='Select the second stored wallet and load its distinct native results';
+      const [otherReplies]=await Promise.all([read(walletPaths(secondId)),select.selectOption(secondId)]);
+      assert.equal(await select.inputValue(),secondId);
+      assert.deepEqual((await result(otherReplies[0],'second wallet tokens')).map(asset=>[asset.symbol,asset.rawAmount]),[['SOL','0']]);
+      assert.deepEqual((await result(otherReplies[1],'second wallet history')).recentActivity,[]);
+      await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
+     }
      stage='Open Wallet Networks from the saved native wallet';
      const modal=page.locator('#wallet-modal-block');
      await modal.getByRole('button',{name:'Wallet Networks',exact:true}).click();
@@ -4947,6 +4951,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      await page.keyboard.press('Escape');
      await modal.waitFor({state:'hidden'});
      await page.waitForURL(origin+'/portal.html');
+     if(popupGroup==='wallet-native-portfolio')stage='Native wallet balances and history matched the isolated Agave ledger';
     }
    });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{

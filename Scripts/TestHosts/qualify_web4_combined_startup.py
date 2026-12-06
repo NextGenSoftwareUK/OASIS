@@ -71,6 +71,60 @@ def image_health_ready(state):
     return True
 
 
+
+def owned_solana_wallet(processes, gateway):
+    """Start the pinned Agave validator on this CI job's private Docker gateway."""
+    import hashlib
+    from urllib.request import ProxyHandler, Request, build_opener
+
+    if not ipaddress.ip_address(gateway).is_private:
+        raise ValueError('Solana wallet fixture requires a private network.')
+    owner = Path(processes.enter_context(tempfile.TemporaryDirectory(prefix='oportal-agave-')))
+    package = owner / 'agave.tar.bz2'
+    url = ('https://github.com/anza-xyz/agave/releases/download/v4.3.0/'
+           'solana-release-x86_64-unknown-linux-gnu.tar.bz2')
+    subprocess.run(['curl', '--fail', '--silent', '--show-error', '--location',
+                    '--max-time', '120', url, '--output', str(package)], check=True, timeout=130)
+    with package.open('rb') as stream:
+        assert hashlib.file_digest(stream, 'sha256').hexdigest() == 'c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8'
+    subprocess.run(['tar', '-xjf', str(package), '-C', str(owner)], check=True, timeout=120)
+    package.unlink()
+    binary = owner / 'solana-release/bin/solana-test-validator'
+    version = subprocess.check_output([binary, '--version'], text=True, timeout=15)
+    assert 'solana-test-validator 4.3.0 (src:825efd18;' in version
+    log = processes.enter_context((owner / 'validator.log').open('wb'))
+    validator = subprocess.Popen([binary, '--ledger', str(owner / 'ledger'), '--bind-address', gateway,
+        '--rpc-bind-address', gateway, '--rpc-port', '18899', '--faucet-port', '18900',
+        '--dynamic-port-range', '18901-18927', '--rpc-pubsub-worker-threads', '1',
+        '--rpc-pubsub-notification-threads', '1', '--quiet'], stdout=log, stderr=subprocess.STDOUT, cwd=owner)
+
+    def stop():
+        if validator.poll() is None:
+            validator.terminate()
+            try:
+                validator.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                validator.kill()
+                validator.wait(timeout=5)
+    processes.callback(stop)
+
+    endpoint = 'http://' + gateway + ':18899'
+    query = b'{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}'
+    request = Request(endpoint, query, {'Content-Type': 'application/json'})
+    client = build_opener(ProxyHandler({}))
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline and validator.poll() is None:
+        try:
+            with client.open(request, timeout=2) as response:
+                slot = json.load(response).get('result')
+            if isinstance(slot, int) and slot > 0:
+                return endpoint, validator, owner
+        except OSError:
+            pass
+        time.sleep(1)
+    raise RuntimeError('Owned Agave validator did not reach a finalized slot.')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--digest',required=True);p.add_argument('--profile',choices=['full','tron-api','maplibre','cql-api'],default='full');o=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and re.fullmatch('sha256:[a-f0-9]{64}',o.digest)
@@ -84,7 +138,7 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None;catalogue_proxy=None
+    processes=ExitStack();web5_process=None;catalogue_proxy=None;wallet_validator=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
@@ -98,7 +152,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -323,7 +377,10 @@ def main():
             if popup_group == 'map-search' or places_graphql:
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Protocols']='Http2'
-            if popup_group in ('wallet-create','wallet-dashboard'):
+            if popup_group in ('wallet-create','wallet-dashboard','wallet-native-portfolio'):
+                if popup_group == 'wallet-native-portfolio':
+                    ipam=json.loads(docker('network','inspect',network).stdout)[0]['IPAM']['Config'][0]
+                    wallet_validator=owned_solana_wallet(processes,ipam['Gateway'])
                 # Ephemeral, unfunded Ed25519 node identity; no external chain/network operation.
                 signer=marker+'_wallet_signer'
                 created.append(('container',signer))
@@ -333,7 +390,7 @@ def main():
                 assert all(re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,88}',v) for v in generated.values())
                 wallet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 wallet_dna['OASIS']['StorageProviders']['SolanaOASIS']={
-                    'ConnectionString':'http://127.0.0.1:1','PrivateKey':generated['privateKey'],'PublicKey':generated['publicKey']}
+                    'ConnectionString':wallet_validator[0] if wallet_validator else 'http://127.0.0.1:1','PrivateKey':generated['privateKey'],'PublicKey':generated['publicKey']}
                 if popup_group == 'wallet-dashboard':
                     wallet_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
                 encryption=wallet_dna['OASIS']['Security']['OASISProviderPrivateKeys']
@@ -668,6 +725,9 @@ print(JSON.stringify(facts));
             else: docker('network','rm',name)
             assert absent(kind,name)
         (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
+        if wallet_validator:
+            assert wallet_validator[1].poll() is not None and not wallet_validator[2].exists()
+            (out/'wallet-solana-cleanup.json').write_text(json.dumps({'validatorStopped':True,'ledgerRemoved':True}))
         if shutdown_error:
             raise RuntimeError('Owned process cleanup failed ('+shutdown_error+').')
 
