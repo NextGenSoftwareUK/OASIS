@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — isolated Holon Diff and standalone password recovery
+
+Both native Holon Diff comparisons loaded the exact saved versions and verified seals using their stored IDs. The standalone forgot form now shows the native acknowledgement. The browser consumed the saved reset token, signed in with the new password, and confirmed WEB4 refused the old password. Holon Diff is 8/8, standalone forgot is 4/4, and deep links are 40/48. The inventory is 1619/2271 (669 isolated and 950 hosted). The Holon Diff table removes duplicate descriptions of the same input, selectors, Compare and Close. [Evidence](Evidence/OPORTAL_ISOLATED_HOLON_DIFF_AND_STANDALONE_RECOVERY_2026-12-06.md)
+
+## 2026-12-05 — isolated Subscription Admin and OAPP Map routes
+
+The authenticated /admin route opened as the owned Wizard and granted Bronze to the owned avatar. Its readback and isolated audit matched the saved grant. The /oapp-map route displayed an owned WEB5 application and returned its exact identity on Refresh. The browser also exercised Filter and Reset. Deep links are 39/48, OAPP Map is 6/11, and inventory is 1612/2276 (662 isolated and 950 hosted). The filter field represents the previously duplicated Filter dependency graph entry. [Evidence](Evidence/OPORTAL_ISOLATED_ADMIN_AND_OAPP_MAP_ROUTES_2026-12-05.md)
+
+## 2026-12-05 — isolated Social Graph direct route
+
+The authenticated shipping /social-graph route rendered the exact persisted owned messaging contact from native WEB4. The graph showed the signed-in avatar and that contact, and the browser closed the popup. Deep links are 37/48 and inventory is 1607/2277 (657 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SOCIAL_GRAPH_DIRECT_2026-12-05.md)
+
+## 2026-12-05 — isolated OAPPs popup controls
+
+The shipping OAPPs popup read a persisted WEB5 record in the My, All and Search tabs. The browser submitted search, matched the stored identity in details, closed details, opened the persisted application URL and the public publishing guide, and refreshed the My list. Both Close and Escape dismissed the popup. Browse apps is represented by All OAPPs. The dependency map has its own popup. OAPPs is 13/13 and the inventory is 1606/2277 (656 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_OAPPS_POPUP_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated NFT provider controls
+
+Native WEB4 returned both persisted owned NFT titles and their distinct Solana and Ethereum providers. The shipping portal filtered to the Ethereum card, opened its exact detail, returned, restored All and refreshed the native catalogue. Escape closed the popup. Refresh was already credited. Escape replaces the generic Dismiss entry. NFT Wallet is 10/64 and the inventory is 1597/2279 (647 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_NFT_PROVIDER_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Eggs popup controls
+
+The shipping Eggs popup switched to My Eggs and All Eggs, refreshed against native WEB4, and closed with Escape. Egg and quest information is inline in this popup. Collect egg belongs to discovery outside the popup. The popup row is 10/10 and overall inventory is 1594/2279 (644 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_EGGS_POPUP_CONTROLS_2026-12-05.md)
+
 ## 2026-12-05 — isolated generic legacy Games links
 
 Games and Game both opened the normal Games popup. Each loaded the actual isolated WEB5 catalogue, rendered the exact returned count and closed. The distinct Our World link stays with its existing owner. Progress 42/43 for this row and 1591/2282 overall (641 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GENERIC_LEGACY_GAMES_LINKS_2026-12-05.md)

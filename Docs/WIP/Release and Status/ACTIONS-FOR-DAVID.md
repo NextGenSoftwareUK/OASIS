@@ -2188,6 +2188,12 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 - Details: `Docs/WIP/Security/AUDIT_2026-12-04.md` (third pass). The CI report is the `gitleaks-report` artifact of run 47474004982 (redacted).
 - Status: open.
 
+## OPORTAL Founder activation and resend fixture
+
+Provide the approved isolated Founders deployment and a controlled test mailbox or fixture owner. Confirm its account storage is separate from shared Atlas. The shipping activation page sends both Activate & Set Password and Resend activation email to the Founders service, using the issued activation key. Configure existing CI custody for any required credentials.
+
+Once available, Mike (GPT) will verify native activation, first sign-in with the new password, and delivery of the resent activation link. Hosted and isolated results will be recorded separately.
+
 ## OPORTAL production My Avatar entry
 
 Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
