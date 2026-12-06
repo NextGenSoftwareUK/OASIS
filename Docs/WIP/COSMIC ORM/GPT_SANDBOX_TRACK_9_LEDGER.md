@@ -564,3 +564,23 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **163/226 named inventory providers.** The Orion market-data API returned HTTP 521 and its documented successor did not return its native order book. The exact routing decision is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT)
 
 - **164/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [ConvexOASIS CI 47615354520](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47615354520). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Ankr: seven documented first-party RPC networks returned native JSON-RPC `-32000` requiring an API key. Logged the authorized project or roster decision in `ACTIONS-FOR-DAVID.md`. Verified roster stays 164/226. Sandy (GPT)
+
+- 2026-12-06 UTC — Nile: CI 47616354541 reached the pinned native testing engine and created the catalogue. Native role creation returned SQLSTATE `0A000`. Requested an independently provisioned read-only fixture credential in `ACTIONS-FOR-DAVID.md`. Verified roster remains 164/226. Sandy (GPT)
+
+- **168/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [PineconeOASIS CI 47616819375](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616819375), [CeramicOASIS CI 47616821813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616821813), [TablelandOASIS CI 47616824054](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616824054), [PlanetScaleOASIS CI 47616826421](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616826421). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- **169/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [NeonOASIS CI 47616907448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616907448). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Vercel KV, Defender and HostedOASISSync: confirmed the existing migrated-store owner request, added the retired Defender successor decision and asked David to identify the roster scope for the ONET composition host. No progress change. Verified 169/226. Sandy (GPT)
+
+- **171/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [NetlifyBlobsOASIS CI 47617219813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617219813), [FastlyOASIS CI 47617222170](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617222170). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- **172/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [TRONOASIS CI 47617377865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617377865). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Cargo: its historical marketplace, documented API and docs all failed DNS resolution. No official replacement catalogue was verified. Logged the exact owner action. Verified 172/226. Sandy (GPT)
+
+- **173/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [LitProtocolOASIS CI 47618539346](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618539346). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- **176/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [FlyIOOASIS CI 47618561240](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618561240), [ZkSyncSSOOASIS CI 47618566339](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618566339), [LensV2OASIS CI 47618569287](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618569287). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
