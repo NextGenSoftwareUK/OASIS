@@ -1215,7 +1215,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Optimism end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47595583554](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595583554). Sandy (GPT) |
 
-| Qualify Linea end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Linea end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47595586038](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595586038). Sandy (GPT) |
 
 | Qualify Scroll end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
