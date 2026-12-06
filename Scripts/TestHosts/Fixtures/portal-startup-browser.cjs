@@ -3195,8 +3195,8 @@ async function main(){
    const developer=page.locator('#dev-portal-modal-block');
    await developer.getByRole('link',{name:'MCP License Key',exact:false}).click();
    await developer.waitFor({state:'hidden'});
-   const settings=page.locator('#subscription-modal-block.is-selected');
-   const modal=settings.locator('#subscription-content');
+   const settings=page.locator('#settings-modal-block.is-selected');
+   const modal=settings.locator('#settings-tab-subscription #subscription-content');
    const copy=modal.locator('#sub-mcp-copy-btn');
    await page.waitForFunction(()=>!document.getElementById('sub-mcp-copy-btn')?.disabled&&
      Boolean(document.getElementById('sub-mcp-config-pre')?.textContent));
