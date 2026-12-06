@@ -4383,6 +4383,7 @@ def seed_owned_solr(docker, network, marker, created, directory):
         query = urlencode({'action': 'CREATE', 'name': collection, 'numShards': 1,
                            'replicationFactor': 1, 'collection.configName': 'oasis-cql', 'wt': 'json'})
         assert request('GET', '/solr/admin/collections?' + query, 'oasiswriter', writer)['responseHeader']['status'] == 0
+    actor = str(uuid4())
     ids = [str(uuid4()) for _ in range(3)]
     records = []
     for index, identity in enumerate(ids):
