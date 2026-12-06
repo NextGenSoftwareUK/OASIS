@@ -164,3 +164,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - ENSOffchain N/A verdict - Atlas (Claude)
 - Read the Web3.bio Profile API reference (api.web3.bio): GET endpoint groups only, keyed by identity or address; no write, delete, import, listing or email lookup. 19 methods marked N/A. Progress 11661/12121 (460 not done).
+
+## 2026-12-06 - Verdict file fix and Blockscout - Atlas (Claude)
+- My earlier N/A edits had replaced the existing verdict entries for WorldID, TheGraph, Chainlink Functions, Sui zkLogin and Blockscout; they are restored and my cited entry now comes first. Reason: the audit only upgrades a method that is still a stub, and an older entry without a source marks it unverified, so order matters (cited entries first). Blockscout read from its OpenAPI (10.1.0): 95 GET routes, 3 non-GET, none for avatars or holons. Progress 11662/12121 (459 not done).
