@@ -56,6 +56,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.MeilisearchOASIS.ForOwnedSandboxQueries(meilisearchKey, meilisearchProbe)));
         }
 
+        if (configuration["CQL_TYPESENSE_LOCAL_READER_KEY"] is string typesenseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(typesenseKey, @"\A[A-Za-z0-9_-]{16,128}\z") ||
+                !Guid.TryParseExact(configuration["CQL_TYPESENSE_LOCAL_PROBE_ID"], "D", out var typesenseProbe) ||
+                typesenseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Typesense reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.TypesenseOASIS.ForOwnedSandboxQueries(typesenseKey, typesenseProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
