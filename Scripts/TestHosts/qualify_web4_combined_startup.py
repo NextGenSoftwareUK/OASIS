@@ -656,6 +656,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
         environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
 
+    if 'ChainlinkFunctionsOASIS' in requested:
+        functions_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 45000, {}))
+        environment.update(CQL_CHAINLINK_FUNCTIONS_OWNER=str(uuid4()),
+                           CQL_CHAINLINK_FUNCTIONS_IDS=','.join(functions_ids))
+
     if 'Web3CoreOASIS' in requested:
         if web3core_seed is None or len(web3core_seed['ids']) != 3:
             raise RuntimeError('Web3Core requires the exact deployed storage contract catalogue.')
