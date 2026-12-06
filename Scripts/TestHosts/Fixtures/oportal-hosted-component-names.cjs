@@ -348,7 +348,8 @@ const componentBatches = [
   [["OASIS GitHub","https://github.com/NextGenSoftwareUK/OASIS"]],
   [["ODOOM Editor","https://github.com/NextGenSoftwareUK/ODOOM-Editor/releases/tag/ODOOM_Editor_v1.0.0_ALPHA"]],
   [["REPORT AN ISSUE","https://github.com/NextGenSoftwareUK/OASIS/issues"]],
-  [["DISCUSSIONS","https://github.com/NextGenSoftwareUK/OASIS/discussions"]]
+  [["DISCUSSIONS","https://github.com/NextGenSoftwareUK/OASIS/discussions"]],
+  []
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -383,6 +384,19 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    if(batch===34){
+      stage='Dismiss the loaded Developer Portal with Escape';
+      const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
+      assert.equal(response.status(),200);
+      const modal=page.locator('#dev-portal-modal-block');
+      await modal.waitFor({state:'visible'});
+      const link=modal.locator('a[href="https://docs.oasisomniverse.one"]:visible').first();
+      await link.focus();
+      await page.keyboard.press('Escape');
+      await modal.waitFor({state:'hidden'});
+      results.push({name:'Developer Portal Escape',url:portal+'/developer',passed:true});
+      return;
+    }
     if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
