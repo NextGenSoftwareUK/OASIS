@@ -30,6 +30,7 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.deBridgeOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -49,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -219,6 +220,10 @@ jobs:
                        dict(address="0xf4030086522a5beea4988f8ca5b36dbc97bee88c", name="BTC / USD", decimals=8),
                        dict(address="0x2c1d072e956affc0d435cb7ac38ef18d24d9127c", name="LINK / USD", decimals=8)]
               config = dict(schema=1, rpcUrl="https://eth-mainnet.public.blastapi.io/", chainId="0x1", feeds=feeds, sourceOwner=owner)
+          elif chain == "eas":
+              rows = get("https://easscan.org/graphql", dict(query="{ attestations(take:3, orderBy:{time:desc}, where:{revoked:{equals:false}}){ id } }"))["data"]["attestations"]
+              if len(rows) != 3: raise SystemExit("EAS returned fewer than three live attestations")
+              config = dict(schema=1, origin="https://easscan.org/graphql", sourceOwner=owner, uids=[row["id"] for row in rows])
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -250,6 +255,7 @@ jobs:
             eigenlayer) project=$b.EigenLayerOASIS.UnitTests; test=EigenLayerPublicOperatorNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             debridge) project=$b.deBridgeOASIS.UnitTests; test=DeBridgePublicOrderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             chainlink) project=$b.ChainLinkOASIS.UnitTests; test=ChainLinkPublicFeedNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eas) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests; test=EasAttestationNativeCqlTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
