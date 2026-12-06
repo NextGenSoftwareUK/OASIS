@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -655,6 +655,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Fly.io requires the exact first-party Postgres Flex catalogue.')
         catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
         environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
+
+    if 'Web3CoreOASIS' in requested:
+        if web3core_seed is None or len(web3core_seed['ids']) != 3:
+            raise RuntimeError('Web3Core requires the exact deployed storage contract catalogue.')
+        catalogues.append(('Web3CoreOASIS', None, None, web3core_seed['ids'], 30000, {}))
+        environment.update(CQL_WEB3CORE_OWNED_CONTRACT=web3core_seed['address'],
+                           CQL_WEB3CORE_OWNED_BYTECODE_SHA256=web3core_seed['digest'],
+                           CQL_WEB3CORE_OWNED_IDS=','.join(web3core_seed['ids']))
 
     if 'OnionOASIS' in requested:
         if onion_seed is None or len(onion_seed['ids']) != 3:
@@ -2518,6 +2526,79 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     if verified.returncode or verified.stdout.strip() != '5':
         raise RuntimeError(f'The {provider} owner could not independently verify unchanged native records.')
     return {'ids': ids[:3], 'password': password}
+
+
+def seed_owned_web3core(docker, network, marker, created, directory, source):
+    import shutil
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'web3core'
+    work.mkdir(mode=0o700)
+    runtime = source / 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS'
+    for file in ('package.json', 'package-lock.json', 'hardhat.config.cjs'):
+        shutil.copyfile(runtime / file, work / file)
+    shutil.copytree(runtime / 'Contracts', work / 'Contracts')
+    shutil.copyfile(source / 'Scripts/TestHosts/Fixtures/Web3CoreSandbox/run.cjs', work / 'run.cjs')
+    fixture_ids = [str(uuid4()) for _ in range(4)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Owned Web3Core record {index}', 'createdByAvatarId': owner,
+                'isPublic': index < 3, 'holonType': 0} for index, identifier in enumerate(fixture_ids)]
+    (work / 'records.json').write_text(json.dumps({'records': records}))
+    image = 'node:22-bookworm@sha256:01b8b70140312dbece7b4b0a802eee55558165fbc2086ca3fd4dce66a5401c38'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    mount = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
+    npm = marker + '_web3core_npm'
+    docker('create', '--name', npm, *labels, '--network', 'bridge', *mount, '--env', 'npm_config_cache=/owned/npm-cache',
+           image, 'npm', 'ci', '--no-audit', '--no-fund')
+    created.append(('container', npm))
+    docker('start', '-a', npm, timeout=210)
+    chain = marker + '_web3core_chain'
+    docker('create', '--name', chain, *labels, '--network', network, '--network-alias', 'web3core-owned', *mount,
+           image, 'node', '/owned/run.cjs')
+    created.append(('container', chain))
+    docker('start', chain)
+    ready = work / 'ready.json'
+    expiry = time.monotonic() + 60
+    while not ready.exists():
+        if time.monotonic() >= expiry or docker('inspect', '--format', '{{.State.Running}}', chain).stdout.strip() != 'true':
+            logs = docker('logs', '--tail', '8', chain, check=False)
+            detail = [line for line in (logs.stdout + '\n' + logs.stderr).splitlines()
+                      if not re.search(r'(?i)private.?key|token|secret|password|0x[0-9a-f]{64}', line)]
+            raise RuntimeError('The native Web3Core fixture did not become ready. ' + ' '.join(detail)[-500:])
+        time.sleep(.25)
+    info = json.loads(ready.read_text())
+    address, digest, calls = info['address'], info['hash'], info['selectors']
+    if not re.fullmatch(r'0x[0-9a-f]{40}', address) or not re.fullmatch(r'[0-9a-f]{64}', digest) or len(calls) != 3:
+        raise RuntimeError('The owned native Web3Core fixture receipt is incomplete.')
+    state = json.loads(docker('inspect', chain).stdout)[0]
+    host_ip = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def query(method, parameters, *, expected=200):
+        request = urllib.request.Request(f'http://{host_ip}:8545/',
+            data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': parameters}).encode(),
+            headers={'Content-Type': 'application/json'})
+        try:
+            with opener.open(request, timeout=8) as reply:
+                if expected != reply.status:
+                    raise RuntimeError('The owned read-only Web3Core gateway accepted a forbidden route.')
+                return json.load(reply)['result']
+        except urllib.error.HTTPError as error:
+            if error.code != expected:
+                raise RuntimeError(f'The owned Web3Core gateway returned unexpected HTTP {error.code}.') from None
+            return None
+
+    if query('eth_chainId', []) != '0x539':
+        raise RuntimeError('The exact owned Web3Core chain was not selected.')
+    for call in calls:
+        result = query('eth_call', [{'to': address, 'data': call}, 'latest'])
+        if not isinstance(result, str) or len(result) <= 130:
+            raise RuntimeError('The owned Web3Core contract did not return a native ABI record.')
+    private_call = calls[0][:10] + fixture_ids[3].replace('-', '').rjust(64, '0')
+    query('eth_call', [{'to': address, 'data': private_call}, 'latest'], expected=403)
+    query('eth_sendRawTransaction', ['0x'], expected=403)
+    return {'ids': fixture_ids[:3], 'address': address, 'digest': digest}
 
 
 def seed_owned_onion(docker, network, marker, created, directory, source):
@@ -7069,6 +7150,7 @@ def main():
             nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
             fly_seed = seed_owned_fly_postgres(docker, network, marker, created, tmp) if 'FlyIOOASIS' in public_providers else None
             onion_seed = seed_owned_onion(docker, network, marker, created, tmp, root) if 'OnionOASIS' in public_providers else None
+            web3core_seed = seed_owned_web3core(docker, network, marker, created, tmp, root) if 'Web3CoreOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
             netlify_mount = [] if netlify_seed is None else [
@@ -7159,7 +7241,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
