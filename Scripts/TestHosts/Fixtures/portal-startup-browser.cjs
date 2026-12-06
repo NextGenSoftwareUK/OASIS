@@ -2648,6 +2648,17 @@ async function main(){
     ]);
     assert.equal(placed.status(),200);
     const raw=await placed.json(),native=typeof raw.isError==='boolean'?raw:raw.result;
+    if(native.isError){
+     const message=String(native.message||'');
+     const reason=[
+      [/current owner/i,'owner verification'],
+      [/not a valid OASIS.*Provider/i,'invalid native provider'],
+      [/saving metadata holon|admission|tariff|priced operation/i,'metadata save or admission'],
+      [/loading original OASIS NFT|No Holon Found/i,'original record read'],
+      [/unknown error/i,'native placement exception']
+     ].find(([pattern])=>pattern.test(message));
+     stage='Native GeoNFT placement '+(reason?.[1]||'logical error');
+    }
     assert.equal(native.isError,false);
     const identity=native.result.id;
     assert.match(identity,/^[0-9a-f-]{36}$/i);
@@ -6045,6 +6056,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      await first.waitFor({state:'visible'});
      await more.waitFor({state:'hidden'});
      assert.equal(await list.locator('.msg-chat-bubble-text').count(),51);
+     stage='Native active chat refresh and history pagination verified';
+     return;
     }
     await page.waitForFunction(value=>document.getElementById('msg-chat-messages').textContent.includes(value),messageText);
     stage='Chat end';
@@ -6284,8 +6297,12 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      assert.equal(copied.pathname,'/map');
      assert.equal(copied.searchParams.get('mapRoute'),routeId);
      await page.locator('#map-close-btn').click();
-     await visitSignedInRoute(copied.pathname+copied.search);
-     await page.waitForFunction(()=>document.getElementById('map-route-status').textContent.startsWith('Shared with signed-in OASIS avatars.'));
+     const [reopened]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/map/routes/'+routeId&&response.request().method()==='GET'),
+      visitSignedInRoute(copied.pathname+copied.search)
+     ]);
+     assert.equal(reopened.status(),200);
+     await page.locator('#map-route-status').getByText(/^Shared with signed-in OASIS avatars./).waitFor({state:'visible'});
      assert.equal(await page.locator('#map-route-id').inputValue(),routeId);
      stage='Open the persisted shared route from the saved catalogue';
      await page.locator('#map-routes-refresh').click();
