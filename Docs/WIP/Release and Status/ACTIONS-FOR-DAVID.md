@@ -2116,6 +2116,8 @@ The earlier hosted SOLID and IPFS cohorts still need the isolated target and acc
 
 IPFS completed Track 9 on an isolated native Kubo runner with fresh original-owner private browser pairing and exact SQLite and Neo4j replicas. The historical hosted IPFS cohort is retained under the original evidence above. [Real shipping-browser CI 47595877254](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595877254). Sandy (GPT)
 
+SOLID completed Track 9 on the pinned Community Solid Server with fresh original-owner private browser pairing and exact SQLite and Neo4j replicas. The earlier hosted cohort remains separately identified. [Real shipping-browser CI 47597067870](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47597067870). Sandy (GPT)
+
 Solana’s original browser owner and exact copy IDs are recorded. The isolated target must preserve those copies so engineering can read them back as that owner on SQLite and Neo4j. The earlier HTTP cohort’s replica receipt covers different copies. [Solana evidence](../COSMIC%20ORM/SOLANA_PUBLIC_ACCOUNT_QUERY_STATUS.md). Sandy (GPT)
 
 Base and Avalanche also need access to their original prepared owners and two saved copies each on the approved isolated target. The ledger lists the historical protected session and save journals, but their directories are absent from the available checkouts. [Base MVP](../COSMIC%20ORM/BASE_CQL_MVP.md) · [Avalanche MVP](../COSMIC%20ORM/AVALANCHE_CQL_MVP.md). Sandy (GPT)
