@@ -36,6 +36,8 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StargateOASIS.UnitTests/**"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StargateOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
@@ -57,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -263,6 +265,18 @@ jobs:
           elif chain == "sign":
               # The source accepts exactly these three Base attestations.
               config = dict(schema=1, origin="https://mainnet-rpc.sign.global/api/", uids=["onchain_evm_8453_0x1", "onchain_evm_8453_0x2", "onchain_evm_8453_0x3"], sourceOwner=owner)
+          elif chain == "stargate":
+              # Three recent LayerZero Scan messages delivered to the Stargate Ethereum TokenMessaging receiver.
+              import time
+              ids = []
+              for _ in range(10):
+                  for row in get("https://scan.layerzero-api.com/v1/messages/latest?limit=50")["data"]:
+                      if row["pathway"]["dstEid"] == 30101 and row["pathway"]["receiver"]["address"].lower() == "0x6d6620efa72948c5f68a3c8646d58c00d3f4a980" and row["guid"] not in ids:
+                          ids.append(row["guid"])
+                  if len(ids) >= 3: break
+                  time.sleep(3)
+              if len(ids) < 3: raise SystemExit("Fewer than three Stargate messages found")
+              config = dict(schema=1, messageIds=ids[:3], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -300,6 +314,7 @@ jobs:
             miden) project=$b.MidenOASIS.UnitTests; test=MidenPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             flow) project=$b.FlowOASIS.UnitTests; test=FlowPublicHeaderNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             sign) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests; test=SignProtocolPublicNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
+            stargate) project=$b.StargateOASIS.UnitTests; test=StargatePublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
