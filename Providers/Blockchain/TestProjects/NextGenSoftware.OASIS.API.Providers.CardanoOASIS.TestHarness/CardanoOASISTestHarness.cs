@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS.TestHarness
                 {
                     var utxos = await http.GetStringAsync(localApi.TrimEnd('/') + "/addresses/" + address + "/utxos");
                     if (utxos.Trim().StartsWith("[{")) break;
-                    if (attempt >= 120) throw new TimeoutException("The Cardano devnet did not index the harness funding.");
+                    if (attempt >= 120) throw new TimeoutException("The Cardano devnet did not index the harness funding. Last utxo response for " + address + ": " + (utxos.Length > 400 ? utxos.Substring(0, 400) : utxos));
                     await Task.Delay(2000);
                 }
                 await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.CardanoOASIS.CardanoOASIS(localApi, null, "devnet", signingKey,

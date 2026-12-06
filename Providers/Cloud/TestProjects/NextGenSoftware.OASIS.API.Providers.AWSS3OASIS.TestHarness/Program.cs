@@ -18,7 +18,7 @@ public static class Program
         Console.WriteLine("AWSS3OASIS Test Harness");
         var key = Convert.FromHexString(Required("AWSS3OASIS_STORAGEKEY_HEX"));
         var client = new AmazonS3Client(new BasicAWSCredentials(Required("AWSS3OASIS_ACCESSKEY"), Required("AWSS3OASIS_SECRETKEY")),
-            new AmazonS3Config { ServiceURL = Required("AWSS3OASIS_SERVICEURL"), ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+            new AmazonS3Config { ServiceURL = Required("AWSS3OASIS_SERVICEURL"), ForcePathStyle = true, AuthenticationRegion = "us-east-1", MaxErrorRetry = 0 });
         await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(client, Required("AWSS3OASIS_BUCKET"), () => key, ownsClient: true));
     }
 }
