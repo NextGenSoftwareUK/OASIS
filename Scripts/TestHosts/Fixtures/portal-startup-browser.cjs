@@ -3497,9 +3497,27 @@ async function main(){
    const records=JSON.parse(execFileSync('docker',['exec',appSwitchFixture.mongo,'mongosh','--quiet','--eval',audit],{encoding:'utf8',timeout:15000}));
    assert.deepEqual(records,[{actor:account.avatar.id,app:second,previous:true,enabled:false}]);
    assert.equal(appSwitchFixture.optOutWrites,1);
+   stage='Pay uninvoiced app usage for an empty historical month and verify no invoice was created';
+   assert.deepEqual(reloaded.statements,[]);
+   const emptyMonth='2025-12';
+   const payNow=detail.getByRole('button',{name:'Pay uninvoiced app usage',exact:true});
+   await detail.locator('#ap-billing-month').fill(emptyMonth);
+   const [zeroCharge]=await Promise.all([wait('POST',base+second+'/payg/pay-now'),payNow.click()]);
+   const request=zeroCharge.request().postDataJSON();
+   assert.deepEqual(Object.keys(request).sort(),['billingRequestId','month']);
+   assert.match(request.billingRequestId,/^[0-9a-f-]{36}$/i);
+   assert.equal(request.month,emptyMonth);
+   const result=await native(zeroCharge);
+   assert.equal(result.appId,second);
+   assert.equal(result.noCharges,true);
+   assert.equal(result.statement??null,null);
+   await detail.getByText('No uninvoiced app charges for '+emptyMonth+'.',{exact:true}).waitFor({state:'visible'});
+   const finalBilling=await account.call('independently check the no-charge app statement list','GET',base+second+'/payg',undefined,ownedToken);
+   assert.deepEqual(finalBilling.statements,[]);
+   assert.deepEqual(finalBilling.settings,reloaded.settings);
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native app billing drafts and attributed opt-out passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native app billing drafts, attributed opt-out, and empty-month no-charge result passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
    return;
   }
