@@ -1401,7 +1401,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Netlify Blobs official filesystem runtime end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47617219813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617219813). Sandy (GPT) |
 
-| Qualify official local Fauna end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify official local Fauna end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native, API, original-owner private browser and replica CI 47621104508. Sandy (GPT) |
 
 | Qualify the official Nile engine end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. A restricted native read credential or fixture provisioning route is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
@@ -1447,7 +1447,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Goldsky public indexed entity reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify Algolia’s official search-only demo index in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Algolia’s official search-only demo index in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native, API, original-owner private browser and replica CI 47621096218. Sandy (GPT) |
 
 | Qualify the official QuickNode public Ethereum demo end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
