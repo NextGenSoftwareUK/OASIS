@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
             try
             {
                 await GetAsync("ns/ens/vitalik.eth");
-                _isActivated = true;
+                _isActivated = true; IsProviderActivated = true;
                 r.Result = true;
                 r.Message = "ENSOffchainOASIS activated";
             }
@@ -89,7 +89,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
         {
-            _isActivated = false;
+            _isActivated = false; IsProviderActivated = false;
             _http.Dispose();
             return new OASISResult<bool> { Result = true };
         }

@@ -615,3 +615,10 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Stopped at the 99% usage ceiling.
 - 2026-12-06: matrix regenerated, 402/489 (DuckDB cells pass in CI; CQL restart run 47619867938 passes).
 - 2026-12-06 Blockchain integration run, rest: Moralis 1/1 pass; Flow 1 pass; its 5 emulator tests used Assert.Inconclusive, now Assert.Fail so they cannot skip silently (CI provides the emulator); Connext fails by design without its CI anvil/PostgREST fixtures. ChainlinkFunctions and OpenZeppelinDefender cannot build in this worktree: the output dll vanishes before the copy, which fits the Windows 260-character path limit (the two longest provider names under this long worktree path); a subst drive cannot help because the NextGenSoftware-Libraries sibling is outside it. They need a CI run (short runner paths) to give results.
+
+## 2026-12-06 - provider test gaps, Identity, AI and Maps (Warp (Claude))
+
+- Added 28 projects to The OASIS.sln: unit tests for Galadriel, Ritual, ENSOffchain, Decentraland, NianticLightship, ReadyPlayerMe; integration tests and harnesses for ENSOffchain, Holonym, ProofOfHumanity, Bittensor, Galadriel, Ritual, MapLibre, TheSandbox, Decentraland (harness), ReadyPlayerMe, NianticLightship. Passing live: ENSOffchain, Holonym, ProofOfHumanity, Bittensor, Ritual, MapLibre; Niantic tests assert the provider reports its Lightship sunset instead of success.
+- Provider fix: ENSOffchainOASIS never set IsProviderActivated.
+- Dead public endpoints found (tests fail honestly): Galadriel devnet (`devnet.galadriel.com` no longer resolves), ReadyPlayerMe (`api.readyplayer.me` no longer resolves), TheSandbox (`api.sandbox.game/v1` returns 404).
+- Not yet done: SelfProtocol, zkPass, ENSOffchain beyond the two reads, GoogleMaps, HEREMaps (key-gated), plus unit tests for Bittensor-family gaps already covered. Claim row on the claims branch stays IN PROGRESS.
