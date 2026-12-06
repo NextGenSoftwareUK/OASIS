@@ -602,7 +602,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(['map-renderer','map-visibility'].includes(popupGroup)?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','admin-app-account','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-game-links','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform','header-grouped-sign-out','web5-grouped-inventory','web5-grouped-celestial','ai-grouped-orchestrator','web5-grouped-competition'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
@@ -743,8 +743,11 @@ async function main(){
       assert.equal(url.pathname,endpoint);
       assert.equal(body.appId,ownedAdminApp);
       assert.equal(body.planId,'enterprise');
+     }else if(appAccountWrites===2){
+      assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
+      assert.deepEqual(body,{planId:'gold',pooledQuota:true,perUserPlanId:'bronze',reason:'Owned isolated app account edit'});
      }else{
-      assert.equal(appAccountWrites,2);
+      assert.equal(appAccountWrites,3);
       assert.equal(url.pathname,endpoint+'/'+ownedAdminApp);
       assert.equal(body.status,'disabled');
      }
@@ -1720,6 +1723,12 @@ async function main(){
    assert.ok(typeof ownedKey==='string'&&ownedKey.startsWith('oak_'));
    await modal.locator('#admin-account-secret').waitFor({state:'visible'});
    assert.ok(await keyField.inputValue()===ownedKey,'The one-time fixture key shown must match the issued key');
+   stage='Copy the creation key through the shipping one-time key field';
+   await keyField.focus();
+   await keyField.press('Control+a');
+   await keyField.press('Control+c');
+   assert.ok(await page.evaluate(async expected=>await navigator.clipboard.readText()===expected,ownedKey),'Clipboard should match the issued key');
+   await page.evaluate(()=>navigator.clipboard.writeText(''));
    await modal.locator('[data-admin-tab="analytics"]').click();
    await modal.locator('#admin-account-secret').waitFor({state:'hidden'});
    assert.ok((await keyField.inputValue()).length===0,'Leaving App Accounts must clear the one-time key');
@@ -1733,6 +1742,30 @@ async function main(){
    assert.ok(!JSON.stringify(list).includes(ownedKey),'The account list must never return the issued fixture key');
    assert.equal(list.result.filter(row=>row.appId===ownedAdminApp&&row.status==='active').length,1);
    await modal.locator('#admin-appaccounts tbody tr').filter({hasText:ownedAdminApp}).waitFor({state:'visible'});
+   stage='Edit the owned app plan quota and verify the independently refreshed account';
+   await modal.locator('#admin-account-action').selectOption('update');
+   await modal.locator('#admin-account-plan').selectOption('gold');
+   await modal.locator('#admin-account-pooled').selectOption('true');
+   await modal.locator('#admin-account-user-plan').selectOption('bronze');
+   await modal.locator('#admin-account-reason').fill('Owned isolated app account edit');
+   const accountPath=endpoint+'/'+ownedAdminApp;
+   const [edited]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===accountPath&&r.request().method()==='POST'),
+    modal.locator('#admin-account-submit').click()
+   ]);
+   assert.equal(edited.status(),200);
+   const editedBody=await edited.json();
+   assert.equal(editedBody.isError,false);
+   assert.equal(editedBody.result.appId,ownedAdminApp);
+   const [refreshed]=await Promise.all([
+    page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='GET'),
+    modal.locator('#admin-accounts-refresh').click()
+   ]);
+   assert.equal(refreshed.status(),200);
+   const refreshedBody=await refreshed.json();
+   assert.equal(refreshedBody.isError,false);
+   const refreshedAccount=refreshedBody.result.find(row=>row.appId===ownedAdminApp);
+   assert.deepEqual([refreshedAccount.planId,refreshedAccount.pooledQuota,refreshedAccount.perUserPlanId],['gold',true,'bronze']);
    stage='Disable the same app and independently read the durable status';
    await modal.locator('#admin-account-action').selectOption('update');
    await modal.locator('#admin-account-id').fill(ownedAdminApp);
@@ -1754,11 +1787,11 @@ async function main(){
    const check=await verified.json();
    assert.equal(verified.status(),200);assert.equal(check.isError,false);
    assert.equal(check.result.filter(row=>row.appId===ownedAdminApp&&row.status==='disabled').length,1);
-   assert.ok(!JSON.stringify(check).includes(ownedKey));assert.equal(appAccountWrites,2);
+   assert.ok(!JSON.stringify(check).includes(ownedKey));assert.equal(appAccountWrites,3);
    await modal.locator('#subscription-admin-close').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminAppAccount',passed:true,stage,closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app account creation, one-time key handling, and durable disable passed.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated app account creation, edit and explicit refresh, one-time key copy, and durable disable passed.');
    return;
   }
   if(popupGroup==='admin-read-tabs'){
