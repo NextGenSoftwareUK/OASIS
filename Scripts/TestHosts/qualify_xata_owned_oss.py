@@ -47,11 +47,10 @@ def main():
     print('::add-mask::' + token, flush=True)
     marker = 'oasis-cql-' + uuid4().hex[:12]
     organizations = native_api('GET', '/organizations', token)['organizations']
-    # The first-party local bootstrap adds this developer to its dedicated test organization.
-    owned = [org for org in organizations if org['name'] == '123xyz' or org['id'] == '123xyz']
-    if len(owned) != 1:
-        raise RuntimeError('The native Xata dev credential did not identify its exact bootstrap organization.')
-    organization = resource_id(owned[0]['id'])
+    # The upstream OSS public gateway exposes its configured default organization.
+    if len(organizations) != 1 or organizations[0]['id'] != 'default-org':
+        raise RuntimeError('The isolated Xata OSS gateway did not return its configured default organization.')
+    organization = resource_id(organizations[0]['id'])
     projects = '/organizations/' + organization + '/projects'
     project = resource_id(native_api('POST', projects, token, {'name': marker}, (201,))['id'])
     project_path = projects + '/' + project
