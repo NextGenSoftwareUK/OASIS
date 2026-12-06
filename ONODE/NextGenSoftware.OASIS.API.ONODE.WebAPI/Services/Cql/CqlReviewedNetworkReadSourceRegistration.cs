@@ -463,6 +463,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
         }
 
+        var gcsOwner = configuration["CQL_GCS_PUBLIC_OBJECT_OWNER"];
+        var gcsKeys = configuration["CQL_GCS_PUBLIC_OBJECT_IDS"];
+        if (gcsOwner != null || gcsKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(gcsOwner, "D", out var owner) || gcsKeys == null)
+                throw new InvalidOperationException("The native Google Cloud Storage object reader requires an owned teaching catalogue.");
+            var ids = gcsKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Google Cloud Storage reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new GoogleCloudPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
         var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
         if (tigrisOwner != null || tigrisKeys != null)

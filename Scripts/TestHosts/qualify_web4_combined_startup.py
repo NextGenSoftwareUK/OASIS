@@ -674,6 +674,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             catalogues.append((provider, None, None, ids, 30000, {}))
             environment.update({prefix + '_OWNER': str(uuid4()), prefix + '_IDS': ','.join(ids)})
 
+    if 'GoogleCloudOASIS' in requested:
+        gcs_object_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('GoogleCloudOASIS', None, None, gcs_object_ids, 30000, {}))
+        environment.update(CQL_GCS_PUBLIC_OBJECT_OWNER=str(uuid4()),
+                           CQL_GCS_PUBLIC_OBJECT_IDS=','.join(gcs_object_ids))
+
     if 'TigrisOASIS' in requested:
         tigris_object_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('TigrisOASIS', None, None, tigris_object_ids, 30000, {}))
@@ -691,6 +697,27 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 30000, {}))
         environment.update(CQL_ALCHEMY_NFT_OWNER=str(uuid4()),
                            CQL_ALCHEMY_NFT_IDS=','.join(alchemy_token_ids))
+
+    if 'LocalFileOASIS' in requested:
+        owner = str(uuid4())
+        records = []
+        for index in range(3):
+            record_id = str(uuid4())
+            payload = json.dumps({
+                'Id': record_id, 'CreatedByAvatarId': owner, 'IsPublic': True,
+                'Name': f'LocalFile teaching row {index + 1}',
+            }, separators=(',', ':')).encode('utf-8')
+            records.append({'id': record_id, 'sha256': sha256(payload).hexdigest(),
+                            'contentBase64': b64encode(payload).decode('ascii')})
+        source_records = [{'id': row['id'], 'sha256': row['sha256']} for row in records]
+        environment['CQL_LOCALFILE_PUBLIC_SOURCE_JSON'] = json.dumps({
+            'schema': 1, 'directory': '/data/COSMIC/Track9LocalFile',
+            'sourceOwner': owner, 'records': source_records,
+        }, separators=(',', ':'))
+        environment['CQL_LOCALFILE_PUBLIC_BOOTSTRAP_JSON'] = json.dumps({
+            'schema': 1, 'records': records,
+        }, separators=(',', ':'))
+        catalogues.append(('LocalFileOASIS', None, None, [row['id'] for row in records], 30000, {}))
 
     if 'SuiZkLoginOASIS' in requested:
         zklogin_issuer_ids = [str(uuid4()) for _ in range(3)]
@@ -919,6 +946,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {"origin":"https://rest-mainnet.onflow.org/","blocks":[{"id":"d2c8b6372967bb6fd4e365b1ac86d16f7ff09563d3266d716775a5b79f92a681","height":"173423667"},{"id":"99461afdd053f4972b575f02a0669c0493994fbbff5115834812f993775500b8","height":"173423668"},{"id":"a9de9944c05497da5289b14c20adb17e0bca116d2ca94b30da10af23240ac21a","height":"173423669"}]}),
         ('EASOASIS', 'eas-ethereum-attestation-metadata', 'CQL_EAS_PUBLIC_SOURCE_JSON', ["0x2e16187d005d69c97acc8d3df80f4a1283b7d4b9c8f63527d0b4a5715ab68ae2","0x1185986e1c044870f6d92afe1339567d246bc1337be1f7654c5a76e6aba57a00","0xc22ce5f00528b36af5cccd5b127eef1f1453a343bc4d54a51149963a2076c4f9"],
          {"origin":"https://easscan.org/graphql","uids":["0x2e16187d005d69c97acc8d3df80f4a1283b7d4b9c8f63527d0b4a5715ab68ae2","0x1185986e1c044870f6d92afe1339567d246bc1337be1f7654c5a76e6aba57a00","0xc22ce5f00528b36af5cccd5b127eef1f1453a343bc4d54a51149963a2076c4f9"]}),
+        ('SuiOASIS', 'sui-public-graphql:4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S', 'CQL_SUI_PUBLIC_SOURCE_JSON',
+         [f'0x{value:064x}' for value in (5, 6, 7)],
+         {'graphqlUrl': 'https://graphql.mainnet.sui.io/graphql', 'genesisDigest': '4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S',
+          'consistency': 'PerQueryCheckpoint', 'objects': [f'0x{value:064x}' for value in (5, 6, 7)]}),
         ('SignProtocolOASIS', 'sign-base-attestation-metadata', 'CQL_SIGN_PUBLIC_SOURCE_JSON', ["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"],
          {"origin":"https://mainnet-rpc.sign.global/api/","uids":["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"]}),
     ):
@@ -7640,9 +7671,10 @@ def main():
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
-                                   or 'PouchDBOASIS' in public_providers):
+                                   or 'PouchDBOASIS' in public_providers or 'LocalFileOASIS' in public_providers):
                 volume = marker + '_native_catalogue'
-                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
+                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker,
+                       '--label', 'owner=sandy-gpt', volume)
                 created.append(('volume', volume))
                 data_mount = ['--mount', 'type=volume,src=' + volume + ',dst=/data/COSMIC']
             if dapr_plan is not None:
