@@ -1118,7 +1118,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Forward-port verified guarded catalogues on the current WEB4 shipping base | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. End-to-end qualification passed in [CI 47579522178](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47579522178). Sandy (GPT) |
 
-| Qualify DynamoDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | IN PROGRESS. Qualify the exact anonymous public catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify DynamoDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. End-to-end qualification passed in [CI 47589827344](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47589827344). Sandy (GPT) |
 
 | Qualify PgVector end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. End-to-end qualification passed in [CI 47581528321](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47581528321). Sandy (GPT) |
 
