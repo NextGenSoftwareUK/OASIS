@@ -3,8 +3,8 @@
 | Developer Portal area | Verified / listed |
 | --- | ---: |
 | Framework component matrix | 814/814 |
-| Other Developer Portal controls | 339/349 |
-| Total | 1153/1163 |
+| Other Developer Portal controls | 340/349 |
+| Total | 1154/1163 |
 
 The framework matrix includes 592 distinct framework-source destinations, 114 component-name controls and 108 additional framework controls that share destinations. All have accepted browser receipts. [Visible resource audit](OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md) [Shared framework receipts](OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Component-name receipts](OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md)
 
@@ -14,7 +14,6 @@ The final sweep verified fourteen exact developer-facing documentation actions t
 
 | Open group | Count | Exact controls |
 | --- | ---: | --- |
-| Authenticated GraphQL browser flow | 1 | WEB10 session authority |
 | Source repositories awaiting public access or a replacement | 3 | [OPORTAL-JS GitHub](https://github.com/NextGenSoftwareUK/OPORTAL-JS) · [STARNET GitHub](https://github.com/NextGenSoftwareUK/STARNET) · [📁 OPORTAL-JS Repo](https://github.com/NextGenSoftwareUK/OPORTAL-JS) |
 | Public site DNS or canonical alias | 2 | [OPORTAL-React LIVE](https://react.oportal.oasisomniverse.one) · [⚛️ React Portal LIVE](https://react.oportal.oasisomniverse.one) |
 | Companion live deployments | 3 | [🅰️ Angular — GHN SOURCE](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) · [💚 Vue — NoahsArk SOURCE](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue) · [🔥 Svelte — JLA SOURCE](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) |
@@ -57,3 +56,5 @@ The three official ecosystem links for [Global Healing Network](https://globalhe
 The exact Angular `47e1601b4abf`, Vue `53edb34f29e2`, and Svelte `a5e1a6336cd3` sources each hard-code the production WEB4 API in their primary service and the email verification, password reset, and avatar search paths. The development previews need a shared configurable WEB4 origin that those paths use. No dev credential was submitted to the production origin.
 
 The Angular companion’s disposable build opened on loopback with production WEB4 origins replaced by dev WEB4. Its Connect Avatar form returned the generic login failure. Retesting a second disposable build that used the SDK session avatar ID and numeric Karma response still returned that failure. Using the same locked SDK 2.0.2 against dev WEB4 outside the browser produced a valid session and a numeric Karma read, and the native authenticate preflight returned HTTP 204. The companion browser path remains open. Both preview processes and the disposable checkout were removed.
+
+The signed-in WEB10 GraphQL Run query action passed on the shipping Developer Portal. The remaining control count is 9. [Hosted WEB10 evidence](OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)

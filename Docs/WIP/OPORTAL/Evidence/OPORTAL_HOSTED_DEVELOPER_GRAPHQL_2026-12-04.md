@@ -47,3 +47,7 @@ The landed Development commit’s broader CI still fails Solution Integrity for 
 At 18:20 UTC, all eight recent GitHub records for OASIS / dev still reported in progress, including the 16:26 and 17:57 docs-only revisions. These environment records do not establish which WEB10 revision is active or whether a particular service build started. The exact read-only WEB10 API request still returned HTTP 401. Railway’s individual WEB10 service deployment and boot logs are the remaining revision evidence.
 
 The current repository CI compatibility tool builds the WEB10 GraphQL schema and runs in-process introspection. The subscription protocol job publishes the source graph. Neither check starts hosted WEB10 or exercises the signed-in portal query against its session middleware. The portal browser workflow also reports when CI credential bindings are missing. Hosted acceptance still requires a successful visible query on the shipping Developer Portal.
+
+## Hosted WEB10 pass
+
+On 6 December at 19:23 UTC, the exact authorized dev WEB10 request returned HTTP 200 with `data.__typename = Query`. A fresh sign-in in the shipping portal opened Developer Portal, selected WEB10 GraphQL, and submitted the default `PortalReadback` query with its normal Run query button. The visible response said “Response received” and showed `"__typename": "Query"` from the dev WEB10 endpoint. The Developer Portal is 1154/1163. Hosted breadth is 1330 and overall breadth is 2343/2372.

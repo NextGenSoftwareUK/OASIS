@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — hosted WEB10 GraphQL query passed
+
+The authorized WEB10 API returned HTTP 200. The shipping Developer Portal then ran the exact signed-in query and displayed the real Query response. Developer Portal is 1154/1163 and overall breadth is 2343/2372, with 1330 hosted checks. The roadmap checklist is 19/24. [Hosted receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+## 2026-12-06 — Solution Integrity passed and the final CI fixtures were updated
+
+The [parent CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47689393330) passed Solution Integrity, including solution coverage, all eight upstream pins, and generated WEB6 catalogue checks. Development now pins the regenerated WEB6 source. [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) carries the remaining solution, MinIO and Memcached fixture, and STAR integration-test restore corrections. Its manifest conflict with the landed WEB6 pin was resolved. Hosted breadth remains 2342/2372.
+
+## 2026-12-06 — generated WEB6 MCP catalogue synchronized
+
+The [revised parent CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47687967771) passed solution coverage and the eight submodule branch checks, then found one stale generated npm MCP description. The [one-line WEB6 correction](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/50) passed its secret scan and landed on Development at `0d663d5f40`. Both generators are clean for 531 tools. [Parent PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) pins the exact revision. Breadth remains 2342/2372.
+
+## 2026-12-06 — upstream pins aligned and MinIO fixture wired
+
+The existing STAR ODK, OASIS Core and ONODE Core pins were fast-forwarded onto their upstream Development branches at the exact revisions already qualified in the parent. The current [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) candidate passes all eight submodule branch checks locally. It also binds the MinIO native-import test to the existing real integration fixture. New CI is in progress. Hosted breadth stays at 2342/2372.
+
+## 2026-12-06 — revised solution and WEB6 pin CI result
+
+The [revised CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182821) covered all 1035 projects and passed the WEB6 submodule branch check. STAR ODK, OASIS Core, and ONODE Core remain off branch, and the separate MinIO integration job failed. The [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182793) was publishing the source graph at 18:46 UTC. A fresh hosted WEB10 read still returned HTTP 401 at 18:41 UTC. Breadth remains 2342/2372.
+
 ## 2026-12-06 — solution coverage passed and upstream pins remain open
 
 [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed the CI coverage step with 1035/1035 projects. The next gate flagged WEB6 as behind Development and STAR ODK, OASIS Core, and ONODE Core as off branch. The PR now aligns WEB6 to its Development merge commit with the exact same tested source tree. Railway manifest and dependency ancestry checks passed locally. The other three pins have different trees and need their owners to reconcile them. Hosted breadth remains 2342/2372. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47683888957)
