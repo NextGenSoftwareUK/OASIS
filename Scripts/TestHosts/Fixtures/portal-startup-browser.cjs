@@ -301,15 +301,22 @@ async function main(){
    stage='Create the private NFT sender and recipient wallets through WEB4';
    const receiver=await createOwnedAvatar(api.href,readOwnedVerificationToken);
    await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
-   const makeWallet=async avatar=>{
-    const auth=await admitFree(avatar);
+   stage='Register the owned private Solana provider without changing avatar storage';
+   const senderToken=await admitFree(account);
+   const providerHeaders={Authorization:'Bearer '+senderToken};
+   const registered=await fetch(api.origin+'/api/provider/register-provider-type/SolanaOASIS',{method:'POST',headers:providerHeaders,signal:AbortSignal.timeout(15000)});
+   assert.equal(registered.status,200);
+   const active=await fetch(api.origin+'/api/provider/is-provider-registered/SolanaOASIS',{headers:providerHeaders,signal:AbortSignal.timeout(15000)});
+   assert.equal((await active.json()).result,true);
+   const makeWallet=async (avatar,auth)=>{
+    stage='Create a persisted isolated Solana wallet';
     const wallet=await avatar.call('create native Solana wallet','POST','/api/wallet/avatar/'+avatar.avatar.id+'/create-wallet',{
      name:'Owned NFT wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:true
     },auth);
     assert.match(wallet.walletAddress,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
     return {auth,address:wallet.walletAddress};
    };
-   const sender=await makeWallet(account),target=await makeWallet(receiver);
+   const sender=await makeWallet(account,senderToken),target=await makeWallet(receiver,await admitFree(receiver));
    ownedToken=sender.auth;
    stage='Mint two single-supply SPL tokens into the exact native sender accounts';
    const {validator,rpc,finalized}=ownedWalletLedger();
@@ -3936,6 +3943,13 @@ async function main(){
      const display=modal.locator('#ai-rn-result');
      await display.waitFor({state:'visible'});
      assert.deepEqual(JSON.parse(await display.textContent()),body.result);
+     stage='Independently read the completed task from native reasoning agent statistics';
+     const persisted=await context.request.get(proxy6Origin+agentPath,{headers:{Authorization:'Bearer '+token,'Cache-Control':'no-cache'}});
+     assert.equal(persisted.status(),200);
+     const persistedBody=await persisted.json();
+     assert.equal(persistedBody.isError,false);
+     const scored=persistedBody.result.find(row=>row.id===saved.result.id);
+     assert.equal(scored?.tasksCompleted,(saved.result.tasksCompleted||0)+1);
     }
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
