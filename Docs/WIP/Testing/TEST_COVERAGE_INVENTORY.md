@@ -9,9 +9,9 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 270/290 |
-| Integration test project | 199/290 |
-| Test harness project | 196/290 |
-| All three | 185/290 |
+| Integration test project | 200/290 |
+| Test harness project | 197/290 |
+| All three | 186/290 |
 | Line coverage | CI gate live (`Scripts/CI/coverage-baseline.json`; first baseline lines 9.53%, branches 11.40% over 17 unit projects) |
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
@@ -26,7 +26,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Storage | 67 | 67/67 | 63/67 | 64/67 |
 | Providers/Blockchain | 64 | 63/64 | 50/64 | 49/64 |
 | Providers/Network | 49 | 49/49 | 32/49 | 27/49 |
-| Providers/Cloud | 18 | 18/18 | 16/18 | 17/18 |
+| Providers/Cloud | 18 | 18/18 | 17/18 | 18/18 |
 | OASIS Architecture | 14 | 11/14 | 5/14 | 6/14 |
 | Providers/Other | 13 | 11/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
@@ -161,7 +161,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.FirebaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS` | 24 | 12 | yes |
 | NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS` | 126 | 53 | yes |
 | NextGenSoftware.OASIS.API.Providers.NeonOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS` | 8 | 2 | yes |
-| NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS` | 35 | - | - |
+| NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS` | 35 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS` | 22 | 14 | yes |
 | NextGenSoftware.OASIS.API.Providers.SupabaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS` | 19 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 5 | 24 | yes |
