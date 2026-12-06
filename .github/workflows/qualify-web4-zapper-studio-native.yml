@@ -27,11 +27,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '20.14.0'
+          node-version: '18.20.8'
       - name: Build Studio and independently match its exact positions to the native reserves
         shell: bash
         env:
           ENABLED_APPS: aave-v2
+          NODE_OPTIONS: --max-old-space-size=6144
           ETHEREUM_NETWORK_PROVIDER: https://ethereum-rpc.publicnode.com/
           ZAPPER_PROOF_PATH: ${{ runner.temp }}/sandy-zapper-native.json
         run: |
@@ -39,7 +40,7 @@ jobs:
           cp Scripts/TestHosts/Fixtures/ZapperStudio/qualify.cjs sandy-zapper-reference/oasis-native-proof.cjs
           cd sandy-zapper-reference
           corepack enable
-          corepack prepare pnpm@8.15.9 --activate
+          corepack prepare pnpm@8.6.6 --activate
           pnpm install --frozen-lockfile
           pnpm build
           setsid node dist/main.js > "$RUNNER_TEMP/sandy-zapper-process.log" 2>&1 &
@@ -50,7 +51,10 @@ jobs:
             rm -f -- "$RUNNER_TEMP/sandy-zapper-process.log"
           }
           trap cleanup EXIT
-          node oasis-native-proof.cjs
+          if ! node oasis-native-proof.cjs; then
+            tail -n 35 "$RUNNER_TEMP/sandy-zapper-process.log"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: sandy-zapper-native-proof
