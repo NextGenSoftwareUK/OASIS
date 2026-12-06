@@ -1515,7 +1515,7 @@ async function main(){
    const apps=await fixture.user.call('read native owner assignment as the grantee','GET','/api/subscription/app-owner/apps',undefined,fixture.userToken);
    assert.deepEqual(apps.filter(row=>row.appId===fixture.id).map(row=>[row.appId,row.planId]),[[fixture.id,'gold']]);
    assert.equal(fixture.ownerWrites,1);
-   await modal.locator('#subscription-admin-close-btn').click();
+   await modal.locator('#subscription-admin-close').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminUsageOwner',passed:true,stage:'Read native app and avatar usage and verify the saved app ownership',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Subscription Admin displayed real app and avatar usage and persisted ownership.');
