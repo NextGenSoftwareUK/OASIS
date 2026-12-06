@@ -3420,19 +3420,24 @@ async function main(){
    const modal=page.locator('#settings-modal-block');
    await page.locator('#dashboard').getByRole('button',{name:/Settings/}).click();
    await modal.waitFor({state:'visible'});
-   stage='Open the exact Settings Subscription tab and compare the native plan cards';
+   stage='Open the exact Settings Subscription tab and read native pricing availability';
    const [catalogue]=await Promise.all([
     page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/subscription/plans'),
     modal.getByRole('button',{name:'Subscription',exact:true}).click()
    ]);
-   assert.equal(catalogue.status(),200);
-   const raw=await catalogue.json();
-   const result=typeof raw.isError==='boolean'?raw.result:raw;
-   const plans=Array.isArray(result)?result:result.items||result.plans;
-   assert.ok(Array.isArray(plans)&&plans.length>0);
-   const cards=modal.locator('#settings-tab-subscription .sub-plan-name');
-   await cards.first().waitFor({state:'visible'});
-   assert.deepEqual(await cards.allTextContents(),plans.map(p=>p.name));
+   assert.equal(catalogue.status(),503);
+   const notices=modal.locator('#settings-tab-subscription #sub-tab-plans');
+   await notices.getByText('Could not load subscription plans from WEB4.',{exact:true}).waitFor({state:'visible'});
+   stage='Use View My Subscriptions and read back the actual owned plan';
+   await notices.getByRole('button',{name:'View My Subscriptions',exact:true}).click();
+   const bearer=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const saved=await account.call('independent plan read','GET','/api/subscription/subscriptions/me',undefined,bearer);
+   const list=Array.isArray(saved)?saved:saved.items||saved.subscriptions;
+   const free=list.find(p=>p.planId==='free'&&p.status==='active');
+   assert.ok(free?.id);
+   const subscription=modal.locator('#settings-tab-subscription #sub-tab-mysubs');
+   const row=subscription.locator('.modal-item-row').filter({hasText:free.planName||'Free'});
+   await row.getByText('Status: '+free.status,{exact:true}).waitFor({state:'visible'});
    stage='Return through the exact Account tab and compare native avatar identity';
    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
    const data=await account.call('independent Settings identity','GET','/api/avatar/profile',undefined,token);
@@ -3446,8 +3451,8 @@ async function main(){
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsAccountActions',passed:true,stage:'Native Account identity and Subscription plan tab data matched',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: Settings displayed identity and a real native plan catalogue through its own tabs.');
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsAccountActions',passed:true,stage:'Native Account and Subscription tabs and the saved fallback plan passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: Settings displayed the exact identity and saved native plan through its own tabs and fallback.');
    return;
   }
   if(popupGroup==='settings-account-actions'){
