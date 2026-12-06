@@ -118,6 +118,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.ValKeyOASIS.ForOwnedSandboxQueries(valkeySecret, valkeyProbe)));
         }
 
+        if (configuration["CQL_COUCHBASE_LOCAL_READER_PASSWORD"] is string couchbaseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(couchbaseKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COUCHBASE_LOCAL_PROBE_ID"], "D", out var couchbaseProbe) ||
+                couchbaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Couchbase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.CouchbaseOASIS.ForOwnedSandboxQueries(couchbaseKey, couchbaseProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)

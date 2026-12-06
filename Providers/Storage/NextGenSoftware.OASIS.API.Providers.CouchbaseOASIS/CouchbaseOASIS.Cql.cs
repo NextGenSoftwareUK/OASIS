@@ -17,6 +17,51 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS;
 
 public partial class CouchbaseOASIS : ICosmicQueryStorageProvider
 {
+    public static CouchbaseOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        CouchbaseOASIS("couchbase://couchbase", "oasis_reader", password, "oasis"), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await GetBucketAsync();
+                var count = 0;
+                await foreach (var stored in ReadNativeCqlAsync(new[] { probeId }, cancellationToken))
+                {
+                    var record = Des<Holon>(stored.DataJson);
+                    if (++count != 1 || stored.Key != probeId.ToString("D") || stored.Id != stored.Key ||
+                        stored.IsDeleted || record == null || record.Id != probeId || !record.IsPublic || record.IsDeleted)
+                        throw new InvalidDataException("The native Couchbase teaching record did not match its public identity.");
+                }
+                if (count != 1)
+                    throw new InvalidDataException("The native Couchbase teaching record is missing.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                Exception activationFailure = error;
+                try { await DeActivateProviderAsync(); }
+                catch (Exception cleanupError) { activationFailure = new AggregateException(error, cleanupError); }
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = activationFailure,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Couchbase query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => DeActivateProviderAsync().GetAwaiter().GetResult();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.CouchbaseOASIS;
     public CosmicQueryCapabilities QueryCapabilities => CouchbaseCqlCompiler.Capabilities;
 
