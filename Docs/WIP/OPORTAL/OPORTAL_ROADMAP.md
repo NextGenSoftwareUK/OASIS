@@ -32,7 +32,7 @@ The Developer Portal is **1144/1159** and Subscription is **59/66**. Their remai
 | Landing | 1 | The OASIS IDE Marketplace listing |
 | Founder activation | 2 | Activate and resend need an issued activation key and controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
 | Sidebar menus | 2 | Our World in each menu, coordinated through the existing claim. The archived populated-catalogue run has a startup and cleanup artifact. The available artifact contains no populated browser readback. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46588721533) |
-| AI | 1 | Generate Image after resolving WEB6 preflight and provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
+| AI | 1 | Generate Image after the dev rollout, publication of an approved image unit in the active WEB6 catalogue, and confirmation of provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
 | Developer Portal | 10 | [Exact GraphQL, repository, release, framework app and mail controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
 | NFT Wallet | 1 | On-chain metadata holon persistence |
