@@ -145,3 +145,7 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - EspressoSystemsOASIS ported to the live API - Atlas (Claude)
 - The default endpoint (query.cappuccino.testnet.espresso.network) is dead and the provider called routes that 404 (status, block/{n}, transaction/{h}). Now defaults to query.main.net.espresso.network/v0 and uses status/block-height, availability/block/{n}, availability/transaction/hash/{h} and availability/block/{n}/namespace/{ns}; block height and timestamp read from header.fields. New IntegrationTests project (3 live keyless reads, pass locally) and workflow provider-espresso-tests.yml (first CI run pending).
+
+## 2026-12-06 - Endpoint probe of the largest remaining providers - Atlas (Claude)
+- Live: Decentraland (peer.decentraland.org profiles and scene routes work; zero-address profile 404 was just an unknown address), Livepeer studio, Espresso mainnet (ported). Dead or unreachable from here: Gelato (relay.gelato.network no DNS answer), Galadriel (devnet.galadriel.com no answer). 404 on their bare base URL (not proof of breakage): Subquery, Goldsky, Nansen. Key required (401): Covalent, Farcaster/Neynar. TheSandbox 403. Next: read Gelato and Galadriel status and repoint or add to ACTIONS.
+- Added workflow provider-endpoint-probe (manual) to print endpoint status from a runner; Gelato docs say relay moved to api.gelato.digital (sponsored-call, tasks/status/{id}); repoint after the probe confirms.
