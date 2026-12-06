@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — solution coverage passed and upstream pins remain open
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed the CI coverage step with 1035/1035 projects. The next gate flagged WEB6 as behind Development and STAR ODK, OASIS Core, and ONODE Core as off branch. The PR now aligns WEB6 to its Development merge commit with the exact same tested source tree. Railway manifest and dependency ancestry checks passed locally. The other three pins have different trees and need their owners to reconcile them. Hosted breadth remains 2342/2372. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47683888957)
+
+## 2026-12-06 — merged WEB10 and WEB6 protocol CI passed
+
+The [Development run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47679208800) passed its complete protocol ledger and published the exact WEB4–WEB10 source graph. The 27 pre-existing missing solution registrations are addressed in [draft PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551), pending repository CI with submodules. The hosted WEB10 query and the WEB6 image action remain open. Breadth stays at 2342/2372.
+
 ## 2026-12-06 — WEB10 live authority comparison and WEB6 pricing gate
 
 The CI-tested WEB10 and WEB6 changes landed in Development at `39c4be4c1e10`. The hosted browser WEB10 query still returned HTTP 401 while the Railway environment deployment was in progress. A fresh shared WEB4 session returned Query on WEB9 and the same rejection on WEB10. Dev WEB6 still uses the legacy catalogue with zero unit rates, so image generation remains open. Breadth stays at 2342/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
