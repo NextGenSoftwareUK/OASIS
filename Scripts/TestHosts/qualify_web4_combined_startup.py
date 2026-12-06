@@ -665,6 +665,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
         environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
 
+    for provider, prefix in (('AlgoliaOASIS', 'CQL_ALGOLIA_DEMO'), ('GoldskyOASIS', 'CQL_GOLDSKY_TAIKO')):
+        if provider in requested:
+            ids = [str(uuid4()) for _ in range(3)]
+            catalogues.append((provider, None, None, ids, 45000, {}))
+            environment.update({prefix + '_OWNER': str(uuid4()), prefix + '_IDS': ','.join(ids)})
+
     if 'AlchemyOASIS' in requested:
         alchemy_token_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 45000, {}))
