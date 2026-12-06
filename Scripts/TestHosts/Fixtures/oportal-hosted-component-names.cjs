@@ -373,11 +373,20 @@ async function run() {
       await modal.waitFor({state:'visible',timeout:20000});
       stage='play the exact signed-out embedded Developer Portal demos';
       const runtimeStatus=new Set();
-      page.on('response',response=>{
+      page.on('response',async response=>{
         const url=new URL(response.url());
         if(!['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname))return;
         if(url.pathname.startsWith('/s/'))runtimeStatus.add('runtime '+response.status());
         if(url.pathname.startsWith('/youtubei/v1/'))runtimeStatus.add('data '+response.status());
+        if(url.pathname==='/youtubei/v1/player'&&response.ok()){
+          try{
+            const details=(await response.json()).playabilityStatus;
+            if(/^[A-Z_]{2,40}$/.test(details?.status||''))runtimeStatus.add('playability '+details.status);
+            const reason=details?.reason||'';
+            if(/sign in|unusual traffic|not a bot/i.test(reason))runtimeStatus.add('provider requires sign in');
+            else if(/embed|playback on other websites/i.test(reason))runtimeStatus.add('provider restricted the embed');
+          }catch(_){}
+        }
       });
       for(const [name,expected] of componentLinks){
         let phase='frame title',frame;
