@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -645,6 +645,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CERAMIC_OWNED_READ_TOKEN=ceramic_seed['reader'],
                            CQL_CERAMIC_OWNED_IDS=','.join(ceramic_seed['ids']),
                            SSL_CERT_FILE='/run/oasis-ceramic-ca.pem')
+
+    if 'NetlifyBlobsOASIS' in requested:
+        if netlify_seed is None or len(netlify_seed['ids']) != 3:
+            raise RuntimeError('Netlify Blobs requires the exact native filesystem catalogue.')
+        catalogues.append(('NetlifyBlobsOASIS', None, None, netlify_seed['ids'], 30000, {}))
+        environment.update(CQL_NETLIFY_BLOBS_OWNED_READ_TOKEN=netlify_seed['reader'],
+                           CQL_NETLIFY_BLOBS_OWNED_IDS=','.join(netlify_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-netlify-ca.pem')
 
     if 'FastlyOASIS' in requested:
         if fastly_seed is None or len(fastly_seed['ids']) != 3:
@@ -2442,6 +2450,106 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
             request(records[3])[0] != 403):
         raise RuntimeError('The owned Ceramic reader admitted a write or an outside-catalogue record.')
     return {'ids': records[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_netlify_blobs(docker, network, marker, created, directory, source):
+    work = Path(directory) / 'netlify-blobs'
+    work.mkdir()
+    labels = ['--label', 'oasis.scope=web4-sandbox', '--label', 'owner=sandy-gpt']
+    runner = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
+    image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
+    (work / 'package.json').write_text(json.dumps({'private': True, 'type': 'module',
+        'dependencies': {'@netlify/blobs': '11.1.12'}}))
+    wrapper = (source / 'Scripts/TestHosts/netlify_native_server.mjs').read_text()
+    wrapper = wrapper.replace('new BlobsServer({ directory:', 'new BlobsServer({ port: 7687, directory:')
+    (work / 'server.mjs').write_text(wrapper)
+    installer = marker + '_netlify_install'
+    docker('create', '--name', installer, *labels, *runner, '--network', 'bridge',
+           '--env', 'npm_config_cache=/owned/npm-cache', image, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund')
+    created.append(installer)
+    docker('start', '-a', installer, timeout=180)
+    locked = json.loads((work / 'package-lock.json').read_text())['packages']['node_modules/@netlify/blobs']
+    if (locked.get('version'), locked.get('integrity')) != ('11.1.12',
+            'sha512-ZWz93bFnawIlMgFE4+nid/NnNTB6/dYCgh6MIWZYjVU4+Em8UdLr30q5qpTWCeWNvueUGYk0gevGNhM1QSAvFQ=='):
+        raise RuntimeError('The official Netlify Blobs runtime did not match its reviewed package pin.')
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    ids = [str(uuid4()) for _ in range(5)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Netlify Blobs teaching holon {index}',
+                'holonType': 0, 'createdByAvatarId': owner, 'isPublic': index < 3}
+               for index, identifier in enumerate(ids[:4])]
+    prefix = '/oasis-sandbox/site%3Aoasis/oasis-teaching/'
+    (work / 'records.json').write_text(json.dumps(records))
+    (work / 'seed.mjs').write_text("""import {readFile} from 'node:fs/promises';
+const records = JSON.parse(await readFile('/owned/records.json'));
+const prefix = 'http://127.0.0.1:7687/oasis-sandbox/site%3Aoasis/oasis-teaching/';
+const headers = {authorization: 'Bearer ' + process.env.OASIS_NETLIFY_NATIVE_TOKEN,
+                 'content-type': 'application/octet-stream'};
+for (const record of records) {
+  const encoded = JSON.stringify(record);
+  const written = await fetch(prefix + record.id, {method:'PUT', headers, body:encoded});
+  if (!written.ok) throw Error('Netlify native PUT returned ' + written.status);
+  const read = await fetch(prefix + record.id, {headers});
+  if (!read.ok || await read.text() !== encoded) throw Error('Netlify did not return the exact native bytes');
+}
+""")
+    runtime = marker + '_netlify_runtime'
+    host = 'netlify-owned'
+    docker('create', '--name', runtime, *labels, *runner, '--network', network, '--network-alias', host,
+           '--env', 'OASIS_NETLIFY_OWNED=/owned', '--env', f'OASIS_NETLIFY_NATIVE_TOKEN={writer}',
+           image, 'node', '/owned/server.mjs')
+    created.append(runtime)
+    docker('start', runtime)
+    expiry = time.monotonic() + 30
+    while not (work / 'server-ready.json').exists():
+        if time.monotonic() > expiry:
+            raise RuntimeError('The official Netlify Blobs server did not start.')
+        time.sleep(.2)
+    docker('exec', runtime, 'node', '/owned/seed.mjs')
+    tls, ca = owned_fixture_tls(work, host)
+    allowed = ''.join(f'  "{prefix}{identifier}" 1;\n' for identifier in ids[:3])
+    config = tls / 'owned.conf'
+    config.write_text('map $request_uri $oasis_netlify_read {\n  default 0;\n' + allowed + '}\n'
+        'server {\n  listen 8443 ssl;\n  server_name netlify-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location / {\n'
+        '    if ($request_method != GET) { return 405; }\n'
+        '    if ($http_authorization != "Bearer ' + reader + '") { return 401; }\n'
+        '    if ($oasis_netlify_read = 0) { return 403; }\n'
+        '    proxy_set_header Authorization "Bearer ' + writer + '";\n'
+        '    proxy_pass http://127.0.0.1:7687;\n'
+        '  }\n}\n')
+    proxy = marker + '_netlify_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', f'container:{runtime}',
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
+    created.append(proxy)
+    docker('start', proxy)
+    state = json.loads(docker('inspect', runtime).stdout)[0]
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(identifier, token=reader, method='GET'):
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '8', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                                 '--header', 'Authorization: Bearer ' + token, '--write-out', '\n%{http_code}',
+                                 f'https://{host}:8443' + prefix + identifier], capture_output=True, text=True)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    expiry = time.monotonic() + 30
+    while request(ids[0])[0] is None:
+        if time.monotonic() > expiry:
+            raise RuntimeError('The dedicated Netlify TLS reader did not start.')
+        time.sleep(.2)
+    for record in records[:3]:
+        status, body = request(record['id'])
+        if status != 200 or json.loads(body) != record:
+            raise RuntimeError('The restricted Netlify reader did not recover the exact native teaching bytes.')
+    if (request(ids[0], 'invalid')[0] != 401 or request(ids[0], method='DELETE')[0] != 405
+            or request(ids[3])[0] != 403 or request(ids[4])[0] != 403):
+        raise RuntimeError('The Netlify reader did not enforce its exact public scope.')
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
 def seed_owned_fastly(docker, network, marker, created, directory, source):
@@ -6629,8 +6737,11 @@ def main():
             ceramic_mount = [] if ceramic_seed is None else [
                 '--mount', f"type=bind,src={ceramic_seed['ca']},dst=/run/oasis-ceramic-ca.pem,readonly"]
             fastly_seed = seed_owned_fastly(docker, network, marker, created, tmp, root) if 'FastlyOASIS' in public_providers else None
+            netlify_seed = seed_owned_netlify_blobs(docker, network, marker, created, tmp, root) if 'NetlifyBlobsOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
+            netlify_mount = [] if netlify_seed is None else [
+                '--mount', f"type=bind,src={netlify_seed['ca']},dst=/run/oasis-netlify-ca.pem,readonly"]
             workers_kv_seed = seed_owned_workers_kv(docker, network, marker, created, tmp, root) if 'CloudflareOASIS' in public_providers else None
             workers_kv_mount = [] if workers_kv_seed is None else [
                 '--mount', f"type=bind,src={workers_kv_seed['ca']},dst=/run/oasis-workers-kv-ca.pem,readonly"]
@@ -6713,7 +6824,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -6881,7 +6992,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
