@@ -1438,8 +1438,12 @@ def seed_owned_milvus(docker, network, marker, created, directory):
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_arcade(docker, network, marker, created, directory):
+def seed_owned_arcade(docker, network, marker, created, directory, image):
     name = marker + '_arcade'
+    native_network = marker + '_arcade_native'
+    docker('network', 'create', '--internal', '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', native_network)
+    created.append(('network', native_network))
     root_password = secrets.token_hex(32)
     reader_password = secrets.token_hex(32)
     groups = Path(directory) / 'arcadedb-groups.json'
@@ -1452,7 +1456,7 @@ def seed_owned_arcade(docker, network, marker, created, directory):
         '*': {'resultSetLimit': 0, 'access': [], 'types': {'*': {'access': []}}},
     }}}}), encoding='utf-8')
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
-           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'arcadedb',
+           '--label', 'owner=sandy-gpt', '--network', native_network, '--network-alias', 'arcade-engine',
            '--memory', '1200m', '-e', 'JAVA_OPTS=-Darcadedb.server.rootPassword=' + root_password,
            '--mount', f'type=bind,src={groups},dst=/home/arcadedb/config/server-groups.json,readonly',
            'arcadedata/arcadedb:25.10.1', timeout=180)
@@ -1460,11 +1464,11 @@ def seed_owned_arcade(docker, network, marker, created, directory):
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
     assert state['Config']['Labels']['oasis.startup.owner'] == marker
-    assert set(state['NetworkSettings']['Networks']) == {network}
-    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert set(state['NetworkSettings']['Networks']) == {native_network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][native_network]['IPAddress'])
     assert address.is_private and not address.is_loopback
 
-    def request(path, body=None, reader=False, expect_denial=False):
+    def request(path, body=None, reader=False):
         account, password = ('oasis_reader', reader_password) if reader else ('root', root_password)
         authorization = b64encode((account + ':' + password).encode('ascii')).decode('ascii')
         with closing(HTTPConnection(str(address), 2480, timeout=5)) as connection:
@@ -1473,20 +1477,6 @@ def seed_owned_arcade(docker, network, marker, created, directory):
                                headers={'Authorization': 'Basic ' + authorization, 'Content-Type': 'application/json'})
             with connection.getresponse() as response:
                 content = response.read(65537)
-                if expect_denial:
-                    if len(content) > 65536:
-                        raise RuntimeError('Owned ArcadeDB denial response exceeded its fixture budget.')
-                    payload = json.loads(content)
-                    error_type = str(payload.get('exception', ''))
-                    detail = str(payload.get('detail', '')).lower()
-                    if not re.fullmatch(r'[A-Za-z0-9_.]{0,120}', error_type):
-                        error_type = 'other'
-                    if response.status not in (400, 401, 403, 500) or not (
-                        'security' in error_type.lower() or 'permission' in detail or 'not allowed' in detail or
-                        'access denied' in detail or 'not authorized' in detail
-                    ):
-                        raise RuntimeError(f'Owned ArcadeDB did not report a permission denial (HTTP {response.status}, {error_type}).')
-                    return None
                 if not 200 <= response.status < 300 or len(content) > 65536:
                     raise RuntimeError('Owned ArcadeDB native operation failed with HTTP ' + str(response.status))
         return json.loads(content) if content else {}
@@ -1522,11 +1512,105 @@ def seed_owned_arcade(docker, network, marker, created, directory):
     proof = request('/api/v1/query/oasis', {'language': 'sql', 'command': 'SELECT oasisId FROM Holon ORDER BY oasisId'},
                     reader=True)
     assert [row['oasisId'] for row in proof['result']] == sorted(ids)
-    request('/api/v1/command/oasis', {'language': 'sql',
-                                      'command': 'UPDATE Holon SET doc = :doc WHERE oasisId = :id',
-                                      'params': {'id': ids[0], 'doc': '{}'}}, reader=True, expect_denial=True)
-    original = sql('SELECT doc FROM Holon WHERE oasisId = :id', {'id': ids[0]})['result']
-    assert len(original) == 1 and json.loads(original[0]['doc'])['id'] == ids[0]
+    proxy_script = r"""
+const http = require('node:http');
+const { timingSafeEqual } = require('node:crypto');
+const expected = Buffer.from('Basic ' + Buffer.from('oasis_reader:' + process.env.ARCADE_READER_PASSWORD).toString('base64'));
+const queryPrefixes = [
+  'SELECT oasisId FROM Holon LIMIT 1',
+  'SELECT count(*) AS pending FROM Holon WHERE ',
+  'SELECT oasisId, doc FROM Holon WHERE ',
+  'SELECT oasisId FROM Holon ORDER BY oasisId'
+];
+const server = http.createServer(async (request, response) => {
+  const reply = (status, code) => {
+    response.writeHead(status, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ code }));
+  };
+  const authorization = Buffer.from(request.headers.authorization ?? '');
+  if (authorization.length !== expected.length || !timingSafeEqual(authorization, expected))
+    return reply(401, 'OWNED_ARCADE_READER_AUTH_REQUIRED');
+  if (request.method !== 'POST' || request.url !== '/api/v1/query/oasis')
+    return reply(403, 'OWNED_ARCADE_READER_QUERY_ONLY');
+
+  let size = 0;
+  const parts = [];
+  try {
+    for await (const chunk of request) {
+      size += chunk.length;
+      if (size > 65536) return reply(413, 'OWNED_ARCADE_QUERY_TOO_LARGE');
+      parts.push(chunk);
+    }
+    const query = JSON.parse(Buffer.concat(parts).toString('utf8'));
+    if (query?.language !== 'sql' || typeof query.command !== 'string' || query.command.includes(';') ||
+        !queryPrefixes.some(prefix => query.command.startsWith(prefix)))
+      return reply(403, 'OWNED_ARCADE_READER_QUERY_ONLY');
+
+    const body = JSON.stringify(query);
+    const upstream = http.request({
+      hostname: 'arcade-engine', port: 2480, method: 'POST', path: '/api/v1/query/oasis',
+      headers: { Authorization: expected.toString(), 'Content-Type': 'application/json',
+                 'Content-Length': Buffer.byteLength(body) },
+      timeout: 20000
+    }, native => {
+      response.writeHead(native.statusCode, { 'Content-Type': 'application/json' });
+      native.on('error', () => response.destroy());
+      native.pipe(response);
+    });
+    upstream.on('timeout', () => upstream.destroy());
+    upstream.on('error', () => {
+      if (response.headersSent) response.destroy();
+      else reply(502, 'OWNED_ARCADE_NATIVE_UNAVAILABLE');
+    });
+    upstream.end(body);
+  } catch {
+    if (!response.headersSent) reply(400, 'OWNED_ARCADE_QUERY_INVALID');
+  }
+});
+server.listen(2480, '0.0.0.0');
+process.once('SIGTERM', () => server.close());
+"""
+    router = marker + '_arcade_reader'
+    keyfile = Path(directory) / 'arcadedb-reader.env'
+    with os.fdopen(os.open(keyfile, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as token_file:
+        token_file.write('ARCADE_READER_PASSWORD=' + reader_password + '\n')
+    docker('create', '--name', router, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'arcadedb', '--memory', '128m',
+           '--env-file', str(keyfile), '--entrypoint', 'node', image, '-e', proxy_script)
+    created.append(('container', router))
+    docker('network', 'connect', native_network, router)
+    docker('start', router)
+    keyfile.unlink()
+    proxy = json.loads(docker('inspect', router).stdout)[0]
+    assert proxy['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(proxy['NetworkSettings']['Networks']) == {network, native_network}
+    proxy_address = ipaddress.IPv4Address(proxy['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert proxy_address.is_private and not proxy_address.is_loopback
+    auth = 'Basic ' + b64encode(('oasis_reader:' + reader_password).encode('ascii')).decode('ascii')
+
+    def through_reader(route, command):
+        data = json.dumps({'language': 'sql', 'command': command})
+        with closing(HTTPConnection(str(proxy_address), 2480, timeout=6)) as connection:
+            connection.request('POST', route, data, {'Authorization': auth, 'Content-Type': 'application/json'})
+            with connection.getresponse() as response:
+                return response.status, json.loads(response.read(65536))
+
+    deadline = time.monotonic() + 20
+    while True:
+        try:
+            code, routed = through_reader('/api/v1/query/oasis', 'SELECT oasisId FROM Holon ORDER BY oasisId')
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    assert code == 200 and [row['oasisId'] for row in routed['result']] == sorted(ids)
+    denied, error = through_reader('/api/v1/command/oasis', 'UPDATE Holon SET doc = null')
+    assert denied == 403 and error['code'] == 'OWNED_ARCADE_READER_QUERY_ONLY'
+    denied, error = through_reader('/api/v1/query/oasis', 'UPDATE Holon SET doc = null')
+    assert denied == 403 and error['code'] == 'OWNED_ARCADE_READER_QUERY_ONLY'
+    current = sql('SELECT doc FROM Holon WHERE oasisId = :id', {'id': ids[0]})['result']
+    assert len(current) == 1 and json.loads(current[0]['doc'])['id'] == ids[0]
     return {'ids': ids, 'password': reader_password}
 
 
@@ -1930,7 +2014,7 @@ def main():
                         orbit_seed = {'ids': ids[:3], 'address': proof['address']}
             dynamo_ids = seed_owned_dynamodb(docker, network, marker, created) if 'DynamoDBOASIS' in public_providers else None
             pgvector_seed = seed_owned_postgres(docker, network, marker, created, vector=True) if 'PgVectorOASIS' in public_providers else None
-            arcade_seed = seed_owned_arcade(docker, network, marker, created, tmp) if 'ArcadeDBOASIS' in public_providers else None
+            arcade_seed = seed_owned_arcade(docker, network, marker, created, tmp, image) if 'ArcadeDBOASIS' in public_providers else None
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
