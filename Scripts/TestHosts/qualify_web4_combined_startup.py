@@ -2000,6 +2000,8 @@ def seed_owned_pocketbase(docker, network, marker, created, directory):
 
 def seed_owned_redis_family(docker, network, marker, created, directory, api_image, source, provider):
     engines = {
+        'Redis': ('docker.io/library/redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738', ['redis-server', '--save', '', '--appendonly', 'no']),
+        'ValKey': ('docker.io/valkey/valkey@sha256:a2e5c43e94e919e0b8c9771938202c08ed841a45991f11f142ccbf9db61b9b79', ['valkey-server', '--save', '', '--appendonly', 'no']),
         'KeyDB': ('docker.io/eqalpha/keydb@sha256:eceb1806730c7850395b8262300182c2e15a6e5dacbf0b72cbab110518caf43f',
                   ['keydb-server', '--protected-mode', 'no', '--save', '', '--appendonly', 'no']),
         'Dragonfly': ('ghcr.io/dragonflydb/dragonfly@sha256:94891bb22ce2fb0f7a5a3ff1bb3b2fbbc5830e2523293e47723d87fa3e5b1184',
@@ -2038,11 +2040,13 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
             if time.monotonic() >= deadline:
                 raise
             time.sleep(0.4)
-    project = source / 'Scripts/TestHosts/Fixtures/RedisFamilySandboxSeed/RedisFamilySandboxSeed.csproj'
+    redis_or_valkey = provider in ('Redis', 'ValKey')
+    executable = 'RedisValkeySandboxSeed' if redis_or_valkey else 'RedisFamilySandboxSeed'
+    project = source / 'Scripts/TestHosts/Fixtures' / executable / (executable + '.csproj')
     references = ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
                   'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage', 'StackExchange.Redis',
                   *('NextGenSoftware.OASIS.API.Providers.' + candidate + 'OASIS'
-                    for candidate in ('Redis', 'KeyDB', 'Dragonfly')))
+                    for candidate in (('Redis', 'ValKey') if redis_or_valkey else ('Redis', 'KeyDB', 'Dragonfly'))))
     built = build_owned_api_seed(docker, marker, created, work, api_image, project, references,
                                  'RedisFamilySeedReferences')
     seed_env = work / 'seed.env'
@@ -2054,10 +2058,10 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
     api_name = 'NextGenSoftware.OASIS.API.ONODE.WebAPI'
     docker('create', '--name', seeder, *common, '--env-file', str(seed_env), '--entrypoint', 'dotnet', api_image,
            'exec', '--runtimeconfig', '/app/' + api_name + '.runtimeconfig.json',
-           '--depsfile', '/app/' + api_name + '.deps.json', '/app/RedisFamilySandboxSeed.dll')
+           '--depsfile', '/app/' + api_name + '.deps.json', '/app/' + executable + '.dll')
     created.append(('container', seeder))
     seed_env.unlink()
-    docker('cp', str(built / 'RedisFamilySandboxSeed.dll'), seeder + ':/app/RedisFamilySandboxSeed.dll')
+    docker('cp', str(built / (executable + '.dll')), seeder + ':/app/' + executable + '.dll')
     result = docker('start', '-a', seeder, timeout=45)
     prefix = 'OASIS_REDIS_FAMILY_SEED='
     results = [line.removeprefix(prefix) for line in result.stdout.splitlines() if line.startswith(prefix)]
@@ -2801,7 +2805,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3016,7 +3020,7 @@ def main():
             pocketbase_seed = seed_owned_pocketbase(docker, network, marker, created, tmp) if 'PocketBaseOASIS' in public_providers else None
             redis_family_seeds = {
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
-                for provider in ('KeyDBOASIS', 'DragonflyOASIS') if provider in public_providers
+                for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
