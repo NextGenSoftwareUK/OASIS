@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Games launch and publishing guide
+
+Games reached 11/11. The native WEB5 catalogue returned the published launch URL. The browser opened and closed the exact game details, opened that stored URL and loaded the public STARNET CLI guide. Inventory is 1743/2248 (759 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_GAMES_DETAIL_AND_LAUNCH_2026-12-06.md)
+
+## 2026-12-06 — native HyperDrive routing preferences
+
+All six personal routing fields saved together and reloaded from WEB4. Reconciled earlier isolated receipts for Failover, Replication, Load balancing, Sync deliveries and the storage mode control. HyperDrive is 20/33 and inventory is 1740/2248 (757 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_ROUTING_FIELDS_2026-12-06.md)
+
+## 2026-12-06 — native ONET peers and ONODE panels
+
+ONET reached 18/18 after a signed broadcast, connection and persisted peer readback. ONODE reached 16/27 after seven native panels, Clear, Refresh, live status and the HyperDrive handoff. Inventory is 1728/2248 (745 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ONET_PEERS_AND_ONODE_PANELS_2026-12-06.md)
+
+## 2026-12-06 — isolated Designer, Smart Bricks, OAPP tools and Settings
+
+All 48 direct links now have receipts. Holon Designer exported and reread its exact schema. Smart Bricks used both native filters and opened the stored detail. OAPP Map and Launcher verified their saved WEB5 records and remaining controls. Settings saved the retention days and refreshed native sign-in records. Inventory is 1714/2248 (731 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DESIGNER_SMART_BRICKS_OAPP_AND_SETTINGS_2026-12-06.md)
+
+## 2026-12-06 — hosted npm package rendering
+
+Regular Edge rendered the exact package heading and Readme for all 14 published OASIS npm packages. Earlier hosted click receipts confirm that all 26 Developer Portal links and seven landing-page links open these exact destinations. Developer Portal is 805/1066, the landing page is 104/108, and inventory is 1691/2255 (708 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_HOSTED_NPM_PACKAGE_RENDERING_2026-12-06.md)
+
 ## 2026-12-06 — isolated Competition paging
 
 Competition showed the first 50 saved ranks. Load more requested native WEB5 offset 50 and appended the exact final rank. The portal kept the original rows and hid Load more after the last page. Competition is 12/12 and inventory is 1658/2255 (708 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_COMPETITION_PAGING_2026-12-06.md)
