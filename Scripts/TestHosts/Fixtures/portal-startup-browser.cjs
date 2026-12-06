@@ -4146,8 +4146,22 @@ async function main(){
      geoNFTMetaDataProvider:'Default',lat:51.5074,long:-0.1278,allowOtherPlayersToAlsoCollect:false,
      permSpawn:false,globalSpawnQuantity:3,playerSpawnQuantity:2,respawnDurationInSeconds:0};
     await nft.locator('#nft-provider-select').selectOption('SolanaOASIS');
-    await nft.locator('#nft-btn-place').click();
+    const trigger=nft.locator('#nft-btn-place');
     const form=nft.locator('#nft-form-place');
+    stage='Close and cancel the exact Place form before writing a GeoNFT';
+    await trigger.click();
+    await form.waitFor({state:'visible'});
+    await form.getByRole('button',{name:'Close',exact:true}).click();
+    await form.waitFor({state:'hidden'});
+    await trigger.click();
+    await form.waitFor({state:'visible'});
+    await form.getByRole('button',{name:'Cancel',exact:true}).click();
+    await form.waitFor({state:'hidden'});
+    assert.equal(geoPlacementWrites,0);
+    const before=await account.call('owned GeoNFT before submit','GET','/api/nft/load-all-geo-nfts-for-avatar/'+account.avatar.id,undefined,ownedToken);
+    assert.deepEqual(before,[]);
+    stage='Fill the six exact owned GeoNFT placement fields';
+    await trigger.click();
     await form.waitFor({state:'visible'});
     await form.locator('#nft-place-nft-select').selectOption(outside.id);
     for(const [selector,value] of [
