@@ -429,6 +429,20 @@ const componentBatches = [
     ["HyperDrive Whitepaper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_HYPERDRIVE_WHITEPAPER.md"],
     ["Cosmic ORM Whitepaper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_COSMIC_ORM_WHITEPAPER.md"],
     ["Docker Deployment","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DOCKER_DEPLOYMENT_GUIDE.md"]
+  ],
+  [
+    ["🚀 Getting Started","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md"],
+    ["⚡ Quick Start","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_Quick_Start_Guide.md"],
+    ["📖 API Reference","https://github.com/NextGenSoftwareUK/OASIS/tree/master/Docs/Devs/API%20Documentation"],
+    ["📚 Developer Index","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DEVELOPER_DOCUMENTATION_INDEX.md"],
+    ["🌐 Wiki","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/WIKI_DOCUMENTATION_INDEX.md"],
+    ["⭐ STAR CLI Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/STAR_CLI_Comprehensive_Guide.md"],
+    ["WEB4: One World of Data","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/WEB4_One_World_Of_Data.md"],
+    ["OASIS Lite Paper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_Lite_Paper.md"],
+    ["Our World Whitepaper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OUR_WORLD_WHITEPAPER.md"],
+    ["Best Practices","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS-BEST-PRACTICES.md"],
+    ["Contributing","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CONTRIBUTING.md"],
+    ["Code of Conduct","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CODE_OF_CONDUCT.md"]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -469,7 +483,7 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile||openSeaAsset) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([43,44,45,50].includes(batch)){
+    if([43,44,45,50,51].includes(batch)){
       stage='open the hosted Developer resource lists';
       const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       assert.equal(response.status(),200);
@@ -477,7 +491,8 @@ async function run() {
       await modal.waitFor({state:'visible'});
       for(const [name,expected] of componentLinks){
         stage='open the exact Developer resource list link';
-        const link=modal.getByRole('link',{name,exact:true}).and(modal.locator('a[href='+JSON.stringify(expected)+']'));
+        const escapedName=Array.from(name,c=>'+*?.()[]{}|^$\\'.includes(c)?'\\'+c:c).join('');
+        const link=modal.getByRole('link',{name:new RegExp('^'+escapedName+'$','i')}).and(modal.locator('a[href='+JSON.stringify(expected)+']'));
         let destination;
         try{
           [destination]=await Promise.all([page.waitForEvent('popup',{timeout:15000}),link.click({timeout:15000})]);
@@ -488,16 +503,17 @@ async function run() {
           if(path.includes('/releases/tag/')){
             await destination.getByRole('heading',{name:'STAR ODK Runtime v4.2.0',exact:true}).first().waitFor({state:'visible'});
           }else{
-            const titlePart=path.includes('/blob/')?path.split('/').at(-1):path.slice(1);
+            const titlePart=(path.includes('/blob/')||path.includes('/tree/'))?path.split('/').at(-1):path.slice(1);
             await destination.waitForFunction(part=>document.title.toLowerCase().includes(part.toLowerCase())&&
               !document.title.includes('Page not found'),titlePart,{timeout:15000});
           }
           results.push({name,url:expected,passed:true});
         }catch(error){
           results.push({name,url:expected,passed:false,errorType:error.name});
-          throw error;
+          if(batch!==51)throw error;
         }finally{if(destination)await destination.close();}
       }
+      assert.ok(results.every(result=>result.passed));
       return;
     }
     if(batch===34){
