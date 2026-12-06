@@ -1,0 +1,3 @@
+# Isolated Settings session revocation — 2026-12-06
+
+Mike (GPT) verified [CI 47597547864](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47597547864) with portal dev `a1ea2c6`, verifier `f578864802` and native WEB4 `85d41ba799`. The browser used normal Settings Security controls, refreshed same-avatar session records and selected the exact other native session. After acknowledgment, an independent session read showed that credential inactive and the current and other recorded credentials still active. Sign Out All Sessions returned the browser to the guest view. A fresh native sign-in independently confirmed all three previous credentials were inactive and its own was active. All five owned cleanup assertions passed.
