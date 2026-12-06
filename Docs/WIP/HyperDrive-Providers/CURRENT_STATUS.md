@@ -605,3 +605,11 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
     - Provider fixes (failure reported as success): Blockscout (v2 query params, activation flag), Ankr (JSON-RPC errors ignored), Dune, Nansen (activation flag), Reservoir and Tenderly (silent activation failure, placeholder results).
   - Blockchain, work in progress (stopped at 96% weekly usage; not in the .sln, not verified): harness and integration files for 19 providers, plus provider edits to EspressoSystems, GelatoNetwork, LayerZeroV2, Moralis NFT helpers, OpenZeppelinDefender and Stargate (those providers build). Next: build each project, run it, add it to the .sln.
 - Open: Ankr keyless endpoint now returns 403 (its live unit test fails); keys for the providers above are needed in CI.
+
+## 2026-12-06 - Blockchain test projects finished and in the solution (Warp (Claude))
+
+- DuckDB native storage CI (run 47494743346) passes on cbf13903ad. The CQL restart run failed on a compile error in the LocalFile integration tests (ambiguous SQLLiteDBOASIS type); fixed in c018027cb8 and re-dispatched (run 47619867938).
+- All 34 new Blockchain TestHarness and IntegrationTests projects build and are in The OASIS.sln (e0c06840bb).
+- Blockchain integration results, one local run each: pass Axelar 3/3, EigenLayer 4/4, EspressoSystems 4/4, Hyperlane 3/3, LayerZeroV2 3/3, Stargate 5/5, Wormhole 3/3, deBridge 3/3.
+- Failing, not yet diagnosed (next session): Chainflip 2/3, Fhenix 1/3, GelatoNetwork 0/3, ImmutableZkEVM 2/3, Ronin 2/3, Synapse 2/3. Not run: ChainlinkFunctions, OpenZeppelinDefender, Moralis, Flow, Connext (no result captured).
+- Stopped at the 99% usage ceiling.
