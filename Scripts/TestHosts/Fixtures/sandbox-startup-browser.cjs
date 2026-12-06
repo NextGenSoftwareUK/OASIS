@@ -36,6 +36,10 @@ async function run(tls) {
       : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
 
+  const identityTextProvider = process.env.OASIS_SANDBOX_BROWSER_GUID_TEXT_PROVIDER;
+  assert.ok(!identityTextProvider || publicProfiles.some(profile =>
+    profile.provider === identityTextProvider && profile.metadataKey === null), 'Select an owned GUID text profile');
+
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
@@ -222,11 +226,40 @@ async function run(tls) {
         throw new Error('Browser snapshot preparation failed: ' + detail.slice(0, 220));
       }
     }
+
+    async function verifyPublicIdentityText(owner, profile) {
+      const { page } = owner;
+      await page.locator('#cql-preset').selectOption('host:public-records');
+      await page.locator('#cql-load-text-example').click();
+      const sql = await page.locator('#cql-text').inputValue();
+      assert.ok(sql.startsWith('SELECT * FROM ' + profile.provider + ' WHERE Id IN ('));
+      const listed = await page.evaluate(provider =>
+        window.cqlPlayground.availableQuestionProviders().includes(provider), profile.provider);
+      assert.equal(listed, true, 'Ask must consume the same provider catalogue as SQL');
+      await page.evaluate(query => window.cqlPlayground.loadText(query), sql);
+      assert.match(await page.locator('#cql-endpoint').textContent(), /POST \/api\/data\/query-cql$/);
+      assertPublicKeys(await queryRows(page, '/api/data/query-cql'), profile, 3);
+
+      const request = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST');
+      const payload = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
+      const response = await request;
+      if (response.status() !== 200) throw cqlFailure('/api/data/query-cql/sql', response.status(), payload?.errorCode);
+      assert.equal(payload.isError, false);
+      assertPublicKeys(payload.result.rows, profile, 3);
+      return { sqlRows: payload.result.rows.length, listedInAsk: listed };
+    }
+
     async function preparePublicCopies(owner, profile, markStage) {
       const { page } = owner;
       markStage('native');
       assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
+      let textProof;
+      if (identityTextProvider === profile.provider) {
+        markStage('native-sql');
+        textProof = await verifyPublicIdentityText(owner, profile);
+      }
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
       if (profile.provider === 'ENSOffchainOASIS') await delay(5000);
@@ -267,7 +300,7 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, ...textProof };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);

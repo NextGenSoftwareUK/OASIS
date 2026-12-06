@@ -8021,7 +8021,7 @@ const limits = () => ({
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
-            assert all(stage in ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
+            assert all(stage in ('native', 'native-sql', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
                        for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8030,13 +8030,17 @@ const limits = () => ({
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
-            for provider_proof in public_proof.values():
+            identity_text_provider = os.environ.get('OASIS_SANDBOX_BROWSER_GUID_TEXT_PROVIDER')
+            for provider, provider_proof in public_proof.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
                            for value in copies)
-                assert provider_proof == {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
-                                          'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                expected = {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
+                            'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                if provider == identity_text_provider:
+                    expected.update(sqlRows=3, listedInAsk=True)
+                assert provider_proof == expected
                 ids.extend(copies)
             if urbit_source is not None:
                 assert private_urbit == {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
