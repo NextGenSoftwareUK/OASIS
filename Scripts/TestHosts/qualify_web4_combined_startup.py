@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'WeaviateOASIS' in requested:
+        if weaviate_seed is None or len(weaviate_seed['ids']) != 3:
+            raise RuntimeError('Owned Weaviate catalogue is required.')
+        catalogues.append(('WeaviateOASIS', None, None, weaviate_seed['ids'], 30000, {}))
+        environment['CQL_WEAVIATE_LOCAL_READER_KEY'] = weaviate_seed['key']
+        environment['CQL_WEAVIATE_LOCAL_PROBE_ID'] = weaviate_seed['ids'][0]
     if 'InfluxDBOASIS' in requested:
         if influx_seed is None or len(influx_seed['ids']) != 3:
             raise RuntimeError('Owned InfluxDB catalogue is required.')
@@ -912,13 +918,17 @@ def seed_owned_analytical_provider(seed, provider, docker, network, marker, crea
             logs = docker('logs', '--tail', '80', name, check=False)
             lines = (logs.stdout + '\n' + logs.stderr).splitlines()
             if provider == 'druid' and state['State']['Running']:
-                log_files = 'for f in /tmp/druid-owned/apache-druid-39.0.0/log/*.log; do ' \
-                            'if test -f "$f"; then basename "$f"; tail -n 18 "$f"; fi; done'
+                log_files = ('for f in /tmp/druid-owned/apache-druid-39.0.0/log/*.log '
+                             '/tmp/druid-owned/apache-druid-39.0.0/var/sv/*.log; do '
+                             'if test -f "$f"; then basename "$f"; '
+                             'grep -iEm 15 "Caused by:|no implementation|no binding|cannot|could not|'
+                             'configuration error|Error:|Exception:|missing|refused|denied|unknown host" "$f" '
+                             '| grep -vE "^[[:space:]]+(at |\\.\\.\\.)" || true; fi; done')
                 service_logs = docker('exec', name, '/bin/bash', '-c', log_files, check=False, timeout=15)
                 lines.extend(service_logs.stdout.splitlines())
             safe = [line for line in lines if re.search(r'(?i)error|exception|failed|killed|not found', line)
                     and not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]', line)]
-            details['engineErrors'] = [line[:400] for line in safe[-15:]]
+            details['engineErrors'] = [line[:400] for line in list(dict.fromkeys(safe))[-60:]]
         (out / (provider + '-engine-failure.json')).write_text(json.dumps(details, indent=2))
         raise
 
@@ -1455,6 +1465,86 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_weaviate(docker, network, marker, created):
+    image = 'docker.io/semitechnologies/weaviate@sha256:7f435fea6cb3d1b7b053079dbd7e2e69535e3962f74c6f46d3f930478c3de42d'
+    name = marker + '_weaviate'
+    admin_key = secrets.token_hex(32)
+    reader_key = secrets.token_hex(32)
+    docker('create', '--name', name, '--hostname', 'weaviate', '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'weaviate',
+           '--memory', '1600m', '--cpus', '2', '-e', 'AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=false',
+           '-e', 'AUTHENTICATION_APIKEY_ENABLED=true', '-e', 'AUTHENTICATION_APIKEY_ALLOWED_KEYS=' + admin_key + ',' + reader_key,
+           '-e', 'AUTHENTICATION_APIKEY_USERS=oasis_admin,oasis_reader', '-e', 'AUTHORIZATION_RBAC_ENABLED=true',
+           '-e', 'AUTHORIZATION_RBAC_ROOT_USERS=oasis_admin', '-e', 'DISABLE_GRAPHQL=true',
+           '-e', 'DISABLE_TELEMETRY=true', '-e', 'API_BASED_MODULES_DISABLED=true', '-e', 'DEFAULT_VECTORIZER_MODULE=none',
+           '-e', 'PERSISTENCE_DATA_PATH=/var/lib/weaviate', '-e', 'CLUSTER_HOSTNAME=weaviate',
+           '-e', 'RAFT_JOIN=weaviate', '-e', 'RAFT_BOOTSTRAP_EXPECT=1',
+           '-e', 'GOMAXPROCS=2', '-e', 'GOMEMLIMIT=1GiB', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, path, body=None, *, key=admin_key, statuses=(200,)):
+        headers = {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}
+        with closing(HTTPConnection(str(address), 8080, timeout=8)) as connection:
+            connection.request(method, path, body=None if body is None else json.dumps(body), headers=headers)
+            with connection.getresponse() as response:
+                data = response.read(131073)
+                if len(data) > 131072 or response.status not in statuses:
+                    raise RuntimeError(f'Owned Weaviate operation {method} failed with HTTP {response.status}.')
+                return json.loads(data) if data and response.status // 100 == 2 else None
+
+    deadline = time.monotonic() + 100
+    while True:
+        try:
+            if request('GET', '/v1/meta')['version'] != '1.39.8':
+                raise ValueError('Unexpected Weaviate native engine version.')
+            request('GET', '/v1/schema')
+            break
+        except (OSError, HTTPException, RuntimeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    name = 'OasisHolon'
+    created_status = (200, 201)
+    properties = [{'name': column, 'dataType': [datatype]} for column, datatype in
+                  [('parentHolonId', 'text'), ('holonType', 'int'), ('isDeleted', 'boolean'), ('dataJson', 'text')]]
+    request('POST', '/v1/schema', {'class': name, 'vectorizer': 'none', 'properties': properties},
+            statuses=created_status)
+    request('POST', '/v1/schema', {'class': 'OutsideCatalogue', 'vectorizer': 'none',
+                                  'properties': [{'name': 'label', 'dataType': ['text']}]}, statuses=created_status)
+    ids = [str(uuid4()) for _ in range(3)]
+    avatar = str(uuid4())
+    outside_id = str(uuid4())
+    request('POST', '/v1/objects', {'class': 'OutsideCatalogue', 'id': outside_id,
+                                   'properties': {'label': 'Outside the reader scope'}}, statuses=created_status)
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': record_id, 'CreatedByAvatarId': avatar, 'Name': f'Owned Weaviate record {index}',
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned Weaviate'}}
+        request('POST', '/v1/objects', {'class': name, 'id': record_id,
+                                       'properties': {'parentHolonId': str(UUID(int=0)), 'holonType': 0,
+                                                      'isDeleted': False, 'dataJson': json.dumps(row)}},
+                statuses=created_status)
+    role = 'OasisCatalogueReader'
+    request('POST', '/v1/authz/roles', {'name': role, 'permissions': [
+        {'action': 'read_collections', 'collections': {'collection': name}},
+        {'action': 'read_data', 'data': {'collection': name, 'tenant': '*', 'object': '*'}},
+    ]}, statuses=created_status)
+    request('POST', '/v1/authz/users/oasis_reader/assign', {'roles': [role], 'userType': 'db'}, statuses=(200, 204))
+    for record_id in ids:
+        row = request('GET', f'/v1/objects/{name}/{record_id}', key=reader_key)
+        if row['id'] != record_id or row['properties']['isDeleted']:
+            raise RuntimeError('Weaviate reader did not recover the native catalogue.')
+    request('DELETE', f'/v1/objects/{name}/{ids[0]}', key=reader_key, statuses=(403,))
+    request('GET', f'/v1/objects/OutsideCatalogue/{outside_id}', key=reader_key, statuses=(403,))
+    return {'ids': ids, 'key': reader_key}
 
 
 def seed_owned_influxdb(docker, network, marker, created):
@@ -3621,7 +3711,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3828,6 +3918,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            weaviate_seed = seed_owned_weaviate(docker, network, marker, created) if 'WeaviateOASIS' in public_providers else None
             influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
             clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
             cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
@@ -3860,7 +3951,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])

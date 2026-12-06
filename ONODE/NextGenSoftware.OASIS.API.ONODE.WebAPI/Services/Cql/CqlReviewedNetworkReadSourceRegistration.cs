@@ -82,6 +82,21 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_WEAVIATE_LOCAL_READER_KEY"] is string weaviateKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(weaviateKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_WEAVIATE_LOCAL_PROBE_ID"], "D", out var weaviateProbe) ||
+                weaviateProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Weaviate reader and probe are required.");
+            const string weaviateClientKey = "cql-weaviate-owned-reader";
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(weaviateClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler
+                    { AllowAutoRedirect = false, UseProxy = false }));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.WeaviateQuerySource.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(weaviateClientKey), weaviateKey, weaviateProbe)));
+        }
+
         if (configuration["CQL_INFLUXDB_LOCAL_READER_TOKEN"] is string influxReader)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(influxReader, @"\A[A-Za-z0-9_-]{64,128}={0,2}\z") ||
