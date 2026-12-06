@@ -1879,11 +1879,70 @@ async function main(){
     const onode=page.locator('#onode-modal-block');
     await onode.locator('#onode-target').waitFor({state:'visible'});
     await page.waitForFunction(ids=>JSON.stringify(Array.from(document.querySelectorAll('#onode-target option'),option=>option.value))===JSON.stringify(['',...ids]),nodes.map(node=>node.nodeId));
-    await onode.locator('#onode-close-btn').click();
-    await onode.waitFor({state:'hidden'});
+    if(popupGroup==='web4-onode-direct'){
+     const endpoint='/api/v1/onode/';
+     const watch=route=>page.waitForResponse(response=>new URL(response.url()).pathname===endpoint+route);
+     const panel=async(tab,route)=>{
+      stage='Open native ONODE '+tab+' tab';
+      const [response]=await Promise.all([watch(route),onode.locator('.onode-tab[data-tab="'+tab+'"]').click()]);
+      assert.equal(response.status(),200);
+      const raw=await response.json(),result=typeof raw.isError==='boolean'?raw:raw.result;
+      assert.equal(result.isError,false);
+      await onode.locator('#onode-tab-'+tab).waitFor({state:'visible'});
+      await onode.locator('#onode-modal-status').waitFor({state:'hidden'});
+      return result.result;
+     };
+     await onode.locator('#onode-modal-status').waitFor({state:'hidden'});
+     const info=await panel('overview','info');
+     assert.ok(info.version);
+     assert.ok((await onode.locator('#onode-info-grid').textContent()).includes(info.version));
+     await panel('services','status');
+     await onode.getByText('Select a registered node to see its reported services and control each service.',{exact:true}).waitFor();
+     const metrics=await panel('metrics','metrics');
+     assert.equal(typeof metrics.cpuUsage,'number');
+     await onode.getByText('CPU (%)',{exact:true}).waitFor();
+     const logs=await panel('logs','logs');
+     assert.ok(Array.isArray(logs));
+     await onode.locator('#onode-clear-logs-btn').click();
+     assert.equal(await onode.locator('#onode-logs').textContent(),'');
+     const peers=await panel('peers','peers');
+     assert.ok(Array.isArray(peers));
+     assert.equal(await onode.locator('#onode-peers-list .onode-peer-row').count(),peers.length);
+     const config=await panel('config','public-config');
+     assert.equal(config.schemaVersion,'onode-public-config-v1');
+     const displayed=JSON.parse(await onode.locator('#onode-config').textContent());
+     assert.equal(displayed.hyperDriveMode,config.oasisDna.hyperDriveMode);
+     const dna=await panel('oasisdna','public-config');
+     const publicView=JSON.parse(await onode.locator('#onode-oasisdna').textContent());
+     assert.equal(publicView.hyperDriveMode,dna.oasisDna.hyperDriveMode);
+     stage='Refresh the API managed ONODE then enable one live update';
+     const [refresh]=await Promise.all([watch('status'),onode.locator('#onode-refresh-btn').click()]);
+     assert.equal(refresh.status(),200);
+     await onode.locator('#onode-modal-status').waitFor({state:'hidden'});
+     const live=onode.locator('#onode-live-updates');
+     const [liveRead]=await Promise.all([watch('status'),live.check()]);
+     assert.equal(liveRead.status(),200);
+     await live.uncheck();
+     await onode.locator('#onode-modal-status').waitFor({state:'hidden'});
+     stage='Open ONODE Providers and its actual HyperDrive configuration';
+     const [providers]=await Promise.all([watch('providers'),onode.locator('.onode-tab[data-tab="providers"]').click()]);
+     assert.equal(providers.status(),503);
+     const [routing]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/settings/hyperdrive-settings'),
+      onode.getByRole('button',{name:'Open HyperDrive routing',exact:true}).click()
+     ]);
+     assert.equal(routing.status(),200);
+     const hd=page.locator('#hd-modal-block');
+     await hd.locator('#hd-settings-form').waitFor({state:'visible'});
+     await hd.locator('#hd-close-btn').click();
+     await hd.waitFor({state:'hidden'});
+    }else{
+     await onode.locator('#onode-close-btn').click();
+     await onode.waitFor({state:'hidden'});
+    }
    }
    assert.deepEqual(errors,[]);
-   const verified=popupGroup==='web4-avatar-search-direct'?'Direct Search matched the persisted avatar':popupGroup==='web4-onode-direct'?'Direct ONODE matched native WEB4 discovery':'Direct Search and ONODE matched native WEB4 directory and node discovery';
+   const verified=popupGroup==='web4-avatar-search-direct'?'Direct Search matched the persisted avatar':popupGroup==='web4-onode-direct'?'ONODE native tabs refresh logs live updates and routing handoff passed':'Direct Search and ONODE matched native WEB4 directory and node discovery';
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SearchAndOnodeDirect',passed:true,stage:verified,closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Direct Search and ONODE rendered their real WEB4 results.');
    return;
