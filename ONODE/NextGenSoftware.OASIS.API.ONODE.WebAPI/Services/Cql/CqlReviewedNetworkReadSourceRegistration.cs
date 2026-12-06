@@ -391,6 +391,22 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var onionOrigin = configuration["CQL_ONION_OWNED_ORIGIN"];
+        var onionReader = configuration["CQL_ONION_OWNED_READ_TOKEN"];
+        var onionKey = configuration["CQL_ONION_OWNED_RECORD_KEY"];
+        var onionIds = configuration["CQL_ONION_OWNED_IDS"];
+        if (onionOrigin != null || onionReader != null || onionKey != null || onionIds != null)
+        {
+            if (!sandboxEnabled || onionOrigin == null || onionReader == null || onionKey == null || onionIds == null)
+                throw new InvalidOperationException("The isolated Onion reader requires an exact Tor teaching catalogue.");
+            var ids = onionIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var parsed) || parsed.ToString("D") != id))
+                throw new InvalidOperationException("The Onion reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ONION_Protocol.OnionSandboxQuerySource(
+                    onionOrigin, onionReader, Convert.FromBase64String(onionKey), ids.Select(Guid.Parse).ToArray())));
+        }
+
         var flyPostgresReader = configuration["CQL_FLY_POSTGRES_OWNED_READ_PASSWORD"];
         if (flyPostgresReader != null)
         {
