@@ -2381,3 +2381,13 @@ Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all ret
 Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
 
 What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
+
+## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
+
+Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
+
+What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
