@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native HyperDrive application policy and hosted Developer Portal component names
+
+HyperDrive reached 25/34 after the browser loaded the exact app scope, persisted Hybrid materialization, and reset the app to its independently confirmed avatar policy. Developer Portal reached 830/1066 after 17 distinct Auth and Avatar component-name links opened their exact source files in the hosted browser. Inventory is 1835/2259 (826 isolated and 1009 hosted). [HyperDrive evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_APP_STORAGE_2026-12-06.md) [Hosted component links](Evidence/OPORTAL_HOSTED_COMPONENT_NAME_LINKS_AUTH_AND_AVATAR_2026-12-06.md)
+
+## 2026-12-06 — native Map saved route pagination
+
+Map reached 47/64 after the browser appended and opened the exact 51st private route returned by the native saved-route list. Inventory is 1813/2258 (821 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_SAVED_ROUTE_PAGINATION_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Reasoning Network dispatch
+
+AI reached 26/39. The task text, task category and Dispatch Task control reached the exact selected native agent and the browser rendered the completed local inference result. Inventory is 1812/2258 (820 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WEB6_REASONING_DISPATCH_2026-12-06.md)
+
+## 2026-12-06 — native Settings session revocation
+
+Settings reached 31/43. The browser refreshed native sign-in records, revoked one selected credential while keeping its current credential active, and signed out all previously issued sessions. A fresh sign-in independently confirmed the exact earlier credentials were inactive. Inventory is 1809/2258 (817 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_SESSION_REVOCATION_2026-12-06.md)
+
+## 2026-12-06 — shipping NFT and Settings inventory reconciliation
+
+The NFT Wallet has 22/79 shipping controls. The separate Place Geo-NFT submit button has accepted native evidence. Individual form, link and dismissal controls are now listed. Settings has 28/43 after removing one duplicate and the inventory entry for an account-closure confirmation control. Inventory is 1806/2258 (814 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_SHIPPING_SETTINGS_NFT_INVENTORY_2026-12-06.md)
+
 ## 2026-12-06 — native WEB5 Zome search and ONODE provider routing
 
 Global Search reached 15/15. The integrated WEB5 run created a typed Zome and found both typed and legacy Zomes under the Zomes and All filters. ONODE reached 21/27 after persisting Include, both priority directions and Remove in the selected supervisor policy. Inventory is 1805/2246 (813 isolated and 992 hosted). [WEB5 evidence](Evidence/OPORTAL_ISOLATED_WEB5_ZOME_STORAGE_SEARCH_2026-12-06.md) [ONODE evidence](Evidence/OPORTAL_ISOLATED_ONODE_PROVIDER_ROUTING_2026-12-06.md)

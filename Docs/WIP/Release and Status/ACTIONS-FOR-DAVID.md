@@ -2202,6 +2202,10 @@ Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe t
 
 Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configuration and a permitted test budget for the portal’s OpenServ chat and OpenAI or Stability image-generation options. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. Positive inference calls through these specific gateways need the approved environment.
 
+## OPORTAL HyperDrive read-through cache availability
+
+- [ ] David: confirm the WEB4 host profile and release that support read-through memory caching for OPORTAL. The Development storage-policy endpoint currently reports `memoryCacheSupported: false`. The portal honors that capability and keeps the memory option, size and age inputs disabled. The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
+
 ## OPORTAL production My Avatar entry
 
 Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
