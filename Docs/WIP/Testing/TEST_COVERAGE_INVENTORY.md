@@ -8,13 +8,13 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 276/290 |
-| Integration test project | 204/290 |
-| Test harness project | 200/290 |
-| All three | 189/290 |
+| Unit test project | 284/308 |
+| Integration test project | 207/308 |
+| Test harness project | 202/308 |
+| All three | 189/308 |
 | Line coverage | CI gate live (`Scripts/CI/coverage-baseline.json`; first baseline lines 9.53%, branches 11.40% over 17 unit projects) |
 
-Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <git modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Tests that live in a differently named project are mapped explicitly in `Scripts/Testing/test-project-map.json` (each entry says why).
+Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use the main repository modules directory (`C:/Source/OASIS/.git/modules`), not a worktree one: a worktree store holds only some submodules and silently drops their components. Tests that live in a differently named project are mapped explicitly in `Scripts/Testing/test-project-map.json` (each entry says why).
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
@@ -33,15 +33,17 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Other | 13 | 13/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 6/10 | 3/10 |
+| STAR ODK | 8 | 4/8 | 2/8 | 2/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 4/7 | 4/7 |
+| OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
+| ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 4/4 | 1/4 | 1/4 |
+| WEB6 | 4 | 2/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 3/3 | 0/3 | 0/3 |
 | Scripts | 3 | 2/3 | 0/3 | 0/3 |
 | Tools | 3 | 3/3 | 0/3 | 0/3 |
 | Native EndPoint | 2 | 1/2 | 0/2 | 1/2 |
-| OASIS Omniverse | 2 | 0/2 | 0/2 | 0/2 |
-| ONODE | 2 | 2/2 | 2/2 | 2/2 |
 | WEB10 | 2 | 2/2 | 0/2 | 0/2 |
 | WEB7 | 2 | 2/2 | 0/2 | 0/2 |
 | WEB8 | 2 | 2/2 | 0/2 | 0/2 |
@@ -81,8 +83,14 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | 6 | - | - |
 | OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
 | OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | - | - | - |
+| NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
+| OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
+| OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 273 | 50 | yes |
 | NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 996 | 67 | yes |
+| NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
+| NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
+| NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
 | NextGenSoftware.OASIS.API.Providers.BittensorOASIS | `Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS` | 11 | - | - |
 | NextGenSoftware.OASIS.API.Providers.GaladrielOASIS | `Providers/AI/NextGenSoftware.OASIS.API.Providers.GaladrielOASIS` | 1 | - | - |
 | NextGenSoftware.OASIS.API.Providers.RitualOASIS | `Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS` | 2 | - | - |
@@ -333,12 +341,24 @@ Unit and integration columns give the number of test methods; harness projects a
 | EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | 5 | - | - |
 | SubscriptionLedger.Migration | `Scripts/SubscriptionLedger.Migration` | - | - | - |
 | SubscriptionLedger.OutboxAdmin | `Scripts/SubscriptionLedger.OutboxAdmin` | 9 | - | - |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
+| NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
+| NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
+| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | - |
+| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 | - |
+| NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
+| NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
+| NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
 | MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | 2 | - | - |
 | NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | - | - |
 | OasisDnaTrim | `Tools/OasisDnaTrim` | 4 | - | - |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | 3 | - | - |
 | NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | 3 | - | - |
+| NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | - | - | - |
+| NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 20 | - | - |
+| NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 151 | - | - |
+| NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 37 | - |
 | NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | 8 | - | - |
 | NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | 3 | - | - |
 | NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | 7 | - | - |
