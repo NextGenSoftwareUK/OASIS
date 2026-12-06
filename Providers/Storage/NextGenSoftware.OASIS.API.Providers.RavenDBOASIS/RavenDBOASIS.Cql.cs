@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Raven.Client.Documents.Session;
@@ -16,6 +17,40 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 
 public partial class RavenDBOASIS : ICosmicQueryStorageProvider
 {
+    public static RavenDBOASIS ForOwnedSandboxQueries(X509Certificate2 reader, Guid probeId)
+        => new OwnedSandboxReadSource(reader, probeId);
+
+    private sealed class OwnedSandboxReadSource(X509Certificate2 reader, Guid probeId)
+        : RavenDBOASIS(new[] { "https://ravendb:8080" }, "oasis", reader), ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var session = GetStore().OpenAsyncSession(new SessionOptions { NoTracking = true, NoCaching = true });
+                var key = $"OasisHolons/{probeId:D}";
+                var record = await session.LoadAsync<HolonDoc>(key, cancellationToken);
+                if (record?.Id != key || record.IsDeleted || record.DataJson == null)
+                    throw new InvalidOperationException("The owned RavenDB probe record could not be read.");
+
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned RavenDB source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.RavenDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => RavenDbCqlCompiler.Capabilities;
 

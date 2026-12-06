@@ -82,6 +82,20 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_RAVENDB_LOCAL_PROBE_ID"] is string ravenProbe)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(ravenProbe, "D", out var ravenProbeId) || ravenProbeId == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned RavenDB probe are required.");
+            const string ravenReaderKey = "cql-ravendb-owned-reader";
+            services.AddKeyedSingleton<System.Security.Cryptography.X509Certificates.X509Certificate2>(ravenReaderKey, (_, _) =>
+                System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12FromFile(
+                    "/run/oasis-ravendb-reader.pfx", "", System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.RavenDBOASIS.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Security.Cryptography.X509Certificates.X509Certificate2>(ravenReaderKey),
+                    ravenProbeId)));
+        }
+
         if (configuration["CQL_WEAVIATE_LOCAL_READER_KEY"] is string weaviateKey)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(weaviateKey, @"\A[0-9a-f]{64}\z") ||
