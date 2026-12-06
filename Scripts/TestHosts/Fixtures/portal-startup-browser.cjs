@@ -556,6 +556,27 @@ async function main(){
    }
   }
   if(['settings-preferences','settings-account-actions','settings-sessions','settings-mfa','standalone-avatar','avatar-popup','avatar-portrait','holon-designer-direct','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-place-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-search','mfa-restart','remember-login'].includes(popupGroup))ownedToken=await admitFree(account);
+  let ownedUsageWarning;
+  if(popupGroup==='portal-shared-mobile'){
+   stage='Prepare a real native warning for the owned subscriber';
+   const settings=await account.call('enable only the owned browser usage warning','POST','/api/subscription/usage/notifications',
+    {thresholds:[1],emailRequested:false,warningsEnabled:true},ownedToken);
+   assert.equal(settings.warningsEnabled,true);
+   assert.equal(settings.emailRequested,false);
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
+   const month=new Date().toISOString().slice(0,7);
+   const id=account.avatar.id+':month:'+month;
+   const bucket={_id:id,UserId:account.avatar.id,PeriodType:'month',Period:month};
+   const collection='db.getSiblingDB('+JSON.stringify(owner+'_accounting')+').subscription_usage_buckets';
+   const script='const result='+collection+'.updateOne({_id:'+JSON.stringify(id)+'},{$setOnInsert:{...'+JSON.stringify(bucket)+'},$set:{Requests:NumberLong("5000"),UpdatedAtUtc:new Date()}},{upsert:true});print(JSON.stringify({acknowledged:result.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',script],{encoding:'utf8',timeout:15000})).acknowledged,true);
+   const response=await account.call('read the owned native usage warning','GET','/api/subscription/usage/alerts',undefined,ownedToken);
+   ownedUsageWarning=response.alerts.find(alert=>alert.scope==='user'&&alert.level==='warning'&&alert.used===5000);
+   assert.ok(ownedUsageWarning&&typeof ownedUsageWarning.message==='string');
+  }
   if(['notifications-list','messaging-notifications'].includes(popupGroup)){
    ownedToken=await admitFree(account);
    recipient=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -2956,6 +2977,20 @@ async function main(){
    return;
   }
   if(popupGroup==='portal-shared-mobile'){
+   stage='Dismiss the native Usage alert and confirm it stays dismissed after reload';
+   const alert=page.locator('#usage-alert-banner');
+   await alert.getByText(ownedUsageWarning.message,{exact:false}).waitFor({state:'visible'});
+   await alert.getByRole('button',{name:'Dismiss',exact:true}).click();
+   await alert.waitFor({state:'detached'});
+   const key='usage-alert-dismissed:'+account.avatar.id;
+   const today=new Date().toISOString().slice(0,10);
+   assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),key),today);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('.nav__item--account > a').waitFor({state:'visible'});
+   assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),key),today);
+   const independent=await account.call('independently reread the native warning after browser dismissal','GET','/api/subscription/usage/alerts',undefined,ownedToken);
+   assert.ok(independent.alerts.some(alert=>alert.message===ownedUsageWarning.message));
+   assert.equal(await alert.count(),0);
    stage='Open and close the signed in mobile account popover for the exact owned avatar';
    assert.ok(await page.evaluate(()=>/Android/.test(navigator.userAgent)&&innerWidth<600));
    const accountLink=page.locator('.nav__item--account > a'), dropdown=page.locator('.nav__item--account .nav__sub-list');
@@ -2991,7 +3026,7 @@ async function main(){
    await avatarPopup.waitFor({state:'hidden'});
    await page.locator('.js-modal.is-visible').waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SharedPortalMobile',passed:true,stage:'Signed in responsive account menu drawer and native backdrop passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SharedPortalMobile',passed:true,stage:'Native Usage warning dismissal persisted and responsive account menu drawer and backdrop passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: responsive account and drawer controls and an actual native popup backdrop passed.');
    return;
   }
@@ -7759,7 +7794,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-mint-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-mint-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','admin-app-account':'AdminAppAccount','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory','web5-grouped-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI','ai-grouped-orchestrator':'PortalAI','ai-reasoning':'PortalAI','ai-reasoning-dispatch':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName){
