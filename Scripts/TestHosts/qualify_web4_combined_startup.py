@@ -732,6 +732,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider not in admission['queryOnlyProviders']:
             admission['queryOnlyProviders'].append(provider)
             admission['queryTariffs'].append(dict(admission['queryTariffs'][0], provider=provider))
+        if provider == 'DynamoDBOASIS':
+            tariff = next(row for row in admission['queryTariffs'] if row['provider'] == provider)
+            # Value runner-only measurements at the published us-east-1 Standard on-demand read rate.
+            tariff['nativeReadCapacityPrice'] = {'resourceScope': 'us-east-1/table/OasisHolons',
+                                                 'usdPerUnit': 0.000000125}
+            for route in admission['routes']:
+                route['policy']['estimatedCostUsd'] = 0.00005
         examples = []
         for count, suffix in ((3, 'records'), (2, 'subset')):
             selector = ({'field': 'Id', 'scalar': 'Guid'} if metadata_key is None
