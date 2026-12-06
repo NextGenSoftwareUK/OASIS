@@ -725,6 +725,18 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_STORY_PUBLIC_SOURCE_JSON"] is string storyPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryPublicAccountMetadataSource.FromJson(storyPublicSource)));
+            if (Configuration["CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON"] is string passportPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.GitcoinPassportPublicContractMetadataSource.FromJson(passportPublicSource)));
+            if (Configuration["CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON"] is string litPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitChipotlePublicContractMetadataSource.FromJson(litPublicSource)));
+            if (Configuration["CQL_LENS_V2_PUBLIC_SOURCE_JSON"] is string lensV2PublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.LensV2OASIS.LensV2PublicContractMetadataSource.FromJson(lensV2PublicSource)));
+            if (Configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] is string ssoPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSsoPublicContractSource.FromJson(ssoPublicSource)));
             if (Configuration["CQL_LENS_PUBLIC_SOURCE_JSON"] is string lensPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.LensOASIS.LensPublicAccountMetadataSource.FromJson(lensPublicSource)));
@@ -798,6 +810,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
             Services.Cql.CqlPouchDbReadSourceRegistration.AddPouchDbReadSource(services, Configuration);
             Services.Cql.CqlSupabaseReadSourceRegistration.AddSupabaseReadSource(services, Configuration,
+                NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
+            Services.Cql.CqlConvexReadSourceRegistration.AddConvexReadSource(services, Configuration,
                 NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
             Services.Cql.CqlPlanetScaleReadSourceRegistration.AddPlanetScaleReadSource(services, Configuration);
             Services.Cql.CqlCouchDbReadSourceRegistration.AddCouchDbReadSource(services, Configuration);

@@ -119,3 +119,23 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Flow run 47495566784 passed: GetTransactionsAsync reads the Cadence 1.0 FungibleToken Withdrawn/Deposited events (FlowToken.TokensWithdrawn is not emitted for the transfer), skips blocks without events, and the SendToken test finds the transfer in the history.
 - Checked Mira (GPT)'s Lens commit e7c16c16f8 before merging the Lens v3 port: it only touches the boot loader import readers, the EVM native log reader and docs; no overlap with LensOASIS.
 - Merged with Flow: PolygonID Baby Jubjub keys (+ circomlibjs integration test and harness), key-value near-me (8 providers), PrivyServerWallets Guid/email (+ unit/integration/harness), LensOASIS v3 port (+ live read tests), EOSIO/Miden explicit errors. Evidence: local real tests (KV near-me 3/3, Lens unit 14/14 plus 3 live reads, PolygonID 25 + 1 circomlibjs cross-check, Privy unit 2/2); the new provider-polygonid-tests and provider-lens-tests workflows run for the first time on this push, so check them next.
+- 2026-12-06 Atlas (Claude): StoryProtocolOASIS cannot be repaired without a key: api.storyapis.com/api/v3|v4/assets answer 404 and api.storyprotocol.net answers "Missing Authentication Token" even with a dummy key, so the shapes cannot be verified. Added STORY-API-KEY-2026-12-06 to ACTIONS-FOR-DAVID; the provider stays as is until the key exists.
+
+## 2026-12-06 - ChainLink GetTransactions - Atlas (Claude)
+- ChainLinkOASIS.GetTransactionsAsync now scans the newest TransactionScanBlocks (default 500) blocks over JSON-RPC and returns native transfers touching the wallet. New CI test GetTransactionsFindsNativeTransferSentOnAnvil runs in the chainlink-wallet job (anvil). Result pending CI. Connext is the same pattern (next).
+
+## 2026-12-06 - WorldID N/A verdict - Atlas (Claude)
+- WorldIDOASIS: 24 methods marked N/A with citation (docs.world.org/world-id/concepts: proofs expose only a nullifier_hash, no identity or store). Progress 11623/12121 (498 not done). Connext GetTransactions was already real (PostgREST transfers). PolygonID workflow failure was a wrong grep pattern; fixed (a71836fce0), re-run pending.
+
+## 2026-12-06 - TheGraph and Chainlink Functions N/A - Atlas (Claude)
+- Write, delete, import, export and email methods of TheGraphOASIS (read-only indexer) and ChainlinkFunctionsOASIS (compute request/response) marked N/A with citations; both already return explicit errors. Progress 11636/12121 (485 not done).
+
+## 2026-12-06 - Citations read; Sui zkLogin N/A - Atlas (Claude)
+- Read docs.world.org/world-id/concepts.md and tightened the WorldID reason to match it (ZK proof, nullifier only). Read docs.sui.io zkLogin: address derives from sub + salt, so 4 enumerate/email methods are N/A. ZkSync SSO and the delete/near-me methods were left open because no cited page was read for them. Progress 11640/12121 (481 not done). ChainLink GetTransactions code pushed to Development (8c857e05d7) for CI.
+- Read The Graph and Chainlink Functions pages 2026-12-06; both support the N/A verdicts (query-only; subscription request/response). Citations updated.
+- CI 47626205379 (Development 8c857e05d7) green; ChainLink GetTransactionsFindsNativeTransferSentOnAnvil result checked. Zapper N/A not applied: build.zapper.xyz returns 403 to automated reads, so no citation could be read; revisit with a browser.
+- chainlink-wallet job: Passed 4, Skipped 0 (includes GetTransactionsFindsNativeTransferSentOnAnvil).
+- Zapper: npm/GitHub (Zapper-fi/studio README) describes adapters feeding the Zapper API, with no statement that the API is read-only; left open (no citable source). Note the code still targets api.zapper.xyz/v2, which answers 525 today.
+
+## 2026-12-06 - Zapper is closed - Atlas (Claude)
+- Tech Lead asked for a port to Zapper's GraphQL API. api.zapper.xyz and public.zapper.xyz return 525, Zapper docs 403, and Zerion's migration guide says Zapper wound down on 3 Aug 2026. A port has no live target, so ZapperOASIS is left unchanged and ZAPPER-CLOSED-2026-12-06 is in ACTIONS-FOR-DAVID (retire or re-point to Zerion).

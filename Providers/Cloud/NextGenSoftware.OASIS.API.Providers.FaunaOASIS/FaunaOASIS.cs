@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -51,10 +52,13 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
         };
 
         public FaunaOASIS(string secretKey, string endpoint = "https://db.fauna.com")
+            : this(secretKey, endpoint, new HttpClient()) { }
+
+        internal FaunaOASIS(string secretKey, string endpoint, HttpClient http)
         {
             _secretKey = secretKey;
             _endpoint = endpoint.TrimEnd('/');
-            _http = new HttpClient();
+            _http = http;
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secretKey);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             _http.DefaultRequestHeaders.Add("X-Format", "simple");
@@ -69,12 +73,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
 
         // ─── FQL helper ───────────────────────────────────────────────────────────
 
-        private async Task<JsonElement> FqlAsync(string fql)
+        internal async Task<JsonElement> FqlAsync(string fql, CancellationToken cancellationToken = default)
         {
             var body = new { query = fql };
             using var content = new StringContent(JsonSerializer.Serialize(body, _jsonOpts), Encoding.UTF8, "application/json");
-            using var response = await _http.PostAsync($"{_endpoint}/query/1", content).ConfigureAwait(false);
-            var raw = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var response = await _http.PostAsync($"{_endpoint}/query/1", content, cancellationToken).ConfigureAwait(false);
+            var raw = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new Exception($"Fauna HTTP {(int)response.StatusCode}: {raw}");
             using var doc = JsonDocument.Parse(raw);
             var root = doc.RootElement;

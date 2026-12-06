@@ -61,6 +61,6 @@ jobs:
           OASIS_CIRCOMLIB_CHECK_DIR: ${{ github.workspace }}/OASIS/Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.IntegrationTests/circomlib-check
         run: |
           dotnet test Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.IntegrationTests --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/it.log"
-          grep -q "Passed:     1, Skipped:     0" "$RUNNER_TEMP/it.log"
+          grep -q "Passed GeneratedKeysMatchCircomlibjs" "$RUNNER_TEMP/it.log"
       - name: Test harness
         run: dotnet run --project Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.TestHarness
