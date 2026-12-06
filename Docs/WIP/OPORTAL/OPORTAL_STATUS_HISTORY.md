@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — hosted WEB6 chat Send and Enter verified
+
+Both controls returned replies from real WEB6 on the spare Bronze dev avatar. Subscription Usage recorded two included requests. AI is 38/39 and breadth is 2329/2368. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md)
+
+## 2026-12-06 — four hosted Stripe Sandbox checkout actions verified
+
+A spare dev avatar activated Free, resumed and cancelled an unfinished checkout, then completed a separate Stripe Sandbox checkout and read back Bronze active. Subscription is 59/66 and breadth is 2327/2368. [Hosted receipt](Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
+
 ## 2026-12-06 — standalone ONODE Service download verified
 
 The hosted Developer Portal opened the exact public release with separate Windows, Intel macOS and Linux Service archives. The published digests matched and the Windows archive contained the standalone executable. Breadth is 2323/2368. [Hosted evidence](Evidence/OPORTAL_HOSTED_ONODE_SERVICE_DOWNLOAD_2026-12-06.md)

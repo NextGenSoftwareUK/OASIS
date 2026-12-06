@@ -7,3 +7,5 @@ For OIDE and HyperDrive Client, build an exact version through the existing comp
 Global OASIS Release can also rebuild the fourteen legacy SDK ZIPs from its pinned STAR ODK source. Select Refresh legacy portal SDKs with Publish disabled to preview the file changes. Enable Publish only for a reviewed source revision. The job commits only the public legacy download folder and pushes normally to OPORTAL dev.
 
 [The release SDK refresh preview](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47654485540) passed against the exact pinned STAR and portal sources. It rebuilt and rechecked the archive bytes without pushing to the portal.
+
+The [postmerge Subscription usage protocol workflow](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47662085557) passed for Development commit `70606167d9`. This is the native subscription gate for the merge, separate from hosted Stripe Sandbox checkout and public download receipts.
