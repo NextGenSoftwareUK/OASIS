@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'ArangoDBOASIS' in requested:
+        if arangodb_seed is None or len(arangodb_seed['ids']) != 3:
+            raise ValueError('An exact owned ArangoDB catalogue is required.')
+        catalogues.append(('ArangoDBOASIS', None, None, arangodb_seed['ids'], 30000, {}))
+        environment['CQL_ARANGODB_LOCAL_READER_PASSWORD'] = arangodb_seed['password']
+        environment['CQL_ARANGODB_LOCAL_PROBE_ID'] = arangodb_seed['ids'][0]
     if 'CouchbaseOASIS' in requested:
         if couchbase_seed is None or len(couchbase_seed['ids']) != 3:
             raise ValueError('An exact owned Couchbase catalogue is required.')
@@ -1381,6 +1387,69 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_arangodb(docker, network, marker, created):
+    image = 'docker.io/library/arangodb@sha256:ddaeda57726a6ff42186a3fea205a848585c92fd54814b892193925338f9e25c'
+    name = marker + '_arangodb'
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'arangodb', '--memory', '1024m',
+           '-e', 'ARANGO_ROOT_PASSWORD=' + writer, image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, user, secret, body=None, expected=(200,)):
+        auth = 'Basic ' + b64encode((user + ':' + secret).encode()).decode()
+        headers = {'Authorization': auth, 'Content-Type': 'application/json'}
+        with closing(HTTPConnection(str(address), 8529, timeout=8)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status not in expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned ArangoDB operation {method} returned HTTP {response.status}.')
+                return json.loads(content)
+    deadline = time.monotonic() + 40
+    while True:
+        try:
+            assert request('GET', '/_api/version', 'root', writer)['server'] == 'arango'
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+    sys_api = '/_db/_system/_api/'
+    api = '/_db/oasis/_api/'
+    assert request('POST', sys_api + 'database', 'root', writer, {'name': 'oasis'}, (201,))['result']
+    for collection in ('holons', 'other'):
+        result = request('POST', api + 'collection', 'root', writer, {'name': collection, 'type': 2}, (200, 201))
+        assert result['name'] == collection
+    request('POST', sys_api + 'user', 'root', writer, {'user': 'oasis_reader', 'passwd': reader}, (201,))
+    grant = sys_api + 'user/oasis_reader/database/oasis'
+    request('PUT', grant, 'root', writer, {'grant': 'ro'})
+    request('PUT', grant + '/holons', 'root', writer, {'grant': 'ro'})
+    request('PUT', grant + '/other', 'root', writer, {'grant': 'none'})
+    route = api + 'document/holons'
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    for index, identity in enumerate(ids):
+        doc = {'_key': identity, 'id': identity, 'createdByAvatarId': actor, 'isPublic': True,
+               'isDeleted': False, 'name': f'Owned ArangoDB record {index + 1}'}
+        assert request('POST', route, 'root', writer, doc, (201, 202))['_key'] == identity
+        read = request('GET', route + '/' + identity, 'oasis_reader', reader)
+        assert read['_key'] == read['id'] == identity and read['_rev'] and read['isPublic']
+    withheld = str(uuid4())
+    request('POST', api + 'document/other', 'root', writer, {'_key': withheld}, (201, 202))
+    request('GET', api + 'document/other/' + withheld, 'oasis_reader', reader, expected=(403,))
+    denied = str(uuid4())
+    request('POST', route, 'oasis_reader', reader, {'_key': denied}, expected=(403,))
+    request('GET', route + '/' + denied, 'root', writer, expected=(404,))
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_couchbase(docker, network, marker, created):
@@ -2981,7 +3050,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3185,6 +3254,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            arangodb_seed = seed_owned_arangodb(docker, network, marker, created) if 'ArangoDBOASIS' in public_providers else None
             couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
             timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
@@ -3206,7 +3276,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
