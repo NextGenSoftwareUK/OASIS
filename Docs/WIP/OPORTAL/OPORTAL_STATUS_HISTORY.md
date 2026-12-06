@@ -1,5 +1,17 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — WEB6 image preflight protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47672500952) passed the native recovery and provider measurement tests and published the WEB4–WEB10 source graph. [WEB6 PR 49](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/49) merged with the exact tested source commit reachable from WEB6 Development. [OASIS PR 549](https://github.com/NextGenSoftwareUK/OASIS/pull/549) pins that source and keeps the Railway manifest aligned. The hosted Stability image action still needs provider readiness and a successful image receipt. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) passed the compiled WEB4 controller tests, WEB6 recovery and provider measurement tests, and source publish through WEB10. [PR 548](https://github.com/NextGenSoftwareUK/OASIS/pull/548) is ready. The signed-in hosted WEB10 Developer Portal query remains unverified. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 repository-wide CI diagnosis
+
+The broader [OASIS CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941944) reported 27 provider or test-host projects outside its solution coverage. All 27 paths existed before the WEB10 startup patch. The patch changes only WEB10 Program.cs. The separate [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) and hosted Developer Portal Run query action remain the verification steps for this item. Breadth stays at 2342/2372.
+
 ## 2026-12-06 — actual Settings reset email delivered
 
 The shipping Settings action requested one dev reset email. The owned mailbox received it and its exact dev link loaded the reset form without a redirect. Settings is 35/36 and breadth is 2342/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md)
