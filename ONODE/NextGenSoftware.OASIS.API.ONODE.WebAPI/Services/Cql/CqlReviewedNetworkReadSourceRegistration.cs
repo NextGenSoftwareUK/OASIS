@@ -391,6 +391,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var flyPostgresReader = configuration["CQL_FLY_POSTGRES_OWNED_READ_PASSWORD"];
+        if (flyPostgresReader != null)
+        {
+            if (!sandboxEnabled || flyPostgresReader.Length != 64 || flyPostgresReader.Any(c => !char.IsAsciiHexDigitLower(c)))
+                throw new InvalidOperationException("The owned Fly.io Postgres reader requires sandbox mode and a restricted database password.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
+        }
+
         var nileReader = configuration["CQL_NILE_OWNED_READ_PASSWORD"];
         if (nileReader != null)
         {
