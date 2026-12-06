@@ -719,6 +719,7 @@ async function main(){
   let gamesScopeReads=0;
   let heldChatEnd, chatRenewalTickets=0;
   let heldAdminInvoices, adminInvoiceReads=0;
+  let ownedDeadletter,ownedRequeueReason,ownedRequeueCount=0;
   let ownedAdminApp, appAccountWrites=0, adminOwnerFixture;
   const storageAppId=require('node:crypto').randomUUID();
   let storageWrites=0;
@@ -903,6 +904,16 @@ async function main(){
      }
     }
     let ownedOperation=false;
+    if(popupGroup==='admin-read-tabs'&&request.method()==='POST'&&url.pathname==='/api/subscription/admin/outboxes/requeue'){
+     const data=request.postDataJSON();
+     assert.equal(++ownedRequeueCount,1);
+     assert.ok(ownedDeadletter&&ownedRequeueReason);
+     assert.equal(data.operationId,ownedDeadletter);
+     assert.equal(data.service,'WEB6');
+     assert.equal(data.reason,ownedRequeueReason);
+     assert.match(data.actionId,/^[0-9a-f-]{36}$/);
+     ownedOperation=true;
+    }
     if(popupGroup==='settings-sessions'&&request.method()==='POST'&&url.pathname.startsWith('/api/avatar/'+account.avatar.id+'/sessions/logout')){
      const f=settingsSessionFixture;
      const prefix='/api/avatar/'+account.avatar.id+'/sessions/';
@@ -2055,10 +2066,56 @@ async function main(){
    assert.ok(settled.every(row=>row.state==='settled'));
    await panel.locator('#subscription-admin-status').waitFor({state:'hidden'});
    assert.equal(await table.locator('tbody tr').count(),settled.length);
+   const ownership='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(ownership,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=ownership+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),ownership);
+   ownedDeadletter=require('node:crypto').randomUUID();
+   ownedRequeueReason='Owned terminal settlement recovery check';
+   const settlement={OperationId:ownedDeadletter,UserId:account.avatar.id,ConsumingService:'WEB6',Outcome:'cancelled',ProviderReceipts:[],CostSource:'no-provider-execution'};
+   stage='Seed one terminal WEB6 settlement in the owned native outbox';
+   const seed='const now=new Date();const c=db.getSiblingDB('+JSON.stringify(ownership+'_outbox')+').getCollection("subscription_usage_outbox_v1");'+
+    'const inserted=c.insertOne({_id:'+JSON.stringify(ownedDeadletter)+',UserId:'+JSON.stringify(account.avatar.id)+',Service:"WEB6",State:"deadletter",CreatedAtUtc:now,UpdatedAtUtc:now,NextAttemptAtUtc:now,LeaseUntilUtc:now,EvidenceRevision:NumberLong(1),Attempts:3,AdministrativeActions:[],Settlement:'+JSON.stringify(settlement)+'});print(JSON.stringify({acknowledged:inserted.acknowledged}));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',seed],{encoding:'utf8',timeout:15000})).acknowledged,true);
+   stage='Show the owned native dead-letter record through the Outboxes filter';
+   await panel.locator('#admin-outbox-state').selectOption('deadletter');
+   const [deadletter]=await Promise.all([reply(endpoint+'outboxes',q=>q.get('state')==='deadletter'),panel.locator('#admin-outbox-refresh').click()]);
+   const failed=(await native(deadletter)).WEB6.find(row=>row.id===ownedDeadletter);
+   assert.equal(failed.state,'deadletter');
+   assert.equal(failed.settlement.operationId,ownedDeadletter);
+   const row=table.locator('tbody tr').filter({hasText:ownedDeadletter});
+   const requeue=row.getByRole('button',{name:'Requeue',exact:true});
+   stage='Cancel the actual Requeue reason prompt with no native write';
+   const cancel=page.waitForEvent('dialog').then(async dialog=>{
+    assert.equal(dialog.type(),'prompt');
+    assert.match(dialog.message(),/Reason for requeueing/);
+    await dialog.dismiss();
+   });
+   await Promise.all([cancel,requeue.click()]);
+   assert.equal(ownedRequeueCount,0);
+   await requeue.waitFor({state:'visible'});
+   stage='Submit the exact Requeue reason and independently read its native audit';
+   const accept=page.waitForEvent('dialog').then(dialog=>dialog.accept(ownedRequeueReason));
+   const submitted=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===endpoint+'outboxes/requeue');
+   const [saved]=await Promise.all([submitted,accept,requeue.click()]);
+   assert.equal(await native(saved),true);
+   const actionId=saved.request().postDataJSON().actionId;
+   await row.waitFor({state:'hidden'});
+   await panel.locator('#admin-outbox-state').selectOption('pending');
+   const [reloaded]=await Promise.all([reply(endpoint+'outboxes',q=>q.get('state')==='pending'),panel.locator('#admin-outbox-refresh').click()]);
+   const item=(await native(reloaded)).WEB6.find(entry=>entry.id===ownedDeadletter);
+   assert.equal(item.state,'pending');
+   assert.deepEqual(item.settlement,failed.settlement);
+   assert.equal(item.administrativeActions.length,1);
+   const audit=item.administrativeActions[0];
+   assert.deepEqual([audit.actionId,audit.actor,audit.reason,audit.kind],[actionId,account.avatar.id,ownedRequeueReason,'requeue-deadletter']);
+   assert.match(audit.settlementFingerprint,/^[0-9a-fA-F]{64}$/);
+   await table.getByText(ownedDeadletter,{exact:true}).waitFor({state:'visible'});
+   assert.equal(ownedRequeueCount,1);
    await panel.locator('#subscription-admin-close').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminReadTabs',passed:true,stage:'Native Admin analytics dates subscriptions usage audit overages and outboxes',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminReadTabs',passed:true,stage:'Native Admin dead-letter prompt cancel and one audited durable requeue',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: Subscription Admin rendered native Wizard analytics, subscriptions, usage, audit, overages and outboxes.');
    return;
   }
