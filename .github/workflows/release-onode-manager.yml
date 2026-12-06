@@ -455,7 +455,9 @@ jobs:
           macos="release-macos/ONODE-Service-v$VERSION-osx-x64.tar.gz"
           linux="release-linux/ONODE-Service-v$VERSION-linux-x64.tar.gz"
           cd artifacts
-          test -s "$windows" && test -s "$macos" && test -s "$linux"
+          test -s "$windows"
+          test -s "$macos"
+          test -s "$linux"
           for file in "$windows" "$macos" "$linux"; do
             (cd "${file%/*}" && sha256sum -- "${file##*/}")
           done > ONODE-Service-SHA256SUMS
