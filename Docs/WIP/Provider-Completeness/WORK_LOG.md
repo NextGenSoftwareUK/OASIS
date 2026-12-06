@@ -123,3 +123,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - ChainLink GetTransactions - Atlas (Claude)
 - ChainLinkOASIS.GetTransactionsAsync now scans the newest TransactionScanBlocks (default 500) blocks over JSON-RPC and returns native transfers touching the wallet. New CI test GetTransactionsFindsNativeTransferSentOnAnvil runs in the chainlink-wallet job (anvil). Result pending CI. Connext is the same pattern (next).
+
+## 2026-12-06 - WorldID N/A verdict - Atlas (Claude)
+- WorldIDOASIS: 24 methods marked N/A with citation (docs.world.org/world-id/concepts: proofs expose only a nullifier_hash, no identity or store). Progress 11623/12121 (498 not done). Connext GetTransactions was already real (PostgREST transfers). PolygonID workflow failure was a wrong grep pattern; fixed (a71836fce0), re-run pending.
