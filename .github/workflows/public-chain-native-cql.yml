@@ -36,6 +36,8 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StargateOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StargateOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests/**"
@@ -59,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -277,6 +279,9 @@ jobs:
                   time.sleep(3)
               if len(ids) < 3: raise SystemExit("Fewer than three Stargate messages found")
               config = dict(schema=1, messageIds=ids[:3], sourceOwner=owner)
+          elif chain == "gitcoin":
+              # The official Human Passport Decoder, Resolver and Verifier on Base mainnet are the only accepted addresses.
+              config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7", "0x90e2c4472df225e8d31f44725b75ffaa244d5d33", "0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -315,6 +320,7 @@ jobs:
             flow) project=$b.FlowOASIS.UnitTests; test=FlowPublicHeaderNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             sign) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests; test=SignProtocolPublicNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             stargate) project=$b.StargateOASIS.UnitTests; test=StargatePublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            gitcoin) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests; test=GitcoinPassportPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
