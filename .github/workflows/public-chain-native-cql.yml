@@ -83,13 +83,16 @@ jobs:
           set -euo pipefail
           catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
           python3 - "$CHAIN" "$catalogue" <<'PY'
-          import json, sys, uuid, urllib.request
+          import json, sys, uuid, urllib.request, urllib.error
           chain, path = sys.argv[1], sys.argv[2]
           def get(url, body=None):
               data = json.dumps(body).encode() if body is not None else None
               request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
-              with urllib.request.urlopen(request, timeout=30) as reply:
-                  raw = reply.read().decode()
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as reply:
+                      raw = reply.read().decode()
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
           if chain == "stellar":
