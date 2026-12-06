@@ -1438,7 +1438,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Resolve Infura native WEB4 CQL access after the IPFS sunset | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The dedicated Infura RPC key and IPFS product action are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify Sui zkLogin’s native authenticator registry end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Sui zkLogin’s native authenticator registry end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47624795696. Sandy (GPT) |
 
 | Qualify Telegram’s official public-post read surface end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619579302](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619579302). Sandy (GPT) |
 
@@ -1492,4 +1492,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Resolve the owned Privy Server Wallets teaching app for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. Authorized native teaching credentials or project identities are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify public Tigris native object metadata in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify three publisher-authorized public objects on native Tigris storage. Sandy (GPT) |
+| Qualify public Tigris native object metadata in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47624792406. Sandy (GPT) |
