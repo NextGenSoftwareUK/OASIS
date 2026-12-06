@@ -1216,7 +1216,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify ClickHouse end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47597802685](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47597802685). Sandy (GPT) |
 
-| Qualify InfluxDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify InfluxDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47599844354](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47599844354). Sandy (GPT) |
 
 | Qualify Weaviate end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47597807641](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47597807641). Sandy (GPT) |
 
