@@ -1,5 +1,57 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native My Subscription list Retry
+
+After a real native refusal, Retry subscriptions restored and rendered the exact previously read Free subscription. Subscription is 28/45. Inventory is 2145/2343 (919 isolated and 1226 hosted). [Subscriber list Retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_LIST_RETRY_2026-12-06.md)
+
+## 2026-12-06 — subscriber list Retry inventoried
+
+The My Subscription panel creates its own Retry subscriptions button if the native list request fails. Added the distinct action before testing. Subscription is 27/45 and the inventory is 2144/2343.
+
+## 2026-12-06 — exact Map and HyperDrive Close controls
+
+The browser receipts already use each popup’s single Close button. Reconciled the duplicate generic dismissal entries and retained the shared Escape and backdrop checks. Map is 48/60, HyperDrive is 27/30 and the inventory is 2144/2342. [Close control evidence](Evidence/OPORTAL_MAP_AND_HYPERDRIVE_CLOSE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native NFT delivery by avatar identity
+
+The release image passed the exact username recipient mode and field in Send and all three avatar recipient fields in Mint. In each case real Agave and independent WEB4 reads matched the intended owned avatar and finalized token holding. NFT Wallet is 64/85 and the inventory is 2144/2344 (918 isolated and 1226 hosted). [Avatar recipient evidence](Evidence/OPORTAL_NATIVE_NFT_AVATAR_RECIPIENTS_2026-12-06.md)
+
+## 2026-12-06 — native NFT Last Sale Copy
+
+The isolated browser copied the exact saved Last Sale transaction after independently reading the archived public Solana sale. All six NFT detail Copy controls now have accepted receipts. NFT Wallet is 59/85 and the inventory is 2139/2344 (913 isolated and 1226 hosted). [Last Sale Copy evidence](Evidence/OPORTAL_NATIVE_NFT_LAST_SALE_COPY_2026-12-06.md)
+
+## 2026-12-06 — hosted demo playback owner action
+
+The signed-out CI browser loaded the fifteen real embeds and received successful player asset and data responses. None exposed the normal Play control. The owner action records the need for supported public embeds or an approved playback environment. Hosted playback remains 0/15. [Hosted evidence](Evidence/OPORTAL_HOSTED_DEMO_PLAYER_STATUS_2026-12-06.md)
+
+## 2026-12-06 — Settings tabs, subscriber fallback and Map device-location action
+
+Both exact Settings tabs opened over native WEB4. The real no-price response exposed View My Subscriptions, which loaded the owned Free plan. Settings is 35/36 after using the exact name of its single already verified Close. Subscription is 27/44. Use my location populated owned test-device coordinates and loaded the exact persisted nearby map record in isolated browser CI. Map is 48/61 and the inventory is 2138/2344 (912 isolated and 1226 hosted). [Settings and subscription fallback evidence](Evidence/OPORTAL_NATIVE_SETTINGS_TABS_AND_SUBSCRIPTION_FALLBACK_2026-12-06.md) [Map location evidence](Evidence/OPORTAL_NATIVE_MAP_BROWSER_LOCATION_2026-12-06.md)
+
+## 2026-12-06 — native Settings authenticator status retry
+
+The browser retried a real WEB4 authenticator status refusal and rendered the native status for the signed-in avatar. Settings is 33/37 and the inventory is 2134/2345 (908 isolated and 1226 hosted). [Authenticator status retry evidence](Evidence/OPORTAL_NATIVE_SETTINGS_MFA_STATUS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — subscriber plan fallback controls inventoried
+
+The Plans panel shows Try again and View My Subscriptions when the native price catalogue is unavailable. Both exact controls are listed. The catalogue still needs the approved isolated Stripe test setup. Subscription is 26/44 and the inventory is 2133/2345.
+
+## 2026-12-06 — exact Settings history recovery controls
+
+The accepted native browser clicked both conditional Reload buttons and independently read their stored states. Replacing the generic history entry with Reload sealing setting and Reload retention setting brings Settings to 32/37 and the inventory to 2133/2344 (907 isolated and 1226 hosted). [History Reload evidence](Evidence/OPORTAL_NATIVE_SETTINGS_HISTORY_RELOAD_2026-12-06.md)
+
+## 2026-12-06 — Settings company link inventory correction
+
+Settings Account has one NextGen Software link. The duplicate inventory entry appeared when mapping the earlier exact native browser receipt. The working link keeps its credit. Settings is 31/36 and the inventory is 2132/2343. [Company link evidence](Evidence/OPORTAL_SETTINGS_PUBLIC_COMPANY_LINK_2026-12-06.md)
+
+## 2026-12-06 — all shipping Messaging actions reconciled
+
+The single Close button carries the existing native dismissal receipt. Removing its duplicate generic label and tracing all remaining actions to native receipts brings Messaging to 25/25 and the inventory to 2132/2344 (906 isolated and 1226 hosted). [Messaging action index](Evidence/OPORTAL_NATIVE_MESSAGING_ACTION_INDEX_2026-12-06.md)
+
+## 2026-12-06 — native Direct Messages Retry
+
+The shipping browser retried an actual native WEB4 refusal against the same message ID. The authorized recipient independently read the message exactly once. Messaging is 24/26 and the inventory is 2131/2345 (905 isolated and 1226 hosted). [Direct Messages Retry evidence](Evidence/OPORTAL_NATIVE_DIRECT_MESSAGE_RETRY_2026-12-06.md)
+
 ## 2026-12-06 — native NFT details JSON and finalized Send memo
 
 View JSON read the exact authorized native metadata record and rendered its saved contents. The Send memo matched the actual SPL Memo instruction in a finalized private Agave transaction. NFT Wallet is 58/85 and the inventory is 2130/2345 (904 isolated and 1226 hosted). [Native View JSON evidence](Evidence/OPORTAL_NATIVE_NFT_VIEW_JSON_2026-12-06.md) [Native Send evidence](Evidence/OPORTAL_NATIVE_NFT_SEND_WALLET_2026-12-06.md)
