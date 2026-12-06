@@ -344,7 +344,11 @@ const componentBatches = [
   [["OQuake v1.0.0 Alpha (GitHub)","https://github.com/NextGenSoftwareUK/OQUAKE/releases/tag/OQUAKE_v1.0.0_ALPHA"]],
   [["NextGenSoftwareUK","https://github.com/NextGenSoftwareUK"]],
   [["ODOOM Editor v1.0.0 Alpha (GitHub)","https://github.com/NextGenSoftwareUK/ODOOM-Editor/releases/tag/ODOOM_Editor_v1.0.0_ALPHA"]],
-  [["OASIS MCP Server v3.1.2","https://github.com/NextGenSoftwareUK/OASIS/releases/tag/mcp-v3.1.2"]]
+  [["OASIS MCP Server v3.1.2","https://github.com/NextGenSoftwareUK/OASIS/releases/tag/mcp-v3.1.2"]],
+  [["OASIS GitHub","https://github.com/NextGenSoftwareUK/OASIS"]],
+  [["ODOOM Editor","https://github.com/NextGenSoftwareUK/ODOOM-Editor/releases/tag/ODOOM_Editor_v1.0.0_ALPHA"]],
+  [["REPORT AN ISSUE","https://github.com/NextGenSoftwareUK/OASIS/issues"]],
+  [["DISCUSSIONS","https://github.com/NextGenSoftwareUK/OASIS/discussions"]]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -379,13 +383,13 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([19,20,21,22,23,24,25,26,27,28,29].includes(batch)){
+    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
       await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       await modal.waitFor({state:'visible'});
-      const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:batch===27?'GitHub':name});
+      const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:batch===27?'GitHub':batch===31?/^\s*ODOOM Editor\s*$/i:name});
       stage='click the exact hosted Developer Portal link';
       const [destination]=await Promise.all([page.waitForEvent('popup'),exact.click()]);
       try{
@@ -411,6 +415,10 @@ async function run() {
         if(batch===27)await destination.getByRole('heading',{name:'Nextgen Software Ltd',exact:true}).first().waitFor({state:'visible'});
         if(batch===28)await destination.getByRole('heading',{name:'ODOOM Editor v1.0.0 ALPHA',exact:true}).first().waitFor({state:'visible'});
         if(batch===29)await destination.getByRole('heading',{name:'OASIS MCP Server v3.1.2',exact:true}).first().waitFor({state:'visible'});
+        if(batch===30)assert.match(await destination.title(),/GitHub - NextGenSoftwareUK\/OASIS/i);
+        if(batch===31)await destination.getByRole('heading',{name:'ODOOM Editor v1.0.0 ALPHA',exact:true}).first().waitFor({state:'visible'});
+        if(batch===32)assert.match(await destination.title(),/Issues.*NextGenSoftwareUK\/OASIS/i);
+        if(batch===33)assert.match(await destination.title(),/Discussions.*NextGenSoftwareUK\/OASIS/i);
         results.push({name,url:expected,passed:true});
       }catch(error){
         results.push({name,url:expected,passed:false,errorType:error.name});
