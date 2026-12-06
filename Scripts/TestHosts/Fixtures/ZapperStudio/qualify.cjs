@@ -13,17 +13,22 @@ const catalogue = new Map([
 
 async function readStudio() {
   const deadline = Date.now() + 150000;
+  let observed = 0;
   while (Date.now() < deadline) {
     try {
       const response = await fetch(app, { signal: AbortSignal.timeout(45000) });
-      if (response.ok) return response.json();
-      if (response.status < 500) throw new Error('Zapper Studio replied HTTP ' + response.status);
+      if (response.ok) {
+        const positions = await response.json();
+        if (!Array.isArray(positions) || positions.length > 250) throw new Error('Unexpected Zapper position response');
+        observed = positions.length;
+        if (positions.length > 0) return positions;
+      } else if (response.status < 500) throw new Error('Zapper Studio replied HTTP ' + response.status);
     } catch (error) {
       if (error.name !== 'TypeError' && error.name !== 'TimeoutError') throw error;
     }
     await pause(2000);
   }
-  throw new Error('Native Aave positions did not become available in Zapper Studio');
+  throw new Error('Native Aave positions did not become available in Zapper Studio, rows: ' + observed);
 }
 
 async function main() {

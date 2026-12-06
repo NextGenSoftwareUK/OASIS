@@ -34,6 +34,7 @@ jobs:
           ENABLED_APPS: aave-v2
           NODE_OPTIONS: --max-old-space-size=6144
           ETHEREUM_NETWORK_PROVIDER: https://ethereum-rpc.publicnode.com/
+          POLYGON_NETWORK_PROVIDER: https://polygon-bor-rpc.publicnode.com/
           ZAPPER_PROOF_PATH: ${{ runner.temp }}/sandy-zapper-native.json
         run: |
           set -euo pipefail
