@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -608,6 +608,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'HoloOASIS' in requested:
+        if holo_seed is None or len(holo_seed['ids']) != 3:
+            raise RuntimeError('Owned Holochain catalogue is required.')
+        catalogues.append(('HoloOASIS', None, None, holo_seed['ids'], 45000, {}))
+        for name, value in holo_seed['configuration'].items():
+            environment['CQL_HOLOOASIS_QUERY__' + name] = value
+        environment['SSL_CERT_FILE'] = '/run/oasis-holo-ca.pem'
     if 'GOMapOASIS' in requested:
         if gomap_seed is None or len(gomap_seed['ids']) != 3:
             raise RuntimeError('Owned GOMap route catalogue is required.')
@@ -1728,6 +1735,136 @@ def seed_owned_appwrite(docker, network, marker, created):
     return {'ids': [str(record_id) for record_id in ids], 'key': reader}
 
 
+def seed_owned_holo(docker, network, marker, created, directory, api_image, source):
+    import hashlib
+    import shutil
+    import urllib.request
+
+    work = Path(directory) / 'holo'
+    work.mkdir(mode=0o700)
+    binaries = work / 'runtime'
+    binaries.mkdir(mode=0o755)
+    release = 'https://github.com/holochain/holochain/releases/download/holochain-0.7.1/'
+    assets = {
+        'hc': '56eb7de100a77a1883fd606a30b33bc2c17bd5b3bd32935304d4f6e34cbff718',
+        'holochain': '0c14700874349c8417c4bfebfe845e7ab036757442e4388e50dd622bb3c89974',
+    }
+    for name, digest in assets.items():
+        target = binaries / name
+        with urllib.request.urlopen(release + name + '-x86_64-unknown-linux-gnu', timeout=90) as response:
+            with target.open('wb') as output:
+                shutil.copyfileobj(response, output)
+        with target.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                raise RuntimeError(f'Owned Holochain asset {name} has an unexpected SHA-256.')
+        target.chmod(0o755)
+
+    happ = source / ('Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/'
+                     'OASIS_hAPP/oasis.happ')
+    with happ.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != (
+                'ce6d1c1665f5fb489f18f672608c2dbc11840ec6497d9cf406df630c378f0b60'):
+            raise RuntimeError('The owned Holochain fixture requires the reviewed OASIS hApp.')
+
+    project = source / 'Scripts/TestHosts/Fixtures/HoloSandboxSeed/HoloSandboxSeed.csproj'
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project, (
+        'NextGenSoftware.Holochain.HoloNET.Client', 'NextGenSoftware.OASIS.API.Core',
+        'NextGenSoftware.OASIS.API.DNA', 'NextGenSoftware.OASIS.API.Providers.HoloOASIS',
+        'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+    ), 'OasisReferences')
+    state = work / 'state'
+    state.mkdir(mode=0o700)
+    password = state / 'passphrase'
+    password.write_text(secrets.token_hex(32) + '\n')
+    password.chmod(0o600)
+
+    conductor = marker + '_holo_engine'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    command = (
+        'set -eu; cd /fixture; '
+        '/runtime/hc sandbox --piped create --in-process-lair --root /fixture '
+        '--directories conductor network mem < /fixture/passphrase; '
+        'exec /runtime/hc sandbox --piped --holochain-path /runtime/holochain '
+        '-f=65464 run 0 < /fixture/passphrase'
+    )
+    docker('create', '--name', conductor, *labels, '--init', '--network', network,
+           '--network-alias', 'holo', '--memory', '2600m', '--cpus', '2',
+           '--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/fixture',
+           '--mount', f'type=bind,src={binaries},dst=/runtime,readonly',
+           '--mount', f'type=bind,src={state},dst=/fixture',
+           '--mount', f'type=bind,src={happ},dst=/app/OASIS_hAPP/oasis.happ,readonly',
+           '--entrypoint', '/bin/bash', api_image, '-c', command, timeout=180)
+    created.append(('container', conductor))
+    for filename in ('HoloSandboxSeed.dll', 'HoloSandboxSeed.runtimeconfig.json', 'HoloSandboxSeed.deps.json'):
+        docker('cp', str(built / filename), f'{conductor}:/app/{filename}')
+    docker('start', conductor)
+    inspection = json.loads(docker('inspect', conductor).stdout)[0]
+    assert set(inspection['NetworkSettings']['Networks']) == {network}
+    assert not inspection['HostConfig']['PortBindings']
+    deadline = time.monotonic() + 80
+    while True:
+        ready = docker('exec', conductor, 'bash', '-c', ': </dev/tcp/127.0.0.1/65464', check=False, timeout=5)
+        if not ready.returncode:
+            break
+        current = json.loads(docker('inspect', conductor).stdout)[0]['State']
+        if not current['Running'] or time.monotonic() >= deadline:
+            startup = docker('logs', '--tail', '25', conductor, check=False, timeout=10)
+            raise RuntimeError(f'Owned Holochain conductor failed to bind: {(startup.stdout + startup.stderr)[-1700:]}')
+        time.sleep(1)
+
+    runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    seeded = docker('exec', conductor, 'dotnet', 'exec', '--runtimeconfig',
+                    runtime + '.runtimeconfig.json', '--depsfile', runtime + '.deps.json', '/app/HoloSandboxSeed.dll',
+                    'ws://127.0.0.1:65464', '/fixture/reader.json', check=False, timeout=150)
+    if seeded.returncode:
+        raise RuntimeError(f'Owned Holochain canonical seeder failed (exit {seeded.returncode}).')
+    receipt_path = state / 'reader.json'
+    receipt = json.loads(receipt_path.read_text())
+    receipt_path.unlink()
+    port = receipt['appPort']
+    if not isinstance(port, int) or not 1024 <= port <= 65535 or port in (8443, 65464):
+        raise RuntimeError('Owned Holochain did not expose a distinct native app listener.')
+
+    tls = work / 'tls'
+    tls.mkdir(mode=0o700)
+    ca = work / 'holo-ca.pem'
+
+    def openssl(*args):
+        result = subprocess.run(['openssl', *map(str, args)], capture_output=True, timeout=35)
+        if result.returncode:
+            raise RuntimeError('Owned Holochain TLS provisioning failed.')
+
+    openssl('req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-days', '1', '-subj', '/CN=Owned Holochain CI CA',
+            '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+            '-keyout', work / 'ca.key', '-out', ca)
+    openssl('req', '-new', '-newkey', 'rsa:3072', '-nodes', '-subj', '/CN=holo',
+            '-keyout', tls / 'server.key', '-out', work / 'server.csr')
+    extensions = work / 'extensions.cnf'
+    extensions.write_text('subjectAltName=DNS:holo\nbasicConstraints=critical,CA:FALSE\n'
+                          'keyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n')
+    openssl('x509', '-req', '-in', work / 'server.csr', '-CA', ca, '-CAkey', work / 'ca.key', '-CAcreateserial',
+            '-days', '1', '-sha256', '-extfile', extensions, '-out', tls / 'server.pem')
+    config = tls / 'owned.conf'
+    config.write_text(
+        'server {\n  listen 8443 ssl;\n  server_name holo;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location = / {\n'
+        f'    proxy_pass http://127.0.0.1:{port};\n'
+        '    proxy_http_version 1.1;\n    proxy_set_header Upgrade $http_upgrade;\n'
+        '    proxy_set_header Connection "upgrade";\n  }\n}\n'
+    )
+    proxy = marker + '_holo_tls'
+    image = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', 'container:' + conductor,
+           '--memory', '128m', '--cpus', '1', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly',
+           image, timeout=180)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    receipt['configuration']['Endpoint'] = 'wss://holo:8443/'
+    return {'ids': receipt['ids'], 'configuration': receipt['configuration'], 'ca': ca}
+
+
 def seed_owned_gomap(docker, network, marker, created, directory, api_image, source):
     engine = 'docker.io/osrm/osrm-backend@sha256:bdfa60e64ae1376bff6ff5605991be50600132a27469a4a9e77c23afd3a6d555'
     proxy = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -2645,7 +2782,8 @@ def seed_owned_wide_column(docker, network, marker, created, provider):
     if is_scylla:
         image = 'docker.io/scylladb/scylla@sha256:2a3cf99b55d793a41e19b4d8afa4084744bc05517f4b4a211483c8d2abe4ef3a'
         docker('create', '--name', name, *common, image,
-               '--smp', '1', '--memory', '1G', '--developer-mode', '1', '--overprovisioned', '1',
+               '--smp', '1', '--memory', '1G', '--reserve-memory', '256M',
+               '--developer-mode', '1', '--overprovisioned', '1',
                '--io-setup', '0', '--disable-version-check', '--authenticator', 'PasswordAuthenticator',
                '--authorizer', 'CassandraAuthorizer', '--maintenance-socket=workdir', timeout=180)
     else:
@@ -4477,7 +4615,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -4681,6 +4819,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            holo_seed = seed_owned_holo(docker, network, marker, created, tmp, image, root) if 'HoloOASIS' in public_providers else None
+            holo_mount = [] if holo_seed is None else [
+                '--mount', f"type=bind,src={holo_seed['ca']},dst=/run/oasis-holo-ca.pem,readonly"]
             gomap_seed = seed_owned_gomap(docker, network, marker, created, tmp, image, root) if 'GOMapOASIS' in public_providers else None
             temporal_seed = seed_owned_temporal(docker, network, marker, created) if 'TemporalOASIS' in public_providers else None
             ipfs_seed = seed_owned_ipfs(docker, marker, created, tmp, image, root) if 'IPFSOASIS' in public_providers else None
@@ -4733,7 +4874,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -4901,7 +5042,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
