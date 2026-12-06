@@ -108,7 +108,13 @@ jobs:
               for _page in range(10):
                   page = call(url)
                   for row in page["items"]:
-                      if row["topics"][0] != topic or not row["transaction_hash"] or not row["block_hash"] or row["transaction_hash"] in seen: continue
+                      if row["topics"][0] != topic or not row["block_hash"]: continue
+                      # The address-log rows carry an empty transaction_hash; the module=logs query returns it for the same block and log index.
+                      block = row["block_number"]
+                      mined = call(f"https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock={block}&toBlock={block}&address={contract}&topic0={topic}")["result"]
+                      txs = [m["transactionHash"] for m in mined if int(m["logIndex"], 16) == row["index"]]
+                      if len(txs) != 1 or txs[0] in seen: continue
+                      row["transaction_hash"] = txs[0]
                       if call(f"https://eth.blockscout.com/api/v2/transactions/{row['transaction_hash']}/logs")["next_page_params"] is not None: continue
                       seen.add(row["transaction_hash"])
                       events.append(dict(transferId=row["topics"][1], transactionHash=row["transaction_hash"], blockHash=row["block_hash"],
