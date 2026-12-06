@@ -4625,6 +4625,11 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        stage='Confirm the owned native STARZome identity before searching';
        assert.equal(body.result.starnetdna?.id,id);
        assert.equal(body.result.starnetdna?.createdByAvatarId,account.avatar.id);
+       const loaded=await context.request.get(proxy5Origin+'/api/zomes/'+id+'/load',{headers});
+       const reply=await loaded.json();
+       httpFacts.push({path:'/api/zomes/{id}/load',status:loaded.status(),isError:reply?.isError===true,
+        resultHasIdentity:reply?.result?.starnetdna?.id===id,
+        ...(typeof reply.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(reply.errorCode)?{errorCode:reply.errorCode}:{})});
       }
 
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
@@ -4645,6 +4650,12 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        const rawSearch=await response.json(), result=typeof rawSearch.isError==='boolean'?rawSearch:rawSearch.result;
        if(caseName==='SearchZomes'){
         const message=String(result?.message||rawSearch?.title||'');
+        const details=[result?.detailedMessage,result?.exception?.message,result?.exception?.Message,
+         result?.exception?.innerException?.message,result?.exception?.ClassName].filter(value=>typeof value==='string').join(' ');
+        const classifier=details.match(/custom numeric metadata cannot be represented exactly|ambiguous custom metadata property|requires a public setter|non-nullable custom metadata property|cannot create an instance of an interface|jsonserializationexception|invaliddataexception/i)?.[0];
+        const field=details.match(/\b(?:STARZomeDNAJSON|ZomeType|ZomeId|Zome|STARNETDNA)\b/)?.[0];
+        httpFacts.push({path:'/api/zomes/search',status:response.status(),isError:result?.isError===true,
+         ...(classifier?{metadataFailureClass:classifier.toLowerCase()}:{}),...(field?{metadataField:field}:{})});
         const routingMessage=/credential|password|secret|bearer|token|connectionstring/i.test(message)
          ?'Sensitive detail withheld'
          :message.replace(/(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+/gi,'[URI]').replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi,'[ID]')
