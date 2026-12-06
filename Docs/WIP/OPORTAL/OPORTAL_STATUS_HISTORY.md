@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — WEB10 live authority comparison and WEB6 pricing gate
+
+The CI-tested WEB10 and WEB6 changes landed in Development at `39c4be4c1e10`. The hosted browser WEB10 query still returned HTTP 401 while the Railway environment deployment was in progress. A fresh shared WEB4 session returned Query on WEB9 and the same rejection on WEB10. Dev WEB6 still uses the legacy catalogue with zero unit rates, so image generation remains open. Breadth stays at 2342/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
+
 ## 2026-12-06 — WEB6 image preflight protocol CI passed
 
 The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47672500952) passed the native recovery and provider measurement tests and published the WEB4–WEB10 source graph. [WEB6 PR 49](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/49) merged with the exact tested source commit reachable from WEB6 Development. [OASIS PR 549](https://github.com/NextGenSoftwareUK/OASIS/pull/549) pins that source and keeps the Railway manifest aligned. The hosted Stability image action still needs provider readiness and a successful image receipt. Breadth stays at 2342/2372.
