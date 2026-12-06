@@ -45,7 +45,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: build-web4-image
+  group: build-web4-image-oportal-wallet
   cancel-in-progress: false
 
 jobs:
