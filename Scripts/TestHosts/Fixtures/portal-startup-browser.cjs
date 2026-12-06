@@ -4862,6 +4862,55 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await copy.filter({hasText:'Copied!'}).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
     if(popupGroup==='wallet-controls'){
+     stage='Persist a second unfunded native wallet for portfolio selection';
+     const secondWrite=await context.request.post(proxyOrigin+'/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
+      headers:{...headers,'Idempotency-Key':require('node:crypto').randomUUID()},
+      data:{name:'Owned secondary portfolio wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false}
+     });
+     assert.equal(secondWrite.status(),200);
+     const secondBody=await secondWrite.json();
+     assert.equal(secondBody.isError,false);
+     const second=secondBody.result;
+     const defaultId=stored.walletId||stored.id,secondId=second.walletId||second.id;
+     assert.ok(defaultId&&secondId&&defaultId!==secondId);
+     const walletBlock=page.locator('#wallet-modal-block');
+     const [reread]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname===walletsPath&&r.request().method()==='GET'),
+      walletBlock.locator('#wallet-refresh-btn').click()
+     ]);
+     assert.equal(reread.status(),200);
+     await walletBlock.locator('.wallet-copy-btn[data-address="'+second.walletAddress+'"]').waitFor({state:'visible'});
+     const walletPrefix='/api/wallet/avatar/'+account.avatar.id;
+     const read=async paths=>Promise.all(paths.map(path=>page.waitForResponse(response=>new URL(response.url()).pathname===path)));
+     const result=async(response,label)=>{
+      stage='Native Wallet '+label+' HTTP '+response.status();
+      assert.equal(response.status(),200);
+      const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+      assert.equal(body.isError,false);
+      return body.result;
+     };
+     const walletPaths=id=>[walletPrefix+'/wallet/'+id+'/tokens',walletPrefix+'/wallet/'+id+'/analytics'];
+     stage='Open Portfolio and read default native token and finalized activity lists';
+     const [defaultReplies]=await Promise.all([
+      read([walletPrefix+'/portfolio/value',...walletPaths(defaultId)]),
+      walletBlock.getByRole('button',{name:'Portfolio',exact:true}).click()
+     ]);
+     const value=await result(defaultReplies[0],'portfolio value');
+     const tokens=await result(defaultReplies[1],'tokens');
+     const activity=await result(defaultReplies[2],'history');
+     const select=walletBlock.locator('#wallet-portfolio-selector select');
+     assert.equal(await select.inputValue(),defaultId);
+     assert.ok(value&&typeof value==='object');
+     assert.deepEqual(tokens,[]);
+     assert.deepEqual(activity.recentActivity,[]);
+     await walletBlock.getByText('No tokens found.',{exact:true}).waitFor({state:'visible'});
+     await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
+     stage='Select the second stored wallet and load its distinct native results';
+     const [otherReplies]=await Promise.all([read(walletPaths(secondId)),select.selectOption(secondId)]);
+     assert.equal(await select.inputValue(),secondId);
+     assert.deepEqual(await result(otherReplies[0],'second wallet tokens'),[]);
+     assert.deepEqual((await result(otherReplies[1],'second wallet history')).recentActivity,[]);
+     await walletBlock.getByText('No finalized wallet activity.',{exact:true}).waitFor({state:'visible'});
      stage='Open Wallet Networks from the saved native wallet';
      const modal=page.locator('#wallet-modal-block');
      await modal.getByRole('button',{name:'Wallet Networks',exact:true}).click();
