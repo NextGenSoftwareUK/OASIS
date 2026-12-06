@@ -363,6 +363,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        if (configuration["CQL_SAFE_SANDBOX_CATALOGUE_OWNER"] is string safeOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(safeOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a Safe catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.SafeOASIS.SafeIndexingQuerySource(
+                    owner, ["base", "arb1", "oeth"], "base")));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
