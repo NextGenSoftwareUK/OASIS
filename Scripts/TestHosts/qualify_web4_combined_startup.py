@@ -674,6 +674,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             catalogues.append((provider, None, None, ids, 30000, {}))
             environment.update({prefix + '_OWNER': str(uuid4()), prefix + '_IDS': ','.join(ids)})
 
+    if 'GoogleCloudOASIS' in requested:
+        gcs_object_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('GoogleCloudOASIS', None, None, gcs_object_ids, 30000, {}))
+        environment.update(CQL_GCS_PUBLIC_OBJECT_OWNER=str(uuid4()),
+                           CQL_GCS_PUBLIC_OBJECT_IDS=','.join(gcs_object_ids))
+
     if 'TigrisOASIS' in requested:
         tigris_object_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('TigrisOASIS', None, None, tigris_object_ids, 30000, {}))
