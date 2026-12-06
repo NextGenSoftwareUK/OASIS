@@ -54,6 +54,14 @@ function ownedAuthenticator(secret){
  };
 }
 
+async function reachOwnedRateWindow(page){
+ const limited=await page.evaluate(async()=>{
+  const url='https://api.web4.oasisomniverse.one/api/health';
+  const reads=await Promise.all(Array.from({length:54},()=>fetch(url,{cache:'no-store'}).then(r=>r.status)));
+  return reads.some(status=>status===429);
+ });
+ assert.equal(limited,true);
+}
 async function main(){
  assert.equal(process.env.GITHUB_ACTIONS,'true');
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
@@ -74,7 +82,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-visibility','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-warning-preferences','subscription-app-switch','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','settings-mfa-retry','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-visibility','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-warning-preferences','subscription-app-switch','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -2326,7 +2334,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: header Beam Out revoked the owned WEB4 refresh credential and returned to guest controls.');
    return;
   }
-  if(popupGroup==='settings-mfa'){
+  if(['settings-mfa','settings-mfa-retry'].includes(popupGroup)){
    const settings=page.locator('#settings-modal-block');
    await settings.waitFor({state:'attached'});
    const accountMenu=page.locator('header .nav__item--account');
@@ -2340,6 +2348,28 @@ async function main(){
     assert.equal(response.status(),200);assert.equal(body.isError,false);
     return body.result;
    };
+   if(popupGroup==='settings-mfa-retry'){
+    const security=settings.getByRole('button',{name:'Security',exact:true});
+    stage='Read the actual Settings authenticator status refusal';
+    await reachOwnedRateWindow(page);
+    const [refused]=await Promise.all([responseFor('status','GET'),security.click()]);
+    assert.equal(refused.status(),429);
+    const retry=settings.getByRole('button',{name:'Retry status',exact:true});
+    await retry.waitFor({state:'visible'});
+    stage='Retry native authenticator status after the isolated rate window';
+    await new Promise(resolve=>setTimeout(resolve,5100));
+    const recovered=await read(Promise.all([responseFor('status','GET'),retry.click()]).then(([response])=>response));
+    assert.equal(recovered.nodeEnabled,true);
+    assert.equal(recovered.enabled,false);
+    await settings.locator('#settings-mfa-status').filter({hasText:'Authenticator sign-in is off for your account.'}).waitFor({state:'visible'});
+    await retry.waitFor({state:'hidden'});
+    await settings.getByRole('button',{name:'Close',exact:true}).click();
+    await settings.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SettingsAuthenticator',passed:true,stage:'Retry status recovered the actual native authenticator state',closePassed:true}]));
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: Settings retried the real WEB4 authenticator status request.');
+    return;
+   }
    stage='Open Security and read the native authenticator status';
    const initial=await read(Promise.all([responseFor('status','GET'),settings.getByRole('button',{name:'Security',exact:true}).click()]).then(([response])=>response));
    assert.equal(initial.nodeEnabled,true);assert.equal(initial.enabled,false);
@@ -7990,12 +8020,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     stage='Reach the configured isolated native rate window before sending';
     const retry=view.locator('.oasis-chat__msg[data-state="failed"]').filter({hasText:messageText})
      .getByRole('button',{name:'Retry',exact:true});
-    const limited=await page.evaluate(async()=>{
-     const url='https://api.web4.oasisomniverse.one/api/health';
-     const reads=await Promise.all(Array.from({length:54},()=>fetch(url,{cache:'no-store'}).then(r=>r.status)));
-     return reads.some(status=>status===429);
-    });
-    assert.equal(limited,true);
+    await reachOwnedRateWindow(page);
     stage='Read the real native refusal and open the shipping Retry action';
     directBeforeRetry=true;
     const [refused]=await Promise.all([
@@ -8155,7 +8180,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-transfer-wallet-native':'NftTransferNative','nft-mint-native':'NftMintNative','nft-mint-address-native':'NftMintNative','nft-mint-avatar-native':'NftMintNative','nft-mint-collection-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-mcp':'SubscriberMcpLinks','subscription-warning-preferences':'SubscriberWarningPreferences','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','admin-app-account':'AdminAppAccount','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-transfer-wallet-native':'NftTransferNative','nft-mint-native':'NftMintNative','nft-mint-address-native':'NftMintNative','nft-mint-avatar-native':'NftMintNative','nft-mint-collection-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-mcp':'SubscriberMcpLinks','subscription-warning-preferences':'SubscriberWarningPreferences','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','admin-app-account':'AdminAppAccount','settings-mfa':'SettingsAuthenticator','settings-mfa-retry':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory','web5-grouped-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-chat-models':'PortalAI','ai-chat-consent':'PortalAI','ai-orchestrator':'PortalAI','ai-grouped-orchestrator':'PortalAI','ai-reasoning':'PortalAI','ai-reasoning-dispatch':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName){
