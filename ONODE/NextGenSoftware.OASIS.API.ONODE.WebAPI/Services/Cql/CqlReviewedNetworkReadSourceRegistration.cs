@@ -436,6 +436,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new FarcasterCastQuerySource(owner)));
         }
 
+        var flyPostgresReader = configuration["CQL_FLY_POSTGRES_OWNED_READ_PASSWORD"];
+        if (flyPostgresReader != null)
+        {
+            if (!sandboxEnabled || flyPostgresReader.Length != 64 || flyPostgresReader.Any(c => !char.IsAsciiHexDigitLower(c)))
+                throw new InvalidOperationException("The owned Fly.io Postgres reader requires sandbox mode and a restricted database password.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
+        }
+
         var neonPassword = configuration["CQL_NEON_OWNED_READER"];
         var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
         if (neonPassword != null || neonTimeline != null)
