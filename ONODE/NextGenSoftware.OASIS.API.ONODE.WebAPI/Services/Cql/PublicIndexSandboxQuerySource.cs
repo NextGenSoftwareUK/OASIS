@@ -45,8 +45,8 @@ public sealed class PublicIndexSandboxQuerySource : OASISProvider, ICosmicQueryS
     {
         var nativeIds = provider switch
         {
-            Core.Enums.ProviderType.GoldskyOASIS => GoldskyPoolIds,
-            Core.Enums.ProviderType.AlgoliaOASIS => AlgoliaProductIds,
+            global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.GoldskyOASIS => GoldskyPoolIds,
+            global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.AlgoliaOASIS => AlgoliaProductIds,
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
         if (owner == Guid.Empty || keys is not { Count: 3 } || keys.Any(id => id == Guid.Empty) ||
@@ -58,7 +58,7 @@ public sealed class PublicIndexSandboxQuerySource : OASISProvider, ICosmicQueryS
         ProviderType = new EnumValue<ProviderType>(provider);
         ProviderName = provider.ToString();
         ProviderDescription = "Exact point reads from an officially published native index.";
-        ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(provider, ReadAsync, 3, catalogue.Keys.ToHashSet());
     }
 
@@ -67,7 +67,7 @@ public sealed class PublicIndexSandboxQuerySource : OASISProvider, ICosmicQueryS
         var nativeId = catalogue[key];
         var holon = new Holon { Id = key, CreatedByAvatarId = owner, IsPublic = true, IsActive = true };
         holon.ProviderUniqueStorageKey[QueryProviderType] = nativeId;
-        if (QueryProviderType == Core.Enums.ProviderType.GoldskyOASIS)
+        if (QueryProviderType == global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.GoldskyOASIS)
             await ReadGoldskyAsync(holon, nativeId, cancellationToken);
         else
             await ReadAlgoliaAsync(holon, nativeId, cancellationToken);
