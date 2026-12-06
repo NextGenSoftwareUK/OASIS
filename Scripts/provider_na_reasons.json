@@ -12,16 +12,9 @@
   ],
   "WorldIDOASIS": [
     {
-      "reason": "World ID proofs are produced on the user's device and checked by the Developer Portal; the portal API has no endpoint to create, update or delete a nullifier or verification record, so write methods are refused.",
-      "pattern": "^(Save.*|Delete.*|Import.*|PutAsync)$"
-    },
-    {
-      "reason": "The Developer Portal API reads a single nullifier by app id and nullifier hash; it has no list, export, email or geolocation query.",
-      "pattern": "^(LoadAll.*|Export.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|LoadAvatarDetailByUsername.*|GetAvatarsNearMe|GetHolonsNearMe)$"
-    },
-    {
-      "reason": "World ID is privacy-preserving: the portal resolves a record only by its nullifier hash string (LoadAvatarByProviderKey/LoadHolon(providerKey) are implemented); it has no Guid, metadata, free-text or key-value index to query.",
-      "pattern": "^(LoadAvatarDetailAsync|LoadHolonsByMetaDataAsync|SearchAsync|GetAsync|VerifyAsync)$"
+      "reason": "World ID is anonymous by design: it uses zero-knowledge proofs to show a user is verified without revealing their identity, and the only identifier an integrator receives is the nullifier (unique per user, app and action). There is no email, profile, user list or avatar record to load, save, delete, export or enumerate, and no geolocation. Only the nullifier lookup and proof verification have a data source; the remaining methods return an explicit error.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ExportAllDataForAvatarByUsernameAsync|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|LoadAvatarDetailByUsernameAsync|LoadHolonsByMetaDataAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync|SearchAsync)$",
+      "source": "https://docs.world.org/world-id/concepts.md (Zero-Knowledge Proof and Nullifier definitions, read 2026-12-06)"
     }
   ],
   "LayerZeroOASIS": [
@@ -108,8 +101,9 @@
   ],
   "TheGraphOASIS": [
     {
-      "reason": "The Graph serves read-only subgraph GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "reason": "The Graph is a read-only indexer: subgraphs are populated from on-chain events and the query endpoint exposes only GraphQL reads, so avatars and holons cannot be saved, deleted, imported or exported through it, and entities carry no email.",
+      "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
+      "source": "https://thegraph.com/docs/en/subgraphs/querying/introduction/"
     }
   ],
   "AkashOASIS": [
@@ -175,8 +169,9 @@
   ],
   "ChainlinkFunctionsOASIS": [
     {
-      "reason": "Chainlink Functions runs off-chain compute requests; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "reason": "Chainlink Functions is an off-chain compute request/response service: subscriptions and requests are created through the router contract, not stored as OASIS avatars or holons, so OASIS save, delete, import and export have no data store, and subscriptions have no email.",
+      "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
+      "source": "https://docs.chain.link/chainlink-functions"
     }
   ],
   "TenderlyOASIS": [

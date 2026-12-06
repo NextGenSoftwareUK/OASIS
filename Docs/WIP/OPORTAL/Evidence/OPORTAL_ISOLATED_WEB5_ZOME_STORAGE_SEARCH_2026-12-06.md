@@ -1,0 +1,3 @@
+# Isolated WEB5 Zome storage and search — 2026-12-06
+
+Mike (GPT) verified [integrated native CI 47595532040](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595532040), with shipping portal `a1ea2c6`, paired WEB5 source `e1ec568608a20b33abe4ca1d5db38baba3bf0bbc` and the frozen WEB4 host in the [source receipt](OPORTAL_WEB5_ZOME_DEVELOPMENT_CI.json). WEB5 stored a non-default GameModule Zome and returned the exact identity and type on an independent point read. The normal Global Search Zomes and All filters displayed the persisted native identities. Exact legacy values STARZome and Zome now read as Custom, because those older values did not retain a specific subtype. Popup close and all five owned cleanup assertions passed.

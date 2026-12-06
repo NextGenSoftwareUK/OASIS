@@ -1,5 +1,821 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — exact published Plans card inventory
+
+The four separate Plans Subscribe buttons are listed under their native plan identities. The earlier native Free activation credit belongs to the distinct My Subscription fallback. Subscription is 41/66 and inventory is 2240/2369. [Plans card evidence](Evidence/OPORTAL_SUBSCRIPTION_PLAN_CARD_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — Enterprise Contact Sales inventory
+
+Added the distinct Enterprise action generated from the real plan catalogue. Its unsent mail draft still needs end-to-end verification. Subscription is 41/64 and inventory is 2240/2367. [Enterprise control evidence](Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md)
+
+## 2026-12-06 — unfinished checkout continuation inventory
+
+Added both exact actions generated when WEB4 reports an open original checkout. Resume and Cancel need the existing isolated Stripe test fixture. Subscription is 41/63 and inventory is 2240/2366. [Checkout control evidence](Evidence/OPORTAL_UNFINISHED_CHECKOUT_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — personal Usage overage controls and native no-charge result
+
+Added five separately rendered personal billing controls and mapped the exact Pay incurred overages now button to the accepted native no-charge result and empty statement readback. Subscription is 41/61 and inventory is 2240/2364. Stripe payments stay open. [Personal overage evidence](Evidence/OPORTAL_NATIVE_PERSONAL_OVERAGE_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — exact native Retry orders control
+
+The accepted isolated browser retried Orders by keyboard, rendered the saved native invoice and restored focus. The inventory also uses the exact View invoice and Invoice PDF labels. Subscription is 40/56 and inventory is 2239/2359. [Orders retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_ORDERS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — exact native checkout recovery control
+
+Check original checkout used the owned operation, showed the native unavailability response and kept the original journal state on a separate WEB4 read. The checkout notice uses the same Settings Close as the mounted Subscription popup. Subscription is 39/55 and inventory is 2238/2358. [Checkout recovery evidence](Evidence/OPORTAL_NATIVE_CHECKOUT_RECOVERY_CONTROL_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal device playback
+
+The regular Windows browser played all 15 exact embedded demos and confirmed that the video clocks advanced. Developer Portal is 1084/1160 and inventory is 2237/2359 (975 isolated, 1247 hosted and 15 device). [Playback evidence](Evidence/OPORTAL_DEVICE_DEVELOPER_DEMO_PLAYBACK_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal matrix and remaining resource audit
+
+The complete framework matrix accounts for 814/814 verified source controls. The remaining Developer scope is outside the matrix. Exact public repository and resource-list checks are in CI. [Resource audit](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native app billing cap and UTC month inputs
+
+The owner opened the actual app billing settings, edited the USD cap and UTC month, and read back both draft values after changing focus. The test restored the originals before the separate native opt-out. Subscription is 38/56 and inventory is 2222/2359 (975 isolated and 1247 hosted). [Native app billing input evidence](Evidence/OPORTAL_NATIVE_APP_OWNER_BILLING_DRAFTS_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer company and community links
+
+The hosted Developer Portal opened the two company sites and the exact Telegram and Discord community controls. Signed-out Chromium confirmed the public destinations, including Telegram’s rendered channel preview. Developer Portal is 1069/1160 and inventory is 2220/2359 (973 isolated and 1247 hosted). [Hosted company and community evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_COMPANY_AND_COMMUNITY_2026-12-06.md)
+
+## 2026-12-06 — reconcile Apply account action
+
+The existing native receipt clicked the normal Apply account action button and independently read back the owned app. This credits the button separately from the specific Create, Edit and Disable actions already evidenced. Subscription Admin is 63/65 and inventory is 2216/2359. Catalogue publication and its reason remain open. [Exact control receipt](Evidence/OPORTAL_NATIVE_ADMIN_APPLY_ACCOUNT_ACTION_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Pricing editor read and validation
+
+The owned Wizard opened the actual WEB6 Pricing tab, refreshed the saved catalogue, edited the JSON, formatted it, and received native validation of the exact version. Subscription Admin is 62/65 and inventory is 2215/2359 (972 isolated and 1243 hosted). Catalogue publication remains open. [Native Pricing evidence](Evidence/OPORTAL_NATIVE_WEB6_PRICING_EDITOR_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer social footer
+
+Signed-out Chromium opened the exact Developer footer controls for the three YouTube channels and Facebook. It confirmed the public identities and the current case-normalized Facebook path. Developer Portal is 1065/1160 and inventory is 2210/2359 (967 isolated and 1243 hosted). [Hosted social footer evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_SOCIAL_FOOTER_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin Escape
+
+The actual Admin popup displayed owned paged records from WEB4. With focus on Invoices, Escape dismissed the popup. Subscription Admin is 57/65 and inventory is 2206/2359 (967 isolated and 1239 hosted). [Native keyboard evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_ADMIN_ESCAPE_2026-12-06.md)
+
+## 2026-12-06 — native app owner overage opt-out
+
+From the normal subscriber Usage popup, the owner clicked Turn off for the exact app. A separate native read returned the disabled setting and its preserved prior cap and terms. The native audit recorded exactly one change attributed to the owner. Subscription is 36/56 and inventory is 2205/2359 (966 isolated and 1239 hosted). [Native app opt-out evidence](Evidence/OPORTAL_NATIVE_APP_OWNER_OVERAGE_OPT_OUT_2026-12-06.md)
+
+## 2026-12-06 — native Plans Try again
+
+The shipping browser clicked Try again, repeated the real WEB4 price-catalogue read and restored focus to the Plans panel as the native unavailable state reappeared. Subscription is 35/56 and inventory is 2204/2359 (965 isolated and 1239 hosted). Published prices remain open. [Native Plans retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_PLANS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Pricing editor remains open
+
+The owned Wizard opened Subscription Admin and received native WEB4 analytics. The Pricing tab timed out before a catalogue response, and the independent native WEB6 check remains unresolved. Existing Admin receipts and the release checklist are unchanged. [Shipping browser attempt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617586561) [Independent transport check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618486186)
+
+## 2026-12-06 — native invoice paging and four public Developer destinations
+
+The shipping Admin invoice list appended the exact oldest owned void invoice. Hosted Chromium opened the Developer Portal’s exact OASIS source repository, distinct ODOOM Editor ecosystem release, Issues and Discussions controls. Subscription Admin is 56/65, Developer Portal is 1061/1160 and inventory is 2203/2359 (964 isolated and 1239 hosted). [Native invoice paging](Evidence/OPORTAL_NATIVE_ADMIN_INVOICE_PAGINATION_2026-12-06.md) [Hosted Developer links](Evidence/OPORTAL_HOSTED_DEVELOPER_REPOSITORY_AND_FOOTER_2026-12-06.md)
+
+## 2026-12-06 — verified AI and Developer Portal Escape
+
+The isolated AI browser closed the popup with Escape after native WEB6 loaded, and signed-out hosted Chromium dismissed the loaded Developer Portal with Escape. AI is 35/39, Developer Portal is 1057/1160 and inventory is 2198/2359 (963 isolated and 1235 hosted). [Exact keyboard receipts](Evidence/OPORTAL_AI_AND_DEVELOPER_ESCAPE_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin list continuation
+
+The shipping browser selected Load more in Subscriptions, Usage and Audit. Each exact continuation came from WEB4 and appended the independently seeded tail record. Subscription Admin is 55/65 and inventory is 2196/2359 (962 isolated and 1234 hosted). [Native paging evidence](Evidence/OPORTAL_NATIVE_ADMIN_LIST_PAGINATION_2026-12-06.md)
+
+## 2026-12-06 — AI draft inputs and exact public release cards
+
+The signed-in browser loaded the real WEB6 model catalogue and independently retained the Chat and Image Generation drafts across tab switches. Hosted Chromium opened the corrected MCP Server release and the direct ODOOM Editor release card. AI is 34/39, Developer Portal is 1056/1160 and inventory is 2193/2359 (959 isolated and 1234 hosted). [Native AI draft evidence](Evidence/OPORTAL_NATIVE_AI_DRAFT_FIELDS_2026-12-06.md) [Hosted release evidence](Evidence/OPORTAL_HOSTED_MCP_AND_EDITOR_RELEASES_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal companion LIVE destinations
+
+The shipping Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy LIVE cards use the three public source repositories. Their intended deployed app destinations remain open and are recorded with the existing DNS and link decisions in ACTIONS-FOR-DAVID.
+
+## 2026-12-06 — Map reaches 60/60
+
+The shipping browser switched from Search back to Nearby and displayed the exact saved native record again. Map is 60/60 and inventory is 2189/2359 (957 isolated and 1232 hosted). [Native Nearby evidence](Evidence/OPORTAL_NATIVE_MAP_TAB_RECEIPT_RECONCILIATION_2026-12-06.md)
+
+## 2026-12-06 — native Admin dead-letter requeue and MCP link fix
+
+The owned Wizard cancelled the first dead-letter reason prompt, then gave a reason for one native requeue. A separate read confirmed pending state, unchanged settlement and the persisted audit. Subscription Admin is 52/65 and inventory is 2188/2359 (956 isolated and 1232 hosted). Portal dev `7ba59a1b38` replaces the stale MCP Server download with the exact official v3.1.2 release. Hosted confirmation is pending. [Native Outboxes proof](Evidence/OPORTAL_NATIVE_ADMIN_OUTBOX_REQUEUE_2026-12-06.md) [Official MCP Server release](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/mcp-v3.1.2)
+
+## 2026-12-06 — reconcile the single Admin publication button
+
+The shipping catalogue editor has one Publish and activate new version button. The generic Publish settings entry described the same action. Subscription Admin is 49/65 and inventory is 2185/2359.
+
+## 2026-12-06 — reconcile native Map tabs and Geo Assets loading
+
+Three accepted browser journeys also prove four separately visible controls. Geo Assets and Load geo assets use the stored GeoNFT catalogue, Visit History reads native WEB4, and Place Visits reads the native cross-app history. The nearby marker is covered by the existing Select map feature action. Map is 59/60 and inventory is 2185/2360. [Mapped browser receipts](Evidence/OPORTAL_NATIVE_MAP_TAB_RECEIPT_RECONCILIATION_2026-12-06.md)
+
+## 2026-12-06 — native NFT collection and verification controls
+
+The browser minted into the exact owned Metaplex collection. Private Agave finalized the mint, collection verification and delivery. Native WEB4 reopened the same collection key. The provider request now carries the three visible verification settings for the default provider. NFT Wallet is 78/85 and inventory is 2181/2361 (949 isolated and 1232 hosted). [Native NFT collection evidence](Evidence/OPORTAL_NATIVE_NFT_COLLECTION_MINT_2026-12-06.md)
+
+## 2026-12-06 — conditional Admin controls inventoried
+
+The shipping Subscription Admin dynamically renders distinct paging buttons for subscriptions, usage and audit. The dead-letter action opens a native reason prompt with a cancel path. All six are tracked separately. Subscription Admin is 49/66 and inventory is 2177/2361. [Dynamic control audit](Evidence/OPORTAL_ADMIN_DYNAMIC_CONTROL_INVENTORY_2026-12-06.md)
+
+## 2026-12-06 — exact Map Search and NFT Mint and Send controls
+
+The shipping Map searched for its exact saved WEB4 location through the Search button and through Enter. The NFT browser submitted six selected Mint and Send settings, finalized delivery on the private validator and independently read the persisted NFT. Map is 55/61, NFT Wallet is 74/85 and inventory is 2177/2355 (945 isolated and 1232 hosted). [Native Map Search](Evidence/OPORTAL_NATIVE_MAP_SEARCH_FORM_2026-12-06.md) [Native NFT settings](Evidence/OPORTAL_NATIVE_NFT_MINT_SEND_SETTINGS_2026-12-06.md)
+
+## 2026-12-06 — inventory the Map Search keyboard shortcut
+
+The shipping Search field submits through Enter as well as the Search button. The inventory adds this separate keyboard action. Map is 51/61 and inventory is 2167/2355 pending its native browser result.
+
+## 2026-12-06 — Developer Portal OpenSea handoff
+
+Hosted Chromium clicked the exact OpenSea card and reached its new-tab URL. The public collection exists, but the browser did not visibly render its collection identity in CI. That action stays open. [Hosted handoff evidence](Evidence/OPORTAL_HOSTED_OPENSEA_BROWSER_HANDOFF_2026-12-06.md)
+
+## 2026-12-06 — native Map older Place Visits
+
+The shipping browser opened Place Visits, read the initial 50 native records and clicked Load older place visits. WEB4 returned the exact oldest saved observation, which the browser appended as the 51st row. Map is 51/60 and inventory is 2167/2354 (935 isolated and 1232 hosted). [Native Places paging evidence](Evidence/OPORTAL_NATIVE_MAP_OLDER_PLACE_VISITS_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Plans tab
+
+The signed-in shipping browser used the exact Plans tab. It rendered the native price catalogue’s unavailable state. Subscription is 34/56 and inventory is 2166/2354 (934 isolated and 1232 hosted). Published plan prices remain open. [Plans tab evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_PLANS_TAB_2026-12-06.md)
+
+## 2026-12-06 — external NFT metadata and exact versioned Developer releases
+
+Native CI saved and reopened the submitted real external NFT metadata URI, and the signed-in NFT Wallet opened its separate public footer destination. Hosted Chromium opened the two exact versioned Developer release links. NFT Wallet is 68/85, Developer Portal is 1054/1160 and inventory is 2165/2354 (933 isolated and 1232 hosted). [Native NFT evidence](Evidence/OPORTAL_NATIVE_NFT_EXTERNAL_METADATA_AND_FOOTER_2026-12-06.md) [Hosted versioned releases](Evidence/OPORTAL_HOSTED_ODOOM_OQUAKE_VERSIONED_LINKS_2026-12-06.md)
+
+## 2026-12-06 — separately track published plan prices
+
+The older readiness receipt read the current Free subscription, already covered by the My Subscription action. The distinct price-catalogue read still needs the approved isolated Stripe test setup. Subscription is 33/56 and inventory is 2161/2354. [Native current-plan evidence](OPORTAL_PLAN_READINESS_2026-12-01.md)
+
+## 2026-12-06 — WEB6 Image Generation controls and NFT admission check
+
+The signed-in browser verified the actual Image Generation tab, model selector and size selector, including the retained selection after revisiting the tab. Native NFT Mint rejected the on-chain metadata provider under the current preparation policy. The owner action records the required profile decision. AI is 32/39 and the inventory is 2162/2354 (932 isolated and 1230 hosted). [Image controls](Evidence/OPORTAL_NATIVE_AI_IMAGE_FORM_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — Place GeoNFT dismiss controls, Developer Flight Map and ODAO
+
+Close and Cancel each dismissed the actual Place form and left the native catalogue empty before the intended single placement. Signed-out hosted Chromium opened the exact Flight Map and ODAO links and matched both destinations. NFT Wallet is 66/85, Developer Portal is 1052/1160 and inventory is 2159/2354 (929 isolated and 1230 hosted). [Place form evidence](Evidence/OPORTAL_NATIVE_NFT_PLACE_FORM_DISMISSALS_2026-12-06.md) [Hosted public links](Evidence/OPORTAL_HOSTED_DEVELOPER_FLIGHTMAP_AND_ODAO_2026-12-06.md)
+
+## 2026-12-06 — Settings reset email delivery remains open
+
+The real native acknowledgement and persisted reset token establish issuance. Delivery was disabled in that runner. The visible email action remains open until its approved owned inbox can receive and open the reset link. Settings is 34/36 and inventory is 2155/2354. [Native issuance evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_RECOVERY_AND_SUBSCRIPTION_2026-12-06.md)
+
+## 2026-12-06 — native app-owner settings and hosted public gallery links
+
+The browser saved all six exact app-owner preference controls and independently read their persisted values from native WEB4. Two hosted Developer Portal links opened the intended public campaign and gallery. Subscription is 34/56, Developer Portal is 1050/1160 and inventory is 2156/2354 (928 isolated and 1228 hosted). [App settings evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_APP_FIELDS_2026-12-06.md) [Hosted gallery evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GALLERY_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native Map older visits
+
+The browser loaded the exact oldest native visit after the initial 50, rendered its distinct saved location and hid the paging control. Map is 50/60 and the inventory is 2148/2354 (922 isolated and 1226 hosted). [Map history evidence](Evidence/OPORTAL_NATIVE_MAP_OLDER_VISITS_2026-12-06.md)
+
+## 2026-12-06 — conditional subscriber app-owner fields inventoried
+
+The subscription app-owner panel generates six separate settings inputs and seven additional billing actions. The inventory names both existing billing submissions as displayed and tracks the generated actions individually. Subscription is 28/56 and inventory is 2147/2354 before the new checks.
+
+## 2026-12-06 — exact subscriber Copy and mounted Close controls
+
+MCP Server has one Copy button for the current avatar access token. The Subscription content mounts inside Settings and uses its actual Close button. Removed the duplicated clipboard label and the unmounted shell Close, keeping both native receipts. Subscription is 28/43 and the inventory is 2147/2341. [Subscriber control audit](Evidence/OPORTAL_SUBSCRIBER_COPY_AND_MOUNT_CLOSE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native Map GeoNFT marker details
+
+The shipping map opened the real WebGL marker and showed the exact placement ID independently read from native WEB4. Map is 49/60 and the inventory is 2147/2343 (921 isolated and 1226 hosted). [Map GeoNFT marker evidence](Evidence/OPORTAL_NATIVE_MAP_GEONFT_MARKER_2026-12-06.md)
+
+## 2026-12-06 — native Developer Portal Subscription Plans handoff
+
+The exact Developer Portal link opened the real subscriber Plans view. The visible fallback after native price unavailability loaded the exact owned Free plan. Developer Portal is 1048/1160 and the inventory is 2146/2343 (920 isolated and 1226 hosted). [Native handoff evidence](Evidence/OPORTAL_NATIVE_DEVELOPER_SUBSCRIPTION_HANDOFF_2026-12-06.md)
+
+## 2026-12-06 — native My Subscription list Retry
+
+After a real native refusal, Retry subscriptions restored and rendered the exact previously read Free subscription. Subscription is 28/45. Inventory is 2145/2343 (919 isolated and 1226 hosted). [Subscriber list Retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_LIST_RETRY_2026-12-06.md)
+
+## 2026-12-06 — subscriber list Retry inventoried
+
+The My Subscription panel creates its own Retry subscriptions button if the native list request fails. Added the distinct action before testing. Subscription is 27/45 and the inventory is 2144/2343.
+
+## 2026-12-06 — exact Map and HyperDrive Close controls
+
+The browser receipts already use each popup’s single Close button. Reconciled the duplicate generic dismissal entries and retained the shared Escape and backdrop checks. Map is 48/60, HyperDrive is 27/30 and the inventory is 2144/2342. [Close control evidence](Evidence/OPORTAL_MAP_AND_HYPERDRIVE_CLOSE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native NFT delivery by avatar identity
+
+The release image passed the exact username recipient mode and field in Send and all three avatar recipient fields in Mint. In each case real Agave and independent WEB4 reads matched the intended owned avatar and finalized token holding. NFT Wallet is 64/85 and the inventory is 2144/2344 (918 isolated and 1226 hosted). [Avatar recipient evidence](Evidence/OPORTAL_NATIVE_NFT_AVATAR_RECIPIENTS_2026-12-06.md)
+
+## 2026-12-06 — native NFT Last Sale Copy
+
+The isolated browser copied the exact saved Last Sale transaction after independently reading the archived public Solana sale. All six NFT detail Copy controls now have accepted receipts. NFT Wallet is 59/85 and the inventory is 2139/2344 (913 isolated and 1226 hosted). [Last Sale Copy evidence](Evidence/OPORTAL_NATIVE_NFT_LAST_SALE_COPY_2026-12-06.md)
+
+## 2026-12-06 — hosted demo playback owner action
+
+The signed-out CI browser loaded the fifteen real embeds and received successful player asset and data responses. None exposed the normal Play control. The owner action records the need for supported public embeds or an approved playback environment. Hosted playback remains 0/15. [Hosted evidence](Evidence/OPORTAL_HOSTED_DEMO_PLAYER_STATUS_2026-12-06.md)
+
+## 2026-12-06 — Settings tabs, subscriber fallback and Map device-location action
+
+Both exact Settings tabs opened over native WEB4. The real no-price response exposed View My Subscriptions, which loaded the owned Free plan. Settings is 35/36 after using the exact name of its single already verified Close. Subscription is 27/44. Use my location populated owned test-device coordinates and loaded the exact persisted nearby map record in isolated browser CI. Map is 48/61 and the inventory is 2138/2344 (912 isolated and 1226 hosted). [Settings and subscription fallback evidence](Evidence/OPORTAL_NATIVE_SETTINGS_TABS_AND_SUBSCRIPTION_FALLBACK_2026-12-06.md) [Map location evidence](Evidence/OPORTAL_NATIVE_MAP_BROWSER_LOCATION_2026-12-06.md)
+
+## 2026-12-06 — native Settings authenticator status retry
+
+The browser retried a real WEB4 authenticator status refusal and rendered the native status for the signed-in avatar. Settings is 33/37 and the inventory is 2134/2345 (908 isolated and 1226 hosted). [Authenticator status retry evidence](Evidence/OPORTAL_NATIVE_SETTINGS_MFA_STATUS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — subscriber plan fallback controls inventoried
+
+The Plans panel shows Try again and View My Subscriptions when the native price catalogue is unavailable. Both exact controls are listed. The catalogue still needs the approved isolated Stripe test setup. Subscription is 26/44 and the inventory is 2133/2345.
+
+## 2026-12-06 — exact Settings history recovery controls
+
+The accepted native browser clicked both conditional Reload buttons and independently read their stored states. Replacing the generic history entry with Reload sealing setting and Reload retention setting brings Settings to 32/37 and the inventory to 2133/2344 (907 isolated and 1226 hosted). [History Reload evidence](Evidence/OPORTAL_NATIVE_SETTINGS_HISTORY_RELOAD_2026-12-06.md)
+
+## 2026-12-06 — Settings company link inventory correction
+
+Settings Account has one NextGen Software link. The duplicate inventory entry appeared when mapping the earlier exact native browser receipt. The working link keeps its credit. Settings is 31/36 and the inventory is 2132/2343. [Company link evidence](Evidence/OPORTAL_SETTINGS_PUBLIC_COMPANY_LINK_2026-12-06.md)
+
+## 2026-12-06 — all shipping Messaging actions reconciled
+
+The single Close button carries the existing native dismissal receipt. Removing its duplicate generic label and tracing all remaining actions to native receipts brings Messaging to 25/25 and the inventory to 2132/2344 (906 isolated and 1226 hosted). [Messaging action index](Evidence/OPORTAL_NATIVE_MESSAGING_ACTION_INDEX_2026-12-06.md)
+
+## 2026-12-06 — native Direct Messages Retry
+
+The shipping browser retried an actual native WEB4 refusal against the same message ID. The authorized recipient independently read the message exactly once. Messaging is 24/26 and the inventory is 2131/2345 (905 isolated and 1226 hosted). [Direct Messages Retry evidence](Evidence/OPORTAL_NATIVE_DIRECT_MESSAGE_RETRY_2026-12-06.md)
+
+## 2026-12-06 — native NFT details JSON and finalized Send memo
+
+View JSON read the exact authorized native metadata record and rendered its saved contents. The Send memo matched the actual SPL Memo instruction in a finalized private Agave transaction. NFT Wallet is 58/85 and the inventory is 2130/2345 (904 isolated and 1226 hosted). [Native View JSON evidence](Evidence/OPORTAL_NATIVE_NFT_VIEW_JSON_2026-12-06.md) [Native Send evidence](Evidence/OPORTAL_NATIVE_NFT_SEND_WALLET_2026-12-06.md)
+
+## 2026-12-06 — Solana NFT wallet fixes promoted
+
+Development includes the exact CI-qualified native wallet-recipient controller and legacy Metaplex mint delivery changes. The shipped portal dev build already supplies the native minter identity and the Metaplex title limit. [Development wallet and mint fix](https://github.com/NextGenSoftwareUK/OASIS/commit/5d093272752216ca73b3e1d33d85485884ef4d5e)
+
+## 2026-12-06 — Developer Portal embeds and native NFT avatar lookup
+
+Hosted signed-out CI opened all 15 exact video frames. The players did not expose playback controls, so all 15 playback actions remain open. Native CI finalized NFT delivery to both a wallet address and an avatar username using the metered-directory candidate. A fresh packaged build will replay that candidate with the Core baseline currently pinned by Development. [Hosted demo evidence](Evidence/OPORTAL_HOSTED_DEMO_PLAYER_STATUS_2026-12-06.md) [Native username delivery CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608268375)
+
+## 2026-12-06 — native NFT Send to an explicit wallet
+
+The shipping Send form delivered the owned NFT to the exact wallet on private Agave. The browser confirmed that Cancel and Close left the ledger untouched before entering the same native token and sending it. NFT Wallet is 56/85 and the inventory is 2128/2345 (902 isolated and 1226 hosted). The Memo field still needs an independent persisted read. [Native NFT Send evidence](Evidence/OPORTAL_NATIVE_NFT_SEND_WALLET_2026-12-06.md)
+
+## 2026-12-06 — native NFT Mint metadata and exact detail clipboard values
+
+Native browser CI verified six persisted Mint form inputs and five detail Copy controls. NFT Wallet is 47/85 and the inventory is 2119/2345 (893 isolated and 1226 hosted). A separate native WEB6 completion returned 503 from the unconfigured provider before the consent notice could be reached. The existing owner action now includes the consent and billing settings link. [NFT Mint and clipboard evidence](Evidence/OPORTAL_NATIVE_NFT_MINT_FIELDS_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — native NFT mint and delivery to both wallet choices
+
+Independent real Agave and Metaplex CI runs passed My default wallet and an explicitly entered wallet address. Each browser reopened the stored WEB4 metadata and independently verified the finalized recipient account. Fourteen new controls bring NFT Wallet to 36/85 and the inventory to 2108/2345 (882 isolated and 1226 hosted). [Native NFT Mint evidence](Evidence/OPORTAL_ISOLATED_NATIVE_NFT_MINT_WALLET_DELIVERY_2026-12-06.md)
+
+## 2026-12-06 — inventory NFT detail Copy buttons
+
+The detail panel exposes six separately rendered Copy buttons when the corresponding native values are present. Added the mint, send, token, collection, owner wallet and last sale values. NFT Wallet is 22/85 and the inventory is 2094/2345 before native clipboard verification.
+
+## 2026-12-06 — native review of unfinished checkouts
+
+The accepted native browser run clicked Review unfinished checkouts and matched the exact owned Bronze journal record. Subscription is 26/43 and the inventory is 2094/2339 (868 isolated and 1226 hosted). Stripe reconciliation remains pending. [Journal browser evidence](OPORTAL_CHECKOUT_JOURNAL_2026-11-29.md)
+
+## 2026-12-06 — native WEB6 Chat model picker and Subscriber MCP help links
+
+Chat selected and refreshed the model picker against native WEB6 and the owned Bronze entitlement in WEB4. The signed-in Subscriber MCP tab opened both exact public help destinations. OASIS AI is 29/39, Subscription is 25/43 and the inventory is 2093/2339 (867 isolated and 1226 hosted). [WEB6 Chat browser evidence](Evidence/OPORTAL_ISOLATED_WEB6_CHAT_MODEL_PICKER_2026-12-06.md) [Subscriber MCP link evidence](Evidence/OPORTAL_SUBSCRIBER_MCP_PUBLIC_HELP_LINKS_2026-12-06.md)
+
+## 2026-12-06 — NextGen Software link from signed-in Settings
+
+The authenticated Settings page opened the exact public company homepage in a new tab. Settings is 31/37 and inventory is 2088/2339 (862 isolated and 1226 hosted). [Settings company link evidence](Evidence/OPORTAL_SETTINGS_PUBLIC_COMPANY_LINK_2026-12-06.md)
+
+## 2026-12-06 — Settings visible Security and Preferences controls
+
+Removed seven generic aliases for authenticator controls, account closure review and automatically saved preferences. The account closure review had already earned a duplicate credit. Settings is 30/36 and the inventory is 2087/2338 (861 isolated and 1226 hosted). [Settings control audit](Evidence/OPORTAL_SETTINGS_VISIBLE_SECURITY_CONTROLS_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native subscriber warning preference controls
+
+The subscriber used the warning mode, thresholds and email preference fields and saw the same values after a fresh native read and browser reload. The inventory lists those three inputs and the separate email command that appears when enabled. Subscription is 23/43 and the inventory is 2088/2345 (862 isolated and 1226 hosted). [Subscriber warning preference evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_WARNING_PREFERENCES_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal embedded demo inventory
+
+Added the 15 shipping Demo Videos players, each identified by its frame title and exact video source. Developer Portal is 1047/1160 and inventory is 2085/2341. The first hosted CI run could not activate any of the players. Playback remains unverified. [Hosted browser receipts](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47605638501)
+
+## 2026-12-06 — explicit Subscription Admin key clear
+
+The owned Wizard used Clear key from this view. The panel hid and cleared both the key field and app label. Subscription Admin is 49/60 and the inventory is 2085/2326 (859 isolated and 1226 hosted). [Native Admin evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_EDIT_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — Map GPX controls reconciled
+
+The Map has one GPX file input that imports the selected track and no GPX export control. The audit keeps the verified import once. Map is 47/61 and the inventory is 2084/2326 (858 isolated and 1226 hosted). [Map GPX control audit](Evidence/OPORTAL_MAP_GPX_CONTROL_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — Subscription Admin app editing and one-time key copy
+
+The owned Wizard copied the key issued on creation and changed app plan, pooled quota and the per-user plan. The explicit account list Refresh confirmed the exact saved values. Five controls bring Subscription Admin to 48/60 and inventory to 2085/2328 (859 isolated and 1226 hosted). [Native Admin app edit evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_EDIT_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — native HyperDrive Overview and Usage warning dismissal
+
+HyperDrive rendered the exact native provider cards and reread status and metrics through Overview Refresh. The signed-in Usage warning matched the native WEB4 response, dismissed and stayed dismissed after reload. HyperDrive is 27/31, shared controls are 7/7 and the inventory is 2080/2328 (854 isolated and 1226 hosted). [HyperDrive Overview evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_OVERVIEW_2026-12-06.md) [Usage warning evidence](Evidence/OPORTAL_ISOLATED_USAGE_WARNING_DISMISSAL_2026-12-06.md)
+
+## 2026-12-06 — NFT mint delivery defaults
+
+OPORTAL dev `a4e50c12acb66feb74a92d4c7bdc0ae49c23060b` now sends the signed-in avatar ID for My default wallet and includes only the selected recipient. Portal `78a3965` also validates the native 32-byte Solana title limit before submission. [Metaplex metadata program](https://github.com/metaplex-foundation/mpl-token-metadata/blob/main/programs/token-metadata/program/src/state/metadata.rs) The dev alias serves the updated form and script. A private native Mint run exposed a separate Solana delivery request that passed the mint address in the legacy source field. The corrected packaged candidate is building in CI. NFT Wallet remains 22/79 pending native mint and delivery readback.
+
+## 2026-12-06 — native Map Stats tab
+
+The Stats tab refreshed the native WEB4 aggregate. Both rendered counts matched an independent authenticated read and the popup closed through its standard control. Map is 48/63 and the inventory is 2077/2327 (851 isolated and 1226 hosted). [Native Map Stats evidence](Evidence/OPORTAL_ISOLATED_MAP_STATS_TAB_2026-12-06.md)
+
+## 2026-12-06 — signed-in Usage warning inventory
+
+The native Usage warning has its own Dismiss control. The guest beta banner remains credited in the header row. Shared controls are 6/7 and the inventory is 2076/2327 (850 isolated and 1226 hosted) while native verification runs. [Shared control audit](Evidence/OPORTAL_SHARED_CONTROL_INVENTORY_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native Direct Messages composer and conversation list
+
+The browser used the direct recipient and message fields, started a direct conversation, submitted it, and read the exact saved message from the recipient account. At mobile width it used Back to conversations and reopened the same thread. Four new controls bring Messaging to 23/26 and the inventory to 2076/2326 (850 isolated and 1226 hosted). [Direct Messaging evidence](Evidence/OPORTAL_ISOLATED_DIRECT_MESSAGING_COMPOSER_2026-12-06.md)
+
+## 2026-12-06 — native subscriber Usage read and opt-out
+
+Mapped the native Usage response and Disable future overages to existing isolated browser CI. The opt-out persisted on an independent WEB4 read. Subscription is 20/39 and the inventory is 2072/2324 (846 isolated and 1226 hosted). [Subscriber Usage evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_USAGE_READ_AND_OPT_OUT_2026-12-06.md)
+
+## 2026-12-06 — HyperDrive visible routing and delivery controls
+
+The shipping HyperDrive popup is 25/30. The six routing fields, Save routing preferences and Load scope already represent their form actions. Delivery rows show detail directly in the Sync deliveries list. The inventory is 2070/2324 (844 isolated and 1226 hosted). [HyperDrive control audit](Evidence/OPORTAL_HYPERDRIVE_VISIBLE_CONTROLS_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — signed-out landing social links
+
+Hosted CI attempted the three exact X profile links. Each browser check timed out before the public account identity was verified. The landing page remains 104/108. The owner action requests the preferred anonymous destinations. [Browser evidence](Evidence/OPORTAL_HOSTED_LANDING_X_PROFILES_2026-12-06.md)
+
+## 2026-12-06 — public Developer Portal GitHub resources
+
+The hosted browser opened all seven exact public documentation and source links. Developer Portal is 1047/1145 and inventory is 2070/2328 (844 isolated and 1226 hosted). The STARNET repository and SDK destinations still await the publishing decision in ACTIONS-FOR-DAVID.md. [Hosted GitHub resources](Evidence/OPORTAL_HOSTED_PUBLIC_GITHUB_RESOURCES_2026-12-06.md)
+
+## 2026-12-06 — shared control inventory audit
+
+The signed-in account menu qualified through native WEB4 CI. Shared controls are 6/6. Sign out, warning dismissal, menu style and browser confirmations are listed with their actual surfaces. The inventory is 2063/2328 (844 isolated and 1219 hosted). [Shared control audit](Evidence/OPORTAL_SHARED_CONTROL_INVENTORY_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — repeated hosted resource links
+
+All ten controls across the five repeated Developer Portal link labels opened the exact destination. Five previously uncredited controls bring Developer Portal to 1040/1145. The inventory is 2062/2333 (843 isolated and 1219 hosted). [Repeated resource links](Evidence/OPORTAL_HOSTED_REPEATED_RESOURCE_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native ONODE lifecycle and hosted framework cells
+
+The ONODE popup reached 27/27 after the registered node and an individual service each passed Start, Stop and Restart on the owned native supervisor. The hosted browser opened 141 exact framework cells across 33 destinations. This added 108 separate controls and brought Developer Portal to 1035/1145. The responsive account, mobile drawer and modal backdrop received additional isolated evidence. The inventory is 2057/2333 (843 isolated and 1214 hosted). [Framework cell evidence](Evidence/OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Native ONODE evidence](Evidence/OPORTAL_ISOLATED_ONODE_LIFECYCLE_2026-12-06.md) [Responsive controls evidence](Evidence/OPORTAL_ISOLATED_SHARED_RESPONSIVE_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — native subscriber app switching and visible Developer Portal resources
+
+Subscription reached 18/39 after the browser opened two native owned apps and independently verified which app settings changed. The Developer Portal inventory now lists both instances of five repeated resource links and uses actual framework cells for links also present in the hidden reference list. The audited inventory is 1943/2333 (837 isolated and 1106 hosted). [Subscriber evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_APP_SWITCH_2026-12-06.md) [Resource audit](Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — rendered matrix, Chat, Map and subscriber Usage inventory
+
+Distinct framework cells now carry their component and framework names. This lists 108 separately clickable controls that shared one of 33 previously counted source destinations. The audit also reconciled five duplicate or absent actions in Messaging, Map and subscriber Usage. The verified count stays at 1942 against 2362 listed controls. [Audit evidence](Evidence/OPORTAL_SHIPPING_MATRIX_AND_ACTION_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer Portal component names and native Admin app ownership
+
+Developer Portal reached 927/1066 after the remaining 97 component-name controls opened their exact public source files. Subscription Admin reached 43/60 after the native app and avatar date range and usage controls rendered real ledger activity and the app owner change persisted for the recipient. Inventory is 1942/2259 (836 isolated and 1106 hosted). [Hosted link evidence](Evidence/OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md) [Native Admin evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_USAGE_AND_OWNERS_2026-12-06.md)
+
+## 2026-12-06 — native HyperDrive application policy and hosted Developer Portal component names
+
+HyperDrive reached 25/34 after the browser loaded the exact app scope, persisted Hybrid materialization, and reset the app to its independently confirmed avatar policy. Developer Portal reached 830/1066 after 17 distinct Auth and Avatar component-name links opened their exact source files in the hosted browser. Inventory is 1835/2259 (826 isolated and 1009 hosted). [HyperDrive evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_APP_STORAGE_2026-12-06.md) [Hosted component links](Evidence/OPORTAL_HOSTED_COMPONENT_NAME_LINKS_AUTH_AND_AVATAR_2026-12-06.md)
+
+## 2026-12-06 — native Map saved route pagination
+
+Map reached 47/64 after the browser appended and opened the exact 51st private route returned by the native saved-route list. Inventory is 1813/2258 (821 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_SAVED_ROUTE_PAGINATION_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Reasoning Network dispatch
+
+AI reached 26/39. The task text, task category and Dispatch Task control reached the exact selected native agent and the browser rendered the completed local inference result. Inventory is 1812/2258 (820 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WEB6_REASONING_DISPATCH_2026-12-06.md)
+
+## 2026-12-06 — native Settings session revocation
+
+Settings reached 31/43. The browser refreshed native sign-in records, revoked one selected credential while keeping its current credential active, and signed out all previously issued sessions. A fresh sign-in independently confirmed the exact earlier credentials were inactive. Inventory is 1809/2258 (817 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_SESSION_REVOCATION_2026-12-06.md)
+
+## 2026-12-06 — shipping NFT and Settings inventory reconciliation
+
+The NFT Wallet has 22/79 shipping controls. The separate Place Geo-NFT submit button has accepted native evidence. Individual form, link and dismissal controls are now listed. Settings has 28/43 after removing one duplicate and the inventory entry for an account-closure confirmation control. Inventory is 1806/2258 (814 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_SHIPPING_SETTINGS_NFT_INVENTORY_2026-12-06.md)
+
+## 2026-12-06 — native WEB5 Zome search and ONODE provider routing
+
+Global Search reached 15/15. The integrated WEB5 run created a typed Zome and found both typed and legacy Zomes under the Zomes and All filters. ONODE reached 21/27 after persisting Include, both priority directions and Remove in the selected supervisor policy. Inventory is 1805/2246 (813 isolated and 992 hosted). [WEB5 evidence](Evidence/OPORTAL_ISOLATED_WEB5_ZOME_STORAGE_SEARCH_2026-12-06.md) [ONODE evidence](Evidence/OPORTAL_ISOLATED_ONODE_PROVIDER_ROUTING_2026-12-06.md)
+
+## 2026-12-06 — native MapLibre layer and pointer controls
+
+Map reached 46/64. The shipping map fitted and opened the exact saved pin, all six visible controls changed the corresponding MapLibre layer, and pointer pan and zoom changed the viewport. The duplicate generic layer-visibility entry was removed. Inventory is 1799/2246 (807 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_RENDERER_INTERACTIONS_2026-12-06.md)
+
+## 2026-12-06 — native Wallet token pagination
+
+Wallet reached 23/23. Show more tokens appended the exact 51st persisted asset after WEB4 returned SOL and 50 minted SPL tokens from the private validator. The breadth inventory is 1789/2247 (797 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_MORE_TOKENS_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin analytics and ledger tabs
+
+Subscription Admin reached 33/60. Wizard analytics honored both dates, the native Usage, Audit and USD Overages views matched their returned rows, and Outboxes refreshed with the selected state. The existing Audit entry now represents the billing audit read, and the separate outbox Refresh control is listed. Inventory is 1788/2247 (796 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ADMIN_ANALYTICS_AND_LEDGER_TABS_2026-12-06.md)
+
+## 2026-12-06 — native older Wallet activity
+
+Wallet reached 22/23 after displaying 50 finalized signatures and appending the exact 51st from native WEB4 using the private validator’s cursor. Inventory is 1778/2247 (786 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_OLDER_ACTIVITY_2026-12-06.md)
+
+## 2026-12-06 — native Settings recovery and subscription handoffs
+
+Settings reached 28/45. The browser opened the terms, issued a new native reset token for the isolated avatar and opened both authenticated subscription destinations. The duplicate reset action was removed from the inventory. Overall inventory is 1777/2247 (785 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_RECOVERY_AND_SUBSCRIPTION_2026-12-06.md)
+
+## 2026-12-06 — private Wallet transfer and native GeoNFT placement
+
+Wallet reached 21/23. The browser sent and confirmed one test-lamport transfer on a private validator and verified the exact finalized receipt and balances. NFT Wallet reached 21/65 after an owned NFT placement persisted the exact coordinates and spawn settings, then rendered in Geo-NFTs. Inventory is 1773/2248 (781 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_TRANSFER_AND_GEONFT_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer Portal matrix source links
+
+Edge opened eight exact source files from the public development alias. The React and Next.js Avatar Profile cells now point to their entry files. Developer Portal is 813/1066 and inventory is 1763/2248 (771 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_HOSTED_MATRIX_AVATAR_AND_SOURCE_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native Map sharing and Messaging history
+
+Map reached 36/65 after the browser saved route sharing, a second avatar reread it, and the exact copied link and saved-list entry both reopened the native record. Messaging reached 19/27 after a native active-session refresh and appending the 51st persisted chat message. Inventory is 1755/2248 (771 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_SHARING_AND_CHAT_HISTORY_2026-12-06.md)
+
+## 2026-12-06 — native Wallet portfolio and WEB6 reasoning agent catalogue
+
+Wallet reached 19/23 after Portfolio, wallet selection, balance, and finalized history passed against a private Solana validator. AI reached 23/39 after the browser opened Reasoning Network, refreshed a saved agent and selected its exact native ID. Inventory is 1750/2248 (766 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_AND_REASONING_AGENTS_2026-12-06.md)
+
+## 2026-12-06 — Games launch and publishing guide
+
+Games reached 11/11. The native WEB5 catalogue returned the published launch URL. The browser opened and closed the exact game details, opened that stored URL and loaded the public STARNET CLI guide. Inventory is 1743/2248 (759 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_GAMES_DETAIL_AND_LAUNCH_2026-12-06.md)
+
+## 2026-12-06 — native HyperDrive routing preferences
+
+All six personal routing fields saved together and reloaded from WEB4. Reconciled earlier isolated receipts for Failover, Replication, Load balancing, Sync deliveries and the storage mode control. HyperDrive is 20/33 and inventory is 1740/2248 (757 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_ROUTING_FIELDS_2026-12-06.md)
+
+## 2026-12-06 — native ONET peers and ONODE panels
+
+ONET reached 18/18 after a signed broadcast, connection and persisted peer readback. ONODE reached 16/27 after seven native panels, Clear, Refresh, live status and the HyperDrive handoff. Inventory is 1728/2248 (745 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ONET_PEERS_AND_ONODE_PANELS_2026-12-06.md)
+
+## 2026-12-06 — isolated Designer, Smart Bricks, OAPP tools and Settings
+
+All 48 direct links now have receipts. Holon Designer exported and reread its exact schema. Smart Bricks used both native filters and opened the stored detail. OAPP Map and Launcher verified their saved WEB5 records and remaining controls. Settings saved the retention days and refreshed native sign-in records. Inventory is 1714/2248 (731 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DESIGNER_SMART_BRICKS_OAPP_AND_SETTINGS_2026-12-06.md)
+
+## 2026-12-06 — hosted npm package rendering
+
+Regular Edge rendered the exact package heading and Readme for all 14 published OASIS npm packages. Earlier hosted click receipts confirm that all 26 Developer Portal links and seven landing-page links open these exact destinations. Developer Portal is 805/1066, the landing page is 104/108, and inventory is 1691/2255 (708 isolated and 983 hosted). [Evidence](Evidence/OPORTAL_HOSTED_NPM_PACKAGE_RENDERING_2026-12-06.md)
+
+## 2026-12-06 — isolated Competition paging
+
+Competition showed the first 50 saved ranks. Load more requested native WEB5 offset 50 and appended the exact final rank. The portal kept the original rows and hid Load more after the last page. Competition is 12/12 and inventory is 1658/2255 (708 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_COMPETITION_PAGING_2026-12-06.md)
+
+## 2026-12-06 — isolated Smart Bricks direct route
+
+The native WEB5 catalogue and the shipping direct /holon-browser route returned the exact saved Smart Brick. The visible detail showed both its stored ID and its STARNET ID. Deep links are 47/48 and inventory is 1657/2255 (707 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_HOLON_BROWSER_DIRECT_2026-12-06.md)
+
+## 2026-12-06 — isolated ONET controls
+
+The shipping ONET popup displayed native network status, statistics and topology. The browser selected all four tabs, reread the status with Refresh, entered peer ID and address and broadcast text, and closed with Escape. Owned WEB4 start and stop persisted in the independent status reads. ONET is 15/18 and inventory is 1656/2255 (706 isolated and 950 hosted). The remaining Connect, Disconnect and Broadcast actions need an owned native peer. [Evidence](Evidence/OPORTAL_ISOLATED_ONET_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — isolated Avatar route alias
+
+The signed-in browser followed the shipping /avatar redirect rule to /avatar-popup and loaded the exact owned profile from native WEB4. Deep links are 46/48 and the inventory is 1648/2260 (698 isolated and 950 hosted). Production promotion remains listed under David’s owner actions. [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_ALIAS_2026-12-06.md)
+
+## 2026-12-06 — isolated Games entry points and Activity Feed controls
+
+Grouped World opened Games and the Game submenu with exact ODOOM, OQUAKE and StarCraft 2 filters. Direct Games exercised all three native WEB5 tabs, title filtering, and Refresh. Activity Feed reread its owned native entries, switched on live updates, paused them, and closed with Escape. Grouped sidebar is 59/60, Games is 8/11, Activity Feed is 8/8 and deep links are 45/48. Inventory is 1647/2260 (697 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GAMES_ROUTES_AND_ACTIVITY_FEED_2026-12-06.md)
+
+## 2026-12-06 — isolated NFT collections, Search, ONODE and MCP shortcut
+
+Expanded NFT collections opened the correct saved token details and returned to the collection list. The direct Search route rendered the persisted avatar. The direct ONODE route used the required Wizard session and matched the native discovery options. Developer Portal opened MCP configuration for the signed-in session and the clipboard matched the current key before cleanup. NFT Wallet is 13/65, Developer Portal is 779/1066 and deep links are 44/48. The inventory is 1634/2263 (684 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_NFT_COLLECTION_SEARCH_ONODE_MCP_2026-12-06.md)
+
+## 2026-12-06 — isolated Migration, Social Graph and Global Search
+
+Provider Migration copied an owned root and its child from MongoDB to SQLite. The portal showed the source and destination, independent loads matched both graphs, and Escape closed the result. Social Graph appended the exact second contact from the second native message page. Refresh reread the first page and Escape closed the graph. Direct Global Search returned the exact saved WEB5 celestial body and holon. Provider Migration is 10/10, Social Graph is 6/6 and deep links are 42/48. The inventory is 1628/2262 (678 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MIGRATION_SOCIAL_GRAPH_GLOBAL_SEARCH_2026-12-06.md)
+
+## 2026-12-06 — isolated Holon Diff and standalone password recovery
+
+Both native Holon Diff comparisons loaded the exact saved versions and verified seals using their stored IDs. The standalone forgot form now shows the native acknowledgement. The browser consumed the saved reset token, signed in with the new password, and confirmed WEB4 refused the old password. Holon Diff is 8/8, standalone forgot is 4/4, and deep links are 40/48. The inventory is 1619/2271 (669 isolated and 950 hosted). The Holon Diff table removes duplicate descriptions of the same input, selectors, Compare and Close. [Evidence](Evidence/OPORTAL_ISOLATED_HOLON_DIFF_AND_STANDALONE_RECOVERY_2026-12-06.md)
+
+## 2026-12-05 — isolated Subscription Admin and OAPP Map routes
+
+The authenticated /admin route opened as the owned Wizard and granted Bronze to the owned avatar. Its readback and isolated audit matched the saved grant. The /oapp-map route displayed an owned WEB5 application and returned its exact identity on Refresh. The browser also exercised Filter and Reset. Deep links are 39/48, OAPP Map is 6/11, and inventory is 1612/2276 (662 isolated and 950 hosted). The filter field represents the previously duplicated Filter dependency graph entry. [Evidence](Evidence/OPORTAL_ISOLATED_ADMIN_AND_OAPP_MAP_ROUTES_2026-12-05.md)
+
+## 2026-12-05 — isolated Social Graph direct route
+
+The authenticated shipping /social-graph route rendered the exact persisted owned messaging contact from native WEB4. The graph showed the signed-in avatar and that contact, and the browser closed the popup. Deep links are 37/48 and inventory is 1607/2277 (657 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SOCIAL_GRAPH_DIRECT_2026-12-05.md)
+
+## 2026-12-05 — isolated OAPPs popup controls
+
+The shipping OAPPs popup read a persisted WEB5 record in the My, All and Search tabs. The browser submitted search, matched the stored identity in details, closed details, opened the persisted application URL and the public publishing guide, and refreshed the My list. Both Close and Escape dismissed the popup. Browse apps is represented by All OAPPs. The dependency map has its own popup. OAPPs is 13/13 and the inventory is 1606/2277 (656 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_OAPPS_POPUP_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated NFT provider controls
+
+Native WEB4 returned both persisted owned NFT titles and their distinct Solana and Ethereum providers. The shipping portal filtered to the Ethereum card, opened its exact detail, returned, restored All and refreshed the native catalogue. Escape closed the popup. Refresh was already credited. Escape replaces the generic Dismiss entry. NFT Wallet is 10/64 and the inventory is 1597/2279 (647 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_NFT_PROVIDER_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Eggs popup controls
+
+The shipping Eggs popup switched to My Eggs and All Eggs, refreshed against native WEB4, and closed with Escape. Egg and quest information is inline in this popup. Collect egg belongs to discovery outside the popup. The popup row is 10/10 and overall inventory is 1594/2279 (644 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_EGGS_POPUP_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated generic legacy Games links
+
+Games and Game both opened the normal Games popup. Each loaded the actual isolated WEB5 catalogue, rendered the exact returned count and closed. The distinct Our World link stays with its existing owner. Progress 42/43 for this row and 1591/2282 overall (641 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GENERIC_LEGACY_GAMES_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated Provider activity table completion
+
+Provider activity rendered twelve real WEB4 records. Next and Prev switched between the ten-row and two-row pages. Provider selection and Refresh loaded the expected rows, and Escape closed the browser popup. Provider activity is 9/9 and inventory is 1589/2282 (639 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_PROVIDER_ACTIVITY_TABLE_2026-12-05.md)
+
+## 2026-12-05 — isolated Celestial Map completion and Competition filters
+
+Celestial Map verified space selection, Hide details, refresh, drag, wheel zoom, the public publishing guide and Escape. Competition verified category and season selection against real ranked WEB5 data and closed by Escape. Celestial Map is 12/12, Competition is 11/12, and the inventory is 1584/2284 (634 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_CELESTIAL_AND_COMPETITION_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Inventory and Provider Health completion
+
+Inventory opened the public STARNET asset-types guide and closed by Escape after showing persisted WEB4 and WEB5 items. Provider Health ran a scheduled native WEB4 check, stopped polling for the next interval and closed by Escape. Inventory is 11/11 and Provider Health is 6/6. The inventory is 1574/2288 (624 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_INVENTORY_AND_PROVIDER_HEALTH_COMPLETION_2026-12-05.md)
+
+## 2026-12-05 — isolated Activity Feed and Provider activity deep links
+
+The authenticated browser opened Activity Feed and Provider activity directly. Each popup rendered three persisted WEB4 activity records and closed through its normal controls. Progress 36/48 for this row and 1569/2290 overall (619 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ACTIVITY_FEED_AND_PROVIDER_ACTIVITY_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated WEB5 direct routes
+
+Three more authenticated direct routes opened their native popups. OApps displayed the saved catalogue item, Competition displayed the saved leaderboard rank, and Celestial Map opened the saved space and body. Deep links are 34/48 and inventory is 1567/2290 (617 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WEB5_DIRECT_ROUTES_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Celestial Map
+
+The grouped World Celestial Map link opened the native WEB5 map and rendered the exact saved celestial space and body. The browser selected the body, matched its persisted details and closed the popup. Progress 54/60 for this row and 1564/2290 overall (614 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_CELESTIAL_MAP_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Inventory
+
+The grouped World Inventory link opened the saved personal WEB4 item. The native journey also exercised the stored WEB5 catalogue item before reopening the personal list through the grouped menu. Progress 53/60 for this row and 1563/2290 overall (613 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_INVENTORY_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped STARNET Quest guide
+
+Publish quests on STARNET opened the exact public CLI guide in a new tab. The browser confirmed the section anchor and closed the tab. Progress 52/60 for this row and 1562/2290 overall (612 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_STARNET_QUEST_GUIDE_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World OASIS AI
+
+The grouped World OASIS AI link opened the popup, loaded the real WEB6 catalogue and WEB4 subscription data, and displayed the matching model picker. The browser then closed the popup. Progress 51/60 for this row and 1561/2290 overall (611 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_OASIS_AI_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped World Competition
+
+The grouped World Competition link opened the popup and showed the exact stored WEB5 rank and tournament state. The browser closed the popup. Progress 50/60 for this row and 1560/2290 overall (610 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WORLD_COMPETITION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Egg Quest navigation
+
+Egg Quests showed the exact persisted quest and its progress. Egg Leaderboard displayed the owned avatar and matching persisted score of 75. The browser closed each destination. Progress 49/60 for this row and 1559/2290 overall (609 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_EGG_QUEST_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped WEB5 records navigation
+
+The grouped OApps and Quests submenus opened each My, All and Search view. The browser found the exact owned WEB5 OAPP and Quest in all applicable views. Grouped Network Smart Bricks opened the persisted Holon and displayed its exact stored identity. Progress 47/60 for this row and 1557/2290 overall (607 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WEB5_RECORDS_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped guest sidebar links
+
+At the shipping mobile viewport, the grouped Beam in and Sign up links opened and closed their forms. OPORTAL HOME returned to the signed-out portal root after the native WEB4 revocation. Progress 38/60 for this row and 1548/2290 overall (598 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_GUEST_SIDEBAR_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated Files Clans and Settings deep links
+
+Direct navigation to Files and Clans loaded their native WEB4 lists. Settings opened Preferences and loaded the real routing settings. All three popups closed through the normal browser controls. Progress 31/48 for this row and 1545/2290 overall (595 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_FILES_CLANS_AND_SETTINGS_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Platform links
+
+The browser expanded the grouped OASIS Platform submenu and followed Overview, Documentation, Architecture and Flightmap to their exact public documents and section anchors. Each new tab opened without an opener. Progress 35/60 for this row and 1542/2290 overall (592 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_PLATFORM_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy Platform links
+
+The browser expanded OASIS Platform in the legacy menu. Overview, Documentation, Architecture and Flightmap each opened the exact public destination. The browser followed the canonical OASIS redirect and confirmed the Architecture and Flightmap anchors. Progress 40/43 for this row and 1537/2290 overall (587 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_PLATFORM_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Wizard Network navigation
+
+The grouped Network submenu opened HyperDrive, Provider activity and ONODE under the isolated Wizard session. The browser loaded real WEB4 routing state, activity records and node discovery and closed each popup. Progress 30/60 for this row and 1532/2290 overall (582 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_WIZARD_NETWORK_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy guest sidebar links
+
+At the shipping mobile viewport, Beam in and Sign up opened the corresponding guest forms and closed. OPORTAL HOME navigated to the portal root and displayed the guest header after native WEB4 sign-out. Progress 35/43 for this row and 1528/2290 overall (578 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_GUEST_SIDEBAR_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Eggs links
+
+The browser expanded the grouped Eggs submenu and opened My Eggs and All Eggs. Both views displayed the same owned egg saved through the native WEB4 discovery API and closed successfully. Progress 26/60 for this row and 1525/2290 overall (575 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_EGGS_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped Missions links
+
+The grouped All Missions and Search Missions links opened the intended tabs. The browser loaded the exact saved WEB5 Mission in both views and closed each popup. Progress 23/60 for this row and 1522/2290 overall (572 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_MISSIONS_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Inventory and WEB5 destinations
+
+Seven legacy links opened native populated surfaces. World opened Inventory, OApps, Quests, Missions, Celestial Map and Competition. Network opened Smart Bricks and showed the exact saved Holon. The legacy sidebar is 32/43 and inventory is 1520/2290 (570 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_WEB5_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated grouped sidebar Account navigation
+
+The shipping grouped drawer opened Account and all eleven authenticated destinations. My Avatar, Wallet, NFT Wallet, Karma, Messages & Chat, Search Avatars, Gifts, Clans, My Files, Subscription and Settings completed real WEB4 reads. Search returned the exact owned avatar and Subscription showed the persisted Free plan. Progress 21/60 for this row and 1513/2290 overall (563 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GROUPED_SIDEBAR_ACCOUNT_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy World OASIS AI
+
+The OASIS AI link opened the AI popup from the legacy World submenu. The browser completed the native WEB6 model catalogue and WEB4 subscription reads, rendered the model picker and closed the popup. Progress 25/43 for this row and 1500/2290 overall (550 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_WORLD_OASIS_AI_2026-12-05.md)
+
+## 2026-12-05 — isolated Eggs navigation from Dashboard and legacy World
+
+The browser opened Eggs from the Dashboard and from the legacy World submenu, read the same egg persisted through native WEB4 discovery and closed each popup. Dashboard is 32/32 and the legacy sidebar is 24/43. Inventory is 1499/2290 (549 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_EGGS_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard OAPPs shortcut
+
+The Dashboard OAPPs shortcut opened My OAPPs and loaded the exact stored WEB5 catalogue identity and name. The browser then closed the popup. Progress 31/32 for this row and 1496/2290 overall (546 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_OAPPS_SHORTCUT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard competition rank card
+
+My Rank This Year opened Competition from the shipping Dashboard. The browser displayed the owned WEB5 rank and registered tournament and read the exact persisted registration back from the API. Progress 30/32 for this row and 1495/2290 overall (545 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_COMPETITION_RANK_CARD_2026-12-05.md)
+
+## 2026-12-05 — Quest popup location inventory reconciliation
+
+Quest details display the linked Geo hotspot ID and Handoff URI as text. The Map popup owns quest-location navigation and has its own inventory entries. Removing the earlier Quest popup annotation makes Quests 13/13 and the inventory 1494/2290 (544 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_QUEST_LOCATION_INVENTORY_RECONCILIATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard OASIS AI shortcut
+
+The Dashboard OASIS AI shortcut reopened the shipping AI popup, completed real WEB6 model catalogue and WEB4 subscription reads, rendered the resulting model picker and closed. Progress 29/32 for this row and 1494/2291 overall (544 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_OASIS_AI_SHORTCUT_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Network navigation
+
+The Wizard account expanded the legacy Network submenu and opened HyperDrive, Provider activity and ONODE. The browser loaded the WEB4 routing state, activity list and ONODE discovery response and closed each popup. Progress 22/43 for this row and 1493/2291 overall (543 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_LEGACY_SIDEBAR_NETWORK_NAVIGATION_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard Wizard network shortcuts
+
+The ONET and ONODE Dashboard shortcuts opened and closed under the isolated Wizard account required by these WEB4 routes. The browser checked the ONET network state and matched the ONODE selector to the API node list. Progress 28/32 for this row and 1489/2291 overall (539 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_WIZARD_NETWORK_SHORTCUTS_2026-12-05.md)
+
+## 2026-12-05 — isolated Avatar portrait
+
+The browser selected a PNG through the shipping Avatar popup file chooser, received a native WEB4 save acknowledgement, independently read the exact stored bytes, then reloaded and rendered the image from the API. Avatar is 15/15. The previous Edit profile label described the already counted fields, Save Changes and Discard. Inventory is 1487/2291 (537 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_PORTRAIT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard configuration shortcuts
+
+Settings opened Preferences and loaded native routing settings. HyperDrive opened the overview and completed native status and metrics reads. Clans opened the real WEB4 directory. The browser closed each surface. Progress 26/32 for this row and 1484/2292 overall (534 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_CONFIGURATION_SHORTCUTS_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard Map entries
+
+View Map and the Map shortcut both opened the Map popup. The browser compared the displayed visit and location counters with the native WEB4 response before closing each popup. Progress 23/32 for this row and 1481/2292 overall (531 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_MAP_ENTRIES_2026-12-05.md)
+
+## 2026-12-05 — isolated Global Search directory filters
+
+Celestial Bodies and All each returned the exact owned and persisted WEB5 identity in the shipping Global Search popup. Both closed successfully. The Zomes filter remains open. Progress 14/15 for this row and 1479/2292 overall (529 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_DIRECTORY_FILTERS_2026-12-05.md)
+
+## 2026-12-05 — isolated Avatar profile popup
+
+The Dashboard profile opened the authenticated Avatar popup. The browser discarded edits without sending a write, then saved all six fields and independently reopened the profile to read back the exact values and new native revisions. It closed by button and by Escape. Progress 12/16 for this row and 1477/2292 overall (527 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_PROFILE_POPUP_2026-12-05.md)
+
+## 2026-12-05 — isolated Missions Escape
+
+The browser reopened Missions from the Dashboard card, verified the previously saved native WEB5 mission, pressed Escape and returned to the portal home. Progress 13/13 for this row and 1471/2292 overall (521 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MISSIONS_ESCAPE_2026-12-05.md)
+
+## 2026-12-05 — isolated Karma popup controls
+
+The native Karma popup rendered the authenticated score, statistics and exact weighting values. Load more displayed the persisted older record, and refresh returned to the newest page with the newly saved record. The browser then dismissed the popup with Escape. Progress 9/9 for this row and 1470/2292 overall (520 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_KARMA_POPUP_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated Quest controls and Dashboard Quests card
+
+The Dashboard Quests card opened a persisted WEB5 Quest. The browser used My Quests, All Quests, Search, Refresh, the search input and submit, exact saved details, and Escape after reopening. Quest controls are 13/14 and Dashboard is 21/32. The inventory is 1465/2292 (515 isolated and 950 hosted). The previous Back to results label referred to the Close details button. [Evidence](Evidence/OPORTAL_ISOLATED_QUEST_CONTROLS_2026-12-05.md)
+
+## 2026-12-05 — isolated account deep links
+
+Five direct URLs opened the corresponding shipping portal popups and rendered native WEB4 data. The browser verified closure and the fixture cleanup passed. Progress 28/48 for this row and 1457/2293 overall (507 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ACCOUNT_DEEP_LINKS_2026-12-05.md)
+
+## 2026-12-05 — isolated legacy sidebar Account navigation
+
+The shipping portal opened the legacy sidebar and its Account submenu. My Avatar, Wallet, NFT Wallet, Karma, Messages & Chat, Search Avatars, Gifts, Clans, My Files, Subscription and Settings then opened their native destinations and loaded real WEB4 data. Avatar search found the owned fixture and Subscription displayed the persisted Free plan. The browser receipt recorded successful closure and fixture cleanup. Legacy sidebar is 18/43 and inventory is 1452/2293 (502 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_OLD_SIDEBAR_ACCOUNT_2026-12-05.md)
+
+## 2026-12-05 — isolated Dashboard NFT and GeoNFT cards
+
+Both cards opened the corresponding NFT tab, completed its native WEB4 read, and closed. Dashboard is 20/32 and inventory is 1439/2293 (489 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_DASHBOARD_NFT_CARDS_2026-12-05.md).
+
+## 2026-12-05 — isolated Karma Ledger Escape
+
+The browser reopened the authenticated Karma Ledger, displayed the newly persisted WEB4 activity record, then pressed Escape and landed back at the portal home. Karma Ledger is 6/6 and the inventory is 1437/2293 (487 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_KARMA_LEDGER_ESCAPE_2026-12-05.md).
+
+## 2026-12-05 — isolated Login and Settings authenticator
+
+Login is 17/17 and Settings is 22/46. Native WEB4 confirmed a fresh sign-in challenge and the full authenticator setup, replacement and disable cycle. Inventory is 1436/2293 (486 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MFA_RESTART_AND_SETTINGS_2026-12-05.md).
+
+## 2026-12-05 — isolated Missions and Subscription Dashboard cards
+
+The Missions card opened the exact saved WEB5 record. The browser verified the three tabs, refresh, search input and submit. Subscription showed the exact owned Free plan from WEB4. Missions is 12/13, Dashboard is 18/32 and inventory is 1427/2293 (477 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MISSIONS_AND_SUBSCRIPTION_CARDS_2026-12-05.md).
+
+## 2026-12-05 — isolated Settings Security controls
+
+Accepted native browser runs verified the Security tab, sealing and retention inputs, and the read-only account deletion review. Settings is 14/46 and inventory is 1419/2294 (469 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_SECURITY_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Clan and Avatar Search complete
+
+The Clan browser matched the saved record through Browse, Clan Detail and both Refresh controls, then dismissed with Escape. The Avatar Search browser returned the exact owned directory result and dismissed with Close and Escape. Clan is 17/17, Avatar Search is 7/7 and inventory is 1415/2294 (465 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_CLAN_AVATAR_SEARCH_COMPLETE_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet Networks and Transfer form
+
+The shipping browser created an unfunded wallet, read back its native default flag and exact public address, and verified the three Wallet tabs, three Transfer inputs, source selector and Escape. Wallet is 15/23 and inventory is 1409/2294 (459 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_TABS_AND_TRANSFER_FORM_2026-12-05.md).
+
+## 2026-12-05 — isolated Subscription Admin invoice controls
+
+The accepted Wizard browser entered Invoices, retried the interrupted read and showed the native WEB4 invoice table. Subscription Admin is 23/60 and inventory is 1401/2294 (451 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_ADMIN_INVOICE_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Dashboard, Clan and Live Chat controls
+
+The prior accepted browser run verified the Dashboard Messages and Search entries, three Clan create controls and three Live Chat controls through native WEB4 persistence. Dashboard is 16/32, Clan is 12/17, Messaging is 17/27 and inventory is 1398/2294 (448 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_CLAN_CHAT_DIRECTORY_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Map route form controls
+
+The accepted native route run selected Walks & Routes, supplied a GPX file, changed the saved title and pasted the owned route ID to read it back. Map is 33/65 and inventory is 1390/2294 (440 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MAP_ROUTE_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Map inputs and Dashboard map entry
+
+The accepted real renderer run used the Dashboard View Map control, set the search location and radius, refreshed, selected the owned map item and applied the zoom and pan inputs. Map is 29/65, Dashboard is 14/32 and inventory is 1386/2294 (436 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MAP_CONTROL_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Avatar Search query and submit
+
+The accepted native browser filled the directory query, clicked Search and rendered the exact owned WEB4 avatar. Avatar Search is 6/7 and inventory is 1377/2294 (427 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_AVATAR_SEARCH_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Subscription Admin form controls
+
+Previously accepted native WEB4 browser runs exercised the plan grant tab and inputs, app account fields, and one-time key display. The same grant and app account mutations were read back on owned data. Subscription Admin is 20/60 and inventory is 1375/2295 (425 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_ADMIN_FORM_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet default selection
+
+The accepted native Wallet run cleared the default checkbox and read back the same saved address with its default flag false. The duplicate Create wallet label now points to the single Create Solana Wallet button. Wallet is 7/23 and inventory is 1363/2295 (413 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_DEFAULT_2026-12-05.md).
+
+## 2026-12-05 — isolated grouped Missions navigation
+
+The accepted grouped sidebar opened World, expanded Missions and used My Missions to render the exact persisted WEB5 record. The grouped sidebar is 8/60 and inventory is 1362/2296 (412 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GROUPED_MISSIONS_MENU_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search Escape dismissal
+
+The accepted keyboard verifier pressed Escape after reading the owned WEB4 directory result and observed the modal close. Global Search is 12/15 and inventory is 1359/2296 (409 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_ESCAPE_2026-12-05.md).
+
+## 2026-12-05 — isolated WEB5 Global Search
+
+Holons and Quests displayed the exact owned WEB5 records. The OAPP action opened the specific published identity in the launcher. Global Search is 11/15 and inventory is 1358/2296 (408 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_WEB5_2026-12-05.md).
+
+## 2026-12-05 — isolated Gifts complete
+
+The shipping browser loaded My Gifts directly, sent a holon reference, read it back from the recipient account, paged through older history and dismissed the popup with Escape. Gifts is 14/14 and inventory is 1355/2296 (405 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GIFTS_COMPLETE_2026-12-05.md).
+
+## 2026-12-05 — isolated Login MFA input and recovery choice
+
+Previously accepted WEB4 CI verified entering the authenticator code and selecting recovery mode through the shipping form. Both input controls now have distinct inventory receipts. Login is 16/17 and inventory is 1351/2296 (401 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_MFA_INPUTS_2026-12-05.md).
+
+## 2026-12-05 — isolated Login Escape dismissal
+
+Escape dismissed the signed-out `/beamin` form without submitting an authentication request. Login is 14/17 and inventory is 1349/2296 (399 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_LOGIN_ESCAPE_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search OAPP filter
+
+The accepted browser run selected the OAPPs filter and displayed the exact stored WEB5 result. Global Search is 8/15 and inventory is 1348/2296 (398 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_OAPP_FILTER_2026-12-05.md).
+
+## 2026-12-05 — isolated Login keyboard submission
+
+Pressing Enter in the shipping password field authenticated the owned avatar and read back the matching WEB4 profile. Login is 13/17 and inventory is 1347/2296 (397 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_LOGIN_ENTER_2026-12-05.md).
+
+## 2026-12-05 — hosted standalone password visibility
+
+Four independent visibility buttons passed in Edge, and the inventory now lists each one. Standalone Reset is 9/9, Activate is 5/9, and total inventory is 1346/2296 (396 isolated, 950 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_STANDALONE_PASSWORD_VISIBILITY_2026-12-05.md).
+
+## 2026-12-05 — hosted modal backdrop dismissal
+
+OPORTAL dev 0998c45 clears the selected modal block on backdrop dismissal. Hosted Edge passed, bringing shared controls to 5/11 and inventory to 1342/2294 (396 isolated, 946 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_BACKDROP_DISMISSAL_2026-12-05.md).
+
+## 2026-12-05 — isolated Wallet Refresh and Copy Address
+
+The Wallet popup matched its native refreshed record and copied its exact public address. Wallet is 6/24 and inventory is 1341/2294 (396 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_WALLET_REFRESH_COPY_2026-12-05.md).
+
+## 2026-12-05 — isolated Remember me and credential inputs
+
+Both storage modes passed isolated WEB4 CI with exact native profile readback. Login is 12/17 and inventory is 1339/2294 (394 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_REMEMBER_ME_2026-12-05.md).
+
+## 2026-12-05 — isolated Signup fields
+
+All six remaining fields passed native WEB4 browser registration and same-avatar sign-in. Signup is 13/13 and inventory is 1336/2294 (391 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_SIGNUP_FIELDS_2026-12-05.md).
+
+## 2026-12-05 — isolated AI and Gifts direct routes
+
+Two accepted native browser journeys independently proved their authenticated direct entry routes. Deep links are 23/48 and inventory is 1330/2294 (385 isolated, 945 hosted). [Route evidence](Evidence/OPORTAL_ISOLATED_AI_GIFTS_DIRECT_ROUTES_2026-12-05.md).
+
+## 2026-12-05 — hosted Signup navigation and dismissal
+
+Beam In, Close and Escape passed in Edge. Signup is 7/13 and inventory is 1328/2294 (383 isolated, 945 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_SIGNUP_NAVIGATION_2026-12-05.md).
+
+## 2026-12-05 — hosted recovery navigation and dismissal
+
+Back to login, Close and Escape passed in Edge. Forgot Password is 6/6 and the inventory is 1325/2294 (383 isolated, 942 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_FORGOT_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Global Search Enter
+
+Five popup controls passed real WEB4 browser CI. Global Search is 7/15 and inventory is 1322/2294 (383 isolated, 939 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_GLOBAL_SEARCH_ENTER_2026-12-05.md).
+
+## 2026-12-05 — hosted WEB6 Orchestrator routes deployed
+
+Dev OpenAPI now exposes both Orchestrator methods. The signed-out list returns 401. Authenticated hosted verification remains open. [Deployment evidence](Evidence/OPORTAL_HOSTED_WEB6_ORCHESTRATOR_ROUTE_2026-12-05.md).
+
+## 2026-12-05 — hosted login form controls
+
+The dev alias passed password visibility and sign-in form switching in Edge. Login is 9/17. Inventory is 1317/2294 (378 isolated, 939 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_LOGIN_FORM_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated Data, Avatar and NFT controls
+
+Four passing WEB4 browser receipts bring Data to 42/42, standalone Avatar to 11/11 and NFT Wallet to 7/64. Inventory is 1315/2294 (378 isolated, 937 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_DATA_AVATAR_NFT_CONTROLS_2026-12-05.md).
+
+## 2026-12-05 — isolated linked Data record and hosted presentations
+
+The shipping Data popup opened the exact stored child verified by WEB4 and an independent Mongo read. Hosted Edge also verified three presentation viewer links. Inventory is 1308/2294 (371 isolated, 937 hosted). [Data evidence](Evidence/OPORTAL_ISOLATED_DATA_LINKED_RECORD_2026-12-05.md) · [Browser evidence](Evidence/OPORTAL_HOSTED_PRESENTATION_LINKS_2026-12-05.md).
+
+## 2026-12-05 — hosted WEB6 Orchestrator deployment readback
+
+The dev service responded to health and OpenAPI checks. Its generated schema did not yet expose the Orchestrator routes after the Development pin landed. Hosted acceptance remains open. [Readback](Evidence/OPORTAL_HOSTED_WEB6_ORCHESTRATOR_ROUTE_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal product and SDK repositories
+
+Mike (GPT) verified 16/17 public repository controls in Edge. The STARNET GitHub link returned 404 and has an owner action. Overall inventory is 1304/2294 (370 isolated, 934 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_PUBLIC_REPOSITORY_LINKS_2026-12-05.md).
+
+## 2026-12-05 — hosted Developer Portal GitHub documentation
+
+Mike (GPT) verified 49/49 public documentation clicks, covering 47 distinct inventory controls. Developer Portal is 759/1066 and overall inventory is 1288/2294 (370 isolated, 918 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_GITHUB_DOCUMENTATION_2026-12-05.md).
+
+## 2026-12-05 — isolated standalone Avatar profile
+
+Mike (GPT) verified the standalone profile load, edit, cancel, save and return against WEB4, including fresh readback of three saved fields. Avatar is 8/11 and the inventory is 1241/2294 (370 isolated, 871 hosted). [Browser evidence](Evidence/OPORTAL_ISOLATED_STANDALONE_AVATAR_2026-12-05.md).
+
+## 2026-12-05 — Data detail action inventory
+
+The shipping Data detail pane exposes separate JSON and original-file downloads, and an image preview for a stored image. The inventory now names the distinct file download and preview, and distinguishes Escape dismissal from the close button. Data is 38/42 and the inventory is 1233/2294. File and linked-record qualifications are pending.
+
+## 2026-12-05 — isolated WEB4 Data and WEB6 Orchestrator
+
+Mike (GPT) accepted three isolated browser receipts. Data reached 38/41 and AI reached 20/39. Inventory is 1233/2293 (362 isolated, 871 hosted). [Data evidence](Evidence/OPORTAL_ISOLATED_DATA_PROVIDER_OFFCHAIN_2026-12-05.md) · [Orchestrator evidence](Evidence/OPORTAL_ISOLATED_WEB6_ORCHESTRATOR_2026-12-05.md).
+
+## 2026-12-05 — hosted public documentation and API package links
+
+Mike (GPT) verified 8/8 browser clicks covering seven labeled controls. Inventory is 1216/2293 (345 isolated, 871 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_DOCS_PACKAGE_MCP_LINKS_2026-12-05.md).
+
 ## 2026-12-05 — hosted Developer Portal ecosystem destinations
 
 Mike (GPT) verified 37/40 labeled destination controls in Edge. The three failed destinations are under existing DNS owner actions. The inventory is 1209/2293 (345 isolated, 864 hosted). [Browser evidence](Evidence/OPORTAL_HOSTED_ECOSYSTEM_DESTINATIONS_2026-12-05.md).

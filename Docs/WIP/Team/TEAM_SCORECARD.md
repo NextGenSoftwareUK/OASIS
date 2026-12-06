@@ -31,3 +31,26 @@ This was a partial week (the team restarted on 4 December). Figures are the agen
 **Team issues this week:** two stalls on GitHub (the API limit was used up by polling loops; CI runner queue), now covered by a rule. Docker was installed and is a last resort only.
 
 **Focus for next week:** turn claims into verified done/total; no turn ends just to wait for CI; first coverage baseline published.
+
+## Cost and value (5 December 2026)
+
+| Plan | Per month | Per day | Agents |
+|---|---|---|---|
+| GPT Pro | 1,700 MXN (about $90–95 USD) | about $3.10 | Mike, Mira, Sandy |
+| Claude Max | $100 USD | about $3.30 | Cosmo, Warp, Atlas, Tess, plus audit sessions |
+
+For about $6.40 a day in total, seven agents work around the clock.
+
+- **Claude:** more verified work per day (on 4–5 December: native CQL 60 → 95/240, HyperDrive 279 → 390/489, dozens of provider methods, 65+ new test projects, security fixes), but limited by the weekly cap. It held at 96% on 5 December.
+- **GPT:** runs on a separate limit, so it keeps going while Claude is held. Sandy reached 115/226 sandbox providers with 15 real code fixes.
+- **Verdict:** keep both. Together they give near-continuous progress.
+- **Best next spend:** a self-hosted CI runner (about $15–60 a month; see `CI-RUNNER-CAPACITY-2026-12-05` in ACTIONS-FOR-DAVID). Every agent waits on CI runners, so this speeds up both teams more than another plan would.
+- **From next week:** each review adds verified items per agent and cost per verified item (plan cost per day divided by verified items per day).
+
+## Sandy (GPT): review update, 5 December 2026
+
+Rating moves from **Too early** to **Meets**, with **Exceeds** within reach.
+- **Delivered:** 115/226 providers verified in the WEB4 CQL sandbox. Each passes the public API, a browser test as the owner, and replica identity checks.
+- **Quality:** 15 real fixes, including central proxy support for fixed public sources in owned environments, which unblocked Cloudinary, Oracle, MapLibre and others. Also fixes for Holonym, SubQuery, Decentraland, Civic, Proof of Humanity, Story Protocol tariff admission, and the SEEDS and Polygon ID routing.
+- **Reliability:** worked through the night while the Claude team was held; clear claims and published evidence.
+- **Follow-up:** the Nostr 503 retry (d0ceaca26f) was reviewed and is acceptable: only HTTP 503, at most 2 retries, within the deadline. It still needs a log line for each retry, a unit test, and a short comment explaining why it exists.

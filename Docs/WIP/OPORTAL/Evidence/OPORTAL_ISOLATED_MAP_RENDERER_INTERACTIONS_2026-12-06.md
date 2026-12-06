@@ -1,0 +1,3 @@
+# Isolated MapLibre layer and pointer controls — 2026-12-06
+
+Mike (GPT) verified [CI 47594767812](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47594767812) using portal dev `a1ea2c6`, verifier `cb4088d34d` and native WEB4 `85d41ba799`. The normal Dashboard opened a map with an exact owned, persisted nearby location. The shipping WebGL2 renderer ran with its regular basemap and the browser exercised all six layer toggles (Nearby, Search, Places, GeoNFTs, Hotspots and Quests). Fit kept the native pin in view and a pointer click opened its record. Pointer drag and wheel independently changed the viewport. The normal close and all five owned cleanup assertions passed.

@@ -209,8 +209,49 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading balance: {ex.Message}", ex); }
             return result;
         }
-        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => new OASISResult<IList<IWalletTransaction>> { IsError = true, Message = "GetTransactions not supported by ChainLink provider" };
-        public Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request) => Task.FromResult(GetTransactions(request));
+        /// <summary>How many of the newest blocks <see cref="GetTransactionsAsync"/> scans for native transfers (JSON-RPC has no per-address history).</summary>
+        public int TransactionScanBlocks { get; set; } = 500;
+
+        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => GetTransactionsAsync(request).GetAwaiter().GetResult();
+
+        /// <summary>
+        /// Native-currency transfers to or from the wallet in the newest <see cref="TransactionScanBlocks"/> blocks of the RPC chain,
+        /// newest first, read with eth_getBlockByNumber (full transactions).
+        /// </summary>
+        public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request)
+        {
+            var result = new OASISResult<IList<IWalletTransaction>>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                if (string.IsNullOrWhiteSpace(request?.WalletAddress)) { OASISErrorHandling.HandleError(ref result, "WalletAddress is required."); return result; }
+                string wallet = request.WalletAddress;
+                var head = (long)(await _web3Client.Eth.Blocks.GetBlockNumber.SendRequestAsync()).Value;
+                long lowest = Math.Max(0, head - TransactionScanBlocks + 1);
+                var list = new List<IWalletTransaction>();
+                for (long n = head; n >= lowest; n--)
+                {
+                    var block = await _web3Client.Eth.Blocks.GetBlockWithTransactionsByNumber.SendRequestAsync(new Nethereum.RPC.Eth.DTOs.BlockParameter((ulong)n));
+                    foreach (var tx in block?.Transactions ?? Array.Empty<Nethereum.RPC.Eth.DTOs.Transaction>())
+                    {
+                        bool from = string.Equals(tx.From, wallet, StringComparison.OrdinalIgnoreCase), to = string.Equals(tx.To, wallet, StringComparison.OrdinalIgnoreCase);
+                        if (!from && !to) continue;
+                        list.Add(new WalletTransaction
+                        {
+                            TransactionId = new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(tx.TransactionHash)).AsSpan(0, 16)),
+                            FromWalletAddress = tx.From,
+                            ToWalletAddress = tx.To,
+                            Amount = (double)Nethereum.Util.UnitConversion.Convert.FromWei(tx.Value.Value),
+                            Description = $"Native transfer {tx.TransactionHash} in block {n}"
+                        });
+                    }
+                }
+                result.Result = list;
+                result.Message = $"Native transfers from blocks {lowest}-{head}.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading transactions: {ex.Message}", ex); }
+            return result;
+        }
         public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
         {
             var result = new OASISResult<IKeyPairAndWallet>();

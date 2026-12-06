@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
     /// API. Contract: bearer token on every request; GET health → {"kvStore":"oasis_kv"}; GET kv?key=K → 200 value / 404;
     /// PUT kv?key=K → 204; DELETE kv?key=K → 204, or 404 when the key is absent (success); GET keys?prefix=P[&amp;cursor=C] → {"keys":[...],"cursor":C|null}.
     /// </summary>
-    internal sealed class FastlyComputeKvBackend : IKeyValueBackend
+    internal sealed class FastlyComputeKvBackend : IKeyValueBackend, IDisposable
     {
         private const string KvStoreName = "oasis_kv";
         private readonly HttpClient _http;
@@ -66,6 +66,8 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
             _http.Timeout = TimeSpan.FromSeconds(60);
             _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", serviceToken);
         }
+
+        public void Dispose() => _http.Dispose();
 
         private static string KeyPath(string key) => "kv?key=" + Uri.EscapeDataString(key ?? throw new ArgumentNullException(nameof(key)));
 
