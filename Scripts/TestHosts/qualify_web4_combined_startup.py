@@ -3897,7 +3897,7 @@ def seed_owned_couchbase(docker, network, marker, created):
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
 
-    def request(port, method, path, body=None, user=None, password=None, form=False, expected=(200,)):
+    def request(port, method, path, body=None, user=None, password=None, form=False, expected=(200,), include_status=False):
         headers = {'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'}
         if user:
             headers['Authorization'] = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
@@ -3908,7 +3908,8 @@ def seed_owned_couchbase(docker, network, marker, created):
                 raw = response.read(65537)
                 if response.status not in expected or len(raw) > 65536:
                     raise RuntimeError(f'Owned Couchbase operation {method} returned HTTP {response.status}.')
-                return json.loads(raw) if raw.strip() else None
+                content = json.loads(raw) if raw.strip() else None
+                return (response.status, content) if include_status else content
 
     deadline = time.monotonic() + 45
     while True:
@@ -3932,9 +3933,9 @@ def seed_owned_couchbase(docker, network, marker, created):
         'password': reader, 'roles': 'data_reader[oasis:_default:holons],query_select[oasis:_default:holons]'},
         'Administrator', writer, form=True)
 
-    def sql(statement, args, user, password, expected=(200,)):
-        return request(8093, 'POST', '/query/service', dict(statement=statement, timeout='12s', **args),
-                       user, password, expected=expected)
+    def sql(statement, args, user, password, expected=(200,), *, read_only=False, include_status=False):
+        return request(8093, 'POST', '/query/service', dict(statement=statement, timeout='12s', readonly=read_only, **args),
+                       user, password, expected=expected, include_status=include_status)
 
     deadline = time.monotonic() + 30
     while True:
@@ -3952,8 +3953,8 @@ def seed_owned_couchbase(docker, network, marker, created):
     ids = [str(uuid4()) for _ in range(3)]
     insert = 'INSERT INTO `oasis`.`_default`.`holons` (KEY, VALUE) VALUES ($key, $value);'
     for index, identity in enumerate(ids):
-        source = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
-                  'Name': f'Owned Couchbase record {index + 1}'}
+        source = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+                  'name': f'Owned Couchbase record {index + 1}'}
         answer = sql(insert, {'$key': identity, '$value': {'id': identity, 'isDeleted': False, 'dataJson': json.dumps(source)}},
                      'Administrator', writer)
         assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
@@ -3961,17 +3962,35 @@ def seed_owned_couchbase(docker, network, marker, created):
     outside_write = sql(insert.replace('`oasis`.`_default`.`holons`', '`oasis`.`_default`.`other`'),
                         {'$key': outside_id, '$value': {'sentinel': True}}, 'Administrator', writer)
     assert outside_write['status'] == 'success' and outside_write['metrics']['mutationCount'] == 1
-    found = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`holons` h USE KEYS $keys;',
-                {'$keys': ids}, 'oasis_reader', reader)
-    assert found['status'] == 'success' and sorted(found['results']) == sorted(ids)
-    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 401, 403))
-    outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
-                  {'$keys': [outside_id]}, 'oasis_reader', reader, (200, 401, 403))
-    for response in (denied, outside):
-        errors = response.get('errors') or []
-        if response.get('status') == 'success' or not any(
-                re.search(r'(?i)authoriz|privilege|permission', error.get('msg', '')) for error in errors):
-            raise RuntimeError('The native Couchbase engine did not confirm the scoped reader permission denial.')
+    exact = ('SELECT META(h).id AS `Key`, h.id AS `Id`, h.isDeleted AS `IsDeleted`, h.dataJson AS `DataJson` '
+             'FROM `oasis`.`_default`.`holons` AS h USE KEYS $keys')
+    deadline = time.monotonic() + 55
+    while True:
+        try:
+            found = sql(exact, {'$keys': ids}, 'oasis_reader', reader, read_only=True)
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise RuntimeError('The collection-scoped Couchbase SQL++ reader did not respond.') from None
+    expected_rows = [(identifier, identifier) for identifier in sorted(ids)]
+    if found['status'] != 'success' or sorted((row['Key'], row['Id']) for row in found['results']
+                                             if not row['IsDeleted']) != expected_rows:
+        raise RuntimeError('Native Couchbase did not return the exact three active reader documents.')
+    for row in found['results']:
+        doc = json.loads(row['DataJson'])
+        if doc['id'] != row['Id'] or not doc['isPublic'] or doc['createdByAvatarId'] != actor:
+            raise RuntimeError('Native Couchbase returned a different public teaching payload.')
+    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader,
+                 (200, 401, 403), include_status=True)
+    outside = sql(exact.replace('oasis`.`_default`.`holons', 'oasis`.`_default`.`other'),
+                  {'$keys': [outside_id]}, 'oasis_reader', reader, (200, 401, 403),
+                  read_only=True, include_status=True)
+    for status, payload in (denied, outside):
+        if status in (401, 403):
+            continue
+        errors = (payload or {}).get('errors') or []
+        if not any(re.search(r'(?i)authoriz|privilege|permission', item.get('msg', '')) for item in errors):
+            raise RuntimeError('Native Couchbase did not confirm a scoped reader permission denial.')
     return {'ids': ids, 'password': reader}
 
 
