@@ -519,6 +519,7 @@ async function main(){
    appSwitchFixture.mongo=mongo;
    appSwitchFixture.database=owner+'_accounting';
    appSwitchFixture.optOutWrites=0;
+   appSwitchFixture.noChargeRequests=0;
    const seededTerms='owned-existing-app-terms';
    appSwitchFixture.seededTerms=seededTerms;
    const collection='db.getSiblingDB('+JSON.stringify(appSwitchFixture.database)+').subscription_app_accounts';
@@ -855,6 +856,12 @@ async function main(){
      if(url.pathname===appRoot+'/payg'){
       assert.equal(++appSwitchFixture.optOutWrites,1);
       assert.equal(request.postDataJSON().enabled,false);
+      return route.continue({url:proxyOrigin+url.pathname});
+     }
+     if(url.pathname===appRoot+'/payg/pay-now'){
+      assert.equal(++appSwitchFixture.noChargeRequests,1);
+      assert.ok(appSwitchFixture.confirmedEmptyMonth);
+      assert.equal(request.postDataJSON().month,appSwitchFixture.confirmedEmptyMonth);
       return route.continue({url:proxyOrigin+url.pathname});
      }
      assert.equal(url.pathname,appRoot+'/settings');
@@ -3500,6 +3507,7 @@ async function main(){
    stage='Pay uninvoiced app usage for an empty historical month and verify no invoice was created';
    assert.deepEqual(reloaded.statements,[]);
    const emptyMonth='2025-12';
+   appSwitchFixture.confirmedEmptyMonth=emptyMonth;
    const payNow=detail.getByRole('button',{name:'Pay uninvoiced app usage',exact:true});
    await detail.locator('#ap-billing-month').fill(emptyMonth);
    const [zeroCharge]=await Promise.all([wait('POST',base+second+'/payg/pay-now'),payNow.click()]);
@@ -3510,6 +3518,7 @@ async function main(){
    const result=await native(zeroCharge);
    assert.equal(result.appId,second);
    assert.equal(result.noCharges,true);
+   assert.equal(appSwitchFixture.noChargeRequests,1);
    assert.equal(result.statement??null,null);
    await detail.getByText('No uninvoiced app charges for '+emptyMonth+'.',{exact:true}).waitFor({state:'visible'});
    const finalBilling=await account.call('independently check the no-charge app statement list','GET',base+second+'/payg',undefined,ownedToken);
